@@ -69,14 +69,21 @@ class InfiniteWidthReLUKernel(Kernel):
         variance2 = self.bias_variance + self.weight_variance * x2.square().mean(dim=-1)
 
         for _ in range(self.depth):
-            denominator = torch.sqrt(variance1.unsqueeze(-1) * variance2.unsqueeze(-2)).clamp_min(
-                self.eps
-            )
+            product = variance1.unsqueeze(-1) * variance2.unsqueeze(-2)
+            # Floor before sqrt so zero-variance pairs have finite gradients.
+            denominator = product.clamp_min(self.eps**2).sqrt()
             cosine = (covariance / denominator).clamp(-1.0, 1.0)
-            theta = torch.acos(cosine)
-            relu_covariance = (
-                denominator * (torch.sin(theta) + (math.pi - theta) * cosine) / (2.0 * math.pi)
-            )
+            # The complete ReLU map has finite endpoint derivatives, unlike
+            # acos alone. Evaluate acos only on the interior and use the
+            # limiting tangent at either endpoint.
+            interior = (cosine > -1.0) & (cosine < 1.0)
+            safe_cosine = torch.where(interior, cosine, torch.zeros_like(cosine))
+            theta = torch.acos(safe_cosine)
+            interior_map = torch.sin(theta) + (math.pi - theta) * safe_cosine
+            endpoint_map = math.pi * cosine.clamp_min(0.0)
+            relu_map = torch.where(interior, interior_map, endpoint_map)
+            relu_covariance = denominator * relu_map / (2.0 * math.pi)
+            relu_covariance = torch.where(product > 0, relu_covariance, 0.0)
             covariance = self.bias_variance + self.weight_variance * relu_covariance
             variance1 = self.bias_variance + self.weight_variance * variance1 / 2.0
             variance2 = self.bias_variance + self.weight_variance * variance2 / 2.0
