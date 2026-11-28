@@ -45,7 +45,9 @@ class ChangePointKernel(Kernel):
         self.register_parameter(
             "location", nn.Parameter(torch.tensor(float(location)), requires_grad=learn_location)
         )
-        self.register_parameter("raw_width", nn.Parameter(torch.zeros(()), requires_grad=learn_width))
+        self.register_parameter(
+            "raw_width", nn.Parameter(torch.zeros(()), requires_grad=learn_width)
+        )
         self.register_constraint("raw_width", Positive())
         self.initialize(
             raw_width=self.raw_width_constraint.inverse_transform(self.raw_width.new_tensor(width))
@@ -62,9 +64,7 @@ class ChangePointKernel(Kernel):
             raise ValueError("time_dim exceeds input dimension")
         t = x[..., self.time_dim]
         right = (
-            (t >= self.location).to(t)
-            if self.hard
-            else ((t - self.location) / self.width).sigmoid()
+            (t >= self.location).to(t) if self.hard else ((t - self.location) / self.width).sigmoid()
         )
         return torch.stack((1 - right, right), dim=-1)
 
