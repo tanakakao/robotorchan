@@ -1,5 +1,10 @@
 """Tensor-first temporal data utilities."""
 
+from robotorchan.temporal.autoregression import (
+    AutoregressiveData,
+    autoregressive_features,
+    autoregressive_rows,
+)
 from robotorchan.temporal.axis import TimeAxis, datetime_seconds
 from robotorchan.temporal.dataframe import dataframe_to_tensors
 from robotorchan.temporal.decomposition import (
@@ -15,11 +20,14 @@ from robotorchan.temporal.split import rolling_origin_splits
 
 __all__ = [
     "AdditiveComponentPosterior",
+    "AutoregressiveData",
     "ChangePointKernel",
     "ChangeWindowKernel",
     "MultiRegimeKernel",
     "TimeAxis",
     "additive_component_posterior",
+    "autoregressive_features",
+    "autoregressive_rows",
     "dataframe_to_tensors",
     "datetime_seconds",
     "elapsed_lag_features",
