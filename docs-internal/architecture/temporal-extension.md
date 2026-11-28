@@ -195,3 +195,13 @@ when known in advance. Targets are not required to be available at the
 decision, but all target availability must be checked at training cutoff.
 No recursive mean substitution or trajectory uncertainty approximation
 is introduced here. Elapsed-time alignment remains a distinct contract.
+
+Elapsed NARX supports distinct response and exogenous timestamps in a single
+series. Target matching is earliest observation at or after a nominal horizon
+within an explicit tolerance (zero by default). The actual target row is
+retained; no interpolation or backward target matching is used. Distributed
+lag projection takes an explicit fixed basis and preserves channels.
+Lag candidate comparison intersects decision rows and requires identical
+targets, then uses common rolling-origin folds with latest target availability.
+The caller's predictor must fit fresh models and all preprocessing within
+each fold. Outer test data must be reserved for final evaluation.
