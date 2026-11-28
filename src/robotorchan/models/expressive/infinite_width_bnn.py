@@ -69,14 +69,19 @@ class InfiniteWidthReLUKernel(Kernel):
         variance2 = self.bias_variance + self.weight_variance * x2.square().mean(dim=-1)
 
         for _ in range(self.depth):
-            denominator = torch.sqrt(variance1.unsqueeze(-1) * variance2.unsqueeze(-2)).clamp_min(
-                self.eps
-            )
+            product = variance1.unsqueeze(-1) * variance2.unsqueeze(-2)
+            # Mask zero-variance pairs before sqrt; their ReLU covariance is zero.
+            positive = product > 0
+            denominator = torch.where(positive, product, torch.ones_like(product)).sqrt()
             cosine = (covariance / denominator).clamp(-1.0, 1.0)
-            theta = torch.acos(cosine)
-            relu_covariance = (
-                denominator * (torch.sin(theta) + (math.pi - theta) * cosine) / (2.0 * math.pi)
-            )
+            # The derivative of the complete ReLU map is pi - acos(cosine).
+            # Separate the value and its analytic first derivative to avoid
+            # the cancelling singular derivatives at cosine = +/-1.
+            theta = torch.acos(cosine.detach())
+            value = torch.sin(theta) + (math.pi - theta) * cosine.detach()
+            relu_map = value + (math.pi - theta) * (cosine - cosine.detach())
+            relu_covariance = denominator * relu_map / (2.0 * math.pi)
+            relu_covariance = torch.where(positive, relu_covariance, 0.0)
             covariance = self.bias_variance + self.weight_variance * relu_covariance
             variance1 = self.bias_variance + self.weight_variance * variance1 / 2.0
             variance2 = self.bias_variance + self.weight_variance * variance2 / 2.0
