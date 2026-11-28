@@ -181,3 +181,27 @@ explicit availability timestamps; missing values are excluded per channel.
 These are not inferred latent-state probabilities or calibrated alarms.
 Mixed q-batch smoke tests fix time and category for the complete batch;
 unrestricted heterogeneous joint optimization remains a later integration gate.
+
+## Autoregressive features and supervised rows
+
+NAR/NARX is a representation of the input and target, not a replacement
+for the native GP posterior. Separate response and exogenous lags use
+observation-step offsets in each series. Zero denotes the decision row.
+Target-free features include the latest valid decision; supervised rows
+reuse that path and attach one or more positive-step targets, with horizon
+major output columns and explicit row provenance. Response availability
+cannot precede observation; exogenous availability may precede the row
+when known in advance. Targets are not required to be available at the
+decision, but all target availability must be checked at training cutoff.
+No recursive mean substitution or trajectory uncertainty approximation
+is introduced here. Elapsed-time alignment remains a distinct contract.
+
+Elapsed NARX supports distinct response and exogenous timestamps in a single
+series. Target matching is earliest observation at or after a nominal horizon
+within an explicit tolerance (zero by default). The actual target row is
+retained; no interpolation or backward target matching is used. Distributed
+lag projection takes an explicit fixed basis and preserves channels.
+Lag candidate comparison intersects decision rows and requires identical
+targets, then uses common rolling-origin folds with latest target availability.
+The caller's predictor must fit fresh models and all preprocessing within
+each fold. Outer test data must be reserved for final evaluation.

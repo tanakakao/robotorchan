@@ -332,3 +332,5 @@ Accuracy・NLL・Brier score・ordinal MAEをCSVへ記録します。
 [71. 加法GPによる時系列成分分解](notebooks/71_additive_temporal_gp.ipynb)：成分別予測、成分間共分散、同時軌跡、識別困難性、固定時刻BO。
 
 [72. 非定常時系列GP](notebooks/72_temporal_regimes.ipynb)：変化点・一時的変化・複数レジーム・変化スコア・固定時刻BO。
+
+[73. GP-NAR / NARX](notebooks/73_gp_narx.ipynb)：ラグ構築、遅延・欠損、外部評価、分布ラグ、ラグ選択、実時間NARX、多変量・多ホライズン、Mixed・q-batch候補提案。

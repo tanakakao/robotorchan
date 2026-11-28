@@ -1,5 +1,10 @@
 """Tensor-first temporal data utilities."""
 
+from robotorchan.temporal.autoregression import (
+    AutoregressiveData,
+    autoregressive_features,
+    autoregressive_rows,
+)
 from robotorchan.temporal.axis import TimeAxis, datetime_seconds
 from robotorchan.temporal.dataframe import dataframe_to_tensors
 from robotorchan.temporal.decomposition import (
@@ -7,21 +12,32 @@ from robotorchan.temporal.decomposition import (
     additive_component_posterior,
 )
 from robotorchan.temporal.elapsed import elapsed_lag_features, forecast_times
+from robotorchan.temporal.elapsed_autoregression import (
+    elapsed_autoregressive_features,
+    elapsed_autoregressive_rows,
+)
 from robotorchan.temporal.features import lagged_rows, observed_rows
 from robotorchan.temporal.kernels import make_temporal_kernel
+from robotorchan.temporal.lag_design import distributed_lag_features, score_lag_candidates
 from robotorchan.temporal.regimes import ChangePointKernel, ChangeWindowKernel, MultiRegimeKernel
 from robotorchan.temporal.shift import elapsed_mean_shift, rolling_mean_shift
 from robotorchan.temporal.split import rolling_origin_splits
 
 __all__ = [
     "AdditiveComponentPosterior",
+    "AutoregressiveData",
     "ChangePointKernel",
     "ChangeWindowKernel",
     "MultiRegimeKernel",
     "TimeAxis",
     "additive_component_posterior",
+    "autoregressive_features",
+    "autoregressive_rows",
     "dataframe_to_tensors",
     "datetime_seconds",
+    "distributed_lag_features",
+    "elapsed_autoregressive_features",
+    "elapsed_autoregressive_rows",
     "elapsed_lag_features",
     "elapsed_mean_shift",
     "forecast_times",
@@ -30,4 +46,5 @@ __all__ = [
     "observed_rows",
     "rolling_mean_shift",
     "rolling_origin_splits",
+    "score_lag_candidates",
 ]
