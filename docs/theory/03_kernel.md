@@ -370,6 +370,53 @@ $\operatorname{Cov}(f(x),f(x'))=k_1(x,x')+k_2(x,x')$ を得ます。
 
 Additive GP は、この加法的構造を高次元問題に利用します。
 
+### 加法成分の条件付き分布
+
+独立な零平均GP $f_i$ と決定論的平均 $m$ を用いて $f=m+\sum_i f_i$ と置き、
+Gaussian観測 $y=f(X)+\epsilon$ を考えます。ノイズ共分散を $R$、
+観測共分散を $K_y=\sum_i K_i(X,X)+R$ とします。
+Gaussian条件付き分布の公式より、
+
+$
+\mu_i(X_*)=K_i(X_*,X)K_y^{-1}(y-m(X)),
+$
+
+$
+\Sigma_{ij}(X_*,X_*')=
+\delta_{ij}K_i(X_*,X_*')-
+K_i(X_*,X)K_y^{-1}K_j(X,X_*').
+$
+
+$\delta_{ij}$ はKronecker deltaです。事前独立性は事後独立性を意味しません。
+同一の観測を説明する成分間には依存が生じます。
+全成分の和の共分散は $\sum_i\sum_j\Sigma_{ij}$ であり、
+対角ブロックだけでは不足します。特に二成分の同時刻の分散は
+
+$
+\mathrm{Var}(f_1+f_2\mid y)=
+\mathrm{Var}(f_1\mid y)+\mathrm{Var}(f_2\mid y)
++2\mathrm{Cov}(f_1,f_2\mid y).
+$
+
+交差共分散の各要素が常に負であるとは限りません。
+同時サンプリングでは全ブロック共分散を使い、成分と時刻の依存を保ちます。
+逆行列は数式上の表記であり、数値計算ではCholesky分解による求解を用います。
+
+標準化が $y=\mu_y+s_y z$ の場合、各零平均事前成分の事後平均は $s_y$ 倍、
+全共分散は $s_y^2$ 倍し、定数 $\mu_y$ は決定論的平均に一度だけ加えます。
+非線形変換の逆写像は通常、加法性を保存しません。
+
+### 成分の識別可能性
+
+二つの成分が同じカーネルなら、和の観測から個別成分を一意に同定できません。
+例えば $k_1=a k_0,\ k_2=b k_0$ では観測尤度は $a+b$ に依存し、
+個別の振幅の配分は追加仮定なしには決まりません。
+異なる時間スケールや既知周期、独立に変化する外生変数は識別を助けますが、
+短い履歴や共線性の強い外生変数では分解が不安定になり得ます。
+事後の成分分解は仮定に基づく統計的説明であり、因果効果や物理的劣化の証明ではありません。
+Duvenaudら (2011) は加法カーネルの構成を、Lloydら (2014) は構成的カーネルによる
+回帰構造の説明を論じています。
+
 ## 3.13 Kernel の積
 
 Kernel の積も有効な kernel です。$`k_1`$ と $`k_2`$ が PSD kernel なら、
@@ -552,17 +599,17 @@ Kernel は surrogate model の予測平均だけでなく、posterior uncertaint
 
 時間差を $\tau=t-t'$ とすると、周期カーネルの一例は
 
-$
+$$
 k_{\mathrm{per}}(\tau)=\sigma^2\exp\left(-\frac{2\sin^2(\pi\tau/p)}{\ell_p^2}\right).
-$
+$$
 
 $p$ は時間の単位を持つ周期、$\ell_p$ は周期内の滑らかさを表す無次元量です。
 整数周期だけ離れた点では共分散が最大になります。
 局所周期カーネルはこれにRBFの包絡を掛けた
 
-$
+$$
 k_{\mathrm{local}}(\tau)=k_{\mathrm{per}}(\tau)\exp\left(-\frac{\tau^2}{2\ell_t^2}\right)
-$
+$$
 
 であり、遠い周期同士の相関を弱めます。どちらも時間差だけに依存する定常カーネルです。
 周期や振幅そのものが時刻に依存する非定常モデルとは異なります。
@@ -570,10 +617,10 @@ $
 定常カーネルのスペクトル密度を対称なGaussian混合で表すと、
 WilsonとAdams (2013) のスペクトル混合カーネル
 
-$
+$$
 k_{\mathrm{SM}}(\tau)=
 \sum_{j=1}^{Q} w_j\exp(-2\pi^2v_j\tau^2)\cos(2\pi\mu_j\tau)
-$
+$$
 
 が得られます。$w_j$ は非負の重み、$v_j$ は正の周波数分散、$\mu_j$ は中心周波数です。
 不規則サンプリングでも共分散行列を直接評価できますが、等間隔を前提とする周波数推定や
@@ -624,3 +671,8 @@ GPが予測平均と不確実性を返す仕組みを理解したら、次はそ
    Kernel implementations used by the upstream GP stack.
 4. Wilson, A. G., and Adams, R. P. (2013).
    [Gaussian Process Kernels for Pattern Discovery and Extrapolation](https://proceedings.mlr.press/v28/wilson13.html). ICML.
+
+5. Duvenaud, D. K., Nickisch, H., and Rasmussen, C. E. (2011).
+   *Additive Gaussian Processes*. NeurIPS.
+6. Lloyd, J. R., Duvenaud, D., Grosse, R., Tenenbaum, J. B., and Ghahramani, Z. (2014).
+   [Automatic Construction and Natural-Language Description of Nonparametric Regression Models](https://ojs.aaai.org/index.php/AAAI/article/view/8696). AAAI.

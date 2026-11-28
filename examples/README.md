@@ -328,3 +328,5 @@ Accuracy・NLL・Brier score・ordinal MAEをCSVへ記録します。
 ### 時系列Gaussian Process
 
 [70. 時系列GPと時間カーネル](notebooks/70_temporal_gp.ipynb)：不規則時系列、時間カーネル比較、将来予測、固定時刻BO、Mixed・q-batch、独立多出力。
+
+[71. 加法GPによる時系列成分分解](notebooks/71_additive_temporal_gp.ipynb)：成分別予測、成分間共分散、同時軌跡、識別困難性、固定時刻BO。

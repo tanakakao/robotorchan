@@ -2,13 +2,19 @@
 
 from robotorchan.temporal.axis import TimeAxis, datetime_seconds
 from robotorchan.temporal.dataframe import dataframe_to_tensors
+from robotorchan.temporal.decomposition import (
+    AdditiveComponentPosterior,
+    additive_component_posterior,
+)
 from robotorchan.temporal.elapsed import elapsed_lag_features, forecast_times
 from robotorchan.temporal.features import lagged_rows, observed_rows
 from robotorchan.temporal.kernels import make_temporal_kernel
 from robotorchan.temporal.split import rolling_origin_splits
 
 __all__ = [
+    "AdditiveComponentPosterior",
     "TimeAxis",
+    "additive_component_posterior",
     "dataframe_to_tensors",
     "datetime_seconds",
     "elapsed_lag_features",

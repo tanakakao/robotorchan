@@ -137,7 +137,19 @@ Spectral Mixtureは固有の混合重みを持つため追加のScaleKernelで�
 
 時刻が制御できない場合は、候補提案時に固定します。
 時間座標を自由に最適化すると実行不可能な提案を得る場合があります。
-成分別の条件付き分布の推論は後続の加法GP拡張で扱います。
+成分別の条件付き分布は、[decomposition.py](../../src/robotorchan/temporal/decomposition.py)
+の `additive_component_posterior` が計算します。最上位の和の各子を独立な事前成分とし、
+積の子は一つの成分とします。現在の学習データ、Gaussian likelihood、
+学習済みカーネルから観測共分散を構成し、Cholesky分解で全成分の条件付きモーメントを求めます。
+返り値の mean は (c, q)、covariance は (c, q, c, q) で、baseline は (q,) です。
+total_covariance は二つの成分軸をともに縮約し、交差共分散を保持します。
+Standardizeの出力オフセットはbaselineに一度だけ適用し、共分散は尺度の二乗で戻します。
+rsampleは全成分と予測時刻をまとめて固有値分解し、特異な半正定値共分散にも対応します。
+密行列を扱うため、長い軌跡に対する計算量・メモリには注意が必要です。
+対象は単一出力・非バッチの厳密Gaussian GPです。入力変換は明示的に前処理し、
+非線形出力変換の元単位への分解は対応外です。
+[成分分解Notebook](../../examples/notebooks/71_additive_temporal_gp.ipynb)に
+学習・可視化・同時サンプリング・固定時刻候補の実行例があります。
 
 ## 6. 実装の担当範囲と参照先
 
