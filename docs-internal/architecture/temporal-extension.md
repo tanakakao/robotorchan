@@ -156,3 +156,18 @@ transforms, input transforms, multi-output and variational decomposition are
 not silently approximated. Dense factorization is a reference implementation.
 No new model class or registry entry is required. Identifiability depends on
 kernel structure and data, and is not guaranteed by conditioning.
+
+## Time-varying regime covariance
+
+Reuse the existing Gibbs covariance for continuously varying local lengthscale.
+Change-point and temporary-window covariances use independent GP children
+weighted at both endpoints: sum_i w_i(x) k_i(x,x') w_i(x'). This preserves PSD.
+A shared kernel outside the gate allows cross-regime covariance. Smooth
+change-point location and positive width can be fitted; hard boundaries and
+window endpoints are fixed. The gates are deterministic weights, not posterior
+regime probabilities. Multiple boundaries can be represented by composition.
+The rolling mean-shift score compares two adjacent historical observation
+windows and is descriptive, not calibrated detection or an alarm. It never
+uses future rows and does not impute missing values. Irregular elapsed-duration
+windows, probabilistic run-length inference and richer diagnostics require
+separate validation. Domain-specific alert policies remain downstream.
