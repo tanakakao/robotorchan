@@ -63,9 +63,10 @@ class ChangePointKernel(Kernel):
         if x.shape[-1] <= self.time_dim:
             raise ValueError("time_dim exceeds input dimension")
         t = x[..., self.time_dim]
-        right = (
-            (t >= self.location).to(t) if self.hard else ((t - self.location) / self.width).sigmoid()
-        )
+        if self.hard:
+            right = (t >= self.location).to(t)
+        else:
+            right = ((t - self.location) / self.width).sigmoid()
         return torch.stack((1 - right, right), dim=-1)
 
     def forward(self, x1: Tensor, x2: Tensor, diag: bool = False, **params) -> Tensor:
