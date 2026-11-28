@@ -304,3 +304,35 @@ def test_mixed_infinite_width_bnn_kronecker_qlogei_and_mixed_optimizer_run() -> 
     assert candidate[0, 1].item() in {0.0, 1.0}
     assert torch.isfinite(candidate).all()
     assert torch.isfinite(value).all()
+
+
+def test_relu_kernel_endpoint_gradients_and_diagonal() -> None:
+    X = torch.tensor([[0.0, 0.0], [0.4, 0.7], [-0.4, -0.7], [0.4, 0.7]], dtype=torch.double)
+    X.requires_grad_()
+    kernel = InfiniteWidthReLUKernel(depth=2, bias_variance=0.0, ard_num_dims=2).to(X)
+    covariance = kernel(X, X).to_dense()
+    expected = (X / kernel.lengthscale).square().mean(-1) / 4
+    torch.testing.assert_close(covariance.diagonal(), expected)
+    torch.testing.assert_close(kernel(X, X, diag=True), expected)
+    covariance.sum().backward()
+    assert torch.isfinite(X.grad).all()
+    assert torch.isfinite(kernel.raw_lengthscale.grad).all()
+
+
+def test_ibnn_exact_mll_gradient_and_fit() -> None:
+    torch.manual_seed(0)
+    X = torch.rand(12, 2, dtype=torch.double)
+    Y = torch.sin(2 * torch.pi * X[:, :1]) + 0.2 * X[:, 1:2]
+    model = InfiniteWidthBNNGP(X, Y, depth=2)
+    model.train()
+    mll = model.make_mll()
+    loss = -mll(model(*model.train_inputs), model.train_targets)
+    loss.backward()
+    kernel = model.covar_module.base_kernel
+    assert torch.isfinite(kernel.raw_lengthscale.grad).all()
+    model.zero_grad()
+    model.fit()
+    with torch.no_grad():
+        posterior = model.posterior(X)
+        assert torch.isfinite(posterior.mean).all()
+        assert torch.isfinite(posterior.variance).all()
