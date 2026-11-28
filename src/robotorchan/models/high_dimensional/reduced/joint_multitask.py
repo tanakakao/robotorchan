@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 import torch
+from botorch.optim.utils.model_utils import get_parameters_and_bounds
 from gpytorch.distributions import MultivariateNormal
 from torch import Tensor, nn
 
@@ -34,12 +35,21 @@ class _JointMultiTaskFitMixin:
             raise ValueError("lr must be positive and finite.")
         self.train()
         self.likelihood.train()
-        optimizer = torch.optim.Adam(self.parameters(), lr=lr)
+        parameters, bounds = get_parameters_and_bounds(self, requires_grad=True)
+        optimizer = torch.optim.Adam(parameters.values(), lr=lr)
         for _ in range(epochs):
             optimizer.zero_grad()
             loss = self.training_loss()
             loss.backward()
             optimizer.step()
+            # Adam does not enforce raw parameter bounds, unlike L-BFGS-B.
+            with torch.no_grad():
+                for name, (lower, upper) in bounds.items():
+                    parameter = parameters[name]
+                    parameter.clamp_(
+                        min=torch.as_tensor(lower).to(parameter) if lower is not None else None,
+                        max=torch.as_tensor(upper).to(parameter) if upper is not None else None,
+                    )
         self.eval()
         self.likelihood.eval()
 
