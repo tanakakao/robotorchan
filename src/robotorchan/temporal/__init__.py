@@ -9,18 +9,25 @@ from robotorchan.temporal.decomposition import (
 from robotorchan.temporal.elapsed import elapsed_lag_features, forecast_times
 from robotorchan.temporal.features import lagged_rows, observed_rows
 from robotorchan.temporal.kernels import make_temporal_kernel
+from robotorchan.temporal.regimes import ChangePointKernel, ChangeWindowKernel, MultiRegimeKernel
+from robotorchan.temporal.shift import elapsed_mean_shift, rolling_mean_shift
 from robotorchan.temporal.split import rolling_origin_splits
 
 __all__ = [
     "AdditiveComponentPosterior",
+    "ChangePointKernel",
+    "ChangeWindowKernel",
+    "MultiRegimeKernel",
     "TimeAxis",
     "additive_component_posterior",
     "dataframe_to_tensors",
     "datetime_seconds",
     "elapsed_lag_features",
+    "elapsed_mean_shift",
     "forecast_times",
     "lagged_rows",
     "make_temporal_kernel",
     "observed_rows",
+    "rolling_mean_shift",
     "rolling_origin_splits",
 ]

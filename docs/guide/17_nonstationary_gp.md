@@ -66,3 +66,20 @@ NonstationaryMultiTaskGPとKronecker版はtaskの表現が異なり、task列を
 局所lengthscaleの写像とGibbs計算は独自実装ですが、Gaussian観測のMLL、条件付け、posteriorは標準GPの上流経路を再利用します。
 
 使用手順と結果の可視化は[対応するNotebook](../../examples/notebooks/17_nonstationary_gp.ipynb)を参照してください。
+
+## 時間ゲートによるレジーム共分散
+
+[regimes.py](../../src/robotorchan/temporal/regimes.py)の時間ゲートは、
+子カーネルを入力対の両端の重みで乗算し、その和を返します。
+ChangePointKernelは滑らかな境界位置と正の遷移幅を学習できます。
+硬い境界では位置と幅を固定します。
+ChangeWindowKernelは同じ背景過程を区間の前後で共有し、指定区間に独立過程を割り当てます。
+MultiRegimeKernelは固定された昇順境界と共通の幅から隣接ゲートの差を構成します。
+子カーネルのactive_dimsは元の入力列を参照するため、カテゴリ列や制御変数を含む場合にも
+時間列の指定が必要です。滑らかな重みは状態の事後確率ではありません。
+追加の共通カーネルを和として置けば、レジーム間で情報を共有できます。
+
+[shift.py](../../src/robotorchan/temporal/shift.py)には観測数と実経過時間に基づく
+過去窓の平均差スコアがあります。実時間版は利用可能時刻と有限値を考慮し、
+各窓の観測不足にはNaNを返します。閾値や確率的状態推論は提供しません。
+実行例は[時系列レジームNotebook](../../examples/notebooks/72_temporal_regimes.ipynb)を参照してください。
