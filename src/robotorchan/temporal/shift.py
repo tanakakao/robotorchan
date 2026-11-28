@@ -4,9 +4,7 @@ import torch
 from torch import Tensor
 
 
-def rolling_mean_shift(
-    values: Tensor, *, window: int, scale_floor: float = 1e-6
-) -> Tensor:
+def rolling_mean_shift(values: Tensor, *, window: int, scale_floor: float = 1e-6) -> Tensor:
     """Compare adjacent historical windows using pooled standard deviations.
 
     At row i, both windows end at or before i. The first 2*window-1 scores
@@ -27,7 +25,5 @@ def rolling_mean_shift(
     left, right = blocks[..., :window], blocks[..., window:]
     pooled = ((left.var(dim=-1) + right.var(dim=-1)) / 2).sqrt()
     score = (right.mean(dim=-1) - left.mean(dim=-1)).abs() / pooled.clamp_min(scale_floor)
-    result[2 * window - 1 :] = torch.where(
-        torch.isfinite(blocks).all(dim=-1), score, float("nan")
-    )
+    result[2 * window - 1 :] = torch.where(torch.isfinite(blocks).all(dim=-1), score, float("nan"))
     return result
