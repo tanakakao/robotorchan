@@ -205,3 +205,17 @@ Lag candidate comparison intersects decision rows and requires identical
 targets, then uses common rolling-origin folds with latest target availability.
 The caller's predictor must fit fresh models and all preprocessing within
 each fold. Outer test data must be reserved for final evaluation.
+
+## Linear state-space Matérn inference
+
+Exact stationary half-integer Matérn (0.5, 1.5, 2.5) is represented by
+continuous linear drift, stationary covariance and scalar observation
+projection. Matrix exponential and stationary covariance identity provide
+irregular-time discretization. Filtering uses Joseph covariance updates,
+missing NaN observations skip the update, and RTS smoothing uses future
+observations within the supplied sequence. The scalar observation noise
+may vary by row. The log likelihood and state moments preserve autograd.
+Initial state is stationary and centered. These functions are not BoTorch
+models and do not implement a joint candidate posterior; native dense GP
+remains the candidate model until a joint state-space posterior is validated.
+Nonlinear GPSSM inference is a separate contract.

@@ -17,17 +17,21 @@ from robotorchan.temporal.elapsed_autoregression import (
     elapsed_autoregressive_rows,
 )
 from robotorchan.temporal.features import lagged_rows, observed_rows
+from robotorchan.temporal.kalman import KalmanResult, kalman_filter, kalman_smoother
 from robotorchan.temporal.kernels import make_temporal_kernel
 from robotorchan.temporal.lag_design import distributed_lag_features, score_lag_candidates
 from robotorchan.temporal.regimes import ChangePointKernel, ChangeWindowKernel, MultiRegimeKernel
 from robotorchan.temporal.shift import elapsed_mean_shift, rolling_mean_shift
 from robotorchan.temporal.split import rolling_origin_splits
+from robotorchan.temporal.state_space import LinearStateSpace, matern_state_space
 
 __all__ = [
     "AdditiveComponentPosterior",
     "AutoregressiveData",
     "ChangePointKernel",
     "ChangeWindowKernel",
+    "KalmanResult",
+    "LinearStateSpace",
     "MultiRegimeKernel",
     "TimeAxis",
     "additive_component_posterior",
@@ -41,8 +45,11 @@ __all__ = [
     "elapsed_lag_features",
     "elapsed_mean_shift",
     "forecast_times",
+    "kalman_filter",
+    "kalman_smoother",
     "lagged_rows",
     "make_temporal_kernel",
+    "matern_state_space",
     "observed_rows",
     "rolling_mean_shift",
     "rolling_origin_splits",
