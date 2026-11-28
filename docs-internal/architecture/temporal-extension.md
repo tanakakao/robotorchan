@@ -135,3 +135,24 @@ model = SingleTaskGP(X, Y, covar_module=(time_kernel + control_kernel).double())
 model.fit()
 posterior = model.posterior(torch.tensor([[1.1, 0.5]], dtype=X.dtype))
 ```
+
+## Additive conditional decomposition
+
+The existing orthogonal additive model orthogonalizes feature-specific kernels
+on a reference measure; it is not a generic decomposition of independent
+latent processes acting on the same time coordinate. Reuse SingleTaskGP with
+a native top-level AdditiveKernel instead. The decomposition helper reads
+the fitted model's current training state and kernel children. Each child
+represents one independent zero-mean prior process, including product children.
+The deterministic mean is reported separately. For Gaussian conditioning,
+cross-component covariance is negative in the algebraic sense of the subtracted
+Gram product, but individual off-diagonal entries need not be negative.
+Joint samples retain this dependence. Standardize rescales components and
+cross-covariances, assigning the outcome offset only to the baseline.
+
+Initial support is unbatched scalar exact Gaussian regression, with learned or
+fixed observation noise and explicit input coordinates. Nonlinear outcome
+transforms, input transforms, multi-output and variational decomposition are
+not silently approximated. Dense factorization is a reference implementation.
+No new model class or registry entry is required. Identifiability depends on
+kernel structure and data, and is not guaranteed by conditioning.
