@@ -5,6 +5,7 @@ from __future__ import annotations
 import torch
 from botorch.models import SingleTaskGP as BoTorchSingleTaskGP
 from botorch.models.transforms.outcome import OutcomeTransform
+from botorch.optim.utils.model_utils import get_parameters_and_bounds
 from botorch.utils.types import DEFAULT, _DefaultType
 from gpytorch.distributions import MultivariateNormal
 from gpytorch.likelihoods import Likelihood
@@ -38,13 +39,22 @@ class JointEncoderGP(ExactGPModelMixin, BoTorchSingleTaskGP):
             raise ValueError("epochs must be positive.")
         if lr <= 0:
             raise ValueError("lr must be positive.")
-        optimizer = torch.optim.Adam(self.parameters(), lr=lr)
+        parameters, bounds = get_parameters_and_bounds(self, requires_grad=True)
+        optimizer = torch.optim.Adam(parameters.values(), lr=lr)
         self.train()
         for _ in range(epochs):
             optimizer.zero_grad()
             loss = self.training_loss()
             loss.backward()
             optimizer.step()
+            # Adam does not enforce raw parameter bounds, unlike L-BFGS-B.
+            with torch.no_grad():
+                for name, (lower, upper) in bounds.items():
+                    parameter = parameters[name]
+                    parameter.clamp_(
+                        min=torch.as_tensor(lower).to(parameter) if lower is not None else None,
+                        max=torch.as_tensor(upper).to(parameter) if upper is not None else None,
+                    )
         self.eval()
 
     def __init__(
