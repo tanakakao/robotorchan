@@ -2,7 +2,10 @@
 
 import pytest
 import torch
+from botorch.acquisition.analytic import LogExpectedImprovement
 from botorch.models.transforms.input import Normalize
+from botorch.optim import optimize_acqf
+from gpytorch.kernels import RBFKernel, ScaleKernel
 
 from robotorchan.models.standard.single_task import SingleTaskGP
 from robotorchan.temporal import additive_component_posterior, make_temporal_kernel
@@ -85,3 +88,66 @@ def test_unsupported_model_contract():
     model.eval()
     with pytest.raises(ValueError, match="input transforms"):
         additive_component_posterior(model, x)
+
+
+def test_exogenous_product_component_and_candidate():
+    torch.manual_seed(4)
+    t = torch.linspace(0, 1, 10, dtype=torch.double)
+    u = torch.rand_like(t)
+    x = torch.stack((t, u), dim=-1)
+    y = (3 + torch.sin(6 * t) - (u - 0.6).square()).unsqueeze(-1)
+    trend = make_temporal_kernel("linear")
+    interaction = make_temporal_kernel("periodic") * ScaleKernel(RBFKernel(active_dims=(1,)))
+    model = SingleTaskGP(x, y, covar_module=(trend + interaction).double())
+    model.fit(optimizer_kwargs={"options": {"maxiter": 25}})
+    model.eval()
+    acq = LogExpectedImprovement(model, best_f=y.max())
+    candidate, value = optimize_acqf(
+        acq,
+        bounds=x.new_tensor([[1.0, 0.0], [1.2, 1.0]]),
+        q=1,
+        num_restarts=2,
+        raw_samples=16,
+        fixed_features={0: 1.1},
+    )
+    assert torch.isfinite(value).all()
+    torch.testing.assert_close(candidate[0, 0], x.new_tensor(1.1))
+    p = additive_component_posterior(model, candidate)
+    assert p.mean.shape == (2, 1)
+    torch.testing.assert_close(p.total_mean, model.posterior(candidate).mean.squeeze(-1))
+
+
+def test_original_units_and_repeated_coordinates():
+    x = torch.linspace(0, 1, 6, dtype=torch.double)[:, None]
+    y = 10 + 5 * torch.sin(6 * x)
+    kernel = make_temporal_kernel("rbf") + make_temporal_kernel("periodic")
+    model = SingleTaskGP(x, y, covar_module=kernel.double())
+    model.eval()
+    test = x[[2, 2, 4]]
+    p = additive_component_posterior(model, test)
+    z = additive_component_posterior(model, test, outcome_space="transformed")
+    scale = model.outcome_transform.stdvs.reshape(())
+    offset = model.outcome_transform.means.reshape(())
+    torch.testing.assert_close(p.mean, z.mean * scale)
+    torch.testing.assert_close(p.covariance, z.covariance * scale.square())
+    torch.testing.assert_close(p.baseline, z.baseline * scale + offset)
+    draws = p.rsample(torch.Size([10]))
+    torch.testing.assert_close(draws[..., 0], draws[..., 1], atol=1e-6, rtol=1e-6)
+
+
+def test_conditioning_uses_current_training_state():
+    x = torch.linspace(0, 1, 6, dtype=torch.double)[:, None]
+    y = torch.sin(6 * x)
+    kernel = make_temporal_kernel("rbf") + make_temporal_kernel("linear")
+    model = SingleTaskGP(x, y, covar_module=kernel.double(), outcome_transform=None)
+    model.eval()
+    new_x = x.new_tensor([[1.2]])
+    model.posterior(new_x)
+    updated = model.condition_on_observations(new_x, x.new_tensor([[0.7]]))
+    updated.eval()
+    p = additive_component_posterior(updated, new_x)
+    native = updated.posterior(new_x)
+    torch.testing.assert_close(p.total_mean, native.mean.squeeze(-1), atol=1e-6, rtol=1e-6)
+    torch.testing.assert_close(
+        p.total_covariance, native.mvn.covariance_matrix, atol=1e-6, rtol=1e-6
+    )
