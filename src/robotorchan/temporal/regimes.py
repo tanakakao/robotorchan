@@ -2,6 +2,7 @@
 
 import math
 from collections.abc import Sequence
+from itertools import pairwise
 
 import torch
 from gpytorch.constraints import Positive
@@ -172,7 +173,7 @@ class MultiRegimeKernel(Kernel):
             raise ValueError("one more kernel than boundaries is required")
         if any(not math.isfinite(v) for v in boundaries):
             raise ValueError("boundaries must be finite")
-        if any(b <= a for a, b in zip(boundaries[:-1], boundaries[1:], strict=True)):
+        if any(b <= a for a, b in pairwise(boundaries)):
             raise ValueError("boundaries must be strictly increasing")
         if not math.isfinite(width) or width <= 0:
             raise ValueError("width must be finite and positive")

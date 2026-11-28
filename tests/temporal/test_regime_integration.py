@@ -37,14 +37,18 @@ def test_multi_regime_covariance(hard):
 
 
 def test_elapsed_shift_availability_and_prefix():
-    t = torch.tensor([0.0, 0.2, 0.8, 1.1, 1.3, 1.9, 2.1], dtype=torch.double)
+    t = torch.tensor([0.0, 0.125, 0.25, 1.125, 1.25, 1.875, 2.125], dtype=torch.double)
     y = t.new_tensor([[0.0], [0.1], [0.0], [3.0], [3.1], [3.0], [3.1]])
     available = t.clone()
     available[4] = 2.0
     score = elapsed_mean_shift(t, y, duration=1.0, available_times=available)
     prefix = elapsed_mean_shift(t[:6], y[:6], duration=1.0, available_times=available[:6])
     torch.testing.assert_close(score[:6], prefix, equal_nan=True)
+    # At 1.25 the delayed row is excluded, leaving only one recent observation.
     assert torch.isnan(score[4]).all()
+    immediate = elapsed_mean_shift(t, y, duration=1.0)
+    assert immediate[4].item() > 10
+    # At 1.875 two recent observations are available even without the delayed row.
     assert score[5].item() > 10
     with pytest.raises(ValueError, match="strictly increasing"):
         elapsed_mean_shift(t.flip(0), y, duration=1.0)
