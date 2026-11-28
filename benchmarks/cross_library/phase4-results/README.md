@@ -1,10 +1,10 @@
 # Phase 4 cross-library BO benchmark
 
-The standard campaign has **877 of 1,725 trial records** (877 successful). Results cover all 25 seeds in **34 of 69 configurations**. 848 scheduled trial records are pending.
+The standard campaign has **993 of 1,725 trial records** (993 successful). Results cover all 25 seeds in **37 of 69 configurations**. 732 scheduled trial records are pending.
 
 | Mode | Configurations with all 25 records | Planned |
 | --- | ---: | ---: |
-| A | 27 | 57 |
+| A | 30 | 57 |
 | B | 6 | 8 |
 | C | 1 | 4 |
 
@@ -33,6 +33,90 @@ All methods started with the same eight observations per seed and stopped after 
 | sobol | 25/25 | 0.631194 | 0.296712 | 1.56571 |
 
 ![Branin Mode A: Simple Regret by evaluation count](figures/branin-q1-n8-b48-A.png)
+
+### Mode A results by problem
+
+The table includes conditions with all 25 trial records. The full CSVs above include every planned condition.
+A run can finish without a feasible point. The feasible-run and finite-metric counts distinguish this case.
+The interval is for the paired mean difference relative to Sobol. The median and IQR describe the method itself.
+
+#### branin_currin, q=1
+
+Two objectives with a fixed reference point. Larger hypervolume is better. Complete configurations: 2 of 7.
+
+| Method | Algorithm | Metric | Success | Feasible runs | Finite final results | Final median [IQR] | Difference vs. Sobol [95% interval] |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| optuna | — | hypervolume | 25/25 | 25 | 25 | 4516.02 [4510.51, 4521.44] | 23.0544 [14.755, 31.338] (n=25) |
+| sobol | — | hypervolume | 25/25 | 25 | 25 | 4497.08 [4475.62, 4502.53] | Reference |
+
+#### c2_dtlz2, q=1
+
+Two objectives with an outcome constraint. Hypervolume uses only feasible observations. Complete configurations: 1 of 4.
+
+| Method | Algorithm | Metric | Success | Feasible runs | Finite final results | Final median [IQR] | Difference vs. Sobol [95% interval] |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| sobol | — | hypervolume | 25/25 | 24 | 25 | 0.134532 [0.101215, 0.148575] | Reference |
+
+#### categorical_switch, q=1
+
+Fixed categorical levels in the search space. The two baselines are random sampling and scrambled Sobol. Complete configurations: 4 of 5.
+
+| Method | Algorithm | Metric | Success | Feasible runs | Finite final results | Final median [IQR] | Difference vs. Sobol [95% interval] |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| baybe | — | simple_regret | 25/25 | 25 | 25 | 6.83418e-07 [1.88682e-07, 3.09081e-06] | -0.000385905 [-0.000624751, -0.000191322] (n=25) |
+| random | — | simple_regret | 25/25 | 25 | 25 | 0.000454593 [5.33557e-05, 0.00172511] | 0.000847298 [0.000322243, 0.00146353] (n=25) |
+| robotorchan | — | simple_regret | 25/25 | 25 | 25 | 1.0802e-07 [3.14427e-09, 3.6138e-06] | -0.000381305 [-0.000621868, -0.000184341] (n=25) |
+| sobol | — | simple_regret | 25/25 | 25 | 25 | 9.69558e-05 [3.95649e-05, 0.000543952] | Reference |
+
+#### constrained_annulus, q=1
+
+An unknown outcome constraint defines an annular feasible region. A nonfinite final regret indicates that no feasible point was found. Complete configurations: 2 of 6.
+
+| Method | Algorithm | Metric | Success | Feasible runs | Finite final results | Final median [IQR] | Difference vs. Sobol [95% interval] |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| optuna | — | simple_regret | 25/25 | 25 | 25 | 0.0110617 [0.00368498, 0.0204916] | -0.00553767 [-0.0136827, 0.00213251] (n=25) |
+| sobol | — | simple_regret | 25/25 | 25 | 25 | 0.014637 [0.00423641, 0.02616] | Reference |
+
+#### hartmann6, q=1
+
+A six-dimensional continuous objective. Each configuration uses the same evaluation budget within a given batch size. Complete configurations: 3 of 8.
+
+| Method | Algorithm | Metric | Success | Feasible runs | Finite final results | Final median [IQR] | Difference vs. Sobol [95% interval] |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| optuna | — | simple_regret | 25/25 | 25 | 25 | 0.242363 [0.179926, 0.345805] | -1.11908 [-1.3334, -0.891247] (n=25) |
+| random | — | simple_regret | 25/25 | 25 | 25 | 1.76213 [1.56582, 1.83458] | 0.21403 [0.0575907, 0.37501] (n=25) |
+| sobol | — | simple_regret | 25/25 | 25 | 25 | 1.54951 [1.24615, 1.83747] | Reference |
+
+#### hartmann6, q=4
+
+A six-dimensional continuous objective. Each configuration uses the same evaluation budget within a given batch size. Complete configurations: 1 of 5.
+
+| Method | Algorithm | Metric | Success | Feasible runs | Finite final results | Final median [IQR] | Difference vs. Sobol [95% interval] |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| sobol | — | simple_regret | 25/25 | 25 | 25 | 1.54951 [1.24615, 1.83747] | Reference |
+
+#### mixed_quadratic, q=1
+
+The search space combines continuous and discrete variables. Complete configurations: 3 of 8.
+
+| Method | Algorithm | Metric | Success | Feasible runs | Finite final results | Final median [IQR] | Difference vs. Sobol [95% interval] |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| optuna | — | simple_regret | 25/25 | 25 | 25 | 8.10013e-06 [1.03479e-06, 1.5367e-05] | -0.00536301 [-0.00803786, -0.00302057] (n=25) |
+| random | — | simple_regret | 25/25 | 25 | 25 | 0.000731237 [0.000260181, 0.00409394] | -6.04497e-05 [-0.00419881, 0.00459505] (n=25) |
+| sobol | — | simple_regret | 25/25 | 25 | 25 | 0.00279775 [0.000516481, 0.00818499] | Reference |
+
+#### noisy_quadratic, q=1
+
+Additive observation noise. The optimizer sees the noisy response, and regret uses the latent objective. Complete configurations: 6 of 6.
+
+| Method | Algorithm | Metric | Success | Feasible runs | Finite final results | Final median [IQR] | Difference vs. Sobol [95% interval] |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| ax | — | simple_regret | 25/25 | 25 | 25 | 0.000306727 [9.29759e-05, 0.000382295] | -0.00340742 [-0.00521134, -0.00136635] (n=25) |
+| botorch | — | simple_regret | 25/25 | 25 | 25 | 0.000564267 [0.000286457, 0.00110604] | -0.00331723 [-0.00488918, -0.00181275] (n=25) |
+| optuna | — | simple_regret | 25/25 | 25 | 25 | 0.00185156 [0.000789954, 0.00252242] | -0.00234325 [-0.00393831, -0.000806923] (n=25) |
+| random | — | simple_regret | 25/25 | 25 | 25 | 0.00240884 [0.00121126, 0.00709615] | 0.000639189 [-0.00200681, 0.00357181] (n=25) |
+| robotorchan | — | simple_regret | 25/25 | 25 | 25 | 0.000564267 [0.000286457, 0.00110604] | -0.00331723 [-0.00488918, -0.00181275] (n=25) |
+| sobol | — | simple_regret | 25/25 | 25 | 25 | 0.00271465 [0.00178784, 0.00757587] | Reference |
 
 ### Matched and best-practice configurations
 
@@ -79,6 +163,31 @@ The runs used [b72f9e4](https://github.com/tanakakao/robotorchan/commit/b72f9e49
 
 For noisy problems, regret uses latent objective values. For constrained problems, the paired regret statistic uses seeds with a feasible point in both runs. Use the feasibility and failed or missing counts in the summary when interpreting these comparisons. The intervals are reported individually without a multiple-comparison adjustment.
 
-The campaign recorded wall time under concurrent load. A separate timing run is required for an end-to-end timing comparison under matched load.
+The quality campaign recorded its wall times under concurrent load. See the separate Branin timing subset below.
 
 Specialist adapter cases listed in the [protocol](../README.md) are outside the 69 configurations. See the protocol for the campaign and analysis commands.
+
+### Reading the result files
+
+Start with the manifest to identify the problem, initial design size, batch size, total evaluation budget and seed range. Within each contract, the initial data fingerprint covers the coordinates, observed objectives, constraint observations and costs. Each method receives the same initial observations for that seed.
+
+Each row of `summary.csv` describes one library and configuration. `successes` counts completed loops, `missing_runs` counts schedule entries with no result record, and `finite_final_runs` counts completed runs with a usable final metric. The violation fraction includes the initial observations. The constrained regret statistic uses feasible observations, and its paired interval requires finite final metrics for both methods.
+
+Read `curves.csv` and the plots at the completed-evaluation count on the horizontal axis. For batch methods a new curve observation appears after the full batch is evaluated. Bands contain the middle half of available seed results at that count. A curve for an incomplete configuration may change after the remaining trials finish.
+
+### Branin candidate generation and loop wall time
+
+The timing subset contains 5 complete seed blocks (100, 101, 102, 103, 104). Each block reruns the same Branin 48-evaluation contract for the four methods in randomized order. The timing worker runs one fresh process at a time with one numerical thread and pins each process to logical CPU 0. The quality-evaluation workers are pinned to logical CPUs 1–8. The host exposes an INTEL(R) XEON(R) PLATINUM 8573C processor. Shared host caches and load can still affect the result.
+
+| Mode | Method | Seed blocks | Candidate wall (s) | Update wall (s) | Loop wall (s) | Process wall (s) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| A | ax | 5 | 38.189 | 1.379 | 41.908 | 51.576 |
+| A | optuna | 5 | 0.130 | 0.011 | 0.243 | 9.137 |
+| B | botorch | 5 | 16.190 | 0.003 | 16.227 | 25.390 |
+| B | robotorchan | 5 | 17.087 | 0.003 | 17.113 | 26.165 |
+
+The median seed-paired loop-time difference for matched robotorchan minus BoTorch was -0.159 s. The observed differences ranged from -2.646 s to +5.499 s. The Mode A timings compare the adapters' standard settings, which use different algorithms.
+
+All values are medians over the complete seed blocks. Candidate wall is the sum of the ask calls. Fit time is part of candidate or update time depending on the adapter. Loop wall includes initialization, evaluation and metrics. Process wall additionally includes starting Python, imports and saving the trial. The subset gives a descriptive timing comparison for Branin under this configuration and host.
+
+The [trial timing CSV](timing-trials.csv) records each measurement. The [timing manifest](timing-manifest.json) lists the seed blocks, randomization seed, requested affinity and selected cases. To reproduce a trial, pass the selected one-cell JSON and seed to the pinned run.py with the standard profile. Use an otherwise idle logical CPU, set OMP_NUM_THREADS, MKL_NUM_THREADS and OPENBLAS_NUM_THREADS to 1, and time the command from process launch to exit.
