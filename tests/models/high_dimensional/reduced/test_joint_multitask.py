@@ -257,3 +257,27 @@ def test_mixed_joint_encoder_multitask_training_loss_updates_encoder() -> None:
     loss.backward()
 
     assert any(parameter.grad is not None for parameter in model.encoder.parameters())
+
+
+def test_joint_kronecker_sustained_fit_respects_parameter_bounds() -> None:
+    from botorch.optim.utils.model_utils import get_parameters_and_bounds
+
+    X = torch.quasirandom.SobolEngine(6, scramble=True, seed=0).draw(64).double()
+    y = torch.sin(4 * X[:, :1]) + X[:, 1:2]
+    model = JointEncoderKroneckerMultiTaskGP(
+        X, torch.cat([y, y + 0.2], dim=-1), latent_dim=2, hidden_dims=(32, 16)
+    )
+    model.fit(epochs=200, lr=0.005)
+    parameters, bounds = get_parameters_and_bounds(model, requires_grad=True)
+    for name, (lower, upper) in bounds.items():
+        parameter = parameters[name]
+        assert torch.isfinite(parameter).all()
+        if lower is not None:
+            assert (parameter >= torch.as_tensor(lower).to(parameter)).all()
+        if upper is not None:
+            assert (parameter <= torch.as_tensor(upper).to(parameter)).all()
+    with torch.no_grad():
+        posterior = model.posterior(X[:5])
+        assert posterior.mean.shape == (5, 2)
+        assert torch.isfinite(posterior.mean).all()
+        assert torch.isfinite(posterior.variance).all()
