@@ -68,6 +68,7 @@ DEFAULT_NOTEBOOKS = [
     "69_decoupled_bo_benchmark.ipynb",
     "70_temporal_gp.ipynb",
     "71_additive_temporal_gp.ipynb",
+    "72_temporal_regimes.ipynb",
 ]
 
 SLOW_NOTEBOOKS = [

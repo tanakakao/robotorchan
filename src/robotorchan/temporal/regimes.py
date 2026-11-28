@@ -1,6 +1,7 @@
 """Positive-semidefinite time-gated covariance for changing regimes."""
 
 import math
+from collections.abc import Sequence
 
 import torch
 from gpytorch.constraints import Positive
@@ -130,7 +131,7 @@ class ChangeWindowKernel(Kernel):
 
 
 def _weighted_covariance(
-    children: tuple[Kernel, Kernel],
+    children: Sequence[Kernel],
     x1: Tensor,
     x2: Tensor,
     a: Tensor,
@@ -146,4 +147,56 @@ def _weighted_covariance(
         else:
             term = value.to_dense() * a[..., i].unsqueeze(-1) * b[..., i].unsqueeze(-2)
         terms.append(term)
-    return terms[0] + terms[1]
+    return torch.stack(torch.broadcast_tensors(*terms)).sum(dim=0)
+
+
+class MultiRegimeKernel(Kernel):
+    """Independent GP regimes on ordered time intervals.
+
+    Fixed boundaries and a common positive width ensure ordered sigmoid
+    gates and nonnegative weights summing to one. In hard mode the right
+    interval owns each boundary. Child kernels receive full input coordinates.
+    """
+
+    def __init__(
+        self,
+        kernels: Sequence[Kernel],
+        *,
+        boundaries: Sequence[float],
+        width: float = 0.1,
+        time_dim: int = 0,
+        hard: bool = False,
+    ) -> None:
+        super().__init__()
+        if len(boundaries) < 1 or len(kernels) != len(boundaries) + 1:
+            raise ValueError("one more kernel than boundaries is required")
+        if any(not math.isfinite(v) for v in boundaries):
+            raise ValueError("boundaries must be finite")
+        if any(b <= a for a, b in zip(boundaries[:-1], boundaries[1:], strict=True)):
+            raise ValueError("boundaries must be strictly increasing")
+        if not math.isfinite(width) or width <= 0:
+            raise ValueError("width must be finite and positive")
+        if type(time_dim) is not int or time_dim < 0:
+            raise ValueError("time_dim must be a nonnegative column index")
+        self.regimes = nn.ModuleList(kernels)
+        self.time_dim = time_dim
+        self.hard = hard
+        self.register_buffer("boundaries", torch.tensor(boundaries, dtype=torch.double))
+        self.register_buffer("width", torch.tensor(width, dtype=torch.double))
+
+    def regime_weights(self, x: Tensor) -> Tensor:
+        """Return ordered interval weights of shape (..., n, number of regimes)."""
+        if x.shape[-1] <= self.time_dim:
+            raise ValueError("time_dim exceeds input dimension")
+        delta = x[..., self.time_dim, None] - self.boundaries.to(x)
+        gates = (delta >= 0).to(x) if self.hard else (delta / self.width.to(x)).sigmoid()
+        return torch.cat(
+            (1 - gates[..., :1], gates[..., :-1] - gates[..., 1:], gates[..., -1:]),
+            dim=-1,
+        )
+
+    def forward(self, x1: Tensor, x2: Tensor, diag: bool = False, **params) -> Tensor:
+        """Evaluate the weighted sum of child covariances."""
+        a = self.regime_weights(x1)
+        b = self.regime_weights(x2)
+        return _weighted_covariance(self.regimes, x1, x2, a, b, diag, **params)

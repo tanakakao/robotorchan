@@ -171,3 +171,13 @@ windows and is descriptive, not calibrated detection or an alarm. It never
 uses future rows and does not impute missing values. Irregular elapsed-duration
 windows, probabilistic run-length inference and richer diagnostics require
 separate validation. Domain-specific alert policies remain downstream.
+
+MultiRegimeKernel implements fixed ordered boundaries using a common
+transition width and adjacent differences of ordered sigmoid gates. All
+weights are nonnegative and sum to one; the hard variant assigns a boundary
+to the right interval. The covariance is a weighted sum of independent
+children. Elapsed mean shift uses adjacent physical-duration windows and
+explicit availability timestamps; missing values are excluded per channel.
+These are not inferred latent-state probabilities or calibrated alarms.
+Mixed q-batch smoke tests fix time and category for the complete batch;
+unrestricted heterogeneous joint optimization remains a later integration gate.
