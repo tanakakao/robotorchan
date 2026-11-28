@@ -200,7 +200,7 @@ def compare(groups: dict[Key, dict[int, dict]], expected: set[int]) -> tuple[lis
 def write_csv(path: Path, rows: list[dict]) -> None:
     if rows:
         with path.open("x", encoding="utf-8", newline="") as stream:
-            writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
+            writer = csv.DictWriter(stream, fieldnames=list(rows[0]), lineterminator="\n")
             writer.writeheader()
             writer.writerows(rows)
 
