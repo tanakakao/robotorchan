@@ -73,3 +73,19 @@ def test_kronecker_grid_matmul_matches_dense():
     structured = KroneckerProductLinearOperator(kt, ks)
     rhs = torch.arange(24, dtype=t.dtype).unsqueeze(-1)
     torch.testing.assert_close(structured.matmul(rhs), torch.kron(kt, ks) @ rhs)
+
+
+def test_mixed_temporal_svgp():
+    torch.manual_seed(42)
+    t = torch.linspace(0, 1, 12, dtype=torch.double)
+    x = torch.stack((t, torch.arange(12, dtype=t.dtype) % 2), dim=-1)
+    y = (t.sin() + x[:, 1]).unsqueeze(-1)
+    with pytest.raises(ValueError, match="fixed"):
+        make_temporal_svgp(x, y, num_inducing=4, cat_dims=[1])
+    model = make_temporal_svgp(
+        x, y, num_inducing=4, cat_dims=[1], learn_inducing_points=False
+    )
+    model.fit(epochs=2, batch_size=6)
+    posterior = model.posterior(x[:2])
+    assert posterior.mean.shape == (2, 1)
+    assert torch.isfinite(posterior.variance).all()
