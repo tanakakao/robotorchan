@@ -1,8 +1,8 @@
 # Phase 4 cross-library BO benchmark
 
-The standard campaign has **1,700 of 1,725 trial records** (1,698 successful). Results cover all 25 seeds in **68 of 69 configurations**. 25 scheduled trial records are missing.
+The standard campaign has **1,701 of 1,725 trial records** (1,699 successful). Results cover all 25 seeds in **68 of 69 configurations**. 24 scheduled trial records are missing.
 
-This coverage comprises 1,669 separately executed runs and 31 results reused across identical configurations.
+This coverage comprises 1,670 separately executed runs and 31 results reused across identical configurations.
 
 | Mode | Configurations with all 25 records | Planned |
 | --- | ---: | ---: |
@@ -10,7 +10,7 @@ This coverage comprises 1,669 separately executed runs and 31 results reused acr
 | B | 8 | 8 |
 | C | 4 | 4 |
 
-**1,712/1,725 planned seeds have a recorded outcome** (1,700 benchmark records and 12 worker timeouts without a record). 13 seeds are pending. The [trial outcome table](trial-outcomes.csv) lists the counts by configuration.
+**1,725/1,725 planned seeds have a recorded outcome** (1,701 benchmark records and 24 worker timeouts without a record). 0 seeds are pending. The [trial outcome table](trial-outcomes.csv) lists the counts by configuration.
 
 ## Results
 
@@ -227,13 +227,17 @@ Branin–Currin maximizes negative Branin and Currin against the fixed reference
 
 ### Worker timeouts
 
-The [timeout ledger](worker-timeouts.csv) records worker attempts (n=12) stopped at the 1,800-second per-seed limit before the runner wrote a result. Seeds with a documented timeout account for 12 of the 25 seeds without a benchmark record. The ledger gives the measured duration and indicates whether a result was recovered for that seed. A timeout without a result has no Hypervolume or feasibility value.
+The [timeout ledger](worker-timeouts.csv) records worker attempts (n=24) stopped at the 1,800-second per-seed limit before the runner wrote a result. Seeds with a documented timeout account for 24 of the 24 seeds without a benchmark record. The ledger gives the measured duration and indicates whether a result was recovered for that seed. A timeout without a result has no Hypervolume or feasibility value.
 
 The continuation queue allows up to nine simultaneous single-threaded CPU workers. Elapsed time reflects that execution setup and the pinned adapter settings.
 
 | Problem | Mode | Method | Seeds without a result | Documented timeouts |
 | --- | --- | --- | ---: | ---: |
-| branin_currin | A | bofire | 25 | 12 |
+| branin_currin | A | bofire | 24 | 24 |
+
+The planned campaign has reached an outcome for every seed. Quality estimates use successful benchmark records. A configuration with no successful trials has an observed completion rate and no quality estimate.
+
+BoFire on Branin–Currin completed 1 of 25 scheduled seeds (4%). The completed seed (123) has 72 evaluations and final Hypervolume 4535.44. Its paired difference from Sobol is reported as a single observation. The other 24 seeds reached the 30-minute worker limit.
 
 ### Recorded trial failures
 
@@ -254,6 +258,7 @@ The [Pareto diagnostics](pareto-diagnostics.csv) recompute every hypervolume cur
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | branin_currin | ax | 25 | 4237.22 | 4529.94 | 288.451 | 48 | 60 | 0 |
 | branin_currin | baybe | 25 | 4237.22 | 4534.9 | 297.723 | 31 | 60 | 0 |
+| branin_currin | bofire | 1 | 4381.74 | 4535.44 | 153.7 | 38 | 60 | 0 |
 | branin_currin | botorch | 25 | 4237.22 | 4534.86 | 297.342 | 38 | 60 | 0 |
 | branin_currin | optuna | 25 | 4237.22 | 4516.02 | 242.974 | 20 | 60 | 0 |
 | branin_currin | robotorchan | 25 | 4237.22 | 4534.86 | 297.342 | 38 | 60 | 0 |
@@ -275,6 +280,7 @@ Each comparison uses the intersection of successful seed IDs. This also pairs th
 | --- | --- | ---: | ---: |
 | branin_currin | ax | 25/25 | +38.6921 [+31.2048, +46.7053] |
 | branin_currin | baybe | 25/25 | +45.6554 [+38.5934, +53.2801] |
+| branin_currin | bofire | 1/25 | +52.3274 — |
 | branin_currin | botorch | 25/25 | +44.1928 [+36.4443, +52.3631] |
 | branin_currin | optuna | 25/25 | +23.0544 [+14.755, +31.338] |
 | branin_currin | robotorchan | 25/25 | +44.1928 [+36.4443, +52.3631] |

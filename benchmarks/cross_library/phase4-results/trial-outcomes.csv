@@ -12,7 +12,7 @@ branin,robotorchan,1,8,48,B,25,25,0,0,0
 branin,sobol,1,8,48,A,25,25,0,0,0
 branin_currin,ax,1,12,72,A,25,25,0,0,0
 branin_currin,baybe,1,12,72,A,25,25,0,0,0
-branin_currin,bofire,1,12,72,A,25,0,0,12,13
+branin_currin,bofire,1,12,72,A,25,1,0,24,0
 branin_currin,botorch,1,12,72,A,25,25,0,0,0
 branin_currin,botorch,1,12,72,B,25,25,0,0,0
 branin_currin,optuna,1,12,72,A,25,25,0,0,0
