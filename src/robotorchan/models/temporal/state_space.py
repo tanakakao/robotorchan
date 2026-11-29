@@ -187,7 +187,7 @@ class StateSpaceMaternGP(SupervisedTrainingDataMixin, FittableModelMixin, Model)
         centered = self.raw_train_Y[:, 0] - self.mean_constant
         noise = self.noise_variance
         if (query >= times[-1]).all():
-            filtered = kalman_filter(system, times, centered, noise)
+            filtered = kalman_filter(system, times, centered, noise, retain_history=False)
             mean, covariance = future_matern_moments(
                 system,
                 filtered,
