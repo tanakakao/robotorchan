@@ -667,7 +667,70 @@ Scenario Moment Viewは非線形効用をシナリオ積分した厳密な獲得
 一連の学習・予測・可視化・候補提案は
 [Notebook 76](../../examples/notebooks/76_robust_temporal_gp.ipynb)で扱います。
 
-## 11. 実装の担当範囲と次の参照先
+
+## 11. 大規模時系列GPの選択と利用
+
+全観測を使うExact GPを基準として、計算予算と必要な予測精度からモデルを選択します。
+
+| 条件 | 候補 | 注意点 |
+| --- | --- | --- |
+| 多数の不規則観測、外部説明変数 | Temporal SVGP | 誘導点数と学習収束を確認 |
+| 一次元時刻・定常カーネル | Temporal SKI | 予測範囲を格子に含める |
+| 直近の観測が重要 | Temporal Local GP | 遠い過去の情報を失う |
+| 半整数Matérn・時刻のみ | StateSpaceMaternGP | 過去の平滑化と未来予測を区別 |
+| 全時刻で全タスク観測 | KroneckerMultiTaskGP | 分離可能な共分散を仮定 |
+
+### 11.1 モデル構築・学習
+
+モデル構築は `make_temporal_svgp`、`make_temporal_ski_gp`、`make_temporal_local_gp`、`StateSpaceMaternGP` が担当します。SVGPの `fit(epochs=..., batch_size=...)` はmini-batch ELBOへ接続し、SKI・Local GPの `fit()` は既存の厳密GP学習経路へ接続します。状態空間モデルの `fit(steps=...)` はinnovation likelihoodを使います。各モデルの構築・学習・予測の実行例はNotebook 77の第1〜2節を参照してください。
+
+例では時刻を0〜1程度に正規化し、未来予測範囲を1.2までとします。
+実際のデータに合わせて格子範囲・cutoffを指定してください。
+SVGPは全入力列を利用できますがSKIは指定した時刻列のみを利用します。
+Local GPの部分集合は学習前に固定し、候補最適化の途中では変更しません。
+cutoffは観測時刻に対する条件であり、ラベルの到着遅延は別途管理します。
+
+### 11.2 状態再利用と候補提案
+
+`prepare_future_prediction()` は評価モードかつ全パラメータが凍結されたモデルの最終filter状態を保存します。`posterior()` の未来予測経路はsnapshotの整合性を確認してから再利用します。`clear_future_prediction()` はsnapshotを破棄します。BoTorchの `qUpperConfidenceBound` と `optimize_acqf` による候補提案はNotebook 77の第3節で確認できます。
+
+boundsの時刻範囲は実際に選択可能な未来時刻とします。
+時刻が意思決定変数ではない問題では、時刻を固定して操作変数だけを探索します。
+状態空間モデルは時刻のみを入力とするため、後者では外部変数を扱えるSVGP等を使います。
+パラメータの凍結は候補入力に対する勾配を停止しません。
+再学習前にはstate.requires_grad_(True)を実行します。
+状態再利用は未来のみの推論用であり、過去を含む予測は平滑化経路を使います。
+
+### 11.3 Mixed・多出力
+
+`make_temporal_svgp` の `cat_dims` と `learn_inducing_points=False` はMixed入力の誘導行を固定するための契約です。`make_temporal_multioutput_svgp` は出力ごとに独立したSVGPを作成し、BoTorchのModelListとして返します。各子モデルの `fit()` を個別に呼ぶ学習契約です。Mixed・多目的候補提案の実行例はNotebook 77の第4節を参照してください。
+
+Mixedではカテゴリ列を含む観測行を誘導点として固定します。
+BoTorchのoptimize_acqf_mixedにカテゴリごとのfixed_features_listを渡します。
+q>1の標準Mixed探索は逐次方式です。
+独立多出力SVGPはModelListを返し、出力間相関は仮定しません。
+多目的BOにはqLogExpectedHypervolumeImprovementを利用できます。
+相関を学習する完全ブロック設計では既存KroneckerMultiTaskGPを検討します。
+
+### 11.4 性能・精度の比較
+
+性能評価の実装は [`scalable_benchmark.py`](../../src/robotorchan/temporal/scalable_benchmark.py) に集約しています。`benchmark_temporal_gp` は共通データの学習・未来予測比較、`benchmark_temporal_gp_isolated` は独立プロセスのRSS、`benchmark_temporal_sensitivity` は近似パラメータの感度分析、`benchmark_ski_approximation` は固定パラメータでの補間誤差、`benchmark_structured_matmul` は構造化行列演算、`benchmark_block_temporal_gp` は完全ブロック設計のモデル比較を担当します。実行例はNotebook 77の第5〜7節を参照してください。
+
+RMSE、周辺NLPD、95%予測区間被覆率、学習時間、初回・再利用時の予測時間を
+比較します。Exact GPと同時に実行した場合は潜在事後平均・共分散との差も返します。
+固定パラメータSKI診断は密行列を使う精度比較であり、高速化の計測ではありません。
+RSSは独立プロセス全体のピークであり、モデル固有のテンソルメモリではありません。
+Windowsではpeak working set、Linux/macOSではru_maxrssを利用します。
+構造化行列の要素数は理論値であり、実測RSSと区別します。
+Kroneckerモデル比較は独立出力モデルと統計的仮定も異なります。
+同じ反復回数は等しい計算予算ではありません。
+実データでは複数の時系列分割、乱数seed、計算予算で比較してください。
+
+[Theory](../theory/02_gaussian_process.md) と
+[Notebook 77](../../examples/notebooks/77_scalable_temporal_gp.ipynb) に
+数理と実行例を示します。
+
+## 12. 実装の担当範囲と次の参照先
 
 | 区分 | 本章での担当範囲 |
 | --- | --- |

@@ -29,6 +29,7 @@ def kalman_filter(
     noise_variance: Tensor,
     *,
     allow_repeated_times: bool = False,
+    retain_history: bool = True,
 ) -> KalmanResult:
     """Filter centered scalar observations, skipping NaN (not infinity).
 
@@ -36,7 +37,9 @@ def kalman_filter(
     or one positive value per time. By default times must strictly increase;
     allow_repeated_times permits consecutive independent observations at one time.
     Missing observations contribute zero log likelihood. All moments remain
-    differentiable with respect to model parameters.
+    differentiable with respect to model parameters. With retain_history=False,
+    only the final row of each moment and transition is returned; smoothing
+    requires the default full history.
     """
     validate_times(times)
     intervals = times[1:] - times[:-1]
@@ -70,9 +73,10 @@ def kalman_filter(
             m = A @ m
             P = A @ P @ A.T + Q
             P = (P + P.T) * 0.5
-        transitions.append(A)
-        predicted_m.append(m)
-        predicted_p.append(P)
+        if retain_history or i == len(times) - 1:
+            transitions.append(A)
+            predicted_m.append(m)
+            predicted_p.append(P)
         if not torch.isnan(observations[i]):
             residual = observations[i] - h @ m
             cross = P @ h
@@ -86,8 +90,9 @@ def kalman_filter(
             log_likelihood = log_likelihood - 0.5 * (
                 math.log(2 * math.pi) + S.log() + residual.square() / S
             )
-        filtered_m.append(m)
-        filtered_p.append(P)
+        if retain_history or i == len(times) - 1:
+            filtered_m.append(m)
+            filtered_p.append(P)
     return KalmanResult(
         torch.stack(predicted_m),
         torch.stack(predicted_p),
