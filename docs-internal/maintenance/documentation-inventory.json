@@ -7083,6 +7083,11 @@
       "reason": "Phase 4 cross-library results, learning curves, and reproducibility metadata."
     },
     {
+      "path": "benchmarks/cross_library/phase5-results/README.md",
+      "category": "Benchmark Report",
+      "reason": "Phase 5 standalone surrogate prediction, calibration, and acquisition optimizer comparisons."
+    },
+    {
       "path": "docs/theory/29_contextual_bayesian_optimization.md",
       "category": "Theory",
       "reason": "Phase 8 contextual Bayesian optimization mathematical foundations."
