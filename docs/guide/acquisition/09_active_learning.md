@@ -51,7 +51,7 @@ q>1では各候補の周辺分散を平均して単一のbatch scoreを返す。
 ## 入出力shapeと拒否条件
 
 `X`の形は通常`batch_shape × 1 × d`であり、acquisitionの返値はcandidate batchに対するscalar scoreとなる。
-`qPosteriorVariance`と`qPosteriorStd`はq>1に対応し、q軸の平均分散を使う。分類ALは引き続き`max_q=1`。
+`qPosteriorVariance`と`qPosteriorStd`はq>1に対応し、q軸の平均分散を使う。分類ALの単一点クラスは`max_q=1`であり、q接頭辞付きのクラスは後述のq-batch契約を持つ。
 
 `qPosteriorVariance`はmulti-output posteriorで`output_index`が無ければ明示的に拒否する。指定時はその出力次元だけを抽出する。
 またstructured-output posteriorやensemble posteriorも明示的に拒否する（decoratorがあってもguardは優先される）。
@@ -156,6 +156,8 @@ EPIGの内部は[情報理論章](05_information_theoretic.md)へ分けていま
 `qPredictiveEntropy`、`qMarginUncertainty`、`qProbabilityVariance`はq>=1に対応し、各候補の分類不確実性スコアを平均する。`qProbabilityVariance`はクラス方向の平均も取る。
 これらは**周辺スコアの集約**であり、ラベルのjoint entropyや候補間の多様性を評価する獲得関数ではない。
 従来の`PredictiveEntropy`、`MarginUncertainty`、`ProbabilityVariance`はq=1のまま維持する。
+
+q接頭辞付きの分類獲得関数はBoTorchの`set_X_pending()`と`concatenate_pending_points`を使用し、Mixedの逐次greedy最適化で既選択点を含む集合を評価する。周辺平均型は重複を抑制せず、qBALDの列挙上限はpendingを含む合計点数に適用される。単一点クラスはpendingによる条件付き情報量を評価しない。
 
 ## 二値分類のJoint qBALD
 
