@@ -1,6 +1,9 @@
 import pytest
 import torch
+from botorch.acquisition.acquisition import AcquisitionFunction
 from botorch.acquisition.monte_carlo import qUpperConfidenceBound
+from botorch.optim import optimize_acqf
+from botorch.sampling.normal import SobolQMCNormalSampler
 from gpytorch.kernels import RBFKernel
 from linear_operator.operators import KroneckerProductLinearOperator, ToeplitzLinearOperator
 
@@ -173,3 +176,47 @@ def test_prepared_future_prediction_and_invalidation():
     model.eval()
     with pytest.raises(RuntimeError, match="frozen"):
         model.prepare_future_prediction()
+
+
+class JointTemporalEntropy(AcquisitionFunction):
+    """Test-only Gaussian joint entropy objective (up to additive constants)."""
+
+    def forward(self, X):
+        covariance = self.model.posterior(X).mvn.covariance_matrix
+        eye = torch.eye(X.shape[-2], dtype=X.dtype, device=X.device)
+        return 0.5 * torch.linalg.slogdet(covariance + 1e-6 * eye).logabsdet
+
+
+@pytest.mark.parametrize("kind", ["ski", "svgp", "local", "state_space"])
+@pytest.mark.parametrize("task", ["bo", "al"])
+def test_scalable_temporal_candidate_proposal(kind, task):
+    torch.manual_seed(42)
+    x = torch.linspace(0, 0.7, 12, dtype=torch.double).unsqueeze(-1)
+    y = (5 * x).sin()
+    if kind == "ski":
+        model = make_temporal_ski_gp(x, y, grid_size=32, grid_bounds=(-0.2, 1.2))
+    elif kind == "svgp":
+        model = make_temporal_svgp(x, y, num_inducing=5)
+        model.fit(epochs=3, batch_size=6)
+    elif kind == "local":
+        model = make_temporal_local_gp(x, y, center=0.7, size=8, cutoff=0.7)
+    else:
+        model = StateSpaceMaternGP(x, y)
+    model.eval()
+    model.requires_grad_(False)
+    if kind == "state_space":
+        model.prepare_future_prediction()
+    bounds = x.new_tensor([[0.75], [1.0]])
+    if task == "bo":
+        acquisition = qUpperConfidenceBound(
+            model, beta=0.2, sampler=SobolQMCNormalSampler(torch.Size([32]))
+        )
+    else:
+        # Gaussian entropy of a joint latent batch, without fantasy conditioning.
+        acquisition = JointTemporalEntropy(model)
+    candidates, value = optimize_acqf(
+        acquisition, bounds, q=2, num_restarts=2, raw_samples=8, options={"maxiter": 5}
+    )
+    assert candidates.shape == (2, 1)
+    assert ((candidates >= bounds[0]) & (candidates <= bounds[1])).all()
+    assert torch.isfinite(value).all()
