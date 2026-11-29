@@ -7,6 +7,7 @@ from gpytorch.kernels import GridInterpolationKernel, Kernel, RBFKernel, ScaleKe
 from torch import Tensor
 
 from robotorchan.models.standard.single_task import SingleTaskGP
+from robotorchan.models.standard.variational import SingleTaskVariationalGP
 
 
 def make_temporal_ski_gp(
@@ -74,3 +75,56 @@ def temporal_local_indices(
         raise ValueError("No eligible observations")
     order = torch.argsort((times[eligible] - center).abs(), stable=True)
     return eligible[order[:size]].sort().values
+
+
+def temporal_inducing_indices(
+    train_X: Tensor,
+    *,
+    num_inducing: int,
+    time_dim: int = 0,
+) -> Tensor:
+    """Select observed rows at evenly spaced ranks in chronological order.
+
+    Rank spacing preserves observed combinations of covariates and covers
+    the observation distribution rather than a uniform physical-time grid.
+    """
+    if train_X.ndim != 2 or not 0 <= time_dim < train_X.shape[-1]:
+        raise ValueError("Expected two-dimensional inputs and a valid time_dim")
+    n = train_X.shape[0]
+    if not 1 <= num_inducing <= n:
+        raise ValueError("num_inducing must be between one and the number of rows")
+    if not torch.isfinite(train_X).all():
+        raise ValueError("Inputs must be finite")
+    order = torch.argsort(train_X[:, time_dim], stable=True)
+    ranks = torch.linspace(0, n - 1, num_inducing, device=train_X.device)
+    if num_inducing == 1:
+        return order[n // 2 : n // 2 + 1]
+    return order[ranks.round().long()]
+
+
+def make_temporal_svgp(
+    train_X: Tensor,
+    train_Y: Tensor,
+    *,
+    num_inducing: int,
+    time_dim: int = 0,
+    covar_module: Kernel | None = None,
+    learn_inducing_points: bool = True,
+) -> SingleTaskVariationalGP:
+    """Construct a scalar variational GP with chronological inducing rows.
+
+    All input dimensions remain available to the covariance module.
+    Use the inherited fit(batch_size=...) for minibatch ELBO training.
+    """
+    indices = temporal_inducing_indices(
+        train_X, num_inducing=num_inducing, time_dim=time_dim
+    )
+    if train_Y.shape != (train_X.shape[0], 1):
+        raise ValueError("Expected scalar outcomes of shape (n, 1)")
+    return SingleTaskVariationalGP(
+        train_X,
+        train_Y,
+        inducing_points=train_X[indices].detach().clone(),
+        covar_module=covar_module,
+        learn_inducing_points=learn_inducing_points,
+    )
