@@ -17,9 +17,7 @@ class TemporalTaskData:
     tasks: Tensor
 
 
-def temporal_task_rows(
-    X: Tensor, Y: Tensor, *, Yvar: Tensor | None = None
-) -> TemporalTaskData:
+def temporal_task_rows(X: Tensor, Y: Tensor, *, Yvar: Tensor | None = None) -> TemporalTaskData:
     """Convert a partially observed n-by-m table to native multitask GP rows.
 
     X contains time and optional spatial/design coordinates. The final
