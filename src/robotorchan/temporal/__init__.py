@@ -41,6 +41,8 @@ from robotorchan.temporal.observation_noise import (
 )
 from robotorchan.temporal.particle_filter import ParticleFilterResult, bootstrap_particle_filter
 from robotorchan.temporal.regimes import ChangePointKernel, ChangeWindowKernel, MultiRegimeKernel
+from robotorchan.temporal.replicates import TemporalReplicateData, temporal_replicates
+from robotorchan.temporal.robust_filter import RobustKalmanResult, robust_kalman_filter
 from robotorchan.temporal.shift import elapsed_mean_shift, rolling_mean_shift
 from robotorchan.temporal.spatiotemporal import make_spatiotemporal_kernel
 from robotorchan.temporal.split import rolling_origin_splits
@@ -56,7 +58,9 @@ __all__ = [
     "LinearStateSpace",
     "MultiRegimeKernel",
     "ParticleFilterResult",
+    "RobustKalmanResult",
     "SpaceTimeGrid",
+    "TemporalReplicateData",
     "TemporalTaskData",
     "TimeAxis",
     "additive_component_posterior",
@@ -87,9 +91,11 @@ __all__ = [
     "multivariate_smoothed_moments",
     "observation_component_moments",
     "observed_rows",
+    "robust_kalman_filter",
     "rolling_mean_shift",
     "rolling_origin_splits",
     "score_lag_candidates",
     "space_time_grid",
+    "temporal_replicates",
     "temporal_task_rows",
 ]

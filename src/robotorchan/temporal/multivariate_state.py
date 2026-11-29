@@ -54,6 +54,8 @@ def multivariate_kalman_filter(
     *,
     allow_repeated_times: bool = False,
     noise_covariance: Tensor | None = None,
+    innovation_df: float | None = None,
+    innovation_weights: list[Tensor] | None = None,
 ) -> KalmanResult:
     """Filter multichannel observations, selecting only observed channels.
 
@@ -62,8 +64,14 @@ def multivariate_kalman_filter(
     an additional (m,m) or (n,m,m) positive semidefinite covariance.
     Errors at distinct times remain independent. NaN marks
     missing channels. State moments share the existing RTS interface.
+    With innovation_df, an approximate Student-t-inspired innovation
+    reweighting inflates R for large standardized residuals. The returned
+    likelihood is then a Gaussian working score, not a Student-t likelihood.
+    Optional innovation_weights receives one scalar weight per time.
     """
     validate_times(times)
+    if innovation_df is not None and (not math.isfinite(innovation_df) or innovation_df <= 2):
+        raise ValueError("innovation_df must be finite and greater than two")
     intervals = times.diff()
     if (intervals < 0).any() or (not allow_repeated_times and (intervals == 0).any()):
         raise ValueError("times must increase unless repeated times are enabled")
@@ -111,6 +119,7 @@ def multivariate_kalman_filter(
         pc.append(cov)
         transitions.append(A)
         known = torch.isfinite(observations[i])
+        weight = times.new_ones(())
         if known.any():
             H = system.H[known]
             R = torch.diag(noise[i, known])
@@ -120,6 +129,14 @@ def multivariate_kalman_filter(
             cross = cov @ H.T
             S = H @ cross + R
             chol = torch.linalg.cholesky((S + S.T) * 0.5)
+            if innovation_df is not None:
+                solved = torch.cholesky_solve(residual[:, None], chol).squeeze(-1)
+                distance = residual @ solved
+                weight = (innovation_df + len(residual)) / (innovation_df + distance)
+                weight = weight.clamp(max=1.0, min=torch.finfo(times.dtype).eps)
+                R = R / weight
+                S = H @ cross + R
+                chol = torch.linalg.cholesky((S + S.T) * 0.5)
             gain = torch.cholesky_solve(cross.T, chol).T
             mean = mean + gain @ residual
             J = eye - gain @ H
@@ -131,6 +148,8 @@ def multivariate_kalman_filter(
                 + 2 * chol.diagonal().log().sum()
                 + residual @ solved
             )
+        if innovation_weights is not None:
+            innovation_weights.append(weight)
         fm.append(mean)
         fc.append(cov)
     return KalmanResult(

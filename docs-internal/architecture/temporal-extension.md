@@ -344,3 +344,16 @@ Existing robust scalar and long-format variational GPs accept native
 custom kernels; mixed scalar variants accept continuous kernel factories.
 Joint heteroskedastic response and log-noise kernels are independently
 configurable. Default constructors and likelihoods remain unchanged.
+
+MultiOutputStateSpaceMaternGP accepts a fixed or learned low-rank white
+channel-noise factor, added to its independent diagonal noise. Historical
+and future latent conditioning use the same covariance; noisy predictions
+add the full channel block per independent query measurement.
+Robust innovation reweighting is an explicitly approximate causal
+Gaussian filter with common observed-channel weight, not an exact
+Student-t posterior or likelihood. It reuses the multichannel Joseph
+update and exposes its weights. Replicate aggregation groups exact full
+design rows only, retains per-channel counts and provenance, distinguishes
+individual and mean variance, and requires calibrated singleton noise.
+Missing replicate channels retain NaN and must be masked before exact GP
+training. No pooling across nearby times or future observations is implied.
