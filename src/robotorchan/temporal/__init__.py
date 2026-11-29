@@ -33,6 +33,12 @@ from robotorchan.temporal.multivariate_state import (
     multivariate_kalman_filter,
     multivariate_smoothed_moments,
 )
+from robotorchan.temporal.observation_noise import (
+    CorrelatedObservationState,
+    correlated_observation_state,
+    filter_correlated_observations,
+    observation_component_moments,
+)
 from robotorchan.temporal.particle_filter import ParticleFilterResult, bootstrap_particle_filter
 from robotorchan.temporal.regimes import ChangePointKernel, ChangeWindowKernel, MultiRegimeKernel
 from robotorchan.temporal.shift import elapsed_mean_shift, rolling_mean_shift
@@ -45,6 +51,7 @@ __all__ = [
     "AutoregressiveData",
     "ChangePointKernel",
     "ChangeWindowKernel",
+    "CorrelatedObservationState",
     "KalmanResult",
     "LinearStateSpace",
     "MultiRegimeKernel",
@@ -58,6 +65,7 @@ __all__ = [
     "autoregressive_rows",
     "bootstrap_particle_filter",
     "coregionalized_state_space",
+    "correlated_observation_state",
     "dataframe_to_tensors",
     "datetime_seconds",
     "distributed_lag_features",
@@ -65,6 +73,7 @@ __all__ = [
     "elapsed_autoregressive_rows",
     "elapsed_lag_features",
     "elapsed_mean_shift",
+    "filter_correlated_observations",
     "forecast_times",
     "kalman_filter",
     "kalman_smoother",
@@ -76,6 +85,7 @@ __all__ = [
     "multivariate_future_moments",
     "multivariate_kalman_filter",
     "multivariate_smoothed_moments",
+    "observation_component_moments",
     "observed_rows",
     "rolling_mean_shift",
     "rolling_origin_splits",

@@ -53,11 +53,14 @@ def multivariate_kalman_filter(
     noise_variance: Tensor,
     *,
     allow_repeated_times: bool = False,
+    noise_covariance: Tensor | None = None,
 ) -> KalmanResult:
     """Filter multichannel observations, selecting only observed channels.
 
     observations is (n, m). Noise is scalar, (m,), or (n, m), with
-    independent Gaussian errors across channels and times. NaN marks
+    independent Gaussian errors by default. Optional noise_covariance is
+    an additional (m,m) or (n,m,m) positive semidefinite covariance.
+    Errors at distinct times remain independent. NaN marks
     missing channels. State moments share the existing RTS interface.
     """
     validate_times(times)
@@ -75,6 +78,18 @@ def multivariate_kalman_filter(
     noise = noise_variance.expand_as(observations)
     if not torch.isfinite(noise).all() or (noise <= 0).any():
         raise ValueError("noise variance must be finite and positive")
+    if noise_covariance is not None:
+        if (
+            noise_covariance.shape not in ((m, m), (len(times), m, m))
+            or noise_covariance.dtype != times.dtype
+            or noise_covariance.device != times.device
+            or not torch.isfinite(noise_covariance).all()
+            or not torch.allclose(noise_covariance, noise_covariance.transpose(-1, -2))
+        ):
+            raise ValueError("noise_covariance must be finite symmetric and match dtype/device")
+        if (torch.linalg.eigvalsh(noise_covariance) < -100 * torch.finfo(times.dtype).eps).any():
+            raise ValueError("noise_covariance must be positive semidefinite")
+        noise_covariance = noise_covariance.expand(len(times), m, m)
     for value in (observations, noise, system.F, system.P_inf, system.H):
         if value.dtype != times.dtype or value.device != times.device:
             raise ValueError("all tensors must share time dtype/device")
@@ -99,6 +114,8 @@ def multivariate_kalman_filter(
         if known.any():
             H = system.H[known]
             R = torch.diag(noise[i, known])
+            if noise_covariance is not None:
+                R = R + noise_covariance[i][known][:, known]
             residual = observations[i, known] - H @ mean
             cross = cov @ H.T
             S = H @ cross + R

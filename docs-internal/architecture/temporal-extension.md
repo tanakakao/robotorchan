@@ -316,3 +316,20 @@ rather than optimizing them. Mixed q>1 uses native sequential mixed
 optimization, not exhaustive joint categorical assignment. Fixed time
 remains fixed during candidate selection. Time-only finite-state models
 do not accept arbitrary mixed design coordinates.
+
+## Phase 9: temporal observation noise and robust inference
+
+Reuse existing Student-t, contaminated Gaussian, robust relevance pursuit,
+heteroskedastic, replicate and uncertain-input GP models before adding
+specialized temporal inference. A temporal feature is not automatically
+an aging trend, and a short-scale signal is not automatically noise.
+Known white noise, colored measurement errors and latent environmental
+effects have distinct semantics. The multichannel filter accepts an
+additional PSD contemporaneous noise covariance and selects observed
+submatrices. Independent colored error states are augmented separately
+from signal states, with distinct observation projections and posterior
+cross-covariance. This is exact linear Gaussian inference at fixed
+parameters, not automatic signal/noise identifiability. Trainable
+colored-noise models, robust state inference, censoring, replicate
+extensions, uncertain-time prediction and documentation remain Phase 9
+work. Time validation and temporal split contracts remain unchanged.
