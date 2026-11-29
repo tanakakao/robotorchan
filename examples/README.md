@@ -338,3 +338,5 @@ Accuracy・NLL・Brier score・ordinal MAEをCSVへ記録します。
 [74. 状態空間GP・Kalman Filter・非線形GP状態遷移](notebooks/74_state_space_gp.ipynb)：Matérn状態行列、離散化、Filter・Smoother、密行列GP照合、学習・予測、同時サンプル、BO・AL、Particle Filter・操作候補提案。
 
 [75. 多出力・時空間Gaussian Process](notebooks/75_multioutput_spatiotemporal_gp.ipynb)：非同期観測、独立GP・ICM・LMC比較、共分散、完全・欠損格子、時空間予測、状態空間推論・学習、BO・AL・Mixed多目的候補提案。
+
+[76. ロバスト時系列GP・観測不確実性](notebooks/76_robust_temporal_gp.ipynb)：Student-t・Contaminated・異分散、繰り返し測定と未来ノイズ、相関誤差・Colored Noise、ロバストFilter、入力シナリオ、打ち切り・Mixed・多目的候補提案。
