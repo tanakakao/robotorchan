@@ -169,3 +169,29 @@ def test_mixed_multifidelity_metadata_and_data_fidelity(model_type):
         atol=1e-5,
         rtol=1e-5,
     )
+
+
+@pytest.mark.parametrize(
+    "model_type",
+    [MultiFidelityMulticlassGPClassifier, MixedMultiFidelityMulticlassGPClassifier],
+)
+def test_discrete_fidelity_sustained_training(model_type):
+    torch.manual_seed(48)
+    x = torch.quasirandom.SobolEngine(3, scramble=True, seed=48).draw(64).double()
+    x[:, 2] = torch.arange(64) % 2
+    kwargs = {}
+    if model_type is MixedMultiFidelityMulticlassGPClassifier:
+        x[:, 1] = torch.arange(64) // 2 % 2
+        kwargs["cat_dims"] = [1]
+    y = torch.bucketize(x[:, 0] + 0.35 * x[:, 1] + 0.1 * x[:, 2], x.new_tensor([0.52, 0.95]))
+    model = model_type(x, y, num_classes=3, iteration_fidelity=2, inducing_points=16, **kwargs)
+    strategies = [gp.model.variational_strategy for gp in model.class_models]
+    initial = [strategy.inducing_points.detach().clone() for strategy in strategies]
+    model.fit(epochs=150, lr=0.01)
+    for strategy, before in zip(strategies, initial, strict=True):
+        assert not strategy.inducing_points.requires_grad
+        torch.testing.assert_close(strategy.inducing_points, before)
+    with torch.no_grad():
+        probabilities = model.predict_proba(x[:8])
+    assert torch.isfinite(probabilities).all()
+    torch.testing.assert_close(probabilities.sum(-1), x.new_ones(8))
