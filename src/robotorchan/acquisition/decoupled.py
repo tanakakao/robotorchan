@@ -49,6 +49,7 @@ class qDecoupledKnowledgeGradient(AcquisitionFunction):
         infeasible_utility: float | None = None,
     ) -> None:
         super().__init__(model=model)
+        self.X_pending = None
         if not isinstance(model, ModelListGP) or len(model.models) != model.num_outputs:
             raise ValueError("requires one independent GP per output")
         if decision_X.ndim != 2 or decision_X.shape[0] == 0:
@@ -149,6 +150,7 @@ class qDecoupledExpectedPredictiveInformationGain(AcquisitionFunction):
         target_noise_functions: Sequence[Callable[[Tensor], Tensor] | None] | None = None,
     ) -> None:
         super().__init__(model=model)
+        self.X_pending = None
         if not isinstance(model, ModelListGP) or len(model.models) != model.num_outputs:
             raise ValueError("requires one independent GP per output")
         m = model.num_outputs
@@ -250,6 +252,7 @@ class qDecoupledActiveLearning(AcquisitionFunction):
         output_weights: Tensor,
     ) -> None:
         super().__init__(model=model)
+        self.X_pending = None
         if not isinstance(model, HeterogeneousModel):
             raise TypeError("requires HeterogeneousModel")
         if any(count != 1 for count in model.entry_num_outputs):
@@ -329,6 +332,7 @@ class qDecoupledParticleKnowledgeGradient(AcquisitionFunction):
         abstain_utility: float | None = None,
     ) -> None:
         super().__init__(model=model)
+        self.X_pending = None
         if not isinstance(model, HeterogeneousModel):
             raise TypeError("requires HeterogeneousModel")
         if any(count != 1 for count in model.entry_num_outputs):
