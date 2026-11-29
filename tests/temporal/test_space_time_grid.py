@@ -42,8 +42,12 @@ def test_missing_grid_latent_kronecker_fit_and_joint_paths():
     query_t = space.new_tensor([[0.4], [1.1]])
     with torch.no_grad():
         p = model.posterior(query_s, query_t)
-        assert p.mean.shape[-2:] == (2, 2)
+        # Native LatentKronecker moments are flattened, while paths retain
+        # the Cartesian (space, time) axes.
+        assert p.mean.shape == (4,)
         assert p.variance.shape == p.mean.shape
         assert torch.isfinite(p.mean).all()
         assert torch.isfinite(p.variance).all()
-        assert torch.isfinite(p.rsample(torch.Size([4]))).all()
+        samples = p.rsample(torch.Size([4]))
+        assert samples.shape == (4, 2, 2)
+        assert torch.isfinite(samples).all()
