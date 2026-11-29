@@ -1,10 +1,12 @@
 # Phase 4 cross-library BO benchmark
 
-The standard campaign has **1,466 of 1,725 trial records** (1,466 successful). Results cover all 25 seeds in **56 of 69 configurations**. 259 scheduled trial records are pending.
+The standard campaign has **1,552 of 1,725 trial records** (1,552 successful). Results cover all 25 seeds in **60 of 69 configurations**. 173 scheduled trial records are pending.
+
+This coverage comprises 1,521 separately executed runs and 31 results reused across identical configurations.
 
 | Mode | Configurations with all 25 records | Planned |
 | --- | ---: | ---: |
-| A | 44 | 57 |
+| A | 48 | 57 |
 | B | 8 | 8 |
 | C | 4 | 4 |
 
@@ -42,11 +44,13 @@ The interval is for the paired mean difference relative to Sobol. The median and
 
 #### branin_currin, q=1
 
-Two objectives with a fixed reference point. Larger hypervolume is better. Complete configurations: 2 of 7.
+Two objectives with a fixed reference point. Larger hypervolume is better. Complete configurations: 4 of 7.
 
 | Method | Algorithm | Metric | Success | Feasible runs | Finite final results | Final median [IQR] | Difference vs. Sobol [95% interval] |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| botorch | qLogNEHVI | hypervolume | 25/25 | 25 | 25 | 4534.86 [4531.48, 4535.49] | 44.1928 [36.4443, 52.3631] (n=25) |
 | optuna | TPESampler | hypervolume | 25/25 | 25 | 25 | 4516.02 [4510.51, 4521.44] | 23.0544 [14.755, 31.338] (n=25) |
+| robotorchan | qLogNEHVI | hypervolume | 25/25 | 25 | 25 | 4534.86 [4531.48, 4535.49] | 44.1928 [36.4443, 52.3631] (n=25) |
 | sobol | sobol | hypervolume | 25/25 | 25 | 25 | 4497.08 [4475.62, 4502.53] | Reference |
 
 #### c2_dtlz2, q=1
@@ -111,10 +115,12 @@ A six-dimensional continuous objective. Each configuration uses the same evaluat
 
 #### mixed_quadratic, q=1
 
-The search space combines continuous and discrete variables. Complete configurations: 3 of 8.
+The search space combines continuous and discrete variables. Complete configurations: 5 of 8.
 
 | Method | Algorithm | Metric | Success | Feasible runs | Finite final results | Final median [IQR] | Difference vs. Sobol [95% interval] |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| ax | Client:default_generation_strategy | simple_regret | 25/25 | 25 | 25 | 0.000167513 [2.64875e-05, 0.000644406] | -0.00483941 [-0.0075135, -0.00250959] (n=25) |
+| baybe | Campaign:default_recommender | simple_regret | 25/25 | 25 | 25 | 6.16882e-07 [7.92769e-09, 1.25029e-06] | -0.00537387 [-0.00804636, -0.00303471] (n=25) |
 | optuna | TPESampler | simple_regret | 25/25 | 25 | 25 | 8.10013e-06 [1.03479e-06, 1.5367e-05] | -0.00536301 [-0.00803786, -0.00302057] (n=25) |
 | random | random | simple_regret | 25/25 | 25 | 25 | 0.000731237 [0.000260181, 0.00409394] | -6.04497e-05 [-0.00419881, 0.00459505] (n=25) |
 | sobol | sobol | simple_regret | 25/25 | 25 | 25 | 0.00279775 [0.000516481, 0.00818499] | Reference |
@@ -138,13 +144,13 @@ The fixture minimizes a category-dependent quadratic with one continuous coordin
 
 | Library | Successful runs | Pair in initial design | Pair in later proposals | Found after missing from initial design | Median first proposal with pair | Median closest continuous error |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| ax | 12 | 8 | 12 | 4 | 2.0 | 0.0166177 |
-| baybe | 10 | 7 | 10 | 3 | 1.0 | 0.000863008 |
-| bofire | 5 | 4 | 5 | 1 | 1 | 0.000324879 |
-| botorch | 9 | 6 | 9 | 3 | 2 | 0.000234488 |
+| ax | 25 | 15 | 25 | 10 | 2 | 0.0129427 |
+| baybe | 25 | 15 | 25 | 10 | 1 | 0.000785418 |
+| bofire | 11 | 8 | 11 | 3 | 1 | 0.000324879 |
+| botorch | 20 | 13 | 20 | 7 | 1.0 | 0.000331658 |
 | optuna | 25 | 15 | 25 | 10 | 3 | 0.00284607 |
 | random | 25 | 15 | 25 | 10 | 3 | 0.0330661 |
-| robotorchan | 11 | 6 | 11 | 5 | 2 | 0.000234488 |
+| robotorchan | 21 | 14 | 21 | 7 | 1 | 0.000369993 |
 | sobol | 25 | 15 | 25 | 10 | 4 | 0.0528937 |
 
 These diagnostics validate the bounds, the discrete variable levels, the evaluation count and the observed objective at every recorded point. The two medians are conditional on proposing the discrete pair. Read each method with its successful-run count.
@@ -260,6 +266,8 @@ The coordinate tolerance uses relative 1e-7 and absolute 1e-9. Metric agreement 
 - [noisy_quadratic-q1-n8-b48-B](figures/noisy_quadratic-q1-n8-b48-B.png)
 
 ## Reproduction and interpretation
+
+For Branin–Currin, the pinned adapter selects the same GP and qLogNEHVI settings in Mode A and Mode B for each of robotorchan and BoTorch. The mode is a report label for these two library configurations. All 19 independently executed A/B pairs (11 for robotorchan and 8 for BoTorch) agreed on initial observations, subsequent observations, and every hypervolume value. The outstanding A slots use measured B results from the same library and seed. The [reuse table](reused-results.csv) identifies each source by its canonical JSON SHA-256 and the raw JSONL labels the copied rows. Reused rows carry their source timing and do not count as independent measurements.
 
 The runs used [b72f9e4](https://github.com/tanakakao/robotorchan/commit/b72f9e49381d5d7f36c1a1a34a55e88f29c243dc), the pinned Linux x86-64 Python 3.12 lock, CPU float64, one thread per worker and seeds 100–124. The lock pins BoTorch 0.18.1, Ax 1.3.1, Optuna 5.1.0, BayBE 0.15.2 and BoFire 0.5.0. The analyzer checks initial-observation fingerprints within each problem, evaluation budget, batch size and seed. The reference is Sobol in Mode A, BoTorch in Mode B and Optuna TPE in Mode C. The 95% intervals use 10,000 paired bootstrap resamples at the seed level. Differences favor the candidate below zero for regret and above zero for hypervolume.
 
