@@ -1,11 +1,11 @@
 # Phase 4 cross-library BO benchmark
 
-The standard campaign has **1,219 of 1,725 trial records** (1,219 successful). Results cover all 25 seeds in **46 of 69 configurations**. 506 scheduled trial records are pending.
+The standard campaign has **1,466 of 1,725 trial records** (1,466 successful). Results cover all 25 seeds in **56 of 69 configurations**. 259 scheduled trial records are pending.
 
 | Mode | Configurations with all 25 records | Planned |
 | --- | ---: | ---: |
-| A | 36 | 57 |
-| B | 6 | 8 |
+| A | 44 | 57 |
+| B | 8 | 8 |
 | C | 4 | 4 |
 
 ## Results
@@ -71,11 +71,12 @@ Fixed categorical levels in the search space. The two baselines are random sampl
 
 #### constrained_annulus, q=1
 
-An unknown outcome constraint defines an annular feasible region. A nonfinite final regret indicates that no feasible point was found. Complete configurations: 5 of 6.
+An unknown outcome constraint defines an annular feasible region. A nonfinite final regret indicates that no feasible point was found. Complete configurations: 6 of 6.
 
 | Method | Algorithm | Metric | Success | Feasible runs | Finite final results | Final median [IQR] | Difference vs. Sobol [95% interval] |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
 | ax | Client:default_generation_strategy | simple_regret | 25/25 | 25 | 25 | 0.00020515 [7.1883e-05, 0.000489158] | -0.0179317 [-0.0245649, -0.0118343] (n=25) |
+| bofire | SoboStrategy | simple_regret | 25/25 | 25 | 25 | 0.0298913 [0.014637, 0.0670167] | 0.0222379 [0.00829891, 0.0368836] (n=25) |
 | botorch | qLogNEI | simple_regret | 25/25 | 25 | 25 | 0.000172193 [8.07286e-05, 0.00047327] | -0.0178581 [-0.0245049, -0.0117922] (n=25) |
 | optuna | TPESampler | simple_regret | 25/25 | 25 | 25 | 0.0110617 [0.00368498, 0.0204916] | -0.00553767 [-0.0136827, 0.00213251] (n=25) |
 | robotorchan | qLogNEI | simple_regret | 25/25 | 25 | 25 | 0.000172193 [8.07286e-05, 0.00047327] | -0.0178581 [-0.0245049, -0.0117922] (n=25) |
@@ -83,20 +84,27 @@ An unknown outcome constraint defines an annular feasible region. A nonfinite fi
 
 #### hartmann6, q=1
 
-A six-dimensional continuous objective. Each configuration uses the same evaluation budget within a given batch size. Complete configurations: 3 of 8.
+A six-dimensional continuous objective. Each configuration uses the same evaluation budget within a given batch size. Complete configurations: 8 of 8.
 
 | Method | Algorithm | Metric | Success | Feasible runs | Finite final results | Final median [IQR] | Difference vs. Sobol [95% interval] |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| ax | Client:default_generation_strategy | simple_regret | 25/25 | 25 | 25 | 0.132423 [0.0422305, 0.192743] | -1.32766 [-1.48752, -1.15912] (n=25) |
+| baybe | Campaign:default_recommender | simple_regret | 25/25 | 25 | 25 | 0.00189203 [0.00100563, 0.123411] | -1.40081 [-1.57189, -1.22445] (n=25) |
+| bofire | SoboStrategy | simple_regret | 25/25 | 25 | 25 | 0.131824 [0.0178786, 0.137908] | -1.28602 [-1.47793, -1.08723] (n=25) |
+| botorch | qLogEI | simple_regret | 25/25 | 25 | 25 | 0.0164685 [0.00372476, 0.130082] | -1.3768 [-1.54931, -1.20247] (n=25) |
 | optuna | TPESampler | simple_regret | 25/25 | 25 | 25 | 0.242363 [0.179926, 0.345805] | -1.11908 [-1.3334, -0.891247] (n=25) |
 | random | random | simple_regret | 25/25 | 25 | 25 | 1.76213 [1.56582, 1.83458] | 0.21403 [0.0575907, 0.37501] (n=25) |
+| robotorchan | Study:qLogEI | simple_regret | 25/25 | 25 | 25 | 0.130981 [0.0171776, 0.135889] | -1.29477 [-1.49138, -1.09936] (n=25) |
 | sobol | sobol | simple_regret | 25/25 | 25 | 25 | 1.54951 [1.24615, 1.83747] | Reference |
 
 #### hartmann6, q=4
 
-A six-dimensional continuous objective. Each configuration uses the same evaluation budget within a given batch size. Complete configurations: 3 of 5.
+A six-dimensional continuous objective. Each configuration uses the same evaluation budget within a given batch size. Complete configurations: 5 of 5.
 
 | Method | Algorithm | Metric | Success | Feasible runs | Finite final results | Final median [IQR] | Difference vs. Sobol [95% interval] |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| ax | Client:default_generation_strategy | simple_regret | 25/25 | 25 | 25 | 0.0533186 [0.0133358, 0.188156] | -1.37203 [-1.54867, -1.19056] (n=25) |
+| baybe | Campaign:default_recommender | simple_regret | 25/25 | 25 | 25 | 0.00392502 [0.00131434, 0.132051] | -1.39297 [-1.56718, -1.21368] (n=25) |
 | botorch | qLogEI | simple_regret | 25/25 | 25 | 25 | 0.16007 [0.116332, 0.278957] | -1.24872 [-1.43475, -1.06063] (n=25) |
 | robotorchan | Study:qLogEI | simple_regret | 25/25 | 25 | 25 | 0.210004 [0.130415, 0.322745] | -1.22428 [-1.39145, -1.05748] (n=25) |
 | sobol | sobol | simple_regret | 25/25 | 25 | 25 | 1.54951 [1.24615, 1.83747] | Reference |
@@ -124,6 +132,23 @@ Additive observation noise. The optimizer sees the noisy response, and regret us
 | robotorchan | qLogNEI | simple_regret | 25/25 | 25 | 25 | 0.000564267 [0.000286457, 0.00110604] | -0.00331723 [-0.00488918, -0.00181275] (n=25) |
 | sobol | sobol | simple_regret | 25/25 | 25 | 25 | 0.00271465 [0.00178784, 0.00757587] | Reference |
 
+### Mixed Quadratic: discovering the optimal discrete pair
+
+The fixture minimizes a category-dependent quadratic with one continuous coordinate in [0, 1], one integer in {0, 1, 2, 3, 4}, and one categorical label in {0, 1, 2}. The optimum is (0.8, 2, 1), with objective value zero. The [discovery table](mixed-discovery.csv) counts runs that evaluated the discrete pair (integer 2, category 1) during the common initial design and during the subsequent 48 proposals. For runs that proposed the pair, it reports when it first appeared and how close the best corresponding continuous coordinate was to 0.8.
+
+| Library | Successful runs | Pair in initial design | Pair in later proposals | Found after missing from initial design | Median first proposal with pair | Median closest continuous error |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| ax | 12 | 8 | 12 | 4 | 2.0 | 0.0166177 |
+| baybe | 10 | 7 | 10 | 3 | 1.0 | 0.000863008 |
+| bofire | 5 | 4 | 5 | 1 | 1 | 0.000324879 |
+| botorch | 9 | 6 | 9 | 3 | 2 | 0.000234488 |
+| optuna | 25 | 15 | 25 | 10 | 3 | 0.00284607 |
+| random | 25 | 15 | 25 | 10 | 3 | 0.0330661 |
+| robotorchan | 11 | 6 | 11 | 5 | 2 | 0.000234488 |
+| sobol | 25 | 15 | 25 | 10 | 4 | 0.0528937 |
+
+These diagnostics validate the bounds, the discrete variable levels, the evaluation count and the observed objective at every recorded point. The two medians are conditional on proposing the discrete pair. Read each method with its successful-run count.
+
 ### Constraint feasibility after the shared initial design
 
 The annulus objective is squared radius, with a minimum of 0.25 on the feasible annulus between radii 0.5 and 1.0. A candidate is feasible when all recorded slacks are nonnegative. The [feasibility table](feasibility.csv) reports whether at least one feasible point appeared during initialization and whether at least one appeared among the subsequent proposals. A recovered run starts with zero feasible points and finds one among the subsequent proposals. Violation rates below use only the proposal stage. Partial conditions are available in the CSV with their successful sample counts.
@@ -132,6 +157,7 @@ The annulus objective is squared radius, with a minimum of 0.25 on the feasible 
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
 | c2_dtlz2 | sobol | 25 | 12 | 24 | 12 | 93.3% |
 | constrained_annulus | ax | 25 | 25 | 25 | 0 | 70.0% |
+| constrained_annulus | bofire | 25 | 25 | 15 | 0 | 97.5% |
 | constrained_annulus | botorch | 25 | 25 | 25 | 0 | 87.5% |
 | constrained_annulus | optuna | 25 | 25 | 25 | 0 | 40.0% |
 | constrained_annulus | robotorchan | 25 | 25 | 25 | 0 | 87.5% |
@@ -143,23 +169,35 @@ The q=4 data contain 12 initial observations followed by 13 complete four-point 
 
 | Method | Successful recorded runs | Generation method | Verified batches per run |
 | --- | ---: | --- | ---: |
-| ax | 6/25 | multiple_trials | 13 |
-| baybe | 4/25 | library_batch | 13 |
+| ax | 25/25 | multiple_trials | 13 |
+| baybe | 25/25 | library_batch | 13 |
 | botorch | 25/25 | joint_acquisition | 13 |
 | robotorchan | 25/25 | joint_acquisition | 13 |
 | sobol | 25/25 | independent | 13 |
 
+### Hartmann6 learning curves by batch size
+
+Each panel shares the same axes. The x-axis counts completed evaluations and uses the actual points at which a complete batch was observed. Lines show the median and shading marks the interquartile range. Dashed lines use fewer than 25 successful seeds.
+
+![Hartmann6 Mode A learning curves for q=1 and q=4](figures/hartmann6-batch-comparison.png)
+
 ### Additional paired comparisons
 
-The [paired diagnostics](paired-diagnostics.csv) compare final regret and proposal violation fractions. In each row the difference is the method minus the reference. For violation fractions, differences are shown as percentage points. The 95% percentile intervals use 10,000 seed-level paired bootstrap resamples. These are descriptive, individual intervals. Read each row with its matched-seed count.
+The [paired diagnostics](paired-diagnostics.csv) compare final regret and proposal violation fractions. In each row the difference is the method minus the reference. For violation fractions, differences are shown as percentage points. The 95% percentile intervals use 10,000 seed-level paired bootstrap resamples. These are descriptive, individual intervals. Read each row with its matched-seed count. The Hartmann6 q=4 versus q=1 comparisons hold the library, initial design and evaluation budget fixed. They compare each adapter's configured generation path at the two batch sizes.
 
-| Problem | q | Metric | Method | Reference | Matched seeds | Mean difference [95% interval] |
-| --- | ---: | --- | --- | --- | ---: | --- |
-| hartmann6 | 4 | Simple Regret | robotorchan | botorch | 25 | +0.024438 [-0.053096, +0.10377] |
-| constrained_annulus | 1 | Proposal violation | robotorchan | sobol | 25 | +47.1 pp [+43.8 pp, +50.3 pp] |
-| constrained_annulus | 1 | Proposal violation | botorch | sobol | 25 | +47.1 pp [+43.8 pp, +50.3 pp] |
-| constrained_annulus | 1 | Proposal violation | ax | sobol | 25 | +28.5 pp [+23.1 pp, +33.3 pp] |
-| constrained_annulus | 1 | Proposal violation | optuna | sobol | 25 | +0.3 pp [-3.5 pp, +3.9 pp] |
+| Problem | q | Metric | Method | Reference | Reference q | Matched seeds | Mean difference [95% interval] |
+| --- | ---: | --- | --- | --- | ---: | ---: | --- |
+| hartmann6 | 4 | Simple Regret | robotorchan | botorch | 4 | 25 | +0.024438 [-0.053096, +0.10377] |
+| constrained_annulus | 1 | Proposal violation | robotorchan | sobol | 1 | 25 | +47.1 pp [+43.8 pp, +50.3 pp] |
+| constrained_annulus | 1 | Proposal violation | botorch | sobol | 1 | 25 | +47.1 pp [+43.8 pp, +50.3 pp] |
+| constrained_annulus | 1 | Proposal violation | ax | sobol | 1 | 25 | +28.5 pp [+23.1 pp, +33.3 pp] |
+| constrained_annulus | 1 | Proposal violation | optuna | sobol | 1 | 25 | +0.3 pp [-3.5 pp, +3.9 pp] |
+| constrained_annulus | 1 | Proposal violation | bofire | sobol | 1 | 25 | +58.6 pp [+55.9 pp, +61.1 pp] |
+| hartmann6 | 4 | Simple Regret | robotorchan | robotorchan | 1 | 25 | +0.070495 [-0.053923, +0.16952] |
+| hartmann6 | 4 | Simple Regret | botorch | botorch | 1 | 25 | +0.12809 [+0.076791, +0.18596] |
+| hartmann6 | 4 | Simple Regret | ax | ax | 1 | 25 | -0.044367 [-0.089625, -0.0051065] |
+| hartmann6 | 4 | Simple Regret | baybe | baybe | 1 | 25 | +0.0078403 [+0.0012278, +0.01922] |
+| hartmann6 | 4 | Simple Regret | sobol | sobol | 1 | 25 | +0 [+0, +0] |
 
 To regenerate this CSV, run the bundled phase4_diagnostics.py on the campaign results.jsonl in the pinned analysis environment.
 
@@ -175,6 +213,7 @@ On Branin, the matched robotorchan and BoTorch qLogEI runs returned exactly the 
 | --- | --- | --- | --- | --- | --- | --- |
 | branin | B | robotorchan | botorch | simple_regret | 25 | 0 [0, 0] |
 | branin | C | optuna-gp | optuna | simple_regret | 25 | -0.45973 [-0.64245, -0.29971] |
+| branin_currin | B | robotorchan | botorch | hypervolume | 25 | 0 [0, 0] |
 | branin_currin | C | optuna-gp | optuna | hypervolume | 25 | 23.606 [18.428, 29.621] |
 | constrained_annulus | C | optuna-gp | optuna | simple_regret | 25 | -0.012595 [-0.016871, -0.0084949] |
 | hartmann6 | B | robotorchan | botorch | simple_regret | 25 | 0 [0, 0] |
@@ -191,14 +230,14 @@ Each panel compares the two samplers using the corresponding problem and fixed e
 
 The table uses seed pairs with two successful runs. Agreement is measured on proposals after the initial observations.
 
-| Problem | Seed pairs | Exact trajectories | Matching proposals within tolerance | Max absolute difference |
-| --- | ---: | ---: | ---: | ---: |
-| branin | 25/25 | 25/25 | 1000/1000 | 0 |
-| hartmann6 | 25/25 | 25/25 | 1300/1300 | 0 |
-| noisy_quadratic | 25/25 | 25/25 | 1000/1000 | 0 |
-| branin_currin | 19/25 | 19/19 | 1140/1140 | 0 |
+| Problem | Seed pairs | Exact trajectories | Matching proposals within tolerance | Max absolute difference | Exact metric curves |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| branin | 25/25 | 25/25 | 1000/1000 | 0 | 25/25 |
+| hartmann6 | 25/25 | 25/25 | 1300/1300 | 0 | 25/25 |
+| noisy_quadratic | 25/25 | 25/25 | 1000/1000 | 0 | 25/25 |
+| branin_currin | 25/25 | 25/25 | 1500/1500 | 0 | 25/25 |
 
-The coordinate tolerance uses relative 1e-7 and absolute 1e-9. Acquisition function values are outside the recorded trajectory data.
+The coordinate tolerance uses relative 1e-7 and absolute 1e-9. Metric agreement uses every saved regret or hypervolume value. Acquisition function values are outside the recorded trajectory data.
 
 ### Learning curves
 
