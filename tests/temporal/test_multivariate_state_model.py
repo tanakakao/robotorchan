@@ -55,7 +55,7 @@ def test_model_fit_and_bo_al_candidates():
     assert model.log_likelihood() >= before - 1e-8
     transform = ScalarizedPosteriorTransform(weights=t.new_tensor([0.7, 0.3]))
     bo = LogExpectedImprovement(model, best_f=0.5, posterior_transform=transform)
-    al = qPosteriorVariance(model, posterior_transform=transform)
+    al = qPosteriorVariance(model, output_index=0)
     for acq, q in ((bo, 1), (al, 2)):
         candidate, score = optimize_acqf(
             acq,
