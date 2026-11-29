@@ -145,3 +145,31 @@ def test_terminal_filter_matches_full_history(nu):
     assert posterior.mean.shape == (1, 2, 1)
     posterior.mean.sum().backward()
     assert torch.isfinite(query.grad).all()
+
+
+def test_prepared_future_prediction_and_invalidation():
+    x = torch.linspace(0, 1, 12, dtype=torch.double).unsqueeze(-1)
+    model = StateSpaceMaternGP(x, x.sin())
+    model.eval()
+    query = torch.tensor([[[1.1], [1.2]]], dtype=x.dtype, requires_grad=True)
+    with pytest.raises(RuntimeError, match="frozen"):
+        model.prepare_future_prediction()
+    model.requires_grad_(False)
+    reference = model.posterior(query)
+    model.prepare_future_prediction()
+    cached = model.posterior(query)
+    torch.testing.assert_close(cached.mean, reference.mean)
+    torch.testing.assert_close(cached.mvn.covariance_matrix, reference.mvn.covariance_matrix)
+    cached.mean.sum().backward()
+    assert torch.isfinite(query.grad).all()
+    with torch.no_grad():
+        model.mean_constant.add_(0.5)
+    changed = model.posterior(query)
+    model.clear_future_prediction()
+    torch.testing.assert_close(changed.mean, model.posterior(query).mean)
+    model.prepare_future_prediction()
+    model.train()
+    model.requires_grad_(True)
+    model.eval()
+    with pytest.raises(RuntimeError, match="frozen"):
+        model.prepare_future_prediction()
