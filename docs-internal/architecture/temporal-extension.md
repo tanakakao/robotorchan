@@ -265,3 +265,18 @@ covariance is separable, but arbitrary observation locations need not
 form a Kronecker grid. Complete block designs can use KroneckerMultiTaskGP;
 asynchronous observations use MultiTaskGP. LatentKroneckerGP, LMC and
 spatiotemporal state-space inference remain subsequent Phase 8 work.
+
+### LMC and incomplete Cartesian grids
+
+make_lmc_kernel composes distinct native input kernels with independent
+IndexKernel task covariances. This is a sum of separable components,
+including each IndexKernel's diagonal residual. Use native SingleTaskGP
+on explicit task rows, not MultiTaskGP (which would multiply by another
+task covariance). Fixed task IDs are required for continuous candidate
+optimization; mixed per-candidate tasks and simultaneous multiobjective
+output semantics are not inferred from scalar long-format rows.
+space_time_grid retains exact spatial/time coordinate provenance and
+NaN holes; it rejects duplicate pairs and entirely unobserved axis
+coordinates. Existing LatentKroneckerGP performs masked grid inference
+and native pathwise sampling. It remains a structured grid posterior,
+not an ordinary multiobjective output posterior.
