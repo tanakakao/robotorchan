@@ -95,7 +95,7 @@ def kalman_filter(
 
 
 def kalman_smoother(result: KalmanResult) -> tuple[Tensor, Tensor]:
-    """Rauch–Tung–Striebel smoothed marginal state moments.
+    """Rauch-Tung-Striebel smoothed marginal state moments.
 
     Unlike filtering, smoothing uses future observations within the supplied
     sequence. Do not use smoothed states as past-only features.
