@@ -92,7 +92,7 @@ def bootstrap_particle_filter(
                 or torch.isnan(scores).any()
                 or torch.isposinf(scores).any()
             ):
-                raise ValueError("observation log probabilities must be finite or -inf per particle")
+                raise ValueError("particle log probabilities must be finite or -inf")
             updated = log_weights + scores
             normalizer = torch.logsumexp(updated, dim=0)
             if not torch.isfinite(normalizer):
