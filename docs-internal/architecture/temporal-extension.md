@@ -370,3 +370,16 @@ training times. CensoredSingleTaskGP uses exact-density and interval-mass
 terms in a quadrature ELBO; finite bound proxies are initialization only.
 Known noise scale is fixed, latent predictions are not clipped, and
 censored observation prediction is not represented as Gaussian.
+
+MultiOutputColoredNoiseStateSpaceGP independently parameterizes signal
+and colored-error coregionalization, reusing the multichannel filter,
+RTS projection and native joint Gaussian posterior. Observation prediction
+adds colored cross-covariance and independent per-measurement white
+channel covariance. Censored scalar variational GP accepts native mixed
+covariance or a full long-format LMC kernel; LongFormatMultiOutputGP
+preserves output covariance without duplicated training. Scenario
+integration requires explicit multi-output covariance layout and
+ScenarioMomentGP exposes a Gaussian moment approximation for acquisition
+optimization, not exact mixture utility. Candidate-specific scenarios
+require matching q; category offsets and feasible actual-time ranges
+are caller responsibilities.

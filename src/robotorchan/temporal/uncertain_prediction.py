@@ -5,7 +5,11 @@ from torch import Tensor
 
 
 def scenario_predictive_moments(
-    model, scenarios: Tensor, *, weights: Tensor | None = None
+    model,
+    scenarios: Tensor,
+    *,
+    weights: Tensor | None = None,
+    covariance_layout: str | None = None,
 ) -> tuple[Tensor, Tensor]:
     """Integrate joint Gaussian predictions across discrete input scenarios.
 
@@ -13,8 +17,9 @@ def scenario_predictive_moments(
     entire candidate batch, allowing correlated clock/environment errors.
     Return mean (...,q,m) and point-major covariance (...,q*m,q*m).
     The mixture is generally not Gaussian; these are its first two moments.
-    Models must return a scalar Gaussian posterior. No independence across
-    q is assumed. Multitask covariance layout is intentionally not inferred.
+    For multiple outputs explicitly specify point_major or output_major
+    according to the model's covariance contract. No independence across q
+    is assumed.
     """
     if (
         scenarios.ndim < 3
@@ -24,6 +29,8 @@ def scenario_predictive_moments(
         or not torch.isfinite(scenarios).all()
     ):
         raise ValueError("scenarios must be finite floating (s,...,q,d)")
+    if covariance_layout not in (None, "point_major", "output_major"):
+        raise ValueError("invalid covariance layout")
     s = scenarios.shape[0]
     if weights is None:
         weights = scenarios.new_full((s,), 1 / s)
@@ -43,8 +50,13 @@ def scenario_predictive_moments(
         mean = p.mean
         q, m = mean.shape[-2:]
         cov = p.distribution.covariance_matrix
-        if m != 1 or cov.shape[-2:] != (q, q):
-            raise ValueError("scenario integration currently requires scalar Gaussian output")
+        if cov.shape[-2:] != (q * m, q * m):
+            raise ValueError("scenario integration requires a full Gaussian covariance")
+        if m > 1 and covariance_layout is None:
+            raise ValueError("multitask predictions require an explicit covariance layout")
+        if m > 1 and covariance_layout == "output_major":
+            order = torch.arange(q * m, device=X.device).reshape(m, q).T.flatten()
+            cov = cov[..., order, :][..., :, order]
         means.append(mean)
         covariances.append(cov)
     mean = torch.stack(means)

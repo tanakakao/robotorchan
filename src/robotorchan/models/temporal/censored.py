@@ -8,7 +8,11 @@ from gpytorch.utils.memoize import clear_cache_hook
 from gpytorch.utils.quadrature import GaussHermiteQuadrature1D
 from torch import Tensor
 
-from robotorchan.models.base import RawDataMixin
+from robotorchan.models.base import (
+    ContinuousKernelFactory,
+    RawDataMixin,
+    make_mixed_covar_module,
+)
 from robotorchan.models.robust.student_t import _RobustObservationFitMixin
 from robotorchan.models.standard.variational import SingleTaskVariationalGP
 
@@ -67,6 +71,8 @@ class CensoredSingleTaskGP(_RobustObservationFitMixin, RawDataMixin, torch.nn.Mo
         noise_scale: float,
         covar_module: Kernel | None = None,
         num_inducing: int = 32,
+        cat_dims: list[int] | None = None,
+        cont_kernel_factory: ContinuousKernelFactory | None = None,
     ) -> None:
         super().__init__()
         if (
@@ -94,6 +100,17 @@ class CensoredSingleTaskGP(_RobustObservationFitMixin, RawDataMixin, torch.nn.Mo
             (lower + upper) / 2,
             torch.where(torch.isfinite(lower), lower, upper),
         )
+        if cat_dims is not None:
+            if covar_module is not None:
+                raise ValueError("choose covar_module or cat_dims, not both")
+            covar_module = make_mixed_covar_module(
+                input_dim=train_X.shape[-1],
+                cat_dims=cat_dims,
+                cont_kernel_factory=cont_kernel_factory,
+                batch_shape=torch.Size(),
+            )
+        elif cont_kernel_factory is not None:
+            raise ValueError("cont_kernel_factory requires cat_dims")
         self.response_model = SingleTaskVariationalGP(
             train_X,
             proxy,
@@ -119,6 +136,10 @@ class CensoredSingleTaskGP(_RobustObservationFitMixin, RawDataMixin, torch.nn.Mo
     @property
     def raw_train_Yvar(self) -> None:
         return None
+
+    @property
+    def batch_shape(self) -> torch.Size:
+        return torch.Size()
 
     @property
     def num_outputs(self) -> int:
