@@ -146,8 +146,8 @@ def benchmark_temporal_gp_isolated(
     """Measure whole-process peak RSS in a fresh interpreter for each model.
 
     RSS includes interpreter, libraries, training and prediction allocations.
-    Linux and macOS expose peak RSS through resource; other platforms return
-    None. Startup time is excluded from the model timing metrics.
+    Linux and macOS use resource; Windows uses peak working set size.
+    Other platforms return None. Startup time is excluded from the model timing metrics.
     """
     results = []
     for method in methods:
@@ -183,14 +183,57 @@ def benchmark_temporal_sensitivity(
     return results
 
 
-def _main() -> None:
-    config = json.loads(sys.argv[1])
-    row = asdict(benchmark_temporal_gp(**config)[0])
+def _peak_rss_bytes() -> int | None:
     if sys.platform in ("linux", "darwin"):
         import resource
 
         rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-        row["peak_rss_bytes"] = int(rss * (1024 if sys.platform == "linux" else 1))
+        return int(rss * (1024 if sys.platform == "linux" else 1))
+    if sys.platform == "win32":
+        import ctypes
+        from ctypes import wintypes
+
+        class ProcessMemoryCounters(ctypes.Structure):
+            _fields_ = [
+                ("cb", wintypes.DWORD),
+                ("PageFaultCount", wintypes.DWORD),
+                *(
+                    (name, ctypes.c_size_t)
+                    for name in (
+                        "PeakWorkingSetSize",
+                        "WorkingSetSize",
+                        "QuotaPeakPagedPoolUsage",
+                        "QuotaPagedPoolUsage",
+                        "QuotaPeakNonPagedPoolUsage",
+                        "QuotaNonPagedPoolUsage",
+                        "PagefileUsage",
+                        "PeakPagefileUsage",
+                    )
+                ),
+            ]
+
+        kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+        psapi = ctypes.WinDLL("psapi", use_last_error=True)
+        kernel.GetCurrentProcess.restype = wintypes.HANDLE
+        get_memory = psapi.GetProcessMemoryInfo
+        get_memory.argtypes = [
+            wintypes.HANDLE,
+            ctypes.POINTER(ProcessMemoryCounters),
+            wintypes.DWORD,
+        ]
+        get_memory.restype = wintypes.BOOL
+        counters = ProcessMemoryCounters()
+        counters.cb = ctypes.sizeof(counters)
+        if not get_memory(kernel.GetCurrentProcess(), ctypes.byref(counters), counters.cb):
+            raise ctypes.WinError(ctypes.get_last_error())
+        return int(counters.PeakWorkingSetSize)
+    return None
+
+
+def _main() -> None:
+    config = json.loads(sys.argv[1])
+    row = asdict(benchmark_temporal_gp(**config)[0])
+    row["peak_rss_bytes"] = _peak_rss_bytes()
     print(json.dumps(row))
 
 
