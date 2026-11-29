@@ -8,7 +8,7 @@ from dataclasses import asdict, dataclass
 from time import perf_counter
 
 import torch
-from gpytorch.kernels import MaternKernel, ScaleKernel
+from gpytorch.kernels import GridInterpolationKernel, MaternKernel, ScaleKernel
 
 from robotorchan.models.standard.single_task import SingleTaskGP
 from robotorchan.models.temporal.scalable import (
@@ -180,6 +180,60 @@ def benchmark_temporal_sensitivity(
             config = dict(kwargs, **{parameter: value})
             row = benchmark_temporal_gp(methods=(method,), **config)[0]
             results.append(dict(asdict(row), parameter=parameter, parameter_value=value))
+    return results
+
+
+def benchmark_ski_approximation(
+    *,
+    n_train: int = 64,
+    n_test: int = 24,
+    grid_sizes: tuple[int, ...] = (16, 32, 64, 128),
+    lengthscale: float = 0.15,
+    noise_variance: float = 0.01,
+) -> list[dict]:
+    """Isolate SKI covariance approximation error with fixed GP parameters.
+
+    Dense conditioning is intentional here: this diagnostic measures accuracy,
+    not scalable inference speed. Both models use the same zero mean, unit
+    output variance, Matérn 3/2 lengthscale and observation noise.
+    """
+    if min(n_train, n_test) < 1 or lengthscale <= 0 or noise_variance <= 0:
+        raise ValueError("Sizes, lengthscale and noise must be positive")
+    if any(size < 4 for size in grid_sizes):
+        raise ValueError("Grid sizes must be at least four")
+    x = torch.linspace(0, 1, n_train + n_test, dtype=torch.double).unsqueeze(-1)
+    y = (8 * x[:n_train]).sin()
+    eye = torch.eye(n_train, dtype=x.dtype)
+
+    def condition(covariance):
+        cross = covariance[n_train:, :n_train]
+        chol = torch.linalg.cholesky(covariance[:n_train, :n_train] + noise_variance * eye)
+        mean = cross @ torch.cholesky_solve(y, chol)
+        cov = covariance[n_train:, n_train:] - cross @ torch.cholesky_solve(cross.T, chol)
+        return mean, cov
+
+    with torch.no_grad():
+        kernel = MaternKernel(nu=1.5).double()
+        kernel.lengthscale = lengthscale
+        exact = kernel(x).to_dense()
+        mean, cov = condition(exact)
+        results = []
+        for size in grid_sizes:
+            ski = GridInterpolationKernel(
+                kernel, grid_size=size, num_dims=1, grid_bounds=[(-0.1, 1.1)]
+            ).double()
+            approximate = ski(x).to_dense()
+            approx_mean, approx_cov = condition(approximate)
+            results.append(
+                {
+                    "grid_size": size,
+                    "kernel_relative_error": float((approximate - exact).norm() / exact.norm()),
+                    "posterior_mean_rmse": float((approx_mean - mean).square().mean().sqrt()),
+                    "posterior_covariance_relative_error": float(
+                        (approx_cov - cov).norm() / cov.norm()
+                    ),
+                }
+            )
     return results
 
 
