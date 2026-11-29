@@ -31,6 +31,7 @@ from robotorchan.temporal.multivariate_state import (
     coregionalized_state_space,
     multivariate_future_moments,
     multivariate_kalman_filter,
+    multivariate_smoothed_moments,
 )
 from robotorchan.temporal.particle_filter import ParticleFilterResult, bootstrap_particle_filter
 from robotorchan.temporal.regimes import ChangePointKernel, ChangeWindowKernel, MultiRegimeKernel
@@ -74,6 +75,7 @@ __all__ = [
     "matern_state_space",
     "multivariate_future_moments",
     "multivariate_kalman_filter",
+    "multivariate_smoothed_moments",
     "observed_rows",
     "rolling_mean_shift",
     "rolling_origin_splits",

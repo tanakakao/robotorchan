@@ -7,7 +7,7 @@ import torch
 from torch import Tensor
 
 from robotorchan.temporal.axis import validate_times
-from robotorchan.temporal.kalman import KalmanResult
+from robotorchan.temporal.kalman import KalmanResult, kalman_smoother
 from robotorchan.temporal.state_space import LinearStateSpace
 
 
@@ -156,3 +156,45 @@ def multivariate_future_moments(
     correction = projection.unsqueeze(-3) @ reduction @ projection.unsqueeze(-4).transpose(-1, -2)
     cov = (prior - correction).transpose(-3, -2).reshape(*query.shape[:-1], q * m, q * m)
     return mean, (cov + cov.transpose(-1, -2)) * 0.5
+
+
+def multivariate_smoothed_moments(
+    system: LinearStateSpace, times: Tensor, y: Tensor, noise: Tensor, query: Tensor
+) -> tuple[Tensor, Tensor]:
+    """Joint latent output moments for one arbitrary query vector.
+
+    Merge unobserved query rows with training data and propagate RTS
+    backward gains to recover the full interleaved output covariance.
+    """
+    n, q, m = len(times), len(query), system.H.shape[0]
+    combined = torch.cat((times, query))
+    order = combined.argsort(stable=True)
+    observations = torch.cat((y, y.new_full((q, m), float("nan"))))[order]
+    noises = torch.cat((noise.expand_as(y), y.new_ones((q, m))))[order]
+    result = multivariate_kalman_filter(
+        system, combined[order], observations, noises, allow_repeated_times=True
+    )
+    means, covariances = kalman_smoother(result)
+    positions = order.argsort()[n:]
+    sorted_positions, permutation = positions.sort()
+    H = system.H
+    cross = result.filtered_covariance[:-1] @ result.transitions[1:].transpose(-1, -2)
+    gains = torch.linalg.solve(result.predicted_covariance[1:], cross.transpose(-1, -2))
+    gains = gains.transpose(-1, -2)
+    indices = sorted_positions.tolist()
+    blocks = {}
+    for j, end in enumerate(indices):
+        state_cross = covariances[end]
+        blocks[j, j] = H @ state_cross @ H.T
+        cursor = end
+        for i in range(j - 1, -1, -1):
+            start = indices[i]
+            for k in range(cursor - 1, start - 1, -1):
+                state_cross = gains[k] @ state_cross
+            block = H @ state_cross @ H.T
+            blocks[i, j] = block
+            blocks[j, i] = block.T
+            cursor = start
+    inverse = permutation.argsort().tolist()
+    cov = torch.cat([torch.cat([blocks[i, j] for j in inverse], dim=-1) for i in inverse], dim=-2)
+    return means[positions] @ H.T, (cov + cov.T) * 0.5

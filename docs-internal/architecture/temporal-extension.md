@@ -299,3 +299,10 @@ native multitask Gaussian posterior, using explicit final-column task
 IDs and the full joint covariance. Training stays with the underlying GP.
 This model view is not a new independent GP or a replacement for
 MultiTaskGP. Formal registry integration is deferred to Phase 17.
+
+MultiOutputStateSpaceMaternGP adds native fit and joint Gaussian posterior
+for finite latent Matérn mixtures with learned mixing or fixed spatial
+factors, learned or fixed diagonal observation noise, and historical
+queries through RTS cross-covariance. Unit latent variance avoids redundant
+amplitude parameterization. All output channels need training observations.
+No arbitrary-location interpolation, caching or fantasy update is implied.
