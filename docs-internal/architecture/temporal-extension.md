@@ -333,3 +333,14 @@ parameters, not automatic signal/noise identifiability. Trainable
 colored-noise models, robust state inference, censoring, replicate
 extensions, uncertain-time prediction and documentation remain Phase 9
 work. Time validation and temporal split contracts remain unchanged.
+
+The scalar ColoredNoiseStateSpaceGP reuses the existing state-space fit
+and separates signal, colored error and white noise in its posterior.
+Calibration error parameters are fixed by default; optional learning is
+not evidence of identifiability. The joint component posterior retains
+cross-time and signal/error cross-covariance. The smoother supports an
+alternative output projection without changing the observation model.
+Existing robust scalar and long-format variational GPs accept native
+custom kernels; mixed scalar variants accept continuous kernel factories.
+Joint heteroskedastic response and log-noise kernels are independently
+configurable. Default constructors and likelihoods remain unchanged.

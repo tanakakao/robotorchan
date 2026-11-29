@@ -176,7 +176,14 @@ def multivariate_future_moments(
 
 
 def multivariate_smoothed_moments(
-    system: LinearStateSpace, times: Tensor, y: Tensor, noise: Tensor, query: Tensor
+    system: LinearStateSpace,
+    times: Tensor,
+    y: Tensor,
+    noise: Tensor,
+    query: Tensor,
+    *,
+    projection: Tensor | None = None,
+    noise_covariance: Tensor | None = None,
 ) -> tuple[Tensor, Tensor]:
     """Joint latent output moments for one arbitrary query vector.
 
@@ -188,13 +195,21 @@ def multivariate_smoothed_moments(
     order = combined.argsort(stable=True)
     observations = torch.cat((y, y.new_full((q, m), float("nan"))))[order]
     noises = torch.cat((noise.expand_as(y), y.new_ones((q, m))))[order]
+    if noise_covariance is not None:
+        observed_cov = noise_covariance.expand(n, m, m)
+        noise_covariance = torch.cat((observed_cov, y.new_zeros((q, m, m))))[order]
     result = multivariate_kalman_filter(
-        system, combined[order], observations, noises, allow_repeated_times=True
+        system,
+        combined[order],
+        observations,
+        noises,
+        allow_repeated_times=True,
+        noise_covariance=noise_covariance,
     )
     means, covariances = kalman_smoother(result)
     positions = order.argsort()[n:]
     sorted_positions, permutation = positions.sort()
-    H = system.H
+    H = system.H if projection is None else projection
     cross = result.filtered_covariance[:-1] @ result.transitions[1:].transpose(-1, -2)
     gains = torch.linalg.solve(result.predicted_covariance[1:], cross.transpose(-1, -2))
     gains = gains.transpose(-1, -2)

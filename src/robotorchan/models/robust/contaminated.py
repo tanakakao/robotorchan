@@ -6,10 +6,11 @@ import math
 
 import torch
 from botorch.posteriors.gpytorch import GPyTorchPosterior
+from gpytorch.kernels import Kernel
 from gpytorch.utils.quadrature import GaussHermiteQuadrature1D
 from torch import Tensor, nn
 
-from robotorchan.models.base import RawDataMixin
+from robotorchan.models.base import ContinuousKernelFactory, RawDataMixin
 from robotorchan.models.robust.student_t import (
     _multitask_covar_module,
     _RobustObservationFitMixin,
@@ -36,6 +37,7 @@ class ContaminatedSingleTaskGP(_RobustObservationFitMixin, RawDataMixin, nn.Modu
         num_inducing: int = 32,
         num_likelihood_samples: int = 16,
         beta: float = 1.0,
+        covar_module: Kernel | None = None,
     ) -> None:
         super().__init__()
         if train_Y.shape[-1] != 1:
@@ -58,6 +60,7 @@ class ContaminatedSingleTaskGP(_RobustObservationFitMixin, RawDataMixin, nn.Modu
         self.response_model = SingleTaskVariationalGP(
             train_X,
             train_Y,
+            covar_module=covar_module,
             inducing_points=inducing,
         )
         self._store_raw_tensor("train_X", train_X.detach().clone())
@@ -208,6 +211,7 @@ class MixedContaminatedSingleTaskGP(ContaminatedSingleTaskGP):
         num_inducing: int = 32,
         num_likelihood_samples: int = 16,
         beta: float = 1.0,
+        cont_kernel_factory: ContinuousKernelFactory | None = None,
     ) -> None:
         nn.Module.__init__(self)
         if train_Y.shape[-1] != 1:
@@ -230,6 +234,7 @@ class MixedContaminatedSingleTaskGP(ContaminatedSingleTaskGP):
             train_X,
             train_Y,
             cat_dims=cat_dims,
+            cont_kernel_factory=cont_kernel_factory,
             inducing_points=inducing,
         )
         self.cat_dims = self.response_model.cat_dims
@@ -253,6 +258,7 @@ class ContaminatedMultiTaskGP(ContaminatedSingleTaskGP):
         num_inducing: int = 32,
         num_likelihood_samples: int = 16,
         beta: float = 1.0,
+        covar_module: Kernel | None = None,
     ) -> None:
         nn.Module.__init__(self)
         self._initialize_multitask(
@@ -266,6 +272,7 @@ class ContaminatedMultiTaskGP(ContaminatedSingleTaskGP):
             num_inducing=num_inducing,
             num_likelihood_samples=num_likelihood_samples,
             beta=beta,
+            covar_module=covar_module,
         )
 
     def _initialize_multitask(
@@ -281,6 +288,7 @@ class ContaminatedMultiTaskGP(ContaminatedSingleTaskGP):
         num_inducing: int,
         num_likelihood_samples: int,
         beta: float,
+        covar_module: Kernel | None,
     ) -> None:
         if train_Y.shape[-1] != 1:
             raise ValueError("train_Y must have a single output.")
@@ -292,7 +300,8 @@ class ContaminatedMultiTaskGP(ContaminatedSingleTaskGP):
             raise ValueError("num_inducing and num_likelihood_samples must be positive.")
         if beta <= 0:
             raise ValueError("beta must be positive.")
-        covar_module, task_dim = _multitask_covar_module(train_X, task_feature, cat_dims=cat_dims)
+        default_covar, task_dim = _multitask_covar_module(train_X, task_feature, cat_dims=cat_dims)
+        covar_module = default_covar if covar_module is None else covar_module
         self.contamination_probability = float(contamination_probability)
         self.inlier_scale = float(inlier_scale)
         self.outlier_scale = float(outlier_scale)
@@ -326,6 +335,7 @@ class MixedContaminatedMultiTaskGP(ContaminatedMultiTaskGP):
         num_inducing: int = 32,
         num_likelihood_samples: int = 16,
         beta: float = 1.0,
+        covar_module: Kernel | None = None,
     ) -> None:
         nn.Module.__init__(self)
         self._initialize_multitask(
@@ -339,6 +349,7 @@ class MixedContaminatedMultiTaskGP(ContaminatedMultiTaskGP):
             num_inducing=num_inducing,
             num_likelihood_samples=num_likelihood_samples,
             beta=beta,
+            covar_module=covar_module,
         )
         from robotorchan.models.base import normalize_feature_dims
 
