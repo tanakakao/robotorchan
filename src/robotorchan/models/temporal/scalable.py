@@ -39,15 +39,22 @@ def make_temporal_ski_gp(
         raise ValueError("SKI requires a stationary base kernel")
     covariance = ScaleKernel(
         GridInterpolationKernel(
-            kernel, grid_size=grid_size, num_dims=1,
-            grid_bounds=[grid_bounds], active_dims=(time_dim,),
+            kernel,
+            grid_size=grid_size,
+            num_dims=1,
+            grid_bounds=[grid_bounds],
+            active_dims=(time_dim,),
         )
     ).to(train_X)
     return SingleTaskGP(train_X, train_Y, covar_module=covariance)
 
 
 def temporal_local_indices(
-    train_X: Tensor, *, center: float, size: int, time_dim: int = 0,
+    train_X: Tensor,
+    *,
+    center: float,
+    size: int,
+    time_dim: int = 0,
     cutoff: float | None = None,
 ) -> Tensor:
     """Select a fixed local training subset, optionally excluding future rows.
