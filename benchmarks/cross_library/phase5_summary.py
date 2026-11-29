@@ -33,6 +33,9 @@ METRICS = (
     "fit_seconds",
     "inference_seconds",
     "optimization_seconds",
+    "pre_fit_peak_rss_mib",
+    "fit_peak_rss_mib",
+    "worker_peak_rss_mib",
 )
 
 

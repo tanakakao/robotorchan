@@ -33,9 +33,10 @@ from robotorchan.models.classification.ordinal.standard.single_task import (
 )
 
 
-def make_data(task, seed, n_train, n_test, dimension, noise):
+def make_data(task, seed, n_train, n_test, dimension, noise, *, design=None):
+    design_n, design_d = design or (n_train, dimension)
     rng = torch.Generator().manual_seed(seed)
-    x = torch.rand(n_train + 2 * n_test, dimension, generator=rng, dtype=torch.double)
+    x = torch.rand(design_n + 2 * n_test, design_d, generator=rng, dtype=torch.double)
     x[-n_test:, 0] += 1.0
     a, b = x[:, 0], x[:, 1]
     signal = torch.sin(2 * torch.pi * a) + 0.6 * torch.cos(2 * torch.pi * b) + 0.3 * a
@@ -54,11 +55,12 @@ def make_data(task, seed, n_train, n_test, dimension, noise):
         targets = torch.bucketize(noisy, noisy.new_tensor([-0.5, 0.5]))
     else:
         targets = (noisy >= 0).long()
+    x = x[:, :dimension].contiguous()
     return (
         x[:n_train],
         targets[:n_train],
         {
-            "in_domain": (x[n_train : n_train + n_test], targets[n_train : n_train + n_test]),
+            "in_domain": (x[design_n : design_n + n_test], targets[design_n : design_n + n_test]),
             "shifted": (x[-n_test:], targets[-n_test:]),
         },
     )
@@ -153,43 +155,51 @@ def fit_model(task, method, x, y, seed, epochs):
     return predict
 
 
-def run(task, seed, n_train, n_test, dimension, noise, epochs):
-    x, y, splits = make_data(task, seed, n_train, n_test, dimension, noise)
-    methods = ["robotorchan_gp", "sklearn_rf"]
-    methods.append("botorch_gp" if task == "regression" else "sklearn_logistic")
-    for method in methods:
-        base = {
-            "suite": "surrogate",
-            "task": task,
-            "method": method,
-            "seed": seed,
-            "n_train": n_train,
-            "n_test": n_test,
-            "dimension": dimension,
-            "noise": noise,
-        }
-        torch.manual_seed(seed)
+def model_methods(task):
+    return (
+        "robotorchan_gp",
+        "sklearn_rf",
+        "botorch_gp" if task == "regression" else "sklearn_logistic",
+    )
+
+
+def evaluate_model(task, method, seed, epochs, data, rss=None):
+    x, y, splits = data
+    base = {"suite": "surrogate", "task": task, "method": method, "seed": seed}
+    torch.manual_seed(seed)
+    if rss is not None:
+        base["pre_fit_peak_rss_mib"] = rss()
+    try:
+        start = perf_counter()
+        predict = fit_model(task, method, x, y, seed, epochs)
+        base["fit_seconds"] = perf_counter() - start
+    except (ValueError, RuntimeError, FloatingPointError) as error:
+        for split in splits:
+            yield {**base, "split": split, "status": "fit_error", "error": str(error)}
+        return
+    if rss is not None:
+        base["fit_peak_rss_mib"] = rss()
+    for split, (test_x, test_y) in splits.items():
+        row = {**base, "split": split}
         try:
-            start = perf_counter()
-            predict = fit_model(task, method, x, y, seed, epochs)
-            fit = perf_counter() - start
+            with torch.no_grad():
+                start = perf_counter()
+                prediction = predict(test_x)
+                elapsed = perf_counter() - start
+            if task == "regression":
+                scores = regression_metrics(test_y, *prediction)
+            else:
+                scores = classification_metrics(task, test_y, prediction)
+            if not all(isfinite(value) for value in scores.values()):
+                raise FloatingPointError("A predictive metric is non-finite.")
+            yield {**row, "status": "ok", "inference_seconds": elapsed, **scores}
         except (ValueError, RuntimeError, FloatingPointError) as error:
-            for split in splits:
-                yield {**base, "split": split, "status": "fit_error", "error": str(error)}
-            continue
-        for split, (test_x, test_y) in splits.items():
-            row = {**base, "split": split, "fit_seconds": fit}
-            try:
-                with torch.no_grad():
-                    start = perf_counter()
-                    prediction = predict(test_x)
-                    elapsed = perf_counter() - start
-                if task == "regression":
-                    scores = regression_metrics(test_y, *prediction)
-                else:
-                    scores = classification_metrics(task, test_y, prediction)
-                if not all(isfinite(value) for value in scores.values()):
-                    raise FloatingPointError("A predictive metric is non-finite.")
-                yield {**row, "status": "ok", "inference_seconds": elapsed, **scores}
-            except (ValueError, RuntimeError, FloatingPointError) as error:
-                yield {**row, "status": "prediction_error", "error": str(error)}
+            yield {**row, "status": "prediction_error", "error": str(error)}
+
+
+def run(task, seed, n_train, n_test, dimension, noise, epochs):
+    data = make_data(task, seed, n_train, n_test, dimension, noise)
+    design = {"n_train": n_train, "n_test": n_test, "dimension": dimension, "noise": noise}
+    for method in model_methods(task):
+        for row in evaluate_model(task, method, seed, epochs, data):
+            yield {**design, **row}

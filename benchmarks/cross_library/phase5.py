@@ -14,6 +14,7 @@ import torch
 from threadpoolctl import threadpool_limits
 
 TASKS = ("regression", "binary", "multiclass", "ordinal")
+SURROGATE_PROFILE = {"n_train": 96, "n_test": 128, "dimension": 6, "noise": 0.15, "epochs": 60}
 
 
 def main():
@@ -30,7 +31,6 @@ def main():
     from acquisition_optimizers import run as optimize
 
     torch.set_num_threads(1)
-    profiles = {"n_train": 96, "n_test": 128, "dimension": 6, "noise": 0.15, "epochs": 60}
     optimizer_profile = {"n_train": 32, "dimension": 5, "q": [1, 4]}
     args.output_dir.mkdir(parents=True, exist_ok=False)
     root = Path(__file__).resolve().parents[2]
@@ -51,7 +51,7 @@ def main():
         "numeric_threads": 1,
         "suite": args.suite,
         "seeds": args.seeds,
-        "surrogate": profiles,
+        "surrogate": SURROGATE_PROFILE,
         "optimizer": optimizer_profile,
     }
     (args.output_dir / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
@@ -60,7 +60,7 @@ def main():
             random.seed(seed)
             if args.suite in ("both", "surrogate"):
                 for task in TASKS:
-                    for row in surrogates.run(task, seed, **profiles):
+                    for row in surrogates.run(task, seed, **SURROGATE_PROFILE):
                         out.write(json.dumps(row, allow_nan=False) + "\n")
             if args.suite in ("both", "optimizer"):
                 for q in optimizer_profile["q"]:
