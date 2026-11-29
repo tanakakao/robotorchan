@@ -79,6 +79,8 @@ class MultiFidelityMulticlassGPClassifier(MulticlassSingleTaskGPClassifier):
         data_fidelities: Sequence[int] | None = None,
         linear_truncated: bool = False,
         nu: float = 2.5,
+        inducing_points: Tensor | int | None = None,
+        learn_inducing_points: bool = False,
         covar_module: Kernel | None = None,
     ) -> None:
         kernel, fidelity_dims, design_dims = _fidelity_kernel(
@@ -89,7 +91,14 @@ class MultiFidelityMulticlassGPClassifier(MulticlassSingleTaskGPClassifier):
             nu=nu,
             design_kernel=covar_module,
         )
-        super().__init__(train_X, train_Y, num_classes=num_classes, covar_module=kernel)
+        super().__init__(
+            train_X,
+            train_Y,
+            num_classes=num_classes,
+            covar_module=kernel,
+            inducing_points=inducing_points,
+            learn_inducing_points=learn_inducing_points,
+        )
         self.iteration_fidelity = (
             normalize_feature_dims(
                 [iteration_fidelity], train_X.shape[-1], name="iteration_fidelity"
@@ -119,6 +128,8 @@ class MultiFidelityOrdinalGPClassifier(OrdinalSingleTaskGPClassifier):
         data_fidelities: Sequence[int] | None = None,
         linear_truncated: bool = False,
         nu: float = 2.5,
+        inducing_points: Tensor | int | None = None,
+        learn_inducing_points: bool = False,
         covar_module: Kernel | None = None,
     ) -> None:
         kernel, fidelity_dims, design_dims = _fidelity_kernel(
@@ -129,7 +140,14 @@ class MultiFidelityOrdinalGPClassifier(OrdinalSingleTaskGPClassifier):
             nu=nu,
             design_kernel=covar_module,
         )
-        super().__init__(train_X, train_Y, num_classes=num_classes, covar_module=kernel)
+        super().__init__(
+            train_X,
+            train_Y,
+            num_classes=num_classes,
+            covar_module=kernel,
+            inducing_points=inducing_points,
+            learn_inducing_points=learn_inducing_points,
+        )
         self.iteration_fidelity = (
             normalize_feature_dims(
                 [iteration_fidelity], train_X.shape[-1], name="iteration_fidelity"
@@ -160,6 +178,8 @@ class MixedMultiFidelityMulticlassGPClassifier(MultiFidelityMulticlassGPClassifi
         data_fidelities: Sequence[int] | None = None,
         linear_truncated: bool = False,
         nu: float = 2.5,
+        inducing_points: Tensor | int | None = None,
+        learn_inducing_points: bool = False,
         cont_kernel_factory: ContinuousKernelFactory | None = None,
     ) -> None:
         fidelity_dims = _get_fidelity_dims(train_X, iteration_fidelity, data_fidelities)
@@ -184,6 +204,8 @@ class MixedMultiFidelityMulticlassGPClassifier(MultiFidelityMulticlassGPClassifi
             linear_truncated=linear_truncated,
             nu=nu,
             covar_module=design_kernel,
+            inducing_points=inducing_points,
+            learn_inducing_points=learn_inducing_points,
         )
         self.cat_dims = tuple(normalized_cats)
 
@@ -202,6 +224,8 @@ class MixedMultiFidelityOrdinalGPClassifier(MultiFidelityOrdinalGPClassifier):
         data_fidelities: Sequence[int] | None = None,
         linear_truncated: bool = False,
         nu: float = 2.5,
+        inducing_points: Tensor | int | None = None,
+        learn_inducing_points: bool = False,
         cont_kernel_factory: ContinuousKernelFactory | None = None,
     ) -> None:
         fidelity_dims = _get_fidelity_dims(train_X, iteration_fidelity, data_fidelities)
@@ -226,6 +250,8 @@ class MixedMultiFidelityOrdinalGPClassifier(MultiFidelityOrdinalGPClassifier):
             linear_truncated=linear_truncated,
             nu=nu,
             covar_module=design_kernel,
+            inducing_points=inducing_points,
+            learn_inducing_points=learn_inducing_points,
         )
         self.cat_dims = tuple(normalized_cats)
 
