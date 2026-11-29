@@ -336,3 +336,5 @@ Accuracy・NLL・Brier score・ordinal MAEをCSVへ記録します。
 [73. GP-NAR / NARX](notebooks/73_gp_narx.ipynb)：ラグ構築、遅延・欠損、外部評価、分布ラグ、ラグ選択、実時間NARX、多変量・多ホライズン、Mixed・q-batch候補提案。
 
 [74. 状態空間GP・Kalman Filter・非線形GP状態遷移](notebooks/74_state_space_gp.ipynb)：Matérn状態行列、離散化、Filter・Smoother、密行列GP照合、学習・予測、同時サンプル、BO・AL、Particle Filter・操作候補提案。
+
+[75. 多出力・時空間Gaussian Process](notebooks/75_multioutput_spatiotemporal_gp.ipynb)：非同期観測、独立GP・ICM・LMC比較、共分散、完全・欠損格子、時空間予測、状態空間推論・学習、BO・AL・Mixed多目的候補提案。
