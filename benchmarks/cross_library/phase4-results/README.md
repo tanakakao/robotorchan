@@ -46,8 +46,8 @@ Two objectives with a fixed reference point. Larger hypervolume is better. Compl
 
 | Method | Algorithm | Metric | Success | Feasible runs | Finite final results | Final median [IQR] | Difference vs. Sobol [95% interval] |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| optuna | — | hypervolume | 25/25 | 25 | 25 | 4516.02 [4510.51, 4521.44] | 23.0544 [14.755, 31.338] (n=25) |
-| sobol | — | hypervolume | 25/25 | 25 | 25 | 4497.08 [4475.62, 4502.53] | Reference |
+| optuna | TPESampler | hypervolume | 25/25 | 25 | 25 | 4516.02 [4510.51, 4521.44] | 23.0544 [14.755, 31.338] (n=25) |
+| sobol | sobol | hypervolume | 25/25 | 25 | 25 | 4497.08 [4475.62, 4502.53] | Reference |
 
 #### c2_dtlz2, q=1
 
@@ -55,7 +55,7 @@ Two objectives with an outcome constraint. Hypervolume uses only feasible observ
 
 | Method | Algorithm | Metric | Success | Feasible runs | Finite final results | Final median [IQR] | Difference vs. Sobol [95% interval] |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| sobol | — | hypervolume | 25/25 | 24 | 25 | 0.134532 [0.101215, 0.148575] | Reference |
+| sobol | sobol | hypervolume | 25/25 | 24 | 25 | 0.134532 [0.101215, 0.148575] | Reference |
 
 #### categorical_switch, q=1
 
@@ -63,11 +63,11 @@ Fixed categorical levels in the search space. The two baselines are random sampl
 
 | Method | Algorithm | Metric | Success | Feasible runs | Finite final results | Final median [IQR] | Difference vs. Sobol [95% interval] |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| baybe | — | simple_regret | 25/25 | 25 | 25 | 6.83418e-07 [1.88682e-07, 3.09081e-06] | -0.000385905 [-0.000624751, -0.000191322] (n=25) |
-| bofire | — | simple_regret | 25/25 | 25 | 25 | 1.45246e-07 [2.32848e-08, 5.32939e-07] | -0.000388076 [-0.000627106, -0.000193523] (n=25) |
-| random | — | simple_regret | 25/25 | 25 | 25 | 0.000454593 [5.33557e-05, 0.00172511] | 0.000847298 [0.000322243, 0.00146353] (n=25) |
-| robotorchan | — | simple_regret | 25/25 | 25 | 25 | 1.0802e-07 [3.14427e-09, 3.6138e-06] | -0.000381305 [-0.000621868, -0.000184341] (n=25) |
-| sobol | — | simple_regret | 25/25 | 25 | 25 | 9.69558e-05 [3.95649e-05, 0.000543952] | Reference |
+| baybe | Campaign:default_recommender | simple_regret | 25/25 | 25 | 25 | 6.83418e-07 [1.88682e-07, 3.09081e-06] | -0.000385905 [-0.000624751, -0.000191322] (n=25) |
+| bofire | SoboStrategy | simple_regret | 25/25 | 25 | 25 | 1.45246e-07 [2.32848e-08, 5.32939e-07] | -0.000388076 [-0.000627106, -0.000193523] (n=25) |
+| random | random | simple_regret | 25/25 | 25 | 25 | 0.000454593 [5.33557e-05, 0.00172511] | 0.000847298 [0.000322243, 0.00146353] (n=25) |
+| robotorchan | qLogEI | simple_regret | 25/25 | 25 | 25 | 1.0802e-07 [3.14427e-09, 3.6138e-06] | -0.000381305 [-0.000621868, -0.000184341] (n=25) |
+| sobol | sobol | simple_regret | 25/25 | 25 | 25 | 9.69558e-05 [3.95649e-05, 0.000543952] | Reference |
 
 #### constrained_annulus, q=1
 
@@ -75,11 +75,11 @@ An unknown outcome constraint defines an annular feasible region. A nonfinite fi
 
 | Method | Algorithm | Metric | Success | Feasible runs | Finite final results | Final median [IQR] | Difference vs. Sobol [95% interval] |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| ax | — | simple_regret | 25/25 | 25 | 25 | 0.00020515 [7.1883e-05, 0.000489158] | -0.0179317 [-0.0245649, -0.0118343] (n=25) |
-| botorch | — | simple_regret | 25/25 | 25 | 25 | 0.000172193 [8.07286e-05, 0.00047327] | -0.0178581 [-0.0245049, -0.0117922] (n=25) |
-| optuna | — | simple_regret | 25/25 | 25 | 25 | 0.0110617 [0.00368498, 0.0204916] | -0.00553767 [-0.0136827, 0.00213251] (n=25) |
-| robotorchan | — | simple_regret | 25/25 | 25 | 25 | 0.000172193 [8.07286e-05, 0.00047327] | -0.0178581 [-0.0245049, -0.0117922] (n=25) |
-| sobol | — | simple_regret | 25/25 | 25 | 25 | 0.014637 [0.00423641, 0.02616] | Reference |
+| ax | Client:default_generation_strategy | simple_regret | 25/25 | 25 | 25 | 0.00020515 [7.1883e-05, 0.000489158] | -0.0179317 [-0.0245649, -0.0118343] (n=25) |
+| botorch | qLogNEI | simple_regret | 25/25 | 25 | 25 | 0.000172193 [8.07286e-05, 0.00047327] | -0.0178581 [-0.0245049, -0.0117922] (n=25) |
+| optuna | TPESampler | simple_regret | 25/25 | 25 | 25 | 0.0110617 [0.00368498, 0.0204916] | -0.00553767 [-0.0136827, 0.00213251] (n=25) |
+| robotorchan | qLogNEI | simple_regret | 25/25 | 25 | 25 | 0.000172193 [8.07286e-05, 0.00047327] | -0.0178581 [-0.0245049, -0.0117922] (n=25) |
+| sobol | sobol | simple_regret | 25/25 | 25 | 25 | 0.014637 [0.00423641, 0.02616] | Reference |
 
 #### hartmann6, q=1
 
@@ -87,9 +87,9 @@ A six-dimensional continuous objective. Each configuration uses the same evaluat
 
 | Method | Algorithm | Metric | Success | Feasible runs | Finite final results | Final median [IQR] | Difference vs. Sobol [95% interval] |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| optuna | — | simple_regret | 25/25 | 25 | 25 | 0.242363 [0.179926, 0.345805] | -1.11908 [-1.3334, -0.891247] (n=25) |
-| random | — | simple_regret | 25/25 | 25 | 25 | 1.76213 [1.56582, 1.83458] | 0.21403 [0.0575907, 0.37501] (n=25) |
-| sobol | — | simple_regret | 25/25 | 25 | 25 | 1.54951 [1.24615, 1.83747] | Reference |
+| optuna | TPESampler | simple_regret | 25/25 | 25 | 25 | 0.242363 [0.179926, 0.345805] | -1.11908 [-1.3334, -0.891247] (n=25) |
+| random | random | simple_regret | 25/25 | 25 | 25 | 1.76213 [1.56582, 1.83458] | 0.21403 [0.0575907, 0.37501] (n=25) |
+| sobol | sobol | simple_regret | 25/25 | 25 | 25 | 1.54951 [1.24615, 1.83747] | Reference |
 
 #### hartmann6, q=4
 
@@ -97,9 +97,9 @@ A six-dimensional continuous objective. Each configuration uses the same evaluat
 
 | Method | Algorithm | Metric | Success | Feasible runs | Finite final results | Final median [IQR] | Difference vs. Sobol [95% interval] |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| botorch | — | simple_regret | 25/25 | 25 | 25 | 0.16007 [0.116332, 0.278957] | -1.24872 [-1.43475, -1.06063] (n=25) |
-| robotorchan | — | simple_regret | 25/25 | 25 | 25 | 0.210004 [0.130415, 0.322745] | -1.22428 [-1.39145, -1.05748] (n=25) |
-| sobol | — | simple_regret | 25/25 | 25 | 25 | 1.54951 [1.24615, 1.83747] | Reference |
+| botorch | qLogEI | simple_regret | 25/25 | 25 | 25 | 0.16007 [0.116332, 0.278957] | -1.24872 [-1.43475, -1.06063] (n=25) |
+| robotorchan | Study:qLogEI | simple_regret | 25/25 | 25 | 25 | 0.210004 [0.130415, 0.322745] | -1.22428 [-1.39145, -1.05748] (n=25) |
+| sobol | sobol | simple_regret | 25/25 | 25 | 25 | 1.54951 [1.24615, 1.83747] | Reference |
 
 #### mixed_quadratic, q=1
 
@@ -107,9 +107,9 @@ The search space combines continuous and discrete variables. Complete configurat
 
 | Method | Algorithm | Metric | Success | Feasible runs | Finite final results | Final median [IQR] | Difference vs. Sobol [95% interval] |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| optuna | — | simple_regret | 25/25 | 25 | 25 | 8.10013e-06 [1.03479e-06, 1.5367e-05] | -0.00536301 [-0.00803786, -0.00302057] (n=25) |
-| random | — | simple_regret | 25/25 | 25 | 25 | 0.000731237 [0.000260181, 0.00409394] | -6.04497e-05 [-0.00419881, 0.00459505] (n=25) |
-| sobol | — | simple_regret | 25/25 | 25 | 25 | 0.00279775 [0.000516481, 0.00818499] | Reference |
+| optuna | TPESampler | simple_regret | 25/25 | 25 | 25 | 8.10013e-06 [1.03479e-06, 1.5367e-05] | -0.00536301 [-0.00803786, -0.00302057] (n=25) |
+| random | random | simple_regret | 25/25 | 25 | 25 | 0.000731237 [0.000260181, 0.00409394] | -6.04497e-05 [-0.00419881, 0.00459505] (n=25) |
+| sobol | sobol | simple_regret | 25/25 | 25 | 25 | 0.00279775 [0.000516481, 0.00818499] | Reference |
 
 #### noisy_quadratic, q=1
 
@@ -117,12 +117,12 @@ Additive observation noise. The optimizer sees the noisy response, and regret us
 
 | Method | Algorithm | Metric | Success | Feasible runs | Finite final results | Final median [IQR] | Difference vs. Sobol [95% interval] |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| ax | — | simple_regret | 25/25 | 25 | 25 | 0.000306727 [9.29759e-05, 0.000382295] | -0.00340742 [-0.00521134, -0.00136635] (n=25) |
-| botorch | — | simple_regret | 25/25 | 25 | 25 | 0.000564267 [0.000286457, 0.00110604] | -0.00331723 [-0.00488918, -0.00181275] (n=25) |
-| optuna | — | simple_regret | 25/25 | 25 | 25 | 0.00185156 [0.000789954, 0.00252242] | -0.00234325 [-0.00393831, -0.000806923] (n=25) |
-| random | — | simple_regret | 25/25 | 25 | 25 | 0.00240884 [0.00121126, 0.00709615] | 0.000639189 [-0.00200681, 0.00357181] (n=25) |
-| robotorchan | — | simple_regret | 25/25 | 25 | 25 | 0.000564267 [0.000286457, 0.00110604] | -0.00331723 [-0.00488918, -0.00181275] (n=25) |
-| sobol | — | simple_regret | 25/25 | 25 | 25 | 0.00271465 [0.00178784, 0.00757587] | Reference |
+| ax | Client:default_generation_strategy | simple_regret | 25/25 | 25 | 25 | 0.000306727 [9.29759e-05, 0.000382295] | -0.00340742 [-0.00521134, -0.00136635] (n=25) |
+| botorch | qLogNEI | simple_regret | 25/25 | 25 | 25 | 0.000564267 [0.000286457, 0.00110604] | -0.00331723 [-0.00488918, -0.00181275] (n=25) |
+| optuna | TPESampler | simple_regret | 25/25 | 25 | 25 | 0.00185156 [0.000789954, 0.00252242] | -0.00234325 [-0.00393831, -0.000806923] (n=25) |
+| random | random | simple_regret | 25/25 | 25 | 25 | 0.00240884 [0.00121126, 0.00709615] | 0.000639189 [-0.00200681, 0.00357181] (n=25) |
+| robotorchan | qLogNEI | simple_regret | 25/25 | 25 | 25 | 0.000564267 [0.000286457, 0.00110604] | -0.00331723 [-0.00488918, -0.00181275] (n=25) |
+| sobol | sobol | simple_regret | 25/25 | 25 | 25 | 0.00271465 [0.00178784, 0.00757587] | Reference |
 
 ### Constraint feasibility after the shared initial design
 
