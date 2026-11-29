@@ -291,7 +291,101 @@ Mixed候補提案は[Notebook 73](../../examples/notebooks/73_gp_narx.ipynb)を�
 契約テストは[自己回帰](../../tests/temporal/test_autoregression.py)と
 [ラグ設計](../../tests/temporal/test_lag_design.py)にあります。
 
-## 8. 実装の担当範囲と次の参照先
+## 8. 状態空間GPと非線形状態推定の実装
+
+理論2.18節に対応します。汎用推論とモデルの責務を分離し、
+BoTorchのModel、GPyTorchPosterior、既存のGP遷移モデルを再利用します。
+
+| API | 主な責務 |
+| --- | --- |
+| matern_state_space | 半整数Matérnの連続ドリフト・定常共分散・観測射影・拡散 |
+| LinearStateSpace.discretize | 任意の非負時間間隔の遷移・プロセス共分散 |
+| kalman_filter | 観測更新、欠損スキップ、Innovation尤度 |
+| kalman_smoother | RTSによる全観測条件付き状態の周辺モーメント |
+| StateSpaceMaternGP | 学習・時間入力の同時Gaussian事後分布 |
+| bootstrap_particle_filter | 汎用の非線形・非Gaussian逐次推論 |
+| GPStateSpaceModel | 学習済みGPの近似遷移と既知線形観測モデルの接続 |
+
+### 連続時間と線形推論
+
+[state_space.py](../../src/robotorchan/temporal/state_space.py)はMatérn 1/2、3/2、5/2の
+状態を関数値と時間微分で構成します。状態次元は順に1、2、3です。
+パラメータは正のスカラーTensorでdtype/deviceを揃えます。
+時間間隔に応じた行列指数により不規則時刻へ対応します。
+ドリフトと時間間隔の積の行列ノルムが0.5未満で拡散がある場合はVan Loan法、
+その他の場合は定常共分散の差を利用します。半正定値への強制射影は行いません。
+極端な時間スケール・分散の組み合わせでは正規化と倍精度を検討してください。
+
+[kalman.py](../../src/robotorchan/temporal/kalman.py)はスカラーの中心化観測を処理します。
+通常は厳密な昇順時刻が必要です。重複時刻を許すオプションは同一潜在状態への独立観測を意味します。
+NaNは欠損として予測のみ行い、無限値は拒否します。
+ノイズは正のスカラーまたは観測ごとの分散ベクトルです。
+Joseph更新を利用し、状態平均・共分散を全時点保存します。
+KalmanResultのpredicted_mean / filtered_meanは(n, state_dim)、
+対応する共分散とtransitionsは(n, state_dim, state_dim)です。
+log_likelihoodは観測済み行のInnovation尤度の和です。
+Smootherはこの結果を逆順に処理します。オンライン時点の特徴量に使う場合は
+Filterを選択し、ハイパーパラメータの推定時点も管理してください。
+
+### BoTorchモデルと学習
+
+[models/temporal/state_space.py](../../src/robotorchan/models/temporal/state_space.py)の
+StateSpaceMaternGPは単一時間列・単一応答列の学習Tensorを受け取ります。
+train_Yvarがない場合は定数ノイズ分散を学習し、指定時は固定異分散として扱います。
+初期値は観測の分散・平均と時間範囲から構成でき、任意の正の初期値も指定できます。
+正のパラメータは対数空間のParameterです。fitはAdamでInnovation負対数尤度を
+最小化し、最良の有限反復点を保持します。GPyTorchのmake_mllは提供しません。
+学習前にも初期パラメータでの条件付き推論が可能です。
+元データの保持は共通のSupervisedTrainingDataMixinを利用します。
+
+[state_posterior.py](../../src/robotorchan/temporal/state_posterior.py)には
+全候補が最後の学習時刻以降の場合の低ランク状態補正と、
+過去時刻を含む場合の統合時間軸・RTS交差共分散の二つの経路があります。
+いずれも候補時刻の並び順を保持し、候補間の共分散を含むGaussian分布を返します。
+GPyTorchのMultivariateNormalとBoTorchのGPyTorchPosteriorに接続するため
+通常のGaussianサンプラーが利用できます。重複候補の潜在共分散は特異になり得ます。
+サンプル時の数値処理は上流の線形代数に従います。
+入力の形状は(..., q, 1)、平均と分散は(..., q, 1)、同時共分散は(..., q, q)です。
+固定訓練ノイズから未来観測のノイズを推定することはできないため、
+固定ノイズモデルで観測予測が必要なら明示的に予測ノイズTensorを与えます。
+予測ノイズTensorは元の応答単位の分散です。
+
+### 非線形推論とGP遷移
+
+[particle_filter.py](../../src/robotorchan/temporal/particle_filter.py)は初期粒子(P, d)と
+観測(n, m)を受け取り、遷移関数と観測対数尤度を呼び出します。
+初期粒子は観測行0の事前分布です。遷移は行iからi+1に進みます。
+全欠損行では観測尤度を評価せず、部分欠損の処理は観測関数が担います。
+対数重みの正規化にlogsumexpを使い、ESSが閾値未満のときmultinomialで再サンプリングします。
+返すparticlesは(n, P, d)、weightsは(n, P)、effective_sample_sizeは(n,)です。
+各時点の返却粒子・重みは再サンプリング前の条件付き分布です。
+共分散は重み付き母共分散です。粒子推論は非微分のため、尤度推定値を
+そのまま勾配学習に利用する契約ではありません。
+
+[gpssm.py](../../src/robotorchan/models/temporal/gpssm.py)のGPStateSpaceModelは
+学習済みのBoTorch遷移GPを保持します。入力は状態と操作、出力は次状態です。
+GPの出力数と状態次元が一致し、モデルbatchは空であることを要求します。
+各粒子をq=1のt-batchとして遷移GPへ渡し、潜在予測の平均と周辺分散を使用します。
+既知のプロセスノイズ分散を加えて各チャネルを独立にサンプリングする近似です。
+観測モデルは既知の線形射影と対角Gaussianノイズで、部分欠損チャネルを尤度から外します。
+controlsは(n-1, control_dim)で、行iはiからi+1への操作です。
+未知状態と遷移GPの同時学習、関数共有による時刻間相関、遷移出力相関の伝播は提供しません。
+
+### 獲得関数・適用範囲と検証
+
+状態空間Matérn GPはLogEI、qLogEI、qPosteriorVarianceと通常の候補最適化に接続します。
+時間が操作不能なら候補範囲は選択可能な将来観測時刻に限定します。
+非線形GP状態遷移の候補提案は学習済み遷移GPを直接利用する方法があり、
+推定状態の平均を固定する場合は状態不確実性を積分していないことに注意してください。
+制御軌跡の最適化や安定性保証とは別です。
+現在の状態空間GPは単一時間入力、単一出力、学習batchなしです。
+状態キャッシュ、条件付き更新、fantasize、正式なFactory登録は対象外です。
+密行列GPとの一致は[状態空間テスト](../../tests/temporal/test_state_space.py)と
+[モデルテスト](../../tests/temporal/test_state_space_model.py)、
+非線形推論と微小時間間隔は[粒子テスト](../../tests/temporal/test_particle_filter.py)で検証します。
+詳細な実行手順・可視化・候補提案は[Notebook 74](../../examples/notebooks/74_state_space_gp.ipynb)を参照してください。
+
+## 9. 実装の担当範囲と次の参照先
 
 | 区分 | 本章での担当範囲 |
 | --- | --- |

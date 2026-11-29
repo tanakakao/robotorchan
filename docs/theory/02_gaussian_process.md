@@ -677,7 +677,224 @@ $
 予測的関係は介入効果を保証せず、閉ループの交絡、入力の励起不足、
 分布変化、制御の安定性と安全性を別に検証します。
 
-## 2.18 この章で覚えておくこと
+## 2.18 状態空間表現によるGPと非線形GPSSM
+
+### 2.18.1 潜在状態とは何か
+
+観測値そのものを履歴入力とする自己回帰とは異なり、状態空間モデルでは
+観測できない状態ベクトルを導入します。例えば真の温度とその変化率を状態とし、
+ノイズを含む温度計の値を観測とできます。線形Gaussianの場合、
+
+$
+x_k=A_kx_{k-1}+w_k,\quad y_k=Hx_k+v_k,\quad
+w_k\sim\mathcal N(0,Q_k),\quad v_k\sim\mathcal N(0,R_k)
+$
+
+とします。初期状態と各ノイズは独立と仮定します。
+状態を導入すること自体はGPを意味しませんが、特定の時間カーネルのGPには
+等価な有限次元の状態空間表現があります。
+
+### 2.18.2 Matérnカーネルの厳密な表現
+
+連続時間の線形確率微分方程式を
+
+$
+dx(t)=Fx(t)dt+L\,d\beta(t),\quad D=LL^T
+$
+
+とし、標準Brownian運動を仮定します。安定なドリフト行列と定常初期状態の下で
+
+$
+FP_\infty+P_\infty F^T+D=0
+$
+
+が成立します。時間差 $\tau\ge0$ に対し潜在関数 $f(t)=Hx(t)$ の共分散は
+
+$
+k(t+\tau,t)=H\exp(F\tau)P_\infty H^T
+$
+
+です。Matérnの平滑度 $\nu=p+1/2$ （非負整数p）ではスペクトル密度が
+角周波数に対して $(\lambda^2+\omega^2)^{-(p+1)}$ に比例し、
+$\lambda=\sqrt{2\nu}/\ell$ のとき伝達関数 $(s+\lambda)^{-(p+1)}$ で
+表現できます。状態を関数値とその時間微分に取れば次の行列を得ます。
+
+Matérn 1/2では $F=-\lambda,\ P_\infty=\sigma_f^2,\ D=2\lambda\sigma_f^2$ です。
+Matérn 3/2では
+
+$
+F=\begin{pmatrix}0&1\\-\lambda^2&-2\lambda\end{pmatrix},
+\quad P_\infty=\sigma_f^2\begin{pmatrix}1&0\\0&\lambda^2\end{pmatrix},
+\quad D=4\sigma_f^2\lambda^3 e_2e_2^T.
+$
+
+Matérn 5/2では
+
+$
+F=\begin{pmatrix}0&1&0\\0&0&1\\-\lambda^3&-3\lambda^2&-3\lambda\end{pmatrix},
+\quad
+P_\infty=\sigma_f^2
+\begin{pmatrix}
+1&0&-\lambda^2/3\\
+0&\lambda^2/3&0\\
+-\lambda^2/3&0&\lambda^4
+\end{pmatrix},
+\quad D=\frac{16}{3}\sigma_f^2\lambda^5 e_3e_3^T.
+$
+
+ここで $e_j$ は第j座標の単位ベクトル、Hは第1座標を選択します。
+上記は固定したパラメータと正確な算術の下で元のMatérn GPと等価です。
+RBFのスペクトル密度は有理関数ではないため、同じ有限次元の厳密表現を
+一般には持ちません。有限次元化には近似の選択と誤差評価が必要です。
+
+### 2.18.3 不規則観測と離散化
+
+観測間隔 $\Delta_k=t_k-t_{k-1}$ ごとに
+
+$
+A_k=\exp(F\Delta_k),\quad
+Q_k=\int_0^{\Delta_k}\exp(Fs)D\exp(F^Ts)\,ds
+=P_\infty-A_kP_\infty A_k^T
+$
+
+を用います。定常共分散の差を取る式は短時間で桁落ちし得ます。
+Van Loan法は
+
+$
+\exp\left(\Delta_k\begin{pmatrix}F&D\\0&-F^T\end{pmatrix}\right)
+=\begin{pmatrix}A_k&B_k\\0&A_k^{-T}\end{pmatrix},\quad Q_k=B_kA_k^T
+$
+
+を利用します。長い時間間隔では逆向きの指数が大きくなり得るので、
+短時間とそれ以外の数値計算経路を使い分ける合理性があります。
+時間の単位は微分状態の尺度と相関長に影響します。
+状態共分散が悪条件となる極端な尺度では倍精度でも注意が必要です。
+
+### 2.18.4 Kalman FilterとInnovation尤度
+
+前時点の条件付き平均と共分散を $m_{k-1},P_{k-1}$ とします。
+予測は
+
+$
+m_k^-=A_km_{k-1},\quad P_k^-=A_kP_{k-1}A_k^T+Q_k.
+$
+
+観測が利用可能ならInnovationとその共分散、Kalman gainを計算します。
+
+$
+e_k=y_k-Hm_k^-,\quad S_k=HP_k^-H^T+R_k,\quad
+G_k=P_k^-H^TS_k^{-1}.
+$
+
+更新は $m_k=m_k^-+G_ke_k$ です。共分散はJoseph形式
+
+$
+P_k=(I-G_kH)P_k^-(I-G_kH)^T+G_kR_kG_k^T
+$
+
+で計算できます。これは正確な算術では通常の共分散更新式と等価です。
+観測が欠損した場合は予測を更新結果とし、その観測の尤度項を除外します。
+異分散の既知観測ノイズは各時刻の $R_k$ で与えられます。
+
+スカラー観測の場合、Innovationによる対数周辺尤度は
+
+$
+\log p(y_{1:n}\mid\theta)
+=-\frac12\sum_{k\in O}[\log(2\pi)+\log S_k+e_k^2/S_k].
+$
+
+Oは観測済みの時刻集合です。これは固定パラメータで密行列GPの周辺尤度と等価です。
+最尤推定でハイパーパラメータを学習できますが、局所最適性や較正は保証されません。
+
+### 2.18.5 RTS Smootherと同時予測
+
+Filterは時点kまでの観測で条件付けますが、Smootherは全観測で条件付けます。
+後向きgain
+
+$
+J_k=P_kA_{k+1}^T(P_{k+1}^-)^{-1}
+$
+
+によって平滑化平均・共分散を
+
+$
+m_k^s=m_k+J_k(m_{k+1}^s-m_{k+1}^-),\quad
+P_k^s=P_k+J_k(P_{k+1}^s-P_{k+1}^-)J_k^T
+$
+
+と更新します。$i<j$ なら条件付き交差共分散は
+$J_iJ_{i+1}\cdots J_{j-1}P_j^s$ です。
+観測されていない予測時刻を同じ時間軸に追加すれば、過去と未来を含む
+同時事後分布を構成できます。平滑化状態を過去時点でのオンライン特徴量に
+用いると未来情報の漏洩になります。
+
+最終フィルタ状態の時刻をTとし、全候補が $t,s\ge T$ の場合、
+$A_t=\exp(F(t-T))$ とおけば
+
+$
+m(t)=HA_tm_T,\quad
+k_{\mathrm{post}}(t,s)=k(t,s)-HA_t(P_\infty-P_T)A_s^TH^T.
+$
+
+ここでは中心化した潜在関数を扱います。定数平均を用いる場合は平均に戻します。
+将来観測には別途観測ノイズを加えます。q-batchの獲得関数では
+非対角共分散が必要であり、周辺分散だけを独立サンプル化してはいけません。
+状態次元をdとすると逐次尤度計算は代表的に $O(nd^3)$、
+全状態履歴の保存は $O(nd^2)$ です。最終状態のみの更新なら
+履歴保存を省けますが、全候補の同時共分散を実体化すれば $O(q^2)$ の記憶を要します。
+
+### 2.18.6 非線形GPSSMとParticle Filter
+
+非線形の未知遷移を $x_{k+1}=f(x_k,u_k)+w_k$、観測を
+$y_k=h(x_k)+v_k$ とします。fにGP事前分布を置くGPSSMでは
+潜在状態と未知関数が結合し、一般に厳密なGaussian推論はできません。
+同一関数fを軌跡全体で共有するため、各遷移で独立にGP周辺分布から
+サンプルを取ることは元の結合GP事後分布と同じではありません。
+
+既知状態の遷移データからGPを学習済みとし、近似的なMarkov遷移として
+
+$
+x_{k+1}\mid x_k,u_k,\mathcal D
+\sim\mathcal N(\mu_f(x_k,u_k),\mathrm{diag}(v_f(x_k,u_k))+Q)
+$
+
+を使う方法があります。ここでvは潜在関数の周辺分散、Qは独立したプロセスノイズです。
+出力間相関と関数共有による時刻間依存を捨てる近似であり、
+未知状態と遷移関数の同時学習とは異なります。
+既知状態の教師がない場合は、潜在軌跡を含む変分推論やParticle MCMCなどが必要です。
+
+Bootstrap Particle Filterでは粒子 $x_k^{(i)}$ を遷移分布から生成し、
+前の正規化重みを $\bar w_{k-1}^{(i)}$ とすると
+
+$
+w_k^{(i)}=\bar w_{k-1}^{(i)}p(y_k\mid x_k^{(i)}),\quad
+\bar w_k^{(i)}=w_k^{(i)}/\sum_jw_k^{(j)}.
+$
+
+再サンプリング直後の前時点重みは等しくなります。重み付き状態平均と共分散は
+
+$
+\hat m_k=\sum_i\bar w_k^{(i)}x_k^{(i)},\quad
+\hat P_k=\sum_i\bar w_k^{(i)}(x_k^{(i)}-\hat m_k)(x_k^{(i)}-\hat m_k)^T.
+$
+
+有効サンプル数 $\mathrm{ESS}=1/\sum_i(\bar w_k^{(i)})^2$ が小さい場合は
+粒子を重みに従い再サンプリングします。これは重みの縮退を緩和しますが、
+状態多様性の減少やモデルの誤指定を解消する保証はありません。
+正規化前の重み和の対数を各時刻で加えると観測対数尤度の推定値を得ます。
+対数変換後の推定量が不偏とは限りません。離散的再サンプリングを含む
+通常の実装をそのまま微分可能な学習目的とみなしません。
+
+### 2.18.7 意思決定への接続と限界
+
+時間のみのGPの候補は観測時刻など実際に選択できる変数に限定します。
+過去時刻の再計測や未来の応答の値を操作できるわけではありません。
+非線形状態遷移で操作を選ぶ際、状態の点推定に条件付けたGP獲得関数は
+状態不確実性を積分した最適化とは異なります。期待効用を粒子分布で積分する方法や
+将来軌跡・制約を扱う制御は別の問題です。
+線形GPの厳密性、非線形フィルタの近似誤差、実際の意思決定の安全性を区別します。
+
+## 2.19 この章で覚えておくこと
 
 最初は次の流れを押さえると、GPの全体像を見失いにくくなります。
 
@@ -698,7 +915,7 @@ BO が予測値と不確実性を利用
 GPの中心は単に「滑らかな曲線を引くこと」ではなく、
 **入力点間の共分散構造を通じて、未知関数についての確率分布を更新すること**です。
 
-## 2.19 次に読む章
+## 2.20 次に読む章
 
 GPの性質は kernel によって大きく決まります。
 
@@ -723,3 +940,16 @@ GPの性質は kernel によって大きく決まります。
    *Advances in Neural Information Processing Systems 15*.
 6. Tashman, L. J. (2000). Out-of-sample tests of forecasting accuracy: an analysis and review.
    *International Journal of Forecasting*, 16(4), 437–450.
+
+7. Hartikainen, J., and Särkkä, S. (2010). Kalman filtering and smoothing solutions to temporal Gaussian process regression models.
+   *IEEE International Workshop on Machine Learning for Signal Processing*. https://doi.org/10.1109/MLSP.2010.5589113
+8. Van Loan, C. F. (1978). Computing integrals involving the matrix exponential.
+   *IEEE Transactions on Automatic Control*, 23(3), 395–404.
+9. Rauch, H. E., Tung, F., and Striebel, C. T. (1965). Maximum likelihood estimates of linear dynamic systems.
+   *AIAA Journal*, 3(8), 1445–1450.
+10. Gordon, N. J., Salmond, D. J., and Smith, A. F. M. (1993). Novel approach to nonlinear/non-Gaussian Bayesian state estimation.
+    *IEE Proceedings F*, 140(2), 107–113.
+11. Frigola, R., Chen, Y., and Rasmussen, C. E. (2014). Variational Gaussian process state-space models.
+    *Advances in Neural Information Processing Systems 27*.
+    https://proceedings.neurips.cc/paper_files/paper/2014/file/875b60cf697a9e09e12c0f07b982e431-Paper.pdf
+12. Särkkä, S., and Svensson, L. (2023). *Bayesian Filtering and Smoothing*, 2nd ed. Cambridge University Press.
