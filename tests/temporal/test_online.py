@@ -1,6 +1,7 @@
 import pytest
 import torch
 
+from robotorchan.models.temporal.state_space import StateSpaceMaternGP
 from robotorchan.temporal.kalman import kalman_filter
 from robotorchan.temporal.online import temporal_forgetting_weights, temporal_window_indices
 from robotorchan.temporal.state_space import matern_state_space
@@ -44,3 +45,31 @@ def test_temporal_window_and_forgetting():
     torch.testing.assert_close(weights, times.new_tensor([1.0, 0.125, 0.0, 0.5, 0.25]))
     with pytest.raises(ValueError, match="half_life"):
         temporal_forgetting_weights(times, as_of=3.0, half_life=0.0)
+
+
+@pytest.mark.parametrize("fixed_noise", [False, True])
+def test_state_space_append_matches_full(fixed_noise):
+    x = torch.linspace(0, 1, 10, dtype=torch.double).unsqueeze(-1)
+    y = x.sin()
+    y[6] = torch.nan
+    var = torch.full_like(y, 0.02) if fixed_noise else None
+    options = {"lengthscale": 0.3, "outputscale": 1.0, "mean": 0.0}
+    if not fixed_noise:
+        options["noise_variance"] = 0.02
+    model = StateSpaceMaternGP(x[:5], y[:5], None if var is None else var[:5], **options)
+    model.eval()
+    model.requires_grad_(False)
+    model.prepare_future_prediction()
+    model.append_observations(x[5:7], y[5:7], None if var is None else var[5:7])
+    model.append_observations(x[7:], y[7:], None if var is None else var[7:])
+    full = StateSpaceMaternGP(x, y, var, **options)
+    query = x.new_tensor([[[1.1], [1.3]], [[1.2], [1.4]]]).requires_grad_()
+    actual, expected = model.posterior(query), full.posterior(query)
+    torch.testing.assert_close(actual.mean, expected.mean)
+    torch.testing.assert_close(actual.mvn.covariance_matrix, expected.mvn.covariance_matrix)
+    actual.mean.sum().backward()
+    assert torch.isfinite(query.grad).all()
+    torch.testing.assert_close(model.posterior(x[:2]).mean, full.posterior(x[:2]).mean)
+    with pytest.raises(ValueError, match="initial_state"):
+        model.append_observations(x[-1:], y[-1:], None if var is None else var[-1:])
+    torch.testing.assert_close(model.raw_train_X, x)
