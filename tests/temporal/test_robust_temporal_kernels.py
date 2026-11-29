@@ -52,7 +52,11 @@ def test_robust_lmc_kernel(cls):
 
 @pytest.mark.parametrize(
     "cls",
-    [MixedStudentTSingleTaskGP, MixedContaminatedSingleTaskGP, MixedJointHeteroskedasticSingleTaskGP],
+    [
+        MixedStudentTSingleTaskGP,
+        MixedContaminatedSingleTaskGP,
+        MixedJointHeteroskedasticSingleTaskGP,
+    ],
 )
 def test_mixed_temporal_factory(cls):
     t = torch.linspace(0, 1, 8, dtype=torch.double)[:, None]
