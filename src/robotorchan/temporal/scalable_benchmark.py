@@ -9,6 +9,7 @@ from time import perf_counter
 
 import torch
 from gpytorch.kernels import GridInterpolationKernel, MaternKernel, ScaleKernel
+from linear_operator.operators import KroneckerProductLinearOperator, ToeplitzLinearOperator
 
 from robotorchan.models.standard.single_task import SingleTaskGP
 from robotorchan.models.temporal.scalable import (
@@ -234,6 +235,53 @@ def benchmark_ski_approximation(
                     ),
                 }
             )
+    return results
+
+
+def benchmark_structured_matmul(
+    *, time_sizes: tuple[int, ...] = (32, 64, 128), task_size: int = 4, repeats: int = 5
+) -> list[dict]:
+    """Compare native structured covariance matvecs against dense references.
+
+    Timings exclude construction and dense materialization. This measures
+    matrix operations, not end-to-end GP fitting or posterior inference.
+    """
+    if task_size < 1 or repeats < 1 or any(n < 2 for n in time_sizes):
+        raise ValueError("Invalid structured benchmark sizes")
+    results = []
+    with torch.no_grad():
+        for n in time_sizes:
+            t = torch.linspace(0, 1, n, dtype=torch.double).unsqueeze(-1)
+            s = torch.linspace(0, 1, task_size, dtype=t.dtype).unsqueeze(-1)
+            kernel = MaternKernel(nu=1.5).double()
+            kt = kernel(t).to_dense()
+            ks = kernel(s).to_dense()
+            for name, operator, dense in (
+                ("toeplitz", ToeplitzLinearOperator(kt[:, 0]), kt),
+                ("kronecker", KroneckerProductLinearOperator(kt, ks), torch.kron(kt, ks)),
+            ):
+                rhs = torch.ones(dense.shape[-1], 1, dtype=t.dtype)
+                expected = dense @ rhs
+                actual = operator.matmul(rhs)
+                start = perf_counter()
+                for _ in range(repeats):
+                    operator.matmul(rhs)
+                structured_seconds = (perf_counter() - start) / repeats
+                start = perf_counter()
+                for _ in range(repeats):
+                    dense @ rhs
+                dense_seconds = (perf_counter() - start) / repeats
+                results.append(
+                    {
+                        "method": name,
+                        "matrix_size": dense.shape[-1],
+                        "structured_seconds": structured_seconds,
+                        "dense_seconds": dense_seconds,
+                        "relative_error": float((actual - expected).norm() / expected.norm()),
+                        "dense_elements": dense.numel(),
+                        "factor_elements": n if name == "toeplitz" else n**2 + task_size**2,
+                    }
+                )
     return results
 
 
