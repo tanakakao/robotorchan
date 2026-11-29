@@ -139,6 +139,7 @@ class StateSpaceMaternGP(SupervisedTrainingDataMixin, FittableModelMixin, Model)
                 self.noise_variance,
                 retain_history=False,
             )
+            self._future_nu = self.nu
             self._future_snapshot = tuple(
                 t.detach().clone() for t in (*self.parameters(), *self.buffers())
             )
@@ -161,10 +162,12 @@ class StateSpaceMaternGP(SupervisedTrainingDataMixin, FittableModelMixin, Model)
             if (
                 not self.training
                 and not any(p.requires_grad for p in self.parameters())
+                and self.nu == self._future_nu
                 and len(current) == len(snapshot)
                 and all(
                     a.device == b.device
                     and a.dtype == b.dtype
+                    and a.shape == b.shape
                     and torch.allclose(a, b, rtol=0, atol=0, equal_nan=True)
                     for a, b in zip(current, snapshot, strict=True)
                 )
@@ -172,6 +175,57 @@ class StateSpaceMaternGP(SupervisedTrainingDataMixin, FittableModelMixin, Model)
                 return cached
             self.clear_future_prediction()
         return kalman_filter(system, times, centered, noise, retain_history=False)
+
+    def append_observations(self, X: Tensor, Y: Tensor, Yvar: Tensor | None = None) -> None:
+        """Update fixed-parameter filtering in place; retain history for smoothing.
+
+        Requires eval mode and frozen parameters. The new observations must
+        arrive strictly after the previous time. No hyperparameters are fitted.
+        """
+        if self.training or any(p.requires_grad for p in self.parameters()):
+            raise RuntimeError("Observation updates require eval and frozen parameters")
+        old_x, old_y, old_var = self.raw_train_X, self.raw_train_Y, self.raw_train_Yvar
+        if X.ndim != 2 or X.shape[-1] != 1 or Y.shape != X.shape:
+            raise ValueError("X and Y must have shape (n, 1)")
+        if any(v.dtype != old_x.dtype or v.device != old_x.device for v in (X, Y)):
+            raise ValueError("New observations must match training dtype and device")
+        if (old_var is None) != (Yvar is None):
+            raise ValueError("New noise specification must match the existing model")
+        if Yvar is not None and Yvar.shape != Y.shape:
+            raise ValueError("Yvar must match Y")
+        with torch.no_grad():
+            system = self.state_space()
+            previous = self._terminal_filter(
+                system, old_x[:, 0], old_y[:, 0] - self.mean_constant, self.noise_variance
+            )
+            new = kalman_filter(
+                system,
+                X[:, 0],
+                Y[:, 0] - self.mean_constant,
+                self.noise_variance if Yvar is None else Yvar[:, 0],
+                retain_history=False,
+                initial_state=(
+                    old_x[-1, 0],
+                    previous.filtered_mean[-1],
+                    previous.filtered_covariance[-1],
+                ),
+            )
+            combined_var = None if Yvar is None else torch.cat((old_var, Yvar))
+            self._store_supervised_training_data(
+                torch.cat((old_x, X)), torch.cat((old_y, Y)), combined_var
+            )
+            self._future_filter = KalmanResult(
+                new.predicted_mean,
+                new.predicted_covariance,
+                new.filtered_mean,
+                new.filtered_covariance,
+                new.transitions,
+                previous.log_likelihood + new.log_likelihood,
+            )
+            self._future_nu = self.nu
+            self._future_snapshot = tuple(
+                t.detach().clone() for t in (*self.parameters(), *self.buffers())
+            )
 
     def log_likelihood(self) -> Tensor:
         """Exact Gaussian innovations log likelihood at current parameters."""
