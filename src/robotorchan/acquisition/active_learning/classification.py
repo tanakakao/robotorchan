@@ -8,6 +8,7 @@ from typing import Protocol, cast
 import torch
 from botorch.acquisition.acquisition import AcquisitionFunction
 from botorch.models.model import Model
+from botorch.utils.transforms import concatenate_pending_points
 from torch import Tensor
 
 
@@ -75,6 +76,7 @@ class PredictiveEntropy(AcquisitionFunction):
 
     def __init__(self, model: Model) -> None:
         super().__init__(model=model)
+        self.X_pending = None
         self.classification_model = _classification_model(
             model,
             required_methods=("predict_proba",),
@@ -92,6 +94,7 @@ class MarginUncertainty(AcquisitionFunction):
 
     def __init__(self, model: Model) -> None:
         super().__init__(model=model)
+        self.X_pending = None
         self.classification_model = _classification_model(
             model,
             required_methods=("predict_proba",),
@@ -111,6 +114,7 @@ class MarginUncertainty(AcquisitionFunction):
 class qPredictiveEntropy(PredictiveEntropy):
     """Mean marginal class entropy over a batch; not joint label entropy."""
 
+    @concatenate_pending_points
     def forward(self, X: Tensor) -> Tensor:
         probabilities = self.classification_model.predict_proba(X)
         return _entropy(probabilities).reshape(X.shape[:-1]).mean(dim=-1)
@@ -119,6 +123,7 @@ class qPredictiveEntropy(PredictiveEntropy):
 class qMarginUncertainty(MarginUncertainty):
     """Mean marginal top-two class uncertainty over a batch."""
 
+    @concatenate_pending_points
     def forward(self, X: Tensor) -> Tensor:
         probabilities = self.classification_model.predict_proba(X)
         if probabilities.shape[-1] < 2:
@@ -135,6 +140,7 @@ class ProbabilityVariance(AcquisitionFunction):
         if num_samples < 2:
             raise ValueError("num_samples must be at least 2.")
         super().__init__(model=model)
+        self.X_pending = None
         self.classification_model = _classification_model(
             model,
             required_methods=("probability_variance",),
@@ -154,6 +160,7 @@ class ProbabilityVariance(AcquisitionFunction):
 class qProbabilityVariance(ProbabilityVariance):
     """Mean marginal class-probability variance; no joint batch information."""
 
+    @concatenate_pending_points
     def forward(self, X: Tensor) -> Tensor:
         variance = self.classification_model.probability_variance(
             X,
@@ -169,6 +176,7 @@ class BALD(AcquisitionFunction):
         if num_samples < 2:
             raise ValueError("num_samples must be at least 2.")
         super().__init__(model=model)
+        self.X_pending = None
         self.classification_model = _classification_model(
             model,
             required_methods=("mutual_information",),
@@ -193,6 +201,7 @@ class qBALD(BALD):
     using finite Monte Carlo samples. The 256-vector cap bounds runtime.
     """
 
+    @concatenate_pending_points
     def forward(self, X: Tensor) -> Tensor:
         q = X.shape[-2]
         num_classes = self.classification_model.num_classes
@@ -233,6 +242,7 @@ class LatentStraddle(AcquisitionFunction):
         if beta < 0:
             raise ValueError("beta must be non-negative.")
         super().__init__(model=model)
+        self.X_pending = None
         self.classification_model = _classification_model(
             model,
             required_methods=("latent_posterior",),
@@ -254,6 +264,7 @@ class LatentStraddle(AcquisitionFunction):
 class qLatentStraddle(LatentStraddle):
     """Mean marginal latent decision-boundary straddle over q candidates."""
 
+    @concatenate_pending_points
     def forward(self, X: Tensor) -> Tensor:
         posterior = self.classification_model.latent_posterior(X)
         mean = posterior.mean
