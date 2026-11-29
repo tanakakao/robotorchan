@@ -18,13 +18,27 @@ class LinearStateSpace:
     F: Tensor
     P_inf: Tensor
     H: Tensor
+    diffusion: Tensor | None = None
 
     def discretize(self, dt: Tensor) -> tuple[Tensor, Tensor]:
         """Exact transition and process covariance for a nonnegative interval."""
         if dt.ndim != 0 or not torch.isfinite(dt) or dt < 0:
             raise ValueError("dt must be a finite nonnegative scalar")
+        if dt.dtype != self.F.dtype or dt.device != self.F.device:
+            raise ValueError("dt must match system dtype/device")
         A = torch.matrix_exp(self.F * dt)
-        Q = self.P_inf - A @ self.P_inf @ A.T
+        # For small intervals the stationary subtraction can lose precision.
+        # Van Loan's block exponential avoids cancellation in this regime.
+        if self.diffusion is not None and torch.linalg.matrix_norm(self.F * dt) < 0.5:
+            zeros = torch.zeros_like(self.F)
+            top = torch.cat((self.F, self.diffusion), dim=-1)
+            bottom = torch.cat((zeros, -self.F.T), dim=-1)
+            block = torch.cat((top, bottom), dim=-2)
+            d = self.F.shape[0]
+            exponential = torch.matrix_exp(block * dt)
+            Q = exponential[:d, d:] @ A.T
+        else:
+            Q = self.P_inf - A @ self.P_inf @ A.T
         return A, (Q + Q.T) * 0.5
 
 
@@ -67,4 +81,12 @@ def matern_state_space(
             (one, zero, -l2 / 3, zero, l2 / 3, zero, -l2 / 3, zero, l2.square())
         ).reshape(3, 3)
     H = torch.eye(F.shape[0], dtype=F.dtype, device=F.device)[:1]
-    return LinearStateSpace(F, P, H)
+    # Continuous white-noise intensity in the final derivative coordinate.
+    intensity = variance * lam * 2
+    if nu == 1.5:
+        intensity = 4 * variance * lam**3
+    elif nu == 2.5:
+        intensity = 16 * variance * lam**5 / 3
+    last = torch.eye(F.shape[0], dtype=F.dtype, device=F.device)[-1]
+    diffusion = intensity * torch.outer(last, last)
+    return LinearStateSpace(F, P, H, diffusion)

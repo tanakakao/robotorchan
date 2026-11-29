@@ -237,3 +237,17 @@ and workflow capability integration are Phase 17 gates. The current model
 is scalar, unbatched in training, single time dimension, and does not
 advertise fantasies or conditioning. Filter histories are recomputed at
 each posterior call; online state caching is a later gate.
+
+### Conditional nonlinear transition inference
+
+The GPStateSpaceModel accepts an existing fitted BoTorch GP with state
+outputs and explicit known observation matrix, observation variance and
+process variance. It performs marginal-GP transition sampling in a
+bootstrap particle filter, not joint inference over a shared latent GP
+function or latent transition training data. Correlated GP output
+covariance is approximated diagonally. Controls are discrete-step inputs,
+not continuous-time dynamics. Particle filtering preserves weights,
+effective sample sizes, means and full empirical state covariances;
+missing channels are omitted from the observation likelihood.
+Exact linear Matérn discretization additionally uses a Van Loan block
+exponential for small intervals to avoid stationary subtraction loss.
