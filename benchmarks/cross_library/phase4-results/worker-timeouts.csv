@@ -2,3 +2,12 @@ problem,library,q,initial,total,mode,seed,timeout_seconds,elapsed_seconds,result
 branin_currin,bofire,1,12,72,A,100,1800,1800.06,0
 branin_currin,bofire,1,12,72,A,101,1800,1800.07,0
 branin_currin,bofire,1,12,72,A,102,1800,1800.1,0
+branin_currin,bofire,1,12,72,A,103,1800,1800.37,0
+branin_currin,bofire,1,12,72,A,104,1800,1800.17,0
+branin_currin,bofire,1,12,72,A,105,1800,1800.18,0
+branin_currin,bofire,1,12,72,A,106,1800,1800.17,0
+branin_currin,bofire,1,12,72,A,107,1800,1800.32,0
+branin_currin,bofire,1,12,72,A,108,1800,1800.18,0
+branin_currin,bofire,1,12,72,A,109,1800,1800.21,0
+branin_currin,bofire,1,12,72,A,110,1800,1800.17,0
+branin_currin,bofire,1,12,72,A,111,1800,1800.17,0

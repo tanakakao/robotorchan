@@ -10,6 +10,8 @@ This coverage comprises 1,669 separately executed runs and 31 results reused acr
 | B | 8 | 8 |
 | C | 4 | 4 |
 
+**1,712/1,725 planned seeds have a recorded outcome** (1,700 benchmark records and 12 worker timeouts without a record). 13 seeds are pending. The [trial outcome table](trial-outcomes.csv) lists the counts by configuration.
+
 ## Results
 
 - [Final values, feasibility and run counts](summary.csv)
@@ -17,7 +19,7 @@ This coverage comprises 1,669 separately executed runs and 31 results reused acr
 - [Learning curve quantiles by evaluation count](curves.csv)
 - [Trial conditions and seeds](manifest.json)
 
-For an in-progress configuration, the tables and curves use the recorded trials. The summary shows the number of successful, failed and pending trials for every configuration.
+The metric tables and curves use successful trials with the required metric. The summary shows successful trials, recorded runner failures and missing records for every configuration.
 
 ### Branin, Mode A
 
@@ -225,13 +227,13 @@ Branin–Currin maximizes negative Branin and Currin against the fixed reference
 
 ### Worker timeouts
 
-The [timeout ledger](worker-timeouts.csv) records worker attempts (n=3) stopped at the 1,800-second per-seed limit before the runner wrote a result. Seeds with a documented timeout account for 3 of the 25 seeds without a benchmark record. The ledger gives the measured duration and indicates whether a result was recovered for that seed. A timeout without a result has no Hypervolume or feasibility value.
+The [timeout ledger](worker-timeouts.csv) records worker attempts (n=12) stopped at the 1,800-second per-seed limit before the runner wrote a result. Seeds with a documented timeout account for 12 of the 25 seeds without a benchmark record. The ledger gives the measured duration and indicates whether a result was recovered for that seed. A timeout without a result has no Hypervolume or feasibility value.
 
 The continuation queue allows up to nine simultaneous single-threaded CPU workers. Elapsed time reflects that execution setup and the pinned adapter settings.
 
 | Problem | Mode | Method | Seeds without a result | Documented timeouts |
 | --- | --- | --- | ---: | ---: |
-| branin_currin | A | bofire | 25 | 3 |
+| branin_currin | A | bofire | 25 | 12 |
 
 ### Recorded trial failures
 
