@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import torch
+from botorch.models.model import ModelList
 from gpytorch.kernels import GridInterpolationKernel, Kernel, RBFKernel, ScaleKernel
 from torch import Tensor
 
@@ -146,4 +147,61 @@ def make_temporal_svgp(
         inducing_points=train_X[indices].detach().clone(),
         covar_module=covar_module,
         learn_inducing_points=learn_inducing_points,
+    )
+
+
+def make_temporal_multioutput_svgp(
+    train_X: Tensor,
+    train_Y: Tensor,
+    *,
+    num_inducing: int,
+    time_dim: int = 0,
+    cat_dims: list[int] | None = None,
+    learn_inducing_points: bool = True,
+) -> ModelList:
+    """Build independent scalar SVGPs with a native BoTorch joint interface.
+
+    Fit each member using its fit method. Cross-output covariance is zero.
+    """
+    if train_Y.ndim != 2 or train_Y.shape[0] != train_X.shape[0] or train_Y.shape[1] < 2:
+        raise ValueError("Expected outcomes of shape (n, m) with m >= 2")
+    return ModelList(
+        *(
+            make_temporal_svgp(
+                train_X,
+                train_Y[:, i : i + 1],
+                num_inducing=num_inducing,
+                time_dim=time_dim,
+                cat_dims=cat_dims,
+                learn_inducing_points=learn_inducing_points,
+            )
+            for i in range(train_Y.shape[1])
+        )
+    )
+
+
+def make_temporal_local_gp(
+    train_X: Tensor,
+    train_Y: Tensor,
+    *,
+    center: float,
+    size: int,
+    time_dim: int = 0,
+    cutoff: float | None = None,
+    train_Yvar: Tensor | None = None,
+    covar_module: Kernel | None = None,
+) -> SingleTaskGP:
+    """Build a GP on a fixed temporal neighborhood with aligned observations."""
+    indices = temporal_local_indices(
+        train_X, center=center, size=size, time_dim=time_dim, cutoff=cutoff
+    )
+    if train_Y.ndim != 2 or train_Y.shape[0] != train_X.shape[0]:
+        raise ValueError("Expected aligned outcomes of shape (n, m)")
+    if train_Yvar is not None and train_Yvar.shape != train_Y.shape:
+        raise ValueError("Observation variances must match outcomes")
+    return SingleTaskGP(
+        train_X[indices],
+        train_Y[indices],
+        train_Yvar=None if train_Yvar is None else train_Yvar[indices],
+        covar_module=covar_module,
     )
