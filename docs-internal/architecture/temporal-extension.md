@@ -306,3 +306,13 @@ factors, learned or fixed diagonal observation noise, and historical
 queries through RTS cross-covariance. Unit latent variance avoids redundant
 amplitude parameterization. All output channels need training observations.
 No arbitrary-location interpolation, caching or fantasy update is implied.
+
+Shared lengthscale mode uses one trainable scalar expanded across equal
+Matern orders; with fixed mixing this preserves the prescribed spatial
+covariance times a shared temporal covariance throughout fitting.
+Mixed space-time LMC composes native categorical kernels with disjoint
+time/spatial dimensions; the long-format model view inserts task IDs
+rather than optimizing them. Mixed q>1 uses native sequential mixed
+optimization, not exhaustive joint categorical assignment. Fixed time
+remains fixed during candidate selection. Time-only finite-state models
+do not accept arbitrary mixed design coordinates.

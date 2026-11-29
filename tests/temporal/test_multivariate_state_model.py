@@ -1,9 +1,13 @@
 """Exact multi-output state-space model and native candidate generation."""
 
+import pytest
 import torch
 from botorch.acquisition.analytic import LogExpectedImprovement
+from botorch.acquisition.multi_objective.logei import qLogExpectedHypervolumeImprovement
 from botorch.acquisition.objective import ScalarizedPosteriorTransform
 from botorch.optim import optimize_acqf
+from botorch.sampling.normal import SobolQMCNormalSampler
+from botorch.utils.multi_objective.box_decompositions.non_dominated import NondominatedPartitioning
 from gpytorch.kernels import MaternKernel
 
 from robotorchan.acquisition.active_learning.variance import qPosteriorVariance
@@ -69,3 +73,56 @@ def test_model_fit_and_bo_al_candidates():
         assert torch.isfinite(score)
     p = model.posterior(t.new_tensor([[[1.1], [1.2]], [[1.3], [1.4]]]))
     assert p.rsample(torch.Size([3])).shape == (3, 2, 2, 2)
+
+
+def test_shared_temporal_scale_preserves_spatial_separability_after_fit():
+    t = torch.linspace(0, 1, 8, dtype=torch.double)[:, None]
+    y = torch.cat((torch.sin(4 * t), torch.cos(4 * t)), dim=-1)
+    B = t.new_tensor([[1.0, 0.6], [0.6, 1.2]])
+    mixing = torch.linalg.cholesky(B)
+    model = MultiOutputStateSpaceMaternGP(
+        t,
+        y,
+        nus=(1.5, 1.5),
+        mixing=mixing,
+        learn_mixing=False,
+        shared_lengthscale=True,
+        lengthscales=t.new_tensor([0.4]),
+        train_Yvar=torch.full_like(y, 0.05),
+    )
+    model.fit(steps=6)
+    assert model.log_lengthscales.numel() == 1
+    torch.testing.assert_close(model.lengthscales[0], model.lengthscales[1])
+    torch.testing.assert_close(model.mixing, mixing)
+    system = model.state_space()
+    dt = t.new_tensor(0.3)
+    A, _ = system.discretize(dt)
+    k = MaternKernel(nu=1.5).double()
+    k.lengthscale = model.lengthscales[0].detach()
+    expected = B * k(t.new_zeros((1, 1)), dt.reshape(1, 1)).to_dense().squeeze()
+    torch.testing.assert_close(system.H @ A @ system.P_inf @ system.H.T, expected)
+    with pytest.raises(ValueError, match="identical"):
+        MultiOutputStateSpaceMaternGP(t, y, shared_lengthscale=True)
+    query = t.new_tensor([[1.1], [1.2]])
+    latent = model.posterior(query)
+    with pytest.raises(ValueError, match="explicit"):
+        model.posterior(query, observation_noise=True)
+    noisy = model.posterior(query, observation_noise=torch.full_like(latent.mean, 0.02))
+    torch.testing.assert_close(noisy.variance - latent.variance, torch.full_like(latent.mean, 0.02))
+    ref = t.new_tensor([-1.2, -1.2])
+    acq = qLogExpectedHypervolumeImprovement(
+        model,
+        ref_point=ref.tolist(),
+        partitioning=NondominatedPartitioning(ref_point=ref, Y=y),
+        sampler=SobolQMCNormalSampler(torch.Size([16]), seed=86),
+    )
+    candidate, score = optimize_acqf(
+        acq,
+        t.new_tensor([[1.01], [1.4]]),
+        q=2,
+        num_restarts=2,
+        raw_samples=8,
+        options={"maxiter": 5},
+    )
+    assert candidate.shape == (2, 1)
+    assert torch.isfinite(score)

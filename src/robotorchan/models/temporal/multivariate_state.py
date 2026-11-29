@@ -28,7 +28,9 @@ class MultiOutputStateSpaceMaternGP(SupervisedTrainingDataMixin, FittableModelMi
     latent variance parameter. Each output has a constant mean and either
     learned diagonal noise or fixed observation variances. Training inputs
     are (n, 1), outcomes (n, m) with NaN missing entries. A supplied mixing
-    matrix can be fixed for known spatial covariance factors.
+    matrix can be fixed for known spatial covariance factors. With identical
+    Matern orders, shared_lengthscale ties all latent temporal parameters,
+    preserving separability throughout learning.
     """
 
     supports_input_gradients = True
@@ -43,6 +45,7 @@ class MultiOutputStateSpaceMaternGP(SupervisedTrainingDataMixin, FittableModelMi
         lengthscales: Tensor | None = None,
         mixing: Tensor | None = None,
         learn_mixing: bool = True,
+        shared_lengthscale: bool = False,
     ) -> None:
         super().__init__()
         if train_X.ndim != 2 or train_X.shape[-1] != 1:
@@ -63,6 +66,9 @@ class MultiOutputStateSpaceMaternGP(SupervisedTrainingDataMixin, FittableModelMi
             raise ValueError("each outcome column needs observed values and matching dtype/device")
         if not nus or any(nu not in (0.5, 1.5, 2.5) for nu in nus):
             raise ValueError("nus must contain supported half-integer Matern orders")
+        if shared_lengthscale and len(set(nus)) != 1:
+            raise ValueError("shared_lengthscale requires identical Matern orders")
+        self.shared_lengthscale = shared_lengthscale
         self.nus = tuple(nus)
         r, m = len(nus), train_Y.shape[1]
         self._store_supervised_training_data(train_X, train_Y, train_Yvar)
@@ -70,11 +76,15 @@ class MultiOutputStateSpaceMaternGP(SupervisedTrainingDataMixin, FittableModelMi
         scale = torch.nanmean((train_Y - center).square(), dim=0).clamp_min(1e-6).sqrt()
         if lengthscales is None:
             span = (times[-1] - times[0]).clamp_min(1e-6)
-            lengthscales = span / torch.arange(2, 2 + r, dtype=times.dtype, device=times.device)
+            if shared_lengthscale:
+                lengthscales = (span / 4).reshape(1)
+            else:
+                lengthscales = span / torch.arange(2, 2 + r, dtype=times.dtype, device=times.device)
         if mixing is None:
             phase = torch.arange(m * r, dtype=times.dtype, device=times.device).reshape(m, r)
             mixing = scale[:, None] * (0.7 + 0.3 * phase.cos()) / math.sqrt(r)
-        for value, shape in ((lengthscales, (r,)), (mixing, (m, r))):
+        length_shape = (1,) if shared_lengthscale else (r,)
+        for value, shape in ((lengthscales, length_shape), (mixing, (m, r))):
             if (
                 value.shape != shape
                 or value.dtype != times.dtype
@@ -113,7 +123,8 @@ class MultiOutputStateSpaceMaternGP(SupervisedTrainingDataMixin, FittableModelMi
 
     @property
     def lengthscales(self) -> Tensor:
-        return self.log_lengthscales.exp()
+        values = self.log_lengthscales.exp()
+        return values.expand(len(self.nus)) if self.shared_lengthscale else values
 
     @property
     def noise_variance(self) -> Tensor:
