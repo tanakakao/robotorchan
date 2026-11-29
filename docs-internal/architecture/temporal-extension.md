@@ -219,3 +219,21 @@ Initial state is stationary and centered. These functions are not BoTorch
 models and do not implement a joint candidate posterior; native dense GP
 remains the candidate model until a joint state-space posterior is validated.
 Nonlinear GPSSM inference is a separate contract.
+
+### BoTorch-facing state-space model
+
+StateSpaceMaternGP in models/temporal uses the standard BoTorch Model
+and native GPyTorchPosterior with a joint covariance. Adam fit optimizes
+innovations likelihood and keeps the best finite iterate. No GPyTorch
+MLL is advertised. Future-only queries use the terminal filtered state
+and a rank-d state correction to the native Matérn covariance formula.
+Past or mixed queries merge time rows and use RTS cross-covariances.
+Repeated times are represented by zero-duration state transitions;
+sampling of singular duplicate-point covariance follows upstream
+numerical handling. Observation-noise tensors are in original units;
+fixed training noise does not imply a future noise model.
+The direct constructor and callable factory are available; named registry
+and workflow capability integration are Phase 17 gates. The current model
+is scalar, unbatched in training, single time dimension, and does not
+advertise fantasies or conditioning. Filter histories are recomputed at
+each posterior call; online state caching is a later gate.

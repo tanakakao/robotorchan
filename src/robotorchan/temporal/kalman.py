@@ -27,17 +27,21 @@ def kalman_filter(
     times: Tensor,
     observations: Tensor,
     noise_variance: Tensor,
+    *,
+    allow_repeated_times: bool = False,
 ) -> KalmanResult:
     """Filter centered scalar observations, skipping NaN (not infinity).
 
     The first state has the stationary prior. Noise variance may be scalar
-    or one positive value per time. Strictly increasing times are required.
+    or one positive value per time. By default times must strictly increase;
+    allow_repeated_times permits consecutive independent observations at one time.
     Missing observations contribute zero log likelihood. All moments remain
     differentiable with respect to model parameters.
     """
     validate_times(times)
-    if (times[1:] <= times[:-1]).any():
-        raise ValueError("times must be strictly increasing")
+    intervals = times[1:] - times[:-1]
+    if (intervals < 0).any() or (not allow_repeated_times and (intervals == 0).any()):
+        raise ValueError("times must be strictly increasing unless repeated times are enabled")
     if observations.shape != times.shape or torch.isinf(observations).any():
         raise ValueError("observations must align with times and may contain NaN only")
     if noise_variance.ndim == 0:
