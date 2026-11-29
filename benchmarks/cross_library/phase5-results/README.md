@@ -123,7 +123,90 @@ python benchmarks/cross_library/phase5_plot.py \
   results/phase5-summary/paired.csv results/phase5-summary/predictive-comparison.png
 ```
 
-This first campaign covers one training size, one input dimension for each
-suite and one noise level. Scaling by size and dimension, peak memory, a
-noise-level sweep, additional probabilistic surrogates, and mixed or
-constraint-aware optimizer comparisons are pending.
+
+## Surrogate scaling, noise and memory
+
+The follow-up campaign uses a common maximum design for each task and seed,
+then changes one factor at a time.
+
+| Profile | Training rows | Input dimensions | Gaussian perturbation SD |
+| --- | ---: | ---: | ---: |
+| Reference | 96 | 6 | 0.15 |
+| Training size 48 | 48 | 6 | 0.15 |
+| Training size 192 | 192 | 6 | 0.15 |
+| Input dimension 18 | 96 | 18 | 0.15 |
+| Noise 0.30 | 96 | 6 | 0.30 |
+
+Training sets are nested prefixes of the same 192-row draw. The held-out sets
+stay fixed across training sizes. The 6D design uses the first six columns of
+the 18D design, with the same first two signal coordinates and the same
+targets. Noise profiles use the same standard-normal draws before rescaling
+and thresholding. The follow-up reference uses the maximum-design RNG layout,
+so its splits differ from those in the initial campaign above. Models still
+fit independently by seed and receive identical data within each profile.
+
+RSS is the Linux process high-water mark in MiB. An isolated worker handles
+one model fit and both test splits. Pre-fit RSS includes imports and data
+preparation. Fit-phase peak RSS includes that baseline and model construction
+and training. The worker peak also covers both prediction and scoring passes.
+RSS includes resident shared mappings. These figures describe each worker
+under the recorded environment. The two split rows repeat each worker's
+memory and fit measurements. Use the in-domain row when counting unique fits.
+The campaign uses six single-threaded workers, so measured wall times can
+reflect shared-host contention.
+
+- [Scaling manifest](scaling/manifest.json)
+- Raw metrics for [reference](scaling/reference.jsonl), [n=48](scaling/n48.jsonl),
+  [n=192](scaling/n192.jsonl), [18 dimensions](scaling/d18.jsonl), [noise 0.30](scaling/noise030.jsonl)
+- Summaries for [reference](scaling/reference/summary.csv), [n=48](scaling/n48/summary.csv),
+  [n=192](scaling/n192/summary.csv), [18 dimensions](scaling/d18/summary.csv),
+  [noise 0.30](scaling/noise030/summary.csv)
+- [Differences from reference conditions within each model](scaling/paired-profiles.csv)
+
+The profile differences are candidate profile minus follow-up reference, with
+10,000 paired bootstrap resamples over matching successful seeds.
+The chart shows medians and interquartile ranges for two representative tasks.
+All four tasks are included in the tables. Near-identical RSS series can overlap
+in the plot, particularly the two exact GP regression wrappers.
+
+![Fit time and process RSS by training-set size](scaling/training-size.png)
+
+### Observed scaling results
+
+All 1,500 fits and 3,000 test-split rows succeeded across the 25 seeds.
+Numerical warnings included covariance jitter and eigendecomposition fallback.
+The exact robotorchan and BoTorch GP regression metrics matched in all 250
+profile, seed and test-split pairs. The table shows in-domain medians for
+the robotorchan GP in each task.
+
+| Task | Metric | n=48 | Reference | n=192 | 18 dimensions | Noise 0.30 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| regression | rmse | 0.2206 | 0.1775 | 0.1645 | 0.1980 | 0.3477 |
+| binary | brier | 0.1237 | 0.1159 | 0.1156 | 0.1170 | 0.1389 |
+| multiclass | brier | 0.4533 | 0.4271 | 0.4005 | 0.4631 | 0.4786 |
+| ordinal | ranked_probability_score | 0.1221 | 0.1112 | 0.1043 | 0.1167 | 0.1248 |
+
+| robotorchan GP | Resource metric | n=48 | Reference | n=192 |
+| --- | --- | ---: | ---: | ---: |
+| regression | Fit wall time (s) | 0.977 | 1.071 | 1.135 |
+| regression | Fit peak RSS (MiB) | 363.6 | 364.3 | 367.4 |
+| multiclass | Fit wall time (s) | 3.271 | 3.516 | 4.519 |
+| multiclass | Fit peak RSS (MiB) | 409.9 | 410.0 | 420.1 |
+
+### Reproduce the follow-up
+
+Use the same pinned Linux setup as above.
+
+```sh
+export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+python benchmarks/cross_library/phase5_scaling.py \
+  --seeds $(seq 100 124) --workers 6 --output-dir results/phase5-scaling
+python benchmarks/cross_library/phase5_scaling_report.py \
+  results/phase5-scaling results/phase5-scaling-report
+python benchmarks/cross_library/phase5_scaling_plot.py \
+  results/phase5-scaling-report results/phase5-scaling-report/training-size.png
+```
+
+The optimizer campaign currently covers continuous box bounds. Mixed-space and
+constraint-aware acquisition optimization remain open, along with additional
+probabilistic surrogate baselines.
