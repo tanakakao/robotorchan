@@ -25,6 +25,7 @@ class ClassificationProbabilityAcquisition(AcquisitionFunction):
         """Initialize the q=1 acquisition adapter."""
         super().__init__(model=probability_of_feasibility.model)
         self.probability_of_feasibility = probability_of_feasibility
+        self.X_pending = None
 
     def forward(self, X: Tensor) -> Tensor:
         """Return one feasibility acquisition value per t-batch."""
@@ -107,6 +108,7 @@ class FeasibilityWeightedAcquisition(AcquisitionFunction):
         self.objective_acquisition = objective_acquisition
         self.probability_of_feasibility = probability_of_feasibility
         self.q_reduction = q_reduction
+        self.X_pending = None
 
     def fantasize(self, *args: object, **kwargs: object) -> None:
         """Reject unsupported joint fantasy updates across model families."""
