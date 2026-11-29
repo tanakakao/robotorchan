@@ -1,8 +1,8 @@
 # Phase 4 cross-library BO benchmark
 
-The standard campaign has **1,605 of 1,725 trial records** (1,605 successful). Results cover all 25 seeds in **63 of 69 configurations**. 120 scheduled trial records are pending.
+The standard campaign has **1,650 of 1,725 trial records** (1,648 successful). Results cover all 25 seeds in **63 of 69 configurations**. 75 scheduled trial records are pending.
 
-This coverage comprises 1,574 separately executed runs and 31 results reused across identical configurations.
+This coverage comprises 1,619 separately executed runs and 31 results reused across identical configurations.
 
 | Mode | Configurations with all 25 records | Planned |
 | --- | ---: | ---: |
@@ -216,26 +216,52 @@ To regenerate this CSV, run the bundled phase4_diagnostics.py on the campaign re
 
 Branin–Currin maximizes negative Branin and Currin against the fixed reference point (-310, -1). C2-DTLZ2 minimizes both objectives against the fixed reference point (1.1, 1.1) in minimization orientation. Hypervolume is computed from the feasible set using latent objective values. Values for the two problems use different scales.
 
+### Recorded trial failures
+
+The [failure ledger](failures.csv) records the stopping evaluation, error and feasibility counts for each failed trial. Failures contribute to recorded trial and failure counts. Quality summaries and paired quality comparisons use successful trials with the required metric.
+
+| Problem | Method | Mode | Seed | Stage | Completed / budget | Feasible initial | Feasible proposals | Error |
+| --- | --- | --- | ---: | --- | ---: | ---: | ---: | --- |
+| c2_dtlz2 | ax | A | 108 | candidate_error | 24/72 | 2 | 1 | ValueError: Either `ref_point` or `objective_thresholds` must be provided. |
+| c2_dtlz2 | ax | A | 109 | candidate_error | 24/72 | 1 | 2 | ValueError: Either `ref_point` or `objective_thresholds` must be provided. |
+
+The pinned Ax adapter passes the two objectives and outcome constraints to the default generation strategy. It leaves objective thresholds to Ax. For the threshold failures above, the benchmark's own constraint check recorded feasible evaluations. The reported failure is in Ax candidate generation while using the default threshold handling.
+
 ### Hypervolume gain and feasible Pareto fronts
 
 The [Pareto diagnostics](pareto-diagnostics.csv) recompute every hypervolume curve from the saved latent objective vectors, objective directions, reference point and feasibility mask. The sweep checks all saved curve values. The final feasible Pareto front counts unique nondominated objective vectors among all evaluated points, including the shared initial design. The gain column is the median of each seed's final hypervolume minus its initial hypervolume. Read incomplete comparisons with their seed counts.
 
 | Problem | Method | Successful seeds | Median initial HV | Median final HV | Median HV gain | Median feasible Pareto points | Median feasible proposals | Runs with zero final HV |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| branin_currin | ax | 6 | 4184.62 | 4530.53 | 347.851 | 47.5 | 60 | 0 |
-| branin_currin | baybe | 10 | 4191.59 | 4534.6 | 342.205 | 31 | 60 | 0 |
+| branin_currin | ax | 14 | 4191.67 | 4527.44 | 336.041 | 48 | 60 | 0 |
+| branin_currin | baybe | 21 | 4272.48 | 4534.81 | 261.687 | 31 | 60 | 0 |
 | branin_currin | botorch | 25 | 4237.22 | 4534.86 | 297.342 | 38 | 60 | 0 |
 | branin_currin | optuna | 25 | 4237.22 | 4516.02 | 242.974 | 20 | 60 | 0 |
 | branin_currin | robotorchan | 25 | 4237.22 | 4534.86 | 297.342 | 38 | 60 | 0 |
 | branin_currin | sobol | 25 | 4237.22 | 4497.08 | 230.358 | 9 | 60 | 0 |
-| c2_dtlz2 | ax | 5 | 0 | 0.156158 | 0.154649 | 18 | 39 | 0 |
-| c2_dtlz2 | botorch | 5 | 0 | 0.376805 | 0.36202 | 19 | 41 | 0 |
-| c2_dtlz2 | robotorchan | 4 | 0.0346825 | 0.374525 | 0.33512 | 18.5 | 40 | 0 |
+| c2_dtlz2 | ax | 11 | 0 | 0.196178 | 0.196178 | 18 | 39 | 0 |
+| c2_dtlz2 | botorch | 13 | 0 | 0.376376 | 0.36202 | 18 | 41 | 0 |
+| c2_dtlz2 | robotorchan | 14 | 0 | 0.37431 | 0.3629 | 18 | 40.5 | 0 |
 | c2_dtlz2 | sobol | 25 | 0 | 0.134532 | 0.101739 | 4 | 4 | 1 |
 
 The figure traces the observed feasible nondominated points for the fixed example seed 100. The axes retain each problem's original objective directions. Overlapping fronts can hide a curve. Use the 25-seed targets and the reported sample counts when interpreting performance.
 
 ![Observed feasible Pareto fronts for Branin–Currin and C2-DTLZ2](figures/pareto-fronts-seed-100.png)
+
+#### Mode A final Hypervolume versus Sobol
+
+Each comparison uses the intersection of successful seed IDs. This also pairs the initial observations, so the final hypervolume difference equals the difference in hypervolume gain from initialization. Rows below 25 pairs are preliminary. The 95% intervals are seed-level paired bootstrap intervals.
+
+| Problem | Method | Matched seeds | Mean final HV difference [95% interval] |
+| --- | --- | ---: | ---: |
+| branin_currin | ax | 14/25 | +42.2912 [+30.4918, +55.2314] |
+| branin_currin | baybe | 21/25 | +45.9219 [+37.7477, +54.4469] |
+| branin_currin | botorch | 25/25 | +44.1928 [+36.4443, +52.3631] |
+| branin_currin | optuna | 25/25 | +23.0544 [+14.755, +31.338] |
+| branin_currin | robotorchan | 25/25 | +44.1928 [+36.4443, +52.3631] |
+| c2_dtlz2 | ax | 11/25 | +0.110208 [+0.0537015, +0.169163] |
+| c2_dtlz2 | botorch | 13/25 | +0.246808 [+0.22912, +0.26485] |
+| c2_dtlz2 | robotorchan | 14/25 | +0.244692 [+0.228061, +0.262474] |
 
 ### Matched and best-practice configurations
 

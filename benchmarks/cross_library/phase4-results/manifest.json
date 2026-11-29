@@ -593,7 +593,7 @@
     "dtype": "float64",
     "device": "cpu"
   },
-  "completed_trial_records": 1605,
-  "independently_executed_trials": 1574,
+  "completed_trial_records": 1650,
+  "independently_executed_trials": 1619,
   "reused_equivalent_results": 31
 }
