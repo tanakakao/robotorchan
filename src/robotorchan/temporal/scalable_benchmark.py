@@ -11,6 +11,7 @@ import torch
 from gpytorch.kernels import GridInterpolationKernel, MaternKernel, ScaleKernel
 from linear_operator.operators import KroneckerProductLinearOperator, ToeplitzLinearOperator
 
+from robotorchan.models.standard.multitask import KroneckerMultiTaskGP
 from robotorchan.models.standard.single_task import SingleTaskGP
 from robotorchan.models.temporal.scalable import (
     make_temporal_local_gp,
@@ -301,6 +302,54 @@ def benchmark_structured_matmul(
                         "factor_elements": n if name == "toeplitz" else n**2 + task_size**2,
                     }
                 )
+    return results
+
+
+def benchmark_block_temporal_gp(
+    *, n_train: int = 32, n_test: int = 12, n_tasks: int = 3, steps: int = 10, seed: int = 42
+) -> list[dict]:
+    """Compare correlated block-design GP with independent-output exact GP.
+
+    This is a model comparison, not an isolated Kronecker solver comparison:
+    cross-task covariance and likelihood parameterizations differ.
+    """
+    if n_train < 2 or n_test < 1 or n_tasks < 2 or steps < 1:
+        raise ValueError("Invalid block benchmark sizes")
+    generator = torch.Generator().manual_seed(seed)
+    x = torch.linspace(0, 1, n_train + n_test, dtype=torch.double).unsqueeze(-1)
+    phases = torch.linspace(0, 0.5, n_tasks, dtype=x.dtype)
+    y = (8 * x + phases).sin()
+    y = y + 0.1 * torch.randn(y.shape, generator=generator, dtype=x.dtype)
+    results = []
+    with torch.random.fork_rng(devices=[]):
+        for method in ("independent", "kronecker"):
+            torch.manual_seed(seed)
+            start = perf_counter()
+            if method == "kronecker":
+                model = KroneckerMultiTaskGP(x[:n_train], y[:n_train])
+            else:
+                model = SingleTaskGP(x[:n_train], y[:n_train])
+            model.fit(optimizer_kwargs={"options": {"maxiter": steps}})
+            model.eval()
+            model.requires_grad_(False)
+            fit_seconds = perf_counter() - start
+            with torch.no_grad():
+                start = perf_counter()
+                posterior = model.posterior(x[n_train:])
+                mean, variance = posterior.mean, posterior.variance
+                prediction_seconds = perf_counter() - start
+                rmse = (mean - y[n_train:]).square().mean().sqrt()
+            results.append(
+                {
+                    "method": method,
+                    "n_train": n_train,
+                    "n_tasks": n_tasks,
+                    "fit_seconds": fit_seconds,
+                    "prediction_seconds": prediction_seconds,
+                    "rmse": float(rmse),
+                    "mean_latent_variance": float(variance.mean()),
+                }
+            )
     return results
 
 
