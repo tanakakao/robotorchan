@@ -8,12 +8,12 @@ import torch
 from gpytorch.kernels import MaternKernel, ScaleKernel
 
 from robotorchan.models.standard.single_task import SingleTaskGP
-from robotorchan.models.temporal import (
-    StateSpaceMaternGP,
+from robotorchan.models.temporal.scalable import (
     make_temporal_local_gp,
     make_temporal_ski_gp,
     make_temporal_svgp,
 )
+from robotorchan.models.temporal.state_space import StateSpaceMaternGP
 
 
 @dataclass(frozen=True)
