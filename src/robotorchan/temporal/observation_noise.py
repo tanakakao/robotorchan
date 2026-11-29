@@ -35,11 +35,7 @@ def correlated_observation_state(
         raise ValueError("signal and measurement error must share output count")
     for system in (signal, measurement_error):
         d = system.F.shape[0]
-        if (
-            system.F.shape != (d, d)
-            or system.P_inf.shape != (d, d)
-            or system.H.shape[1] != d
-        ):
+        if system.F.shape != (d, d) or system.P_inf.shape != (d, d) or system.H.shape[1] != d:
             raise ValueError("invalid state-space matrix shapes")
         for value in (system.F, system.P_inf, system.H, system.diffusion):
             if value is not None and (
