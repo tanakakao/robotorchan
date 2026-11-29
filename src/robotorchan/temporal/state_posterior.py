@@ -41,8 +41,10 @@ def future_matern_moments(
     else:
         polynomial = 1 + r + r.square() / 3
     prior = variance * polynomial * (-r).exp()
-    correction = projection @ (system.P_inf - filtered.filtered_covariance[-1]) @ (
-        projection.transpose(-1, -2)
+    correction = (
+        projection
+        @ (system.P_inf - filtered.filtered_covariance[-1])
+        @ (projection.transpose(-1, -2))
     )
     covariance = prior - correction
     return mean, (covariance + covariance.transpose(-1, -2)) * 0.5
@@ -66,9 +68,7 @@ def smoothed_query_moments(
     combined_times = torch.cat((times, query))[order]
     observations = torch.cat((centered_y, query.new_full((q,), float("nan"))))[order]
     noises = torch.cat((noise.expand_as(times), query.new_ones(q)))[order]
-    result = kalman_filter(
-        system, combined_times, observations, noises, allow_repeated_times=True
-    )
+    result = kalman_filter(system, combined_times, observations, noises, allow_repeated_times=True)
     means, covariances = kalman_smoother(result)
     positions = torch.argsort(order)[n:]
     sorted_positions, permutation = positions.sort()
