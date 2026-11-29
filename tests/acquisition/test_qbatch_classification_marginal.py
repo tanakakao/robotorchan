@@ -4,10 +4,13 @@ from unittest.mock import patch
 
 import pytest
 import torch
+from botorch.optim import optimize_acqf_mixed
 
 from robotorchan.acquisition import (
     MarginUncertainty,
     PredictiveEntropy,
+    qBALD,
+    qLatentStraddle,
     qMarginUncertainty,
     qPredictiveEntropy,
     qProbabilityVariance,
@@ -16,7 +19,10 @@ from robotorchan.acquisition.optimizer_compatibility import (
     CandidateOptimizer,
     check_acquisition_optimizer_compatibility,
 )
-from robotorchan.models.classification import BinarySingleTaskGPClassifier
+from robotorchan.models.classification import (
+    BinarySingleTaskGPClassifier,
+    get_classification_model_class,
+)
 
 
 @pytest.mark.parametrize(
@@ -53,3 +59,52 @@ def test_q_probability_variance_averages_class_and_candidate_dimensions(q: int) 
     predict.assert_called_once_with(X, num_samples=16)
     assert actual.shape == torch.Size([1])
     torch.testing.assert_close(actual, expected)
+
+
+@pytest.mark.parametrize(
+    "acquisition_type",
+    [qPredictiveEntropy, qMarginUncertainty, qProbabilityVariance, qLatentStraddle, qBALD],
+)
+def test_q_classification_pending_points(acquisition_type: type) -> None:
+    X = torch.linspace(0.1, 0.9, 6, dtype=torch.double).unsqueeze(-1)
+    Y = (X[:, 0] > 0.5).long()
+    model = BinarySingleTaskGPClassifier(X, Y, inducing_points=4)
+    model.eval()
+    acquisition = acquisition_type(model)
+    assert acquisition.X_pending is None
+    candidate = X[:2].reshape(2, 1, 1)
+    pending = X[2:3].clone().requires_grad_()
+    combined = torch.cat([candidate, pending.detach().expand(2, 1, 1)], dim=-2)
+    torch.manual_seed(19)
+    expected = acquisition(combined)
+    acquisition.set_X_pending(pending.detach())
+    torch.manual_seed(19)
+    actual = acquisition(candidate)
+    torch.testing.assert_close(actual, expected)
+    acquisition.set_X_pending(None)
+    assert acquisition.X_pending is None
+
+
+def test_mixed_infinite_width_entropy_sequential_q_two() -> None:
+    torch.manual_seed(23)
+    x = torch.linspace(0.05, 0.95, 12, dtype=torch.double)
+    X = torch.stack([x, torch.arange(12).remainder(2).to(x)], dim=-1)
+    Y = (x > 0.5).long()
+    model_class = get_classification_model_class("binary.mixed_infinite_width_bnn")
+    model = model_class(X, Y, cat_dims=[1], depth=2, inducing_points=6)
+    model.eval()
+    acquisition = qPredictiveEntropy(model)
+    bounds = torch.tensor([[0.0, 0.0], [1.0, 1.0]], dtype=X.dtype)
+    candidate, value = optimize_acqf_mixed(
+        acq_function=acquisition,
+        bounds=bounds,
+        q=2,
+        num_restarts=2,
+        raw_samples=8,
+        fixed_features_list=[{1: 0.0}, {1: 1.0}],
+        options={"maxiter": 10},
+    )
+    assert candidate.shape == (2, 2)
+    assert torch.isfinite(candidate).all() and torch.isfinite(value).all()
+    assert torch.isin(candidate[:, 1], X.new_tensor([0.0, 1.0])).all()
+    assert acquisition.X_pending is None
