@@ -28,9 +28,7 @@ def test_dense_gp_equivalence(nu):
     expected_mean = cross @ torch.linalg.solve(Ky, y[observed])
     expected_cov = K - cross @ torch.linalg.solve(Ky, cross.T)
     torch.testing.assert_close(mean[:, 0], expected_mean, atol=1e-7, rtol=1e-7)
-    torch.testing.assert_close(
-        covariance[:, 0, 0], expected_cov.diagonal(), atol=1e-7, rtol=1e-7
-    )
+    torch.testing.assert_close(covariance[:, 0, 0], expected_cov.diagonal(), atol=1e-7, rtol=1e-7)
     expected_ll = torch.distributions.MultivariateNormal(
         torch.zeros_like(y[observed]), covariance_matrix=Ky
     ).log_prob(y[observed])

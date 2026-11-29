@@ -60,9 +60,9 @@ def matern_state_space(
         P = variance * torch.diag(torch.stack((one, lam.square())))
     else:
         l2 = lam.square()
-        F = torch.stack(
-            (zero, one, zero, zero, zero, one, -lam**3, -3 * l2, -3 * lam)
-        ).reshape(3, 3)
+        F = torch.stack((zero, one, zero, zero, zero, one, -(lam**3), -3 * l2, -3 * lam)).reshape(
+            3, 3
+        )
         P = variance * torch.stack(
             (one, zero, -l2 / 3, zero, l2 / 3, zero, -l2 / 3, zero, l2.square())
         ).reshape(3, 3)

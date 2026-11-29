@@ -106,9 +106,10 @@ def kalman_smoother(result: KalmanResult) -> tuple[Tensor, Tensor]:
         cross = result.filtered_covariance[i] @ result.transitions[i + 1].T
         gain = torch.linalg.solve(result.predicted_covariance[i + 1], cross.T).T
         mean = result.filtered_mean[i] + gain @ (means[-1] - result.predicted_mean[i + 1])
-        covariance = result.filtered_covariance[i] + gain @ (
-            covariances[-1] - result.predicted_covariance[i + 1]
-        ) @ gain.T
+        covariance = (
+            result.filtered_covariance[i]
+            + gain @ (covariances[-1] - result.predicted_covariance[i + 1]) @ gain.T
+        )
         means.append(mean)
         covariances.append((covariance + covariance.T) * 0.5)
     return torch.stack(means[::-1]), torch.stack(covariances[::-1])
