@@ -280,3 +280,22 @@ NaN holes; it rejects duplicate pairs and entirely unobserved axis
 coordinates. Existing LatentKroneckerGP performs masked grid inference
 and native pathwise sampling. It remains a structured grid posterior,
 not an ordinary multiobjective output posterior.
+
+### Multivariate state inference and LMC output view
+
+Coregionalized finite state systems use independent scalar temporal
+components and an explicit mixing matrix. A finite spatial covariance
+factor with identical temporal components represents a separable spatial
+field at a fixed set of locations. The multichannel filter handles
+asynchronous missing channels and diagonal observation noise, and
+returns the existing KalmanResult for RTS smoothing. Future joint
+moments use interleaved time/output covariance. This is a finite-location
+representation, not a spatial interpolation or infinite-dimensional
+state-space solver. Hyperparameters and mixing can be differentiated;
+a dedicated learned state-space BoTorch model is subsequent work.
+
+LongFormatMultiOutputGP exposes a fitted scalar long-format model as a
+native multitask Gaussian posterior, using explicit final-column task
+IDs and the full joint covariance. Training stays with the underlying GP.
+This model view is not a new independent GP or a replacement for
+MultiTaskGP. Formal registry integration is deferred to Phase 17.

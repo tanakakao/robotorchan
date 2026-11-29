@@ -27,6 +27,11 @@ from robotorchan.temporal.multi_output import (
     asynchronous_task_rows,
     temporal_task_rows,
 )
+from robotorchan.temporal.multivariate_state import (
+    coregionalized_state_space,
+    multivariate_future_moments,
+    multivariate_kalman_filter,
+)
 from robotorchan.temporal.particle_filter import ParticleFilterResult, bootstrap_particle_filter
 from robotorchan.temporal.regimes import ChangePointKernel, ChangeWindowKernel, MultiRegimeKernel
 from robotorchan.temporal.shift import elapsed_mean_shift, rolling_mean_shift
@@ -51,6 +56,7 @@ __all__ = [
     "autoregressive_features",
     "autoregressive_rows",
     "bootstrap_particle_filter",
+    "coregionalized_state_space",
     "dataframe_to_tensors",
     "datetime_seconds",
     "distributed_lag_features",
@@ -66,6 +72,8 @@ __all__ = [
     "make_spatiotemporal_kernel",
     "make_temporal_kernel",
     "matern_state_space",
+    "multivariate_future_moments",
+    "multivariate_kalman_filter",
     "observed_rows",
     "rolling_mean_shift",
     "rolling_origin_splits",
