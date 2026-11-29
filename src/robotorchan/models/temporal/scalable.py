@@ -23,6 +23,8 @@ class TemporalSKIGP(SingleTaskGP):
     Disable that optional approximation locally, not globally.
     """
 
+    supports_fit = True
+
     def posterior(self, X, *args, **kwargs):
         with gpytorch.settings.fast_pred_var(False), gpytorch.settings.fast_pred_samples(False):
             return super().posterior(X, *args, **kwargs)
