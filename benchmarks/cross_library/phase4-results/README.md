@@ -1,12 +1,12 @@
 # Phase 4 cross-library BO benchmark
 
-The standard campaign has **1,097 of 1,725 trial records** (1,097 successful). Results cover all 25 seeds in **43 of 69 configurations**. 628 scheduled trial records are pending.
+The standard campaign has **1,219 of 1,725 trial records** (1,219 successful). Results cover all 25 seeds in **46 of 69 configurations**. 506 scheduled trial records are pending.
 
 | Mode | Configurations with all 25 records | Planned |
 | --- | ---: | ---: |
 | A | 36 | 57 |
 | B | 6 | 8 |
-| C | 1 | 4 |
+| C | 4 | 4 |
 
 ## Results
 
@@ -143,9 +143,25 @@ The q=4 data contain 12 initial observations followed by 13 complete four-point 
 
 | Method | Successful recorded runs | Generation method | Verified batches per run |
 | --- | ---: | --- | ---: |
+| ax | 6/25 | multiple_trials | 13 |
+| baybe | 4/25 | library_batch | 13 |
 | botorch | 25/25 | joint_acquisition | 13 |
 | robotorchan | 25/25 | joint_acquisition | 13 |
 | sobol | 25/25 | independent | 13 |
+
+### Additional paired comparisons
+
+The [paired diagnostics](paired-diagnostics.csv) compare final regret and proposal violation fractions. In each row the difference is the method minus the reference. For violation fractions, differences are shown as percentage points. The 95% percentile intervals use 10,000 seed-level paired bootstrap resamples. These are descriptive, individual intervals. Read each row with its matched-seed count.
+
+| Problem | q | Metric | Method | Reference | Matched seeds | Mean difference [95% interval] |
+| --- | ---: | --- | --- | --- | ---: | --- |
+| hartmann6 | 4 | Simple Regret | robotorchan | botorch | 25 | +0.024438 [-0.053096, +0.10377] |
+| constrained_annulus | 1 | Proposal violation | robotorchan | sobol | 25 | +47.1 pp [+43.8 pp, +50.3 pp] |
+| constrained_annulus | 1 | Proposal violation | botorch | sobol | 25 | +47.1 pp [+43.8 pp, +50.3 pp] |
+| constrained_annulus | 1 | Proposal violation | ax | sobol | 25 | +28.5 pp [+23.1 pp, +33.3 pp] |
+| constrained_annulus | 1 | Proposal violation | optuna | sobol | 25 | +0.3 pp [-3.5 pp, +3.9 pp] |
+
+To regenerate this CSV, run the bundled phase4_diagnostics.py on the campaign results.jsonl in the pinned analysis environment.
 
 ### Hypervolume scale
 
@@ -159,8 +175,17 @@ On Branin, the matched robotorchan and BoTorch qLogEI runs returned exactly the 
 | --- | --- | --- | --- | --- | --- | --- |
 | branin | B | robotorchan | botorch | simple_regret | 25 | 0 [0, 0] |
 | branin | C | optuna-gp | optuna | simple_regret | 25 | -0.45973 [-0.64245, -0.29971] |
+| branin_currin | C | optuna-gp | optuna | hypervolume | 25 | 23.606 [18.428, 29.621] |
+| constrained_annulus | C | optuna-gp | optuna | simple_regret | 25 | -0.012595 [-0.016871, -0.0084949] |
 | hartmann6 | B | robotorchan | botorch | simple_regret | 25 | 0 [0, 0] |
+| hartmann6 | C | optuna-gp | optuna | simple_regret | 25 | -0.253 [-0.43154, -0.12199] |
 | noisy_quadratic | B | robotorchan | botorch | simple_regret | 25 | 0 [0, 0] |
+
+### Optuna sampler learning curves
+
+Each panel compares the two samplers using the corresponding problem and fixed evaluation budget. The bands show the interquartile range and the labels show successful seed counts. Dashed lines indicate that some trial records are pending.
+
+![Optuna TPE and GPSampler learning curves](figures/optuna-sampler-learning-curves.png)
 
 ### Candidate coordinate agreement in Mode B
 
@@ -171,7 +196,7 @@ The table uses seed pairs with two successful runs. Agreement is measured on pro
 | branin | 25/25 | 25/25 | 1000/1000 | 0 |
 | hartmann6 | 25/25 | 25/25 | 1300/1300 | 0 |
 | noisy_quadratic | 25/25 | 25/25 | 1000/1000 | 0 |
-| branin_currin | 1/25 | 1/1 | 60/60 | 0 |
+| branin_currin | 19/25 | 19/19 | 1140/1140 | 0 |
 
 The coordinate tolerance uses relative 1e-7 and absolute 1e-9. Acquisition function values are outside the recorded trajectory data.
 
@@ -182,11 +207,14 @@ The coordinate tolerance uses relative 1e-7 and absolute 1e-9. Acquisition funct
 - [branin-q1-n8-b48-C](figures/branin-q1-n8-b48-C.png)
 - [branin_currin-q1-n12-b72-A](figures/branin_currin-q1-n12-b72-A.png)
 - [branin_currin-q1-n12-b72-B](figures/branin_currin-q1-n12-b72-B.png)
+- [branin_currin-q1-n12-b72-C](figures/branin_currin-q1-n12-b72-C.png)
 - [c2_dtlz2-q1-n12-b72-A](figures/c2_dtlz2-q1-n12-b72-A.png)
 - [categorical_switch-q1-n8-b48-A](figures/categorical_switch-q1-n8-b48-A.png)
 - [constrained_annulus-q1-n8-b48-A](figures/constrained_annulus-q1-n8-b48-A.png)
+- [constrained_annulus-q1-n8-b48-C](figures/constrained_annulus-q1-n8-b48-C.png)
 - [hartmann6-q1-n12-b64-A](figures/hartmann6-q1-n12-b64-A.png)
 - [hartmann6-q1-n12-b64-B](figures/hartmann6-q1-n12-b64-B.png)
+- [hartmann6-q1-n12-b64-C](figures/hartmann6-q1-n12-b64-C.png)
 - [hartmann6-q4-n12-b64-A](figures/hartmann6-q4-n12-b64-A.png)
 - [mixed_quadratic-q1-n12-b60-A](figures/mixed_quadratic-q1-n12-b60-A.png)
 - [noisy_quadratic-q1-n8-b48-A](figures/noisy_quadratic-q1-n8-b48-A.png)
@@ -226,3 +254,13 @@ The median seed-paired loop-time difference for matched robotorchan minus BoTorc
 All values are medians over the complete seed blocks. Candidate wall is the sum of the ask calls. Fit time is part of candidate or update time depending on the adapter. Loop wall includes initialization, evaluation and metrics. Process wall additionally includes starting Python, imports and saving the trial. The subset gives a descriptive timing comparison for Branin under this configuration and host.
 
 The [trial timing CSV](timing-trials.csv) records each measurement. The [timing manifest](timing-manifest.json) lists the seed blocks, randomization seed, requested affinity and selected cases. To reproduce a trial, pass the selected one-cell JSON and seed to the pinned run.py with the standard profile. Use an otherwise idle logical CPU, set OMP_NUM_THREADS, MKL_NUM_THREADS and OPENBLAS_NUM_THREADS to 1, and time the command from process launch to exit.
+
+### Resume the pending seeds
+
+The raw checkpoint bundle includes the run records, expected manifest, and pending seed list. From its extracted directory, use the pinned environment and benchmark checkout to preview the remaining work.
+
+```sh
+python reproduce/resume_phase4.py /path/to/checkpoint.zip   --checkout /path/to/pinned-checkout --output-dir resumed --dry-run
+```
+
+Omit the dry-run flag to launch the selected trials. Use repeated problem, mode, or seed flags to select subsets. Each result file contains one trial; use the worker exit records to identify errors or solver timeouts before aggregation. Pass the previous results and the new complete results to the analysis script with the same manifest. Each cell and seed should appear once.
