@@ -116,9 +116,7 @@ def make_temporal_svgp(
     All input dimensions remain available to the covariance module.
     Use the inherited fit(batch_size=...) for minibatch ELBO training.
     """
-    indices = temporal_inducing_indices(
-        train_X, num_inducing=num_inducing, time_dim=time_dim
-    )
+    indices = temporal_inducing_indices(train_X, num_inducing=num_inducing, time_dim=time_dim)
     if train_Y.shape != (train_X.shape[0], 1):
         raise ValueError("Expected scalar outcomes of shape (n, 1)")
     return SingleTaskVariationalGP(
