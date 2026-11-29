@@ -1,7 +1,10 @@
 """Small reproducible CPU benchmark for scalable temporal regression."""
 
+import json
 import math
-from dataclasses import dataclass
+import subprocess
+import sys
+from dataclasses import asdict, dataclass
 from time import perf_counter
 
 import torch
@@ -27,6 +30,7 @@ class TemporalBenchmarkResult:
     rmse: float
     nlpd: float
     coverage_95: float
+    peak_rss_bytes: int | None = None
 
 
 def benchmark_temporal_gp(
@@ -39,6 +43,7 @@ def benchmark_temporal_gp(
     steps: int = 20,
     repeats: int = 3,
     seed: int = 42,
+    methods: tuple[str, ...] = ("exact", "ski", "svgp", "local", "state_space"),
 ) -> list[TemporalBenchmarkResult]:
     """Compare noisy future observations under a chronological split.
 
@@ -50,6 +55,10 @@ def benchmark_temporal_gp(
         raise ValueError("Benchmark sizes and iteration counts must be positive")
     if n_train < 2 or grid_size < 4:
         raise ValueError("Require at least two observations and four grid points")
+    if not methods or any(
+        method not in ("exact", "ski", "svgp", "local", "state_space") for method in methods
+    ):
+        raise ValueError("Unknown or empty benchmark methods")
     generator = torch.Generator().manual_seed(seed)
     x = torch.linspace(0, 1, n_train + n_test, dtype=torch.double).unsqueeze(-1)
     y = (8 * x).sin() + 0.1 * torch.randn(x.shape, generator=generator, dtype=x.dtype)
@@ -57,7 +66,7 @@ def benchmark_temporal_gp(
     train_y, test_y = y[:n_train], y[n_train:]
     results = []
     with torch.random.fork_rng(devices=[]):
-        for method in ("exact", "ski", "svgp", "local", "state_space"):
+        for method in methods:
             torch.manual_seed(seed)
             start = perf_counter()
             kernel = ScaleKernel(MaternKernel(nu=1.5)).double()
@@ -127,3 +136,63 @@ def benchmark_temporal_gp(
                 )
             )
     return results
+
+
+def benchmark_temporal_gp_isolated(
+    *,
+    methods: tuple[str, ...] = ("exact", "ski", "svgp", "local", "state_space"),
+    **kwargs,
+) -> list[TemporalBenchmarkResult]:
+    """Measure whole-process peak RSS in a fresh interpreter for each model.
+
+    RSS includes interpreter, libraries, training and prediction allocations.
+    Linux and macOS expose peak RSS through resource; other platforms return
+    None. Startup time is excluded from the model timing metrics.
+    """
+    results = []
+    for method in methods:
+        config = json.dumps(dict(kwargs, methods=[method]))
+        completed = subprocess.run(
+            [sys.executable, "-m", __name__, config],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        results.append(TemporalBenchmarkResult(**json.loads(completed.stdout)))
+    return results
+
+
+def benchmark_temporal_sensitivity(
+    *,
+    inducing_counts: tuple[int, ...] = (8, 16, 32),
+    grid_sizes: tuple[int, ...] = (32, 64, 128),
+    local_sizes: tuple[int, ...] = (16, 32, 64),
+    **kwargs,
+) -> list[dict]:
+    """Vary one approximation parameter at a time on the same dataset."""
+    results = []
+    for method, parameter, values in (
+        ("svgp", "num_inducing", inducing_counts),
+        ("ski", "grid_size", grid_sizes),
+        ("local", "local_size", local_sizes),
+    ):
+        for value in values:
+            config = dict(kwargs, **{parameter: value})
+            row = benchmark_temporal_gp(methods=(method,), **config)[0]
+            results.append(dict(asdict(row), parameter=parameter, parameter_value=value))
+    return results
+
+
+def _main() -> None:
+    config = json.loads(sys.argv[1])
+    row = asdict(benchmark_temporal_gp(**config)[0])
+    if sys.platform in ("linux", "darwin"):
+        import resource
+
+        rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+        row["peak_rss_bytes"] = int(rss * (1024 if sys.platform == "linux" else 1))
+    print(json.dumps(row))
+
+
+if __name__ == "__main__":
+    _main()
