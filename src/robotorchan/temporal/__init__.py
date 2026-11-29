@@ -20,9 +20,15 @@ from robotorchan.temporal.features import lagged_rows, observed_rows
 from robotorchan.temporal.kalman import KalmanResult, kalman_filter, kalman_smoother
 from robotorchan.temporal.kernels import make_temporal_kernel
 from robotorchan.temporal.lag_design import distributed_lag_features, score_lag_candidates
+from robotorchan.temporal.multi_output import (
+    TemporalTaskData,
+    asynchronous_task_rows,
+    temporal_task_rows,
+)
 from robotorchan.temporal.particle_filter import ParticleFilterResult, bootstrap_particle_filter
 from robotorchan.temporal.regimes import ChangePointKernel, ChangeWindowKernel, MultiRegimeKernel
 from robotorchan.temporal.shift import elapsed_mean_shift, rolling_mean_shift
+from robotorchan.temporal.spatiotemporal import make_spatiotemporal_kernel
 from robotorchan.temporal.split import rolling_origin_splits
 from robotorchan.temporal.state_space import LinearStateSpace, matern_state_space
 
@@ -35,8 +41,10 @@ __all__ = [
     "LinearStateSpace",
     "MultiRegimeKernel",
     "ParticleFilterResult",
+    "TemporalTaskData",
     "TimeAxis",
     "additive_component_posterior",
+    "asynchronous_task_rows",
     "autoregressive_features",
     "autoregressive_rows",
     "bootstrap_particle_filter",
@@ -51,10 +59,12 @@ __all__ = [
     "kalman_filter",
     "kalman_smoother",
     "lagged_rows",
+    "make_spatiotemporal_kernel",
     "make_temporal_kernel",
     "matern_state_space",
     "observed_rows",
     "rolling_mean_shift",
     "rolling_origin_splits",
     "score_lag_candidates",
+    "temporal_task_rows",
 ]

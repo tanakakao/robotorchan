@@ -251,3 +251,17 @@ effective sample sizes, means and full empirical state covariances;
 missing channels are omitted from the observation likelihood.
 Exact linear Matérn discretization additionally uses a Van Loan block
 exponential for small intervals to avoid stationary subtraction loss.
+
+## Phase 8: multivariate and spatiotemporal observation contracts
+
+TemporalTaskData converts wide partially observed outcome tables or
+independent task schedules to native long-format MultiTaskGP rows.
+Task labels are original zero-based channel positions; row provenance
+is retained, and missing outcomes are not imputed. An entirely missing
+task is not fabricated as training data. The caller must separately
+validate identifiable task coverage. Space-time covariance uses native
+GPyTorch products and sums over disjoint active dimensions. Product
+covariance is separable, but arbitrary observation locations need not
+form a Kronecker grid. Complete block designs can use KroneckerMultiTaskGP;
+asynchronous observations use MultiTaskGP. LatentKroneckerGP, LMC and
+spatiotemporal state-space inference remain subsequent Phase 8 work.
