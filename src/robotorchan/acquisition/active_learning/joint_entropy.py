@@ -8,6 +8,7 @@ import torch
 from botorch.acquisition.acquisition import AcquisitionFunction
 from botorch.models.model import Model
 from botorch.posteriors.ensemble import EnsemblePosterior
+from botorch.utils.transforms import concatenate_pending_points
 from torch import Tensor
 
 
@@ -23,8 +24,10 @@ class qJointPosteriorEntropy(AcquisitionFunction):
         if not math.isfinite(jitter) or jitter < 0:
             raise ValueError("jitter must be finite and non-negative.")
         super().__init__(model=model)
+        self.X_pending = None
         self.jitter = jitter
 
+    @concatenate_pending_points
     def forward(self, X: Tensor) -> Tensor:
         """Return joint Gaussian differential entropy for each q-batch."""
         if X.ndim < 2 or X.shape[-2] < 1:
