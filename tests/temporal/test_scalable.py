@@ -5,6 +5,8 @@ from gpytorch.kernels import RBFKernel
 from linear_operator.operators import KroneckerProductLinearOperator, ToeplitzLinearOperator
 
 from robotorchan.models.temporal import (
+    make_temporal_local_gp,
+    make_temporal_multioutput_svgp,
     make_temporal_ski_gp,
     make_temporal_svgp,
     temporal_inducing_indices,
@@ -87,3 +89,32 @@ def test_mixed_temporal_svgp():
     posterior = model.posterior(x[:2])
     assert posterior.mean.shape == (2, 1)
     assert torch.isfinite(posterior.variance).all()
+
+
+def test_temporal_multioutput_svgp():
+    torch.manual_seed(42)
+    x = torch.linspace(0, 1, 12, dtype=torch.double).unsqueeze(-1)
+    y = torch.cat((x.sin(), x.cos()), dim=-1)
+    model = make_temporal_multioutput_svgp(x, y, num_inducing=4)
+    for member in model.models:
+        member.fit(epochs=2, batch_size=6)
+    posterior = model.posterior(x[:3])
+    assert posterior.mean.shape == (3, 2)
+    assert torch.isfinite(posterior.variance).all()
+    assert posterior.rsample(torch.Size([4])).shape == (4, 3, 2)
+
+
+def test_temporal_local_gp_aligned_data():
+    x = torch.linspace(0, 1, 12, dtype=torch.double).unsqueeze(-1)
+    y = x.sin()
+    noise = torch.full_like(y, 0.01)
+    model = make_temporal_local_gp(x, y, center=0.8, size=4, cutoff=0.8, train_Yvar=noise)
+    indices = temporal_local_indices(x, center=0.8, size=4, cutoff=0.8)
+    torch.testing.assert_close(model.raw_train_X, x[indices])
+    torch.testing.assert_close(model.raw_train_Y, y[indices])
+    model.eval()
+    query = x[-2:].unsqueeze(0).clone().requires_grad_()
+    value = qUpperConfidenceBound(model, beta=0.2)(query)
+    assert torch.isfinite(value).all()
+    value.sum().backward()
+    assert torch.isfinite(query.grad).all()
