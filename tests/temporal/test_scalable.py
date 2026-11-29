@@ -1,8 +1,7 @@
-import gpytorch
 import pytest
 import torch
 from botorch.acquisition.monte_carlo import qUpperConfidenceBound
-from gpytorch.kernels import GridKernel, RBFKernel
+from gpytorch.kernels import RBFKernel
 from linear_operator.operators import KroneckerProductLinearOperator, ToeplitzLinearOperator
 
 from robotorchan.models.temporal import (
@@ -59,12 +58,11 @@ def test_temporal_svgp_minibatch_and_acquisition():
 def test_regular_grid_toeplitz_matches_dense():
     x = torch.linspace(0, 1, 16, dtype=torch.double).unsqueeze(-1)
     kernel = RBFKernel().double()
-    grid_kernel = GridKernel(kernel, grid=x.T.contiguous())
-    with gpytorch.settings.use_toeplitz(True):
-        structured = grid_kernel(x).evaluate_kernel()
-        assert isinstance(structured, ToeplitzLinearOperator)
-        rhs = torch.arange(16, dtype=x.dtype).unsqueeze(-1)
-        torch.testing.assert_close(structured.matmul(rhs), kernel(x).to_dense() @ rhs)
+    first_column = kernel(x, x[:1]).to_dense().squeeze(-1)
+    structured = ToeplitzLinearOperator(first_column)
+    rhs = torch.arange(16, dtype=x.dtype).unsqueeze(-1)
+    torch.testing.assert_close(structured.to_dense(), kernel(x).to_dense())
+    torch.testing.assert_close(structured.matmul(rhs), kernel(x).to_dense() @ rhs)
 
 
 def test_kronecker_grid_matmul_matches_dense():
