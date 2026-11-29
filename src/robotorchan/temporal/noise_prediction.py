@@ -30,9 +30,7 @@ def replicate_log_variance_data(
     return data.X[known], log_variance[:, None], log_variance_noise[:, None]
 
 
-def predicted_replicate_variance(
-    log_noise_model, X: Tensor, *, replicate_count: int = 1
-) -> Tensor:
+def predicted_replicate_variance(log_noise_model, X: Tensor, *, replicate_count: int = 1) -> Tensor:
     """Posterior expected individual or independent replicate-mean variance."""
     if type(replicate_count) is not int or replicate_count < 1:
         raise ValueError("replicate_count must be a positive integer")
