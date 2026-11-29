@@ -340,3 +340,5 @@ Accuracy・NLL・Brier score・ordinal MAEをCSVへ記録します。
 [75. 多出力・時空間Gaussian Process](notebooks/75_multioutput_spatiotemporal_gp.ipynb)：非同期観測、独立GP・ICM・LMC比較、共分散、完全・欠損格子、時空間予測、状態空間推論・学習、BO・AL・Mixed多目的候補提案。
 
 [76. ロバスト時系列GP・観測不確実性](notebooks/76_robust_temporal_gp.ipynb)：Student-t・Contaminated・異分散、繰り返し測定と未来ノイズ、相関誤差・Colored Noise、ロバストFilter、入力シナリオ、打ち切り・Mixed・多目的候補提案。
+
+[77. 大規模時系列GPと計算効率化](notebooks/77_scalable_temporal_gp.ipynb)：SKI・SVGP・Local GP・状態空間GP、誘導点、Mixed・多目的BO、AL、時間・メモリ・近似誤差比較。
