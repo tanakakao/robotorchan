@@ -205,3 +205,49 @@ Lag candidate comparison intersects decision rows and requires identical
 targets, then uses common rolling-origin folds with latest target availability.
 The caller's predictor must fit fresh models and all preprocessing within
 each fold. Outer test data must be reserved for final evaluation.
+
+## Linear state-space Matérn inference
+
+Exact stationary half-integer Matérn (0.5, 1.5, 2.5) is represented by
+continuous linear drift, stationary covariance and scalar observation
+projection. Matrix exponential and stationary covariance identity provide
+irregular-time discretization. Filtering uses Joseph covariance updates,
+missing NaN observations skip the update, and RTS smoothing uses future
+observations within the supplied sequence. The scalar observation noise
+may vary by row. The log likelihood and state moments preserve autograd.
+Initial state is stationary and centered. These functions are not BoTorch
+models and do not implement a joint candidate posterior; native dense GP
+remains the candidate model until a joint state-space posterior is validated.
+Nonlinear GPSSM inference is a separate contract.
+
+### BoTorch-facing state-space model
+
+StateSpaceMaternGP in models/temporal uses the standard BoTorch Model
+and native GPyTorchPosterior with a joint covariance. Adam fit optimizes
+innovations likelihood and keeps the best finite iterate. No GPyTorch
+MLL is advertised. Future-only queries use the terminal filtered state
+and a rank-d state correction to the native Matérn covariance formula.
+Past or mixed queries merge time rows and use RTS cross-covariances.
+Repeated times are represented by zero-duration state transitions;
+sampling of singular duplicate-point covariance follows upstream
+numerical handling. Observation-noise tensors are in original units;
+fixed training noise does not imply a future noise model.
+The direct constructor and callable factory are available; named registry
+and workflow capability integration are Phase 17 gates. The current model
+is scalar, unbatched in training, single time dimension, and does not
+advertise fantasies or conditioning. Filter histories are recomputed at
+each posterior call; online state caching is a later gate.
+
+### Conditional nonlinear transition inference
+
+The GPStateSpaceModel accepts an existing fitted BoTorch GP with state
+outputs and explicit known observation matrix, observation variance and
+process variance. It performs marginal-GP transition sampling in a
+bootstrap particle filter, not joint inference over a shared latent GP
+function or latent transition training data. Correlated GP output
+covariance is approximated diagonally. Controls are discrete-step inputs,
+not continuous-time dynamics. Particle filtering preserves weights,
+effective sample sizes, means and full empirical state covariances;
+missing channels are omitted from the observation likelihood.
+Exact linear Matérn discretization additionally uses a Van Loan block
+exponential for small intervals to avoid stationary subtraction loss.

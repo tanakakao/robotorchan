@@ -334,3 +334,5 @@ Accuracy・NLL・Brier score・ordinal MAEをCSVへ記録します。
 [72. 非定常時系列GP](notebooks/72_temporal_regimes.ipynb)：変化点・一時的変化・複数レジーム・変化スコア・固定時刻BO。
 
 [73. GP-NAR / NARX](notebooks/73_gp_narx.ipynb)：ラグ構築、遅延・欠損、外部評価、分布ラグ、ラグ選択、実時間NARX、多変量・多ホライズン、Mixed・q-batch候補提案。
+
+[74. 状態空間GP・Kalman Filter・非線形GP状態遷移](notebooks/74_state_space_gp.ipynb)：Matérn状態行列、離散化、Filter・Smoother、密行列GP照合、学習・予測、同時サンプル、BO・AL、Particle Filter・操作候補提案。
