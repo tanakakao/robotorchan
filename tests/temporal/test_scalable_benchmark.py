@@ -29,6 +29,13 @@ def test_scalable_benchmark_smoke():
                 row.coverage_95,
             )
         )
+        assert row.posterior_mean_rmse_vs_exact is not None
+        assert row.posterior_covariance_error_vs_exact is not None
+        assert math.isfinite(row.posterior_mean_rmse_vs_exact)
+        assert math.isfinite(row.posterior_covariance_error_vs_exact)
+        if row.method == "exact":
+            assert row.posterior_mean_rmse_vs_exact == 0
+            assert row.posterior_covariance_error_vs_exact == 0
         assert row.rmse >= 0
         assert 0 <= row.coverage_95 <= 1
 
