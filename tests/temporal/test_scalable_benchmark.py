@@ -3,6 +3,7 @@ import sys
 
 from robotorchan.temporal.scalable_benchmark import (
     benchmark_ski_approximation,
+    benchmark_structured_matmul,
     benchmark_temporal_gp,
     benchmark_temporal_gp_isolated,
     benchmark_temporal_sensitivity,
@@ -70,3 +71,13 @@ def test_ski_approximation_diagnostic():
         assert all(math.isfinite(value) and value >= 0 for value in row.values())
     assert rows[-1]["kernel_relative_error"] < rows[0]["kernel_relative_error"]
     assert rows[-1]["kernel_relative_error"] < 0.01
+
+
+def test_structured_matmul_benchmark():
+    rows = benchmark_structured_matmul(time_sizes=(8, 16), task_size=3, repeats=2)
+    assert len(rows) == 4
+    for row in rows:
+        assert row["relative_error"] < 1e-10
+        assert row["factor_elements"] < row["dense_elements"]
+        assert row["structured_seconds"] >= 0
+        assert row["dense_seconds"] >= 0
