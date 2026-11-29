@@ -32,6 +32,8 @@ class TemporalBenchmarkResult:
     nlpd: float
     coverage_95: float
     peak_rss_bytes: int | None = None
+    posterior_mean_rmse_vs_exact: float | None = None
+    posterior_covariance_error_vs_exact: float | None = None
 
 
 def benchmark_temporal_gp(
@@ -66,8 +68,10 @@ def benchmark_temporal_gp(
     train_x, test_x = x[:n_train], x[n_train:]
     train_y, test_y = y[:n_train], y[n_train:]
     results = []
+    reference = None
     with torch.random.fork_rng(devices=[]):
-        for method in methods:
+        ordered_methods = sorted(methods, key=lambda method: method != "exact")
+        for method in ordered_methods:
             torch.manual_seed(seed)
             start = perf_counter()
             kernel = ScaleKernel(MaternKernel(nu=1.5)).double()
@@ -123,6 +127,19 @@ def benchmark_temporal_gp(
                 rmse = error.square().mean().sqrt()
                 nlpd = 0.5 * (math.log(2 * math.pi) + variance.log() + error.square() / variance)
                 coverage = (error.abs() <= 1.96 * variance.sqrt()).double().mean()
+            mean_error = covariance_error = None
+            with torch.no_grad():
+                latent = model.posterior(test_x)
+                latent_mean = latent.mean
+                latent_cov = latent.mvn.covariance_matrix
+                if method == "exact":
+                    reference = (latent_mean.clone(), latent_cov.clone())
+                if reference is not None:
+                    ref_mean, ref_cov = reference
+                    mean_error = float((latent_mean - ref_mean).square().mean().sqrt())
+                    covariance_error = float(
+                        (latent_cov - ref_cov).norm() / ref_cov.norm().clamp_min(1e-12)
+                    )
             results.append(
                 TemporalBenchmarkResult(
                     method=method,
@@ -134,9 +151,11 @@ def benchmark_temporal_gp(
                     rmse=float(rmse),
                     nlpd=float(nlpd.mean()),
                     coverage_95=float(coverage),
+                    posterior_mean_rmse_vs_exact=mean_error,
+                    posterior_covariance_error_vs_exact=covariance_error,
                 )
             )
-    return results
+    return sorted(results, key=lambda row: methods.index(row.method))
 
 
 def benchmark_temporal_gp_isolated(
