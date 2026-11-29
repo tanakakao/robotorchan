@@ -2,6 +2,7 @@ import pytest
 import torch
 
 from robotorchan.temporal.kalman import kalman_filter
+from robotorchan.temporal.online import temporal_forgetting_weights, temporal_window_indices
 from robotorchan.temporal.state_space import matern_state_space
 
 
@@ -32,3 +33,14 @@ def test_chunked_filter_matches_full(nu):
             noise[2:],
             initial_state=(times[2], first.filtered_mean[-1], first.filtered_covariance[-1]),
         )
+
+
+def test_temporal_window_and_forgetting():
+    times = torch.tensor([3.0, 0.0, 4.0, 2.0, 1.0], dtype=torch.double)
+    assert temporal_window_indices(times, as_of=3.0, max_count=2).tolist() == [3, 0]
+    assert temporal_window_indices(times, as_of=3.0, max_age=1.0).tolist() == [3, 0]
+    assert temporal_window_indices(times, as_of=-1.0).numel() == 0
+    weights = temporal_forgetting_weights(times, as_of=3.0, half_life=1.0)
+    torch.testing.assert_close(weights, times.new_tensor([1.0, 0.125, 0.0, 0.5, 0.25]))
+    with pytest.raises(ValueError, match="half_life"):
+        temporal_forgetting_weights(times, as_of=3.0, half_life=0.0)
