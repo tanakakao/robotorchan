@@ -48,9 +48,12 @@ def test_joint_taf_pending_matches_explicit_batch(maximize):
     target = SingleTaskGP(x, y).eval()
     source = SingleTaskGP(x, -(x - 0.3).square()).eval()
     acq = qTransferAcquisitionFunction(
-        [source], target, x.new_tensor([0.4, 0.6]),
+        [source],
+        target,
+        x.new_tensor([0.4, 0.6]),
         best_f=float(y.max() if maximize else y.min()),
-        maximize=maximize, mc_samples=32,
+        maximize=maximize,
+        mc_samples=32,
     )
     candidates = x.new_tensor([[[0.25]], [[0.75]]])
     pending = x.new_tensor([[0.5]])
@@ -70,17 +73,25 @@ def test_joint_taf_pending_matches_explicit_batch(maximize):
 @pytest.mark.parametrize("batch_strategy", ["sequential", "joint"])
 def test_real_mixed_taf_q_two(batch_strategy):
     x = torch.tensor(
-        [[0.05, 0.0], [0.4, 0.0], [0.9, 0.0],
-         [0.1, 1.0], [0.55, 1.0], [0.95, 1.0]],
+        [[0.05, 0.0], [0.4, 0.0], [0.9, 0.0], [0.1, 1.0], [0.55, 1.0], [0.95, 1.0]],
         dtype=torch.double,
     )
     y = -(x[:, :1] - 0.7).square() + 0.1 * x[:, 1:]
     bounds = x.new_tensor([[0.0, 0.0], [1.0, 1.0]])
     candidate = propose_taf_candidate(
-        [], x, y, bounds, x.new_ones(1), q=2,
-        batch_strategy=batch_strategy, cat_dims=[1],
+        [],
+        x,
+        y,
+        bounds,
+        x.new_ones(1),
+        q=2,
+        batch_strategy=batch_strategy,
+        cat_dims=[1],
         fixed_features_list=[{1: 0.0}, {1: 1.0}],
-        raw_samples=16, num_restarts=2, mc_samples=32, seed=19,
+        raw_samples=16,
+        num_restarts=2,
+        mc_samples=32,
+        seed=19,
     )
     assert candidate.shape == (2, 2)
     assert torch.isfinite(candidate).all()
