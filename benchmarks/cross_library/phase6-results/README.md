@@ -82,6 +82,137 @@ python benchmarks/cross_library/phase6_turbo_report.py \
   results/phase6-turbo results/phase6-turbo-report
 ```
 
-These results describe two noise-free continuous problems at a short budget.
-Longer runs, alternative high-dimensional methods, upstream TuRBO
-reproduction and the other advanced BO families remain to be evaluated.
+The trust-region results describe two noise-free continuous problems at a
+short budget. Longer runs, alternative high-dimensional methods and upstream
+TuRBO reproduction are open.
+
+## Multi-fidelity and evaluation cost
+
+The two registered robotorchan fixtures have a continuous design coordinate
+and a fidelity coordinate. The campaign offers fidelities 0.5 and 1.0 at
+costs 0.325 and 1.0. Fidelity 1.0 defines the target minimization objective.
+The quadratic and oscillatory fixtures each add design-dependent bias at
+lower fidelity. Every policy receives the same three Sobol designs
+evaluated at both fidelities. These six evaluations cost 3.975.
+
+Each policy has 4.0 units of additional budget and reserves 1.0 upfront for
+one final target evaluation. The ledger only allows affordable choices.
+After adaptive search, each GP policy maximizes the final fitted posterior
+mean at target fidelity and pays to evaluate that recommendation. Sobol
+uses its next scrambled point. Best-observed values are computed from
+initial and online observations actually evaluated at target fidelity.
+Lower-fidelity observations contribute through model fitting.
+Costs use integer 1/40 units internally, with unused budget retained.
+
+| Policy | Adaptive query rule |
+| --- | --- |
+| Target Sobol | Continue the scrambled design at target fidelity |
+| Target LogEI | Optimize LogEI at target fidelity with the common multi-fidelity GP |
+| Uniform-weight MFKG | Optimize expected gain in target posterior value over affordable fidelities |
+| robotorchan cost-aware MFKG | Weight the same gain with the known evaluation-cost model |
+| BoTorch cost-aware MFKG | Same acquisition and settings with the direct BoTorch GP constructor and fit |
+
+The acquisition uses four fantasies and the current optimum of the target
+posterior mean. The [BoTorch discrete multi-fidelity tutorial](https://botorch.org/docs/next/tutorials/discrete_multi_fidelity_bo)
+documents the public mixed optimizer and cost-aware construction used here.
+This campaign uses its own fixtures, common initial data and finite budget.
+
+- [Environment and budget contract](multifidelity/manifest.json)
+- [Seed-level observations and paid cost](multifidelity/results.jsonl)
+- [Final target objective and fidelity counts](multifidelity/summary.csv)
+- [Paired differences from target LogEI and uniform-weight MFKG](multifidelity/paired.csv)
+- [Online cost checkpoints](multifidelity/cost-curves.csv)
+
+![Median best paid target objective and interquartile bands](multifidelity/cost-curves.png)
+
+The curve retains the last paid target incumbent at each cost cap. Final
+comparisons use a shared cap of 4.0 and paired 95% bootstrap intervals.
+All policies may leave budget unspent when the remaining amount cannot buy
+another eligible fidelity. A lower target objective is better. Overlapping
+cost-aware lines can conceal one another when the BO paths agree.
+
+### Observed cost outcomes
+
+All 250 runs completed within budget, including the paid final target
+query. The direct BoTorch and robotorchan cost-aware runs matched all 50
+problem-seed trajectories outside timing. For each problem, cost-aware
+MFKG received 177 low-fidelity and 41 target-fidelity observations across
+25 online runs. Its median online cost was 3.95.
+
+| Problem | Target LogEI | Uniform-weight MFKG | Cost-aware MFKG |
+| --- | ---: | ---: | ---: |
+| Quadratic, median final target value | 0.00000237 | 0.00000274 | 0.00000605 |
+| Oscillatory, median final target value | 0.00143 | 0.00834 | 0.000292 |
+
+On the oscillatory fixture, the paired mean difference for cost-aware
+minus uniform-weight MFKG was −0.00557 with a 95% interval
+[−0.01068, −0.00036]. For the comparison against target LogEI,
+the corresponding intervals included zero on both fixtures.
+
+### Reproduce the cost comparison
+
+```sh
+export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+python benchmarks/cross_library/phase6_multifidelity.py --output results/phase6-mf --workers 7
+python benchmarks/cross_library/phase6_multifidelity_report.py \
+  results/phase6-mf results/phase6-mf-report
+```
+
+## Safe BO on the synthetic notebook fixture
+
+The objective is `−(x − 0.8)²` on [0, 1]. A point is counted as unsafe
+when the synthetic constraint `x − 0.65 + 0.10 sin(8x)` is positive.
+The initial observed safe points are 0.05, 0.10 and 0.15. Each run allows
+eight further evaluations and compares q=1 and q=2 separately. Per seed
+and batch size, all policies search the same seeded 256 Sobol candidates
+or joint batches. The two objective-seeking policies share their
+acquisition recipe within a batch size.
+
+The posterior-mean baseline filters on the constraint posterior mean.
+The confidence filter uses robotorchan's conservative bound with beta=4
+before maximizing the objective acquisition. Safe expansion uses the
+same conservative filter and prioritizes safety uncertainty. All observed
+violations count and enter the next model fit. Empty eligible pools count
+as early stops. The benchmark measures observed violations in this
+synthetic scenario. The workflow's uncertainty filter supplies no formal
+safety guarantee, and the expansion rule has no SafeOpt reachability model.
+
+- [Environment and trial design](safe/manifest.json)
+- [Observed objective and constraint values](safe/results.jsonl)
+- [Violations, stops and best safe observations](safe/summary.csv)
+- [Paired differences from the posterior-mean filter](safe/paired.csv)
+
+The violation fraction uses all newly evaluated points. The final best
+safe objective includes the initial incumbent and is summarized for
+finished runs. Paired intervals use 10,000 seed-level bootstrap resamples
+over common complete runs.
+
+### Observed safety outcomes
+
+All 150 runs completed. The table counts violations among the 200 new
+evaluations per method and batch size.
+
+| Policy | Violations, q=1 | Violations, q=2 |
+| --- | ---: | ---: |
+| Posterior-mean filter | 25/200 | 26/200 |
+| Confidence filter | 25/200 | 23/200 |
+| Safe expansion | 25/200 | 37/200 |
+
+For q=2, the confidence filter's paired violation-rate difference versus
+the posterior-mean filter was −1.5 percentage points, with a 95% interval
+from −3.5 to 0.0. The expansion rule's q=2 difference was +5.5 points,
+with a 95% interval from +1.5 to +9.0. These estimates are specific to
+the fixture and short budget.
+
+### Reproduce the safety comparison
+
+```sh
+export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+python benchmarks/cross_library/phase6_safe.py --output results/phase6-safe --workers 2
+python benchmarks/cross_library/phase6_safe_report.py \
+  results/phase6-safe results/phase6-safe-report
+```
+
+Preference, transfer, combinatorial, causal, contextual, decoupled, robust
+and additional lookahead comparisons are open. The current experiments
+use continuous designs and synthetic objectives.

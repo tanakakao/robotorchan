@@ -141,6 +141,6 @@ optimizer comparisons.
 
 ## Phase 6 advanced BO comparisons
 
-See the [high-dimensional trust-region campaign](phase6-results/README.md)
-for matched global Thompson sampling, single-region TuRBO, multi-region TuRBO
-and Sobol trajectories, with seed-paired regret estimates.
+See the [advanced BO benchmark campaigns](phase6-results/README.md) for
+high-dimensional trust-region BO, budgeted multi-fidelity BO, and Safe BO.
+The report includes seed-paired estimates and reproducibility instructions.
