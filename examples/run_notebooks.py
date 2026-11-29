@@ -72,6 +72,7 @@ DEFAULT_NOTEBOOKS = [
     "73_gp_narx.ipynb",
     "74_state_space_gp.ipynb",
     "75_multioutput_spatiotemporal_gp.ipynb",
+    "76_robust_temporal_gp.ipynb",
 ]
 
 SLOW_NOTEBOOKS = [

@@ -4,11 +4,16 @@ from __future__ import annotations
 
 import torch
 from botorch.posteriors.gpytorch import GPyTorchPosterior
-from gpytorch.kernels import IndexKernel, MaternKernel, ProductKernel
+from gpytorch.kernels import IndexKernel, Kernel, MaternKernel, ProductKernel
 from gpytorch.likelihoods import StudentTLikelihood
 from torch import Tensor, nn
 
-from robotorchan.models.base import RawDataMixin, make_mixed_covar_module, normalize_feature_dims
+from robotorchan.models.base import (
+    ContinuousKernelFactory,
+    RawDataMixin,
+    make_mixed_covar_module,
+    normalize_feature_dims,
+)
 from robotorchan.models.standard.variational import (
     MixedSingleTaskVariationalGP,
     SingleTaskVariationalGP,
@@ -100,6 +105,7 @@ class StudentTSingleTaskGP(_StudentTGPBase):
         *,
         num_inducing: int = 32,
         df: float = 4.0,
+        covar_module: Kernel | None = None,
     ) -> None:
         super().__init__()
         if train_Y.shape[-1] != 1:
@@ -116,6 +122,7 @@ class StudentTSingleTaskGP(_StudentTGPBase):
             train_X,
             train_Y,
             likelihood=likelihood,
+            covar_module=covar_module,
             inducing_points=inducing,
         )
         self._store_raw_tensor("train_X", train_X.detach().clone())
@@ -134,6 +141,7 @@ class MixedStudentTSingleTaskGP(_StudentTGPBase):
         cat_dims: list[int],
         num_inducing: int = 32,
         df: float = 4.0,
+        cont_kernel_factory: ContinuousKernelFactory | None = None,
     ) -> None:
         super().__init__()
         if train_Y.shape[-1] != 1:
@@ -149,6 +157,7 @@ class MixedStudentTSingleTaskGP(_StudentTGPBase):
             train_X,
             train_Y,
             cat_dims=cat_dims,
+            cont_kernel_factory=cont_kernel_factory,
             likelihood=likelihood,
             inducing_points=inducing,
         )
@@ -197,6 +206,7 @@ class StudentTMultiTaskGP(_StudentTGPBase):
         *,
         num_inducing: int = 32,
         df: float = 4.0,
+        covar_module: Kernel | None = None,
     ) -> None:
         super().__init__()
         if train_Y.shape[-1] != 1:
@@ -205,7 +215,8 @@ class StudentTMultiTaskGP(_StudentTGPBase):
             raise ValueError("num_inducing must be positive.")
         if df <= 2:
             raise ValueError("df must be greater than 2 for finite observation variance.")
-        covar_module, task_dim = _multitask_covar_module(train_X, task_feature)
+        default_covar, task_dim = _multitask_covar_module(train_X, task_feature)
+        covar_module = default_covar if covar_module is None else covar_module
         likelihood = StudentTLikelihood()
         likelihood.initialize(deg_free=df)
         self.response_model = SingleTaskVariationalGP(
@@ -233,6 +244,7 @@ class MixedStudentTMultiTaskGP(StudentTMultiTaskGP):
         cat_dims: list[int],
         num_inducing: int = 32,
         df: float = 4.0,
+        covar_module: Kernel | None = None,
     ) -> None:
         _StudentTGPBase.__init__(self)
         if train_Y.shape[-1] != 1:
@@ -241,7 +253,8 @@ class MixedStudentTMultiTaskGP(StudentTMultiTaskGP):
             raise ValueError("num_inducing must be positive.")
         if df <= 2:
             raise ValueError("df must be greater than 2 for finite observation variance.")
-        covar_module, task_dim = _multitask_covar_module(train_X, task_feature, cat_dims=cat_dims)
+        default_covar, task_dim = _multitask_covar_module(train_X, task_feature, cat_dims=cat_dims)
+        covar_module = default_covar if covar_module is None else covar_module
         likelihood = StudentTLikelihood()
         likelihood.initialize(deg_free=df)
         self.response_model = SingleTaskVariationalGP(

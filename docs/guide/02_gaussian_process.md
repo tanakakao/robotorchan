@@ -523,7 +523,151 @@ qPosteriorVarianceとqPosteriorStdはPending Pointsを含む周辺分散平均�
 [Notebook 75](../../examples/notebooks/75_multioutput_spatiotemporal_gp.ipynb)を参照してください。
 正式なFactory・Capability Registry統合は後続の統合段階で扱います。
 
-## 10. 実装の担当範囲と次の参照先
+
+## 10. ロバスト時系列GP・観測不確実性の実装
+
+### 10.1 既存モデルを時間入力に接続する
+
+[Student-tモデル](../../src/robotorchan/models/robust/student_t.py)と
+[Contaminatedモデル](../../src/robotorchan/models/robust/contaminated.py)は、
+既存変分GPと尤度・ELBOを保持し、covar_module に任意の入力カーネルを
+指定する責務を持ちます。Mixed単一出力では cont_kernel_factory を指定します。
+Long形式の多タスクモデルではタスク列を含む完全なLMC共分散を渡せます。
+時間列の active_dims とカテゴリ列・タスク列は混同しません。
+重い裾を持つのは観測尤度であり、返される潜在PosteriorはGaussianです。
+
+[Joint Heteroskedasticモデル](../../src/robotorchan/models/robust/joint_heteroskedastic.py)
+では response_model と noise_model が独立した変分GPです。
+covar_module と noise_covar_module、Mixed版では二つの連続カーネルFactoryを
+独立に指定できます。predicted_noise は対数分散の事後平均と分散から
+期待観測分散を求めます。潜在予測と観測値予測を同一視しないでください。
+
+### 10.2 相関観測ノイズと状態空間GP
+
+[多変量状態推論](../../src/robotorchan/temporal/multivariate_state.py)の
+multivariate_kalman_filter は対角 noise_variance に追加の
+noise_covariance を加えます。後者は (m,m) または (n,m,m) の半正定値行列です。
+部分観測では対応する部分行列のみ選択します。
+multivariate_smoothed_moments は訓練共分散を同様に受け取り、
+projection に別の出力写像を指定できます。訓練時の観測写像は変えません。
+
+[MultiOutputStateSpaceMaternGP](../../src/robotorchan/models/temporal/multivariate_state.py)
+の noise_factor:(m,r) は追加白色共分散 LL^T を生成します。
+learn_noise_factor の既定値は False です。既知の対角分散と追加相関因子を
+混同しないよう、noise_covariance は後者のみを返します。
+固定訓練分散の場合、将来の対角分散は明示的に指定します。
+観測Posteriorでは出力選択に応じた相関共分散を候補ごとに加えます。
+
+### 10.3 時間相関誤差の分離
+
+[観測状態の結合](../../src/robotorchan/temporal/observation_noise.py)は
+信号状態と誤差状態を独立なブロック対角状態へ結合します。
+correlated_observation_state は観測用システム、信号射影、誤差射影を返します。
+filter_correlated_observations は既存多変量Filterへ委譲し、
+observation_component_moments は状態の周辺モーメントから
+信号・誤差の同時モーメントを取り出します。
+成分間の事後共分散も返ることが重要です。
+
+[ColoredNoiseStateSpaceGP](../../src/robotorchan/models/temporal/colored_noise.py)は
+既存単一出力Matérn状態空間モデルの学習を再利用します。
+error_lengthscale、error_variance、error_nu は誤差カーネルを定義し、
+learn_error により校正値の固定または学習を選びます。
+[MultiOutputColoredNoiseStateSpaceGP](../../src/robotorchan/models/temporal/multioutput_colored_noise.py)
+は error_lengthscales:(r,)、error_mixing:(m,r)、error_nus を受け取ります。
+誤差潜在分散は1で振幅を混合係数に持たせます。
+
+| 予測API | 意味・非バッチ形状 |
+| --- | --- |
+| posterior（既定） | 潜在信号 (q,m) |
+| posterior（observation_noise=True） | 信号＋Colored Noise＋白色誤差 (q,m) |
+| posterior（observation_noise=Tensor） | 信号＋Colored Noise＋指定対角分散、追加相関因子も保持 |
+| component_posterior | 信号全チャネル、誤差全チャネルの順で (q,2m) |
+
+同時共分散は点優先です。過去を含む候補はRTS平滑化、未来候補は最終
+フィルタ状態から射影します。固定白色ノイズでは明示的な将来分散が必要です。
+条件付き更新・fantasize・状態キャッシュは未対応です。
+
+### 10.4 ロバストFilter
+
+[robust_kalman_filter](../../src/robotorchan/temporal/robust_filter.py)は
+既存多変量FilterのInnovation再重み付け機能を利用します。
+df は2より大きな有限値、weights:(n,) は各時刻の共通重みです。
+全欠損時刻は1であり、kalman は既存KalmanResultです。
+RTSへ接続できる状態モーメントを持ちますが、それは固定された作業共分散の
+近似推論です。log_likelihood はGaussian作業スコアであり、厳密なStudent-t
+尤度として学習やモデル比較に用いません。外れ値判定器ではなく推論部品です。
+
+### 10.5 繰り返し測定・未来ノイズ
+
+[temporal_replicates](../../src/robotorchan/temporal/replicates.py)は
+時刻を含む完全な設計行が一致する測定だけを集約します。
+TemporalReplicateData の X、Y、Yvar、replicate_variance、counts、inverse は
+順に集約入力、平均、平均分散、個別分散、チャネル別回数、元行対応です。
+単独測定には singleton_variance が必要です。観測なしのチャネルは
+NaNを保持するため、通常のGPへ渡す前に観測済み行を選択します。
+状態空間モデルへ渡す固定分散は欠損セルにも正の有限なダミー値が必要です
+（観測更新では使用されません）。
+
+[replicate_log_variance_data](../../src/robotorchan/temporal/noise_prediction.py)は
+出力ごとに測定回数2以上かつ正の標本分散を選択し、補正対数分散と
+Trigamma分散を返します。通常の固定ノイズSingleTaskGPが学習を担当し、
+predicted_replicate_variance はその潜在対数分散Posteriorを個別測定分散または
+独立平均分散に変換します。繰り返し回数で平均分散を割る仮定は、
+共通のColored Noiseを含む測定では成立しません。
+未来のノイズ予測と応答GPは独立した推論部品です。
+
+### 10.6 入力誤差とScenario Moment View
+
+[既存入力不確実性モデル](../../src/robotorchan/models/uncertain/uncertain_input.py)
+は訓練入力のGaussian分布を期待RBF共分散で扱います。
+[scenario_predictive_moments](../../src/robotorchan/temporal/uncertain_prediction.py)
+は予測時にシナリオ (s,...,q,d) と重み (s,) を受け取ります。
+多出力では covariance_layout に point_major または output_major を明示します。
+返る共分散は常に点優先で、シナリオ内の共分散とシナリオ間平均変動を含みます。
+
+[ScenarioMomentGP](../../src/robotorchan/models/temporal/scenario.py)は
+学習済みモデルを保持するBoTorch Modelビューです。offsets:(s,d) は
+各候補に共通の入力変動、(s,q,d) は候補別の変動です。
+後者は候補バッチの q と一致させる必要があります。
+Gaussianモーメント近似を返し、既存の獲得関数に接続します。
+カテゴリへの加算誤差や実行可能範囲外のシナリオを自動修正しません。
+潜在Posterior専用で、学習は元モデルの担当です。
+
+### 10.7 打ち切り観測
+
+[CensoredSingleTaskGP](../../src/robotorchan/models/temporal/censored.py)は
+lower・upper:(n,1) と既知の noise_scale を受け取ります。
+等しい有限境界は通常観測、負・正の無限境界は左・右打ち切り、
+異なる有限境界は区間観測です。全実数を表す区間とNaNは受け付けません。
+censored_gaussian_log_prob は対数密度または安定化した対数区間確率を返します。
+GaussHermiteQuadrature1Dで変分ELBOの期待尤度を計算し、
+既存変分GPのKL項を再利用します。raw_train_Y は初期化用の有限代理値であって
+正確な観測値ではありません。尤度はlower・upperから計算します。
+
+Mixed入力は cat_dims と cont_kernel_factory、Long形式多出力は
+完全なLMCカーネルと[多出力ビュー](../../src/robotorchan/models/temporal/lmc.py)
+を利用します。観測ノイズを含むGaussian Posteriorは提供せず、
+潜在Posteriorに限定します。切断、未知測定尺度の推定、打ち切り観測値の
+混合分布予測は現在の対象外です。
+
+### 10.8 BO・AL・検証
+
+モデルの通常Gaussian潜在PosteriorはLogEI、qPosteriorVariance、qLogEHVIに
+接続できます。打ち切りの代理値を改善量の真の基準に使わず、通常観測から
+基準を作るか、潜在推定に基づく選択規則を明示します。
+Mixed・q>1は既存Optimizerの逐次割当てを利用します。
+Scenario Moment Viewは非線形効用をシナリオ積分した厳密な獲得関数ではありません。
+
+数値検証は[相関観測ノイズ](../../tests/temporal/test_observation_noise.py)、
+[Colored Noiseモデル](../../tests/temporal/test_colored_noise_model.py)、
+[ロバスト時系列カーネル](../../tests/temporal/test_robust_temporal_kernels.py)、
+[Filterと繰り返し測定](../../tests/temporal/test_robust_filter_replicates.py)、
+[未来ノイズ・入力誤差・打ち切り](../../tests/temporal/test_noise_prediction_censoring.py)、
+[多出力・Mixed](../../tests/temporal/test_phase9_multioutput.py)を参照してください。
+一連の学習・予測・可視化・候補提案は
+[Notebook 76](../../examples/notebooks/76_robust_temporal_gp.ipynb)で扱います。
+
+## 11. 実装の担当範囲と次の参照先
 
 | 区分 | 本章での担当範囲 |
 | --- | --- |

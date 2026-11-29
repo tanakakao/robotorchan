@@ -1,13 +1,24 @@
 """Models with genuinely temporal inference semantics."""
 
+from robotorchan.models.temporal.censored import CensoredSingleTaskGP, censored_gaussian_log_prob
+from robotorchan.models.temporal.colored_noise import ColoredNoiseStateSpaceGP
 from robotorchan.models.temporal.gpssm import GPStateSpaceModel
 from robotorchan.models.temporal.lmc import LongFormatMultiOutputGP
+from robotorchan.models.temporal.multioutput_colored_noise import (
+    MultiOutputColoredNoiseStateSpaceGP,
+)
 from robotorchan.models.temporal.multivariate_state import MultiOutputStateSpaceMaternGP
+from robotorchan.models.temporal.scenario import ScenarioMomentGP
 from robotorchan.models.temporal.state_space import StateSpaceMaternGP
 
 __all__ = [
+    "CensoredSingleTaskGP",
+    "ColoredNoiseStateSpaceGP",
     "GPStateSpaceModel",
     "LongFormatMultiOutputGP",
+    "MultiOutputColoredNoiseStateSpaceGP",
     "MultiOutputStateSpaceMaternGP",
+    "ScenarioMomentGP",
     "StateSpaceMaternGP",
+    "censored_gaussian_log_prob",
 ]

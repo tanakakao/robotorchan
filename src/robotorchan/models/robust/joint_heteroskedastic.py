@@ -6,11 +6,12 @@ import math
 
 import torch
 from botorch.posteriors.gpytorch import GPyTorchPosterior
+from gpytorch.kernels import Kernel
 from gpytorch.means import ConstantMean
 from gpytorch.utils.memoize import clear_cache_hook
 from torch import Tensor, nn
 
-from robotorchan.models.base import RawDataMixin
+from robotorchan.models.base import ContinuousKernelFactory, RawDataMixin
 from robotorchan.models.standard.variational import (
     MixedSingleTaskVariationalGP,
     SingleTaskVariationalGP,
@@ -32,6 +33,8 @@ class JointHeteroskedasticSingleTaskGP(RawDataMixin, nn.Module):
         num_mc_samples: int = 16,
         beta_response: float = 1.0,
         beta_noise: float = 1.0,
+        covar_module: Kernel | None = None,
+        noise_covar_module: Kernel | None = None,
     ) -> None:
         super().__init__()
         if train_Y.shape[-1] != 1:
@@ -52,6 +55,7 @@ class JointHeteroskedasticSingleTaskGP(RawDataMixin, nn.Module):
         self.response_model = SingleTaskVariationalGP(
             train_X,
             train_Y,
+            covar_module=covar_module,
             inducing_points=inducing,
             learn_inducing_points=False,
         )
@@ -63,6 +67,7 @@ class JointHeteroskedasticSingleTaskGP(RawDataMixin, nn.Module):
             train_X,
             initial_log_noise,
             mean_module=noise_mean,
+            covar_module=noise_covar_module,
             inducing_points=inducing,
             learn_inducing_points=False,
         )
@@ -168,6 +173,8 @@ class MixedJointHeteroskedasticSingleTaskGP(JointHeteroskedasticSingleTaskGP):
         num_mc_samples: int = 16,
         beta_response: float = 1.0,
         beta_noise: float = 1.0,
+        cont_kernel_factory: ContinuousKernelFactory | None = None,
+        noise_cont_kernel_factory: ContinuousKernelFactory | None = None,
     ) -> None:
         nn.Module.__init__(self)
         if train_Y.shape[-1] != 1:
@@ -188,6 +195,7 @@ class MixedJointHeteroskedasticSingleTaskGP(JointHeteroskedasticSingleTaskGP):
             train_X,
             train_Y,
             cat_dims=cat_dims,
+            cont_kernel_factory=cont_kernel_factory,
             inducing_points=inducing,
             learn_inducing_points=False,
         )
@@ -200,6 +208,7 @@ class MixedJointHeteroskedasticSingleTaskGP(JointHeteroskedasticSingleTaskGP):
             initial_log_noise,
             mean_module=noise_mean,
             cat_dims=cat_dims,
+            cont_kernel_factory=noise_cont_kernel_factory,
             inducing_points=inducing,
             learn_inducing_points=False,
         )

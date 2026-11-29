@@ -30,7 +30,9 @@ class MultiOutputStateSpaceMaternGP(SupervisedTrainingDataMixin, FittableModelMi
     are (n, 1), outcomes (n, m) with NaN missing entries. A supplied mixing
     matrix can be fixed for known spatial covariance factors. With identical
     Matern orders, shared_lengthscale ties all latent temporal parameters,
-    preserving separability throughout learning.
+    preserving separability throughout learning. Optional noise_factor
+    adds a contemporaneous covariance LL^T to the diagonal white noise.
+    The factor may be calibrated or learned; its rotation is not identifiable.
     """
 
     supports_input_gradients = True
@@ -46,6 +48,8 @@ class MultiOutputStateSpaceMaternGP(SupervisedTrainingDataMixin, FittableModelMi
         mixing: Tensor | None = None,
         learn_mixing: bool = True,
         shared_lengthscale: bool = False,
+        noise_factor: Tensor | None = None,
+        learn_noise_factor: bool = False,
     ) -> None:
         super().__init__()
         if train_X.ndim != 2 or train_X.shape[-1] != 1:
@@ -113,6 +117,32 @@ class MultiOutputStateSpaceMaternGP(SupervisedTrainingDataMixin, FittableModelMi
                 raise ValueError("fixed observation variances must be positive and match train_Y")
             self.register_parameter("log_noise", None)
 
+        if learn_noise_factor and noise_factor is None:
+            raise ValueError("learning a noise factor requires an initial factor")
+        if noise_factor is not None:
+            if (
+                noise_factor.ndim != 2
+                or noise_factor.shape[0] != m
+                or not noise_factor.shape[1]
+                or noise_factor.dtype != times.dtype
+                or noise_factor.device != times.device
+                or not torch.isfinite(noise_factor).all()
+            ):
+                raise ValueError("noise_factor must be finite (m,r) with training dtype/device")
+            if learn_noise_factor:
+                self.noise_factor = nn.Parameter(noise_factor.detach().clone())
+            else:
+                self.register_buffer("noise_factor", noise_factor.detach().clone())
+        else:
+            self.register_buffer("noise_factor", None)
+
+    @property
+    def noise_covariance(self) -> Tensor | None:
+        """Additional same-time channel covariance, excluding diagonal noise."""
+        if self.noise_factor is None:
+            return None
+        return self.noise_factor @ self.noise_factor.T
+
     @property
     def num_outputs(self) -> int:
         return self.raw_train_Y.shape[-1]
@@ -147,6 +177,7 @@ class MultiOutputStateSpaceMaternGP(SupervisedTrainingDataMixin, FittableModelMi
             self.raw_train_X[:, 0],
             self.raw_train_Y - self.mean_constant,
             self.noise_variance,
+            noise_covariance=self.noise_covariance,
         )
 
     def log_likelihood(self) -> Tensor:
@@ -212,11 +243,13 @@ class MultiOutputStateSpaceMaternGP(SupervisedTrainingDataMixin, FittableModelMi
         y = self.raw_train_Y - self.mean_constant
         noise = self.noise_variance
         if (query >= times[-1]).all():
-            result = multivariate_kalman_filter(system, times, y, noise)
+            result = self.filter()
             mean, cov = multivariate_future_moments(system, result, times[-1], query)
         else:
             moments = [
-                multivariate_smoothed_moments(system, times, y, noise, row)
+                multivariate_smoothed_moments(
+                    system, times, y, noise, row, noise_covariance=self.noise_covariance
+                )
                 for row in query.reshape(-1, q)
             ]
             means, covs = zip(*moments, strict=True)
@@ -245,6 +278,12 @@ class MultiOutputStateSpaceMaternGP(SupervisedTrainingDataMixin, FittableModelMi
                 raise ValueError("fixed noise requires explicit prediction variance")
             extra = noise[ids].expand_as(mean)
             cov = cov + torch.diag_embed(extra.flatten(-2))
+        if (isinstance(observation_noise, Tensor) or observation_noise) and (
+            self.noise_covariance is not None
+        ):
+            R = self.noise_covariance[ids][:, ids]
+            eye = torch.eye(q, dtype=X.dtype, device=X.device)
+            cov = cov + torch.kron(eye, R.contiguous())
         distribution = MultitaskMultivariateNormal(mean, DenseLinearOperator(cov), interleaved=True)
         posterior = GPyTorchPosterior(distribution)
         if posterior_transform is not None:

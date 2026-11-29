@@ -33,23 +33,39 @@ from robotorchan.temporal.multivariate_state import (
     multivariate_kalman_filter,
     multivariate_smoothed_moments,
 )
+from robotorchan.temporal.noise_prediction import (
+    predicted_replicate_variance,
+    replicate_log_variance_data,
+)
+from robotorchan.temporal.observation_noise import (
+    CorrelatedObservationState,
+    correlated_observation_state,
+    filter_correlated_observations,
+    observation_component_moments,
+)
 from robotorchan.temporal.particle_filter import ParticleFilterResult, bootstrap_particle_filter
 from robotorchan.temporal.regimes import ChangePointKernel, ChangeWindowKernel, MultiRegimeKernel
+from robotorchan.temporal.replicates import TemporalReplicateData, temporal_replicates
+from robotorchan.temporal.robust_filter import RobustKalmanResult, robust_kalman_filter
 from robotorchan.temporal.shift import elapsed_mean_shift, rolling_mean_shift
 from robotorchan.temporal.spatiotemporal import make_spatiotemporal_kernel
 from robotorchan.temporal.split import rolling_origin_splits
 from robotorchan.temporal.state_space import LinearStateSpace, matern_state_space
+from robotorchan.temporal.uncertain_prediction import scenario_predictive_moments
 
 __all__ = [
     "AdditiveComponentPosterior",
     "AutoregressiveData",
     "ChangePointKernel",
     "ChangeWindowKernel",
+    "CorrelatedObservationState",
     "KalmanResult",
     "LinearStateSpace",
     "MultiRegimeKernel",
     "ParticleFilterResult",
+    "RobustKalmanResult",
     "SpaceTimeGrid",
+    "TemporalReplicateData",
     "TemporalTaskData",
     "TimeAxis",
     "additive_component_posterior",
@@ -58,6 +74,7 @@ __all__ = [
     "autoregressive_rows",
     "bootstrap_particle_filter",
     "coregionalized_state_space",
+    "correlated_observation_state",
     "dataframe_to_tensors",
     "datetime_seconds",
     "distributed_lag_features",
@@ -65,6 +82,7 @@ __all__ = [
     "elapsed_autoregressive_rows",
     "elapsed_lag_features",
     "elapsed_mean_shift",
+    "filter_correlated_observations",
     "forecast_times",
     "kalman_filter",
     "kalman_smoother",
@@ -76,10 +94,16 @@ __all__ = [
     "multivariate_future_moments",
     "multivariate_kalman_filter",
     "multivariate_smoothed_moments",
+    "observation_component_moments",
     "observed_rows",
+    "predicted_replicate_variance",
+    "replicate_log_variance_data",
+    "robust_kalman_filter",
     "rolling_mean_shift",
     "rolling_origin_splits",
+    "scenario_predictive_moments",
     "score_lag_candidates",
     "space_time_grid",
+    "temporal_replicates",
     "temporal_task_rows",
 ]

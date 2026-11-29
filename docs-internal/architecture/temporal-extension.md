@@ -316,3 +316,70 @@ rather than optimizing them. Mixed q>1 uses native sequential mixed
 optimization, not exhaustive joint categorical assignment. Fixed time
 remains fixed during candidate selection. Time-only finite-state models
 do not accept arbitrary mixed design coordinates.
+
+## Phase 9: temporal observation noise and robust inference
+
+Reuse existing Student-t, contaminated Gaussian, robust relevance pursuit,
+heteroskedastic, replicate and uncertain-input GP models before adding
+specialized temporal inference. A temporal feature is not automatically
+an aging trend, and a short-scale signal is not automatically noise.
+Known white noise, colored measurement errors and latent environmental
+effects have distinct semantics. The multichannel filter accepts an
+additional PSD contemporaneous noise covariance and selects observed
+submatrices. Independent colored error states are augmented separately
+from signal states, with distinct observation projections and posterior
+cross-covariance. This is exact linear Gaussian inference at fixed
+parameters, not automatic signal/noise identifiability. Trainable
+colored-noise models, robust state inference, censoring, replicate
+extensions, uncertain-time prediction and documentation remain Phase 9
+work. Time validation and temporal split contracts remain unchanged.
+
+The scalar ColoredNoiseStateSpaceGP reuses the existing state-space fit
+and separates signal, colored error and white noise in its posterior.
+Calibration error parameters are fixed by default; optional learning is
+not evidence of identifiability. The joint component posterior retains
+cross-time and signal/error cross-covariance. The smoother supports an
+alternative output projection without changing the observation model.
+Existing robust scalar and long-format variational GPs accept native
+custom kernels; mixed scalar variants accept continuous kernel factories.
+Joint heteroskedastic response and log-noise kernels are independently
+configurable. Default constructors and likelihoods remain unchanged.
+
+MultiOutputStateSpaceMaternGP accepts a fixed or learned low-rank white
+channel-noise factor, added to its independent diagonal noise. Historical
+and future latent conditioning use the same covariance; noisy predictions
+add the full channel block per independent query measurement.
+Robust innovation reweighting is an explicitly approximate causal
+Gaussian filter with common observed-channel weight, not an exact
+Student-t posterior or likelihood. It reuses the multichannel Joseph
+update and exposes its weights. Replicate aggregation groups exact full
+design rows only, retains per-channel counts and provenance, distinguishes
+individual and mean variance, and requires calibrated singleton noise.
+Missing replicate channels retain NaN and must be masked before exact GP
+training. No pooling across nearby times or future observations is implied.
+
+Replicate log-variance observations use Gaussian chi-square bias and
+trigamma sampling variance; fixed-noise GP fitting stays with native
+SingleTaskGP, with an explicit lognormal predictive mean. Zero sample
+variance and singleton groups are not treated as measured log variance.
+Scenario moment matching integrates scalar joint Gaussian posteriors
+over complete candidate-batch scenarios, preserving between-scenario
+covariance and permitting common time shifts. It does not assert a
+Gaussian mixture is Gaussian, infer multitask layout, or learn latent
+training times. CensoredSingleTaskGP uses exact-density and interval-mass
+terms in a quadrature ELBO; finite bound proxies are initialization only.
+Known noise scale is fixed, latent predictions are not clipped, and
+censored observation prediction is not represented as Gaussian.
+
+MultiOutputColoredNoiseStateSpaceGP independently parameterizes signal
+and colored-error coregionalization, reusing the multichannel filter,
+RTS projection and native joint Gaussian posterior. Observation prediction
+adds colored cross-covariance and independent per-measurement white
+channel covariance. Censored scalar variational GP accepts native mixed
+covariance or a full long-format LMC kernel; LongFormatMultiOutputGP
+preserves output covariance without duplicated training. Scenario
+integration requires explicit multi-output covariance layout and
+ScenarioMomentGP exposes a Gaussian moment approximation for acquisition
+optimization, not exact mixture utility. Candidate-specific scenarios
+require matching q; category offsets and feasible actual-time ranges
+are caller responsibilities.

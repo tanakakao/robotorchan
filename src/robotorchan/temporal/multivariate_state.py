@@ -53,14 +53,25 @@ def multivariate_kalman_filter(
     noise_variance: Tensor,
     *,
     allow_repeated_times: bool = False,
+    noise_covariance: Tensor | None = None,
+    innovation_df: float | None = None,
+    innovation_weights: list[Tensor] | None = None,
 ) -> KalmanResult:
     """Filter multichannel observations, selecting only observed channels.
 
     observations is (n, m). Noise is scalar, (m,), or (n, m), with
-    independent Gaussian errors across channels and times. NaN marks
+    independent Gaussian errors by default. Optional noise_covariance is
+    an additional (m,m) or (n,m,m) positive semidefinite covariance.
+    Errors at distinct times remain independent. NaN marks
     missing channels. State moments share the existing RTS interface.
+    With innovation_df, an approximate Student-t-inspired innovation
+    reweighting inflates R for large standardized residuals. The returned
+    likelihood is then a Gaussian working score, not a Student-t likelihood.
+    Optional innovation_weights receives one scalar weight per time.
     """
     validate_times(times)
+    if innovation_df is not None and (not math.isfinite(innovation_df) or innovation_df <= 2):
+        raise ValueError("innovation_df must be finite and greater than two")
     intervals = times.diff()
     if (intervals < 0).any() or (not allow_repeated_times and (intervals == 0).any()):
         raise ValueError("times must increase unless repeated times are enabled")
@@ -75,6 +86,18 @@ def multivariate_kalman_filter(
     noise = noise_variance.expand_as(observations)
     if not torch.isfinite(noise).all() or (noise <= 0).any():
         raise ValueError("noise variance must be finite and positive")
+    if noise_covariance is not None:
+        if (
+            noise_covariance.shape not in ((m, m), (len(times), m, m))
+            or noise_covariance.dtype != times.dtype
+            or noise_covariance.device != times.device
+            or not torch.isfinite(noise_covariance).all()
+            or not torch.allclose(noise_covariance, noise_covariance.transpose(-1, -2))
+        ):
+            raise ValueError("noise_covariance must be finite symmetric and match dtype/device")
+        if (torch.linalg.eigvalsh(noise_covariance) < -100 * torch.finfo(times.dtype).eps).any():
+            raise ValueError("noise_covariance must be positive semidefinite")
+        noise_covariance = noise_covariance.expand(len(times), m, m)
     for value in (observations, noise, system.F, system.P_inf, system.H):
         if value.dtype != times.dtype or value.device != times.device:
             raise ValueError("all tensors must share time dtype/device")
@@ -96,13 +119,24 @@ def multivariate_kalman_filter(
         pc.append(cov)
         transitions.append(A)
         known = torch.isfinite(observations[i])
+        weight = times.new_ones(())
         if known.any():
             H = system.H[known]
             R = torch.diag(noise[i, known])
+            if noise_covariance is not None:
+                R = R + noise_covariance[i][known][:, known]
             residual = observations[i, known] - H @ mean
             cross = cov @ H.T
             S = H @ cross + R
             chol = torch.linalg.cholesky((S + S.T) * 0.5)
+            if innovation_df is not None:
+                solved = torch.cholesky_solve(residual[:, None], chol).squeeze(-1)
+                distance = residual @ solved
+                weight = (innovation_df + len(residual)) / (innovation_df + distance)
+                weight = weight.clamp(max=1.0, min=torch.finfo(times.dtype).eps)
+                R = R / weight
+                S = H @ cross + R
+                chol = torch.linalg.cholesky((S + S.T) * 0.5)
             gain = torch.cholesky_solve(cross.T, chol).T
             mean = mean + gain @ residual
             J = eye - gain @ H
@@ -114,6 +148,8 @@ def multivariate_kalman_filter(
                 + 2 * chol.diagonal().log().sum()
                 + residual @ solved
             )
+        if innovation_weights is not None:
+            innovation_weights.append(weight)
         fm.append(mean)
         fc.append(cov)
     return KalmanResult(
@@ -159,7 +195,14 @@ def multivariate_future_moments(
 
 
 def multivariate_smoothed_moments(
-    system: LinearStateSpace, times: Tensor, y: Tensor, noise: Tensor, query: Tensor
+    system: LinearStateSpace,
+    times: Tensor,
+    y: Tensor,
+    noise: Tensor,
+    query: Tensor,
+    *,
+    projection: Tensor | None = None,
+    noise_covariance: Tensor | None = None,
 ) -> tuple[Tensor, Tensor]:
     """Joint latent output moments for one arbitrary query vector.
 
@@ -171,13 +214,21 @@ def multivariate_smoothed_moments(
     order = combined.argsort(stable=True)
     observations = torch.cat((y, y.new_full((q, m), float("nan"))))[order]
     noises = torch.cat((noise.expand_as(y), y.new_ones((q, m))))[order]
+    if noise_covariance is not None:
+        observed_cov = noise_covariance.expand(n, m, m)
+        noise_covariance = torch.cat((observed_cov, y.new_zeros((q, m, m))))[order]
     result = multivariate_kalman_filter(
-        system, combined[order], observations, noises, allow_repeated_times=True
+        system,
+        combined[order],
+        observations,
+        noises,
+        allow_repeated_times=True,
+        noise_covariance=noise_covariance,
     )
     means, covariances = kalman_smoother(result)
     positions = order.argsort()[n:]
     sorted_positions, permutation = positions.sort()
-    H = system.H
+    H = system.H if projection is None else projection
     cross = result.filtered_covariance[:-1] @ result.transitions[1:].transpose(-1, -2)
     gains = torch.linalg.solve(result.predicted_covariance[1:], cross.transpose(-1, -2))
     gains = gains.transpose(-1, -2)

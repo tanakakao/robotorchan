@@ -1143,7 +1143,315 @@ $w^\top\Sigma w$ であり、独立と仮定して対角項だけを使うと異
 複雑なモデルを選ぶ前に独立GPとの比較、保持データでの予測誤差、
 対数予測密度、予測区間の被覆率を確認するのが重要です。
 
-## 2.20 この章で覚えておくこと
+## 2.20 ロバスト時系列GPと観測不確実性
+
+### 2.20.1 何を信号とし、何をノイズとするか
+
+装置の温度や材料特性を時系列で測ると、測定値には真の応答、環境依存の変動、
+計測系の誤差が混在します。まず予測対象を定義します。操作条件を $x$、
+時刻を $t$、観測可能な環境因子を $c$ とすると、一例は
+
+$
+y(t,x,c)=f(t,x,c)+b(t)+\varepsilon(t).
+$
+
+$f$ は予測・最適化したい潜在応答、$b$ は時間相関を持つ測定誤差、
+$\varepsilon$ は独立な測定誤差です。温度の変化によって実際の応答が変わるなら、
+温度は単にノイズではなく $f$ の入力です。校正用センサーで確認できる計測器の
+ドリフトは $b$ に含める合理的な理由があります。可逆的な環境変化、状態の切替え、
+不可逆的な劣化は同一ではなく、時間カーネルを用いるだけで劣化を同定したことには
+なりません。
+
+| 現象 | 第一候補 | 確認すべき仮定 |
+| --- | --- | --- |
+| 独立でほぼ一定の測定精度 | Gaussian白色ノイズ | 残差の分散と自己相関 |
+| 一部の大きな測定誤差 | Student-t・混合尤度 | 真の変化を外れ値としない |
+| 条件による測定精度の違い | 異分散モデル | 同条件の繰り返し測定 |
+| 計測回路の時間相関 | Colored Noise | 校正・独立参照測定 |
+| 複数計測器の共通誤差 | 相関観測共分散 | 同時刻の誤差相関 |
+| 変化点・周期・環境応答 | 潜在カーネル・外部入力 | 可逆性・実験条件 |
+| 時刻・環境の測定誤差 | 入力不確実性 | 誤差分布と相関 |
+| 検出限界・飽和 | 打ち切り尤度 | 欠損や切断との違い |
+
+信号とノイズの区別は周波数だけで決まりません。急な物理変化も信号になり、
+遅い計測誤差もノイズになり得ます。独立の校正実験、複数センサー、
+実験計画、環境情報が同定を支えます。
+
+### 2.20.2 Gaussian、Student-t、混合Gaussian尤度
+
+Gaussian誤差では残差 $r=y-f$ に対して負の対数尤度の主要項が
+$r^2/(2\sigma^2)$ です。大きな残差の影響は二乗で増加します。
+自由度 $\nu$、尺度 $s$ のStudent-t誤差では
+
+$
+p(r)=\frac{\Gamma((\nu+1)/2)}{\Gamma(\nu/2)\sqrt{\nu\pi}s}
+\left(1+\frac{r^2}{\nu s^2}\right)^{-(\nu+1)/2}.
+$
+
+$\nu>2$ のとき分散は $\nu s^2/(\nu-2)$ であり、尺度の二乗とは異なります。
+負の対数尤度の残差微分は $(\nu+1)r/(\nu s^2+r^2)$ なので、
+極端な残差ほど影響が減ります。正規分布とGamma精度の尺度混合としても表現できます。
+
+$
+\lambda\sim\mathrm{Gamma}(\nu/2,\nu/2),\quad
+r|\lambda\sim\mathcal N(0,s^2/\lambda)
+$
+
+Gammaの第2引数はrateです。条件付き期待精度は
+$(\nu+1)/(\nu+r^2/s^2)$ です。混合Gaussianでは
+
+$
+p(r)=(1-\pi)\mathcal N(r;0,s_{\mathrm{in}}^2)
++\pi\mathcal N(r;0,s_{\mathrm{out}}^2),
+\quad s_{\mathrm{out}}>s_{\mathrm{in}}>0.
+$
+
+外れ値成分の事後責任度は、分子を外れ値成分の重み付き密度、
+分母を混合密度とするBayes則で求まります。潜在平均に代入した責任度は
+潜在不確実性を積分した厳密な責任度とは異なります。いずれも観測尤度であり、
+潜在GPをStudent-t Processに変更する方法ではありません。
+
+非Gaussian尤度では一般に周辺尤度と事後分布の厳密計算ができません。
+誘導変数 $u$ を導入した変分GPは
+
+$
+\mathcal L=\sum_i\mathbb E_{q(f_i)}[\log p(y_i|f_i)]
+-\mathrm{KL}(q(u)\Vert p(u))
+$
+
+を最大化します。因子化した尤度なら一次元Gaussian求積やMonte Carloで
+期待値を近似できます。誘導点数・最適化・求積誤差も推論精度に影響します。
+
+### 2.20.3 異分散ノイズと予測対象
+
+異分散GPでは $g(x,t)$ を対数観測分散の潜在関数とします。
+
+$
+y|f,g\sim\mathcal N(f,\exp(g)),\quad f\sim\mathcal{GP},\quad g\sim\mathcal{GP}.
+$
+
+応答とノイズは異なる相関長や周期を持てます。例えば応答が安定していても
+設備の温度に応じて測定精度が周期的に変化する場合です。
+変分推論では応答と対数分散のKL項を含むELBOを用います。
+独立な変分近似の下で応答について解析積分すると
+
+$
+\mathbb E_{q(f)}[(y-f)^2]=(y-\mu_f)^2+v_f
+$
+
+となり、対数分散に関する期待値だけをMonte Carloで評価することもできます。
+予測時 $g_*|\mathcal D\sim\mathcal N(\mu_g,v_g)$ なら
+
+$
+\mathbb E[\sigma_*^2|\mathcal D]=\exp(\mu_g+v_g/2).
+$
+
+$\exp(\mu_g)$ は中央値であり期待分散ではありません。潜在応答の不確実性と
+期待観測分散の和が観測値の周辺分散になります（条件付き誤差平均はゼロ）。
+ただし対数分散の不確実性を積分した観測分布は一般にGaussianではありません。
+平均分散を加えたGaussian区間は近似です。
+
+### 2.20.4 繰り返し測定と対数分散の学習
+
+同一の完全な入力条件で独立な測定 $y_1,\ldots,y_n$ があるとき、
+
+$
+\bar y=\frac1n\sum_i y_i,\qquad
+s^2=\frac1{n-1}\sum_i(y_i-\bar y)^2.
+$
+
+独立同分布の誤差なら平均の分散は $\sigma^2/n$、その推定値は $s^2/n$ です。
+個別測定の分散と平均の分散を区別します。共通の誤差があれば独立性が崩れ、
+一般には $\mathrm{Var}(\bar y)=\boldsymbol 1^\top R\boldsymbol 1/n^2$ です。
+時刻が近いだけの測定をまとめると潜在変動を測定誤差として扱ってしまいます。
+異なる環境・操作条件・利用可能時刻も考慮し、訓練分割の後に集約します。
+
+Gaussian独立誤差を仮定すると $d=n-1$ に対して
+
+$
+U=\frac{d s^2}{\sigma^2}\sim\chi^2_d,\qquad
+\log s^2=\log\sigma^2+\log U-\log d.
+$
+
+Gamma分布の対数モーメントより、
+
+$
+\begin{aligned}
+z&=\log s^2-\psi(d/2)+\log(d/2),\\
+\mathbb E[z]&=\log\sigma^2,\qquad
+\mathrm{Var}(z)=\psi_1(d/2).
+\end{aligned}
+$
+
+$\psi$ と $\psi_1$ はDigamma・Trigamma関数です。測定回数が少ないと
+対数分散の観測誤差が大きくなります。補正した $z$ を応答として
+既知ノイズGPを学習すれば未測定条件の対数分散を予測できます。
+ただし対数カイ二乗分布をGaussianで近似するため、少数測定では近似精度が
+落ちることがあります。単独測定では標本分散を計算できず、標本分散ゼロも
+真の分散ゼロを意味しません。校正分散、追加測定、別のノイズモデルが必要です。
+
+### 2.20.5 相関白色観測ノイズ
+
+複数センサーの同時刻の誤差共分散を
+
+$
+R_t=\mathrm{diag}(v_t)+LL^\top,\qquad v_{ti}>0
+$
+
+とすれば正定値性を保証しつつ正・負の相関を表せます。
+独立な潜在状態の混合行列と誤差の因子 $L$ は別パラメータです。
+同時刻の誤差は相関しても異なる時刻の誤差は独立と仮定します。
+観測チャネル選択行列 $M_t$ を用いて
+
+$
+H_t=M_t H,\qquad R_t^{\mathrm{obs}}=M_t R_t M_t^\top
+$
+
+とすれば部分欠損も処理できます。予測対象が観測値なら各候補の共分散に
+対応する $R_*$ を加えます。潜在応答の予測に加える必要はありません。
+$LL^\top$ を推定できても $L$ 自体の回転は一意でなく、対角分散との
+分解も一般には一意ではありません。
+
+### 2.20.6 Colored Noiseと条件付け後の成分依存
+
+独立な潜在信号 $f$ と時間相関誤差 $b$ を考えます。
+訓練観測の共分散は $C=K_f+K_b+R$ です。
+平均を引いた観測を $y_c$ とすると
+
+$
+\begin{aligned}
+\mu_{f*|y}&=\mu_{f*}+K_{f,*X}C^{-1}y_c,\\
+\mu_{b*|y}&=K_{b,*X}C^{-1}y_c,\\
+\Sigma_{ff|y}&=K_{f,**}-K_{f,*X}C^{-1}K_{f,X*},\\
+\Sigma_{bb|y}&=K_{b,**}-K_{b,*X}C^{-1}K_{b,X*},\\
+\Sigma_{fb|y}&=-K_{f,*X}C^{-1}K_{b,X*}.
+\end{aligned}
+$
+
+事前独立でも条件付け後の成分間共分散は一般にゼロではありません。
+新しい観測値の共分散は
+
+$
+\Sigma_{yy|y}=\Sigma_{ff|y}+\Sigma_{bb|y}
++\Sigma_{fb|y}+\Sigma_{fb|y}^\top+R_*.
+$
+
+交差共分散を無視してはいけません。同じカーネルを信号と誤差に使えば
+観測は振幅の和しか同定できない場合があります。
+校正された誤差カーネルの固定は有効な制約ですが、校正条件が運用条件と
+一致するかを確認する必要があります。
+
+半整数Matérnカーネルなら独立な有限状態を結合できます。
+
+$
+F_{\mathrm{aug}}=\mathrm{blockdiag}(F_f,F_b),\quad
+P_{\infty,\mathrm{aug}}=\mathrm{blockdiag}(P_f,P_b),\quad
+H_{\mathrm{obs}}=[H_f,H_b].
+$
+
+Filterは観測写像 $H_{\mathrm{obs}}$ で条件付け、潜在予測には
+$[H_f,0]$、誤差予測には $[0,H_b]$ を用います。両者を縦に連結すれば
+時刻・チャネル・成分を含む同時分布を復元できます。
+独立な状態遷移であっても、観測更新は信号と誤差を結合します。
+固定パラメータの線形Gaussian推論は密行列GPと一致し、Innovation尤度で
+正の相関長・分散などを学習できます。
+
+### 2.20.7 ロバスト状態推論と近似の意味
+
+通常のKalman Filterでは予測残差 $v_t$ とInnovation共分散 $S_t$ により
+更新します。外れ値による状態推定の破綻を抑える一つの方法は
+
+$
+d_t^2=v_t^\top S_t^{-1}v_t,\qquad
+w_t=\min(1,(\nu+m_t)/(\nu+d_t^2)),\qquad
+\widetilde R_t=R_t/w_t
+$
+
+として観測共分散を膨張させる方法です。$m_t$ は観測済みチャネル数です。
+膨張後の共分散を使いKalmanゲインとJoseph形式の更新を行います。
+全欠損時刻では観測更新を省略します。自由度を大きくすると通常のFilterに
+近づきます。多出力で共通重みを使う場合、一チャネルの外れ値が正常な
+他チャネルの情報も弱めることに注意します。
+
+これはStudent-t尺度混合の考えに着想を得た一回のInnovation再重み付けで、
+Student-t観測モデルの厳密Bayes Filterではありません。$S_t$ には
+状態の予測不確実性も含まれ、重みは観測に依存します。
+この重みで計算したGaussian作業スコアを正規化済みStudent-t尤度と
+見なしてはいけません。真の状態急変にも小さな重みが付く可能性があり、
+変化点モデルとの比較が必要です。より精密な推論では変分尺度推定や
+Particle Filterなどを比較します。
+
+### 2.20.8 入力不確実性と全共分散
+
+実行時刻が予定時刻からずれたり、環境因子が予測値からずれる場合、
+誤差は応答に直接加算されるのではなく入力を介して伝播します。
+Gaussian入力分布に対する期待RBFカーネルは分布間の平均カーネルを与えますが、
+ランダムな点における関数値の分布と分布平均された関数の分布は同一ではありません。
+訓練入力の誤差と予測入力の誤差も別の問題です。
+
+候補バッチ全体のシナリオ $X_s$ と重み $w_s\geq0$、
+$\sum_s w_s=1$ を指定し、各条件付き予測を
+$\mathcal N(\mu_s,\Sigma_s)$ とすれば全期待値・全共分散から
+
+$
+\begin{aligned}
+\bar\mu&=\sum_s w_s\mu_s,\\
+\bar\Sigma&=\sum_s w_s\left[
+\Sigma_s+(\mu_s-\bar\mu)(\mu_s-\bar\mu)^\top\right].
+\end{aligned}
+$
+
+候補間で共通の時計誤差を持たせる場合はシナリオ内の全時刻を同時に
+ずらします。時刻・出力を平坦化した共分散の並び順を統一することが必要です。
+この混合分布の平均・共分散は指定した離散シナリオに対して正確ですが、
+同じモーメントのGaussianに置換すると裾・多峰性が失われます。
+非線形な改善量、制約充足確率、CVaRはこの置換の影響を受けます。
+厳密な混合期待効用とは区別し、実行可能範囲やカテゴリを壊す入力変動を
+与えないようにします。
+
+### 2.20.9 打ち切り、区間観測、切断
+
+検出限界以下と記録された測定は、値が下限と等しいという意味ではありません。
+Gaussian測定モデル $Y|f\sim\mathcal N(f,\sigma^2)$ の下で
+
+$
+\begin{aligned}
+p(Y\leq b|f)&=\Phi((b-f)/\sigma),\\
+p(Y\geq a|f)&=1-\Phi((a-f)/\sigma),\\
+p(a\leq Y\leq b|f)&=\Phi((b-f)/\sigma)-\Phi((a-f)/\sigma).
+\end{aligned}
+$
+
+通常観測は確率質量ではなくGaussian密度を使います。
+実装上は等しい有限上下限を通常観測の符号として扱います。
+無限限界を用いれば左右打ち切りを統一できます。
+対数CDF差は $\log A+\log(1-\exp(\log B-\log A))$ として計算し、
+右裾では生存関数を使うと差の桁落ちを抑えられます。
+極端に狭い区間では浮動小数点精度の限界が残ります。
+
+観測が区間外ならレコードそのものが記録されない切断（truncation）では、
+選択確率で密度を正規化する必要があり、打ち切り尤度とは異なります。
+単なる欠損も区間観測ではありません。変分ELBOで打ち切り尤度を積分し、
+潜在応答を予測する場合、潜在事後平均を測定上限にクリップする必要は
+ありません。測定装置が返すクリップ済み値の分布は一般に連続部と
+境界の点質量を持ちます。潜在GPのGaussian事後分布と区別します。
+
+### 2.20.10 意思決定・評価・識別可能性
+
+潜在関数を最大化するBOでは、測定ノイズではなく潜在応答の事後分布を
+基本にします。一方、実際に観測される値の安全性や合否は観測分布が必要です。
+周辺事後分散を使うALは測定精度や観測後の分散減少を直接最適化しません。
+相関誤差や異分散下で測定を選ぶなら、情報利得や費用も検討します。
+打ち切り値をそのまま既知の最良目的値とみなさず、通常観測の基準値や
+潜在推定に基づく明示的な意思決定規則を用います。
+
+評価は時系列順に分割し、校正や繰り返し測定の集約も利用可能情報だけで
+行います。比較指標には潜在応答RMSE、観測対数予測密度、予測区間の
+被覆率・幅、ノイズ分散の校正誤差、外れ値に対する状態推定誤差が含まれます。
+潜在真値がない実測データでは校正用の独立測定や合成実験を利用します。
+予測性能の改善だけから信号と誤差が正しく分離できたとは断定できません。
+
+## 2.21 この章で覚えておくこと
 
 最初は次の流れを押さえると、GPの全体像を見失いにくくなります。
 
@@ -1164,7 +1472,7 @@ BO が予測値と不確実性を利用
 GPの中心は単に「滑らかな曲線を引くこと」ではなく、
 **入力点間の共分散構造を通じて、未知関数についての確率分布を更新すること**です。
 
-## 2.21 次に読む章
+## 2.22 次に読む章
 
 GPの性質は kernel によって大きく決まります。
 
@@ -1220,3 +1528,24 @@ GPの性質は kernel によって大きく決まります。
     Kernel interpolation for scalable structured Gaussian processes (KISS-GP).
     *Proceedings of ICML*, PMLR 37, 1775–1784.
     https://proceedings.mlr.press/v37/wilson15.html
+
+19. Jylänki, P., Vanhatalo, J., and Vehtari, A. (2011).
+    Robust Gaussian process regression with a Student-t likelihood.
+    *Journal of Machine Learning Research*, 12, 3227–3257.
+    https://jmlr.org/papers/v12/jylanki11a.html
+20. Goldberg, P. W., Williams, C. K. I., and Bishop, C. M. (1998).
+    Regression with input-dependent noise: a Gaussian process treatment.
+    *Advances in Neural Information Processing Systems 10*.
+21. Binois, M., Gramacy, R. B., and Ludkovski, M. (2018).
+    Practical heteroscedastic Gaussian process modeling for large simulation experiments.
+    *Journal of Computational and Graphical Statistics*, 27(4), 808–821.
+    https://doi.org/10.1080/10618600.2018.1458625
+22. Roth, M., Özkan, E., and Gustafsson, F. (2013).
+    A Student's t filter for heavy tailed process and measurement noise.
+    *IEEE International Conference on Acoustics, Speech and Signal Processing*, 5770–5774.
+23. Girard, A., Rasmussen, C. E., Quiñonero-Candela, J., and Murray-Smith, R. (2003).
+    Gaussian process priors with uncertain inputs: application to multiple-step ahead time series forecasting.
+    *Advances in Neural Information Processing Systems 15*.
+24. Tobin, J. (1958). Estimation of relationships for limited dependent variables.
+    *Econometrica*, 26(1), 24–36.
+    https://doi.org/10.2307/1907382
