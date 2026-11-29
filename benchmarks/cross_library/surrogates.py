@@ -119,8 +119,9 @@ def fit_model(task, method, x, y, seed, epochs):
                 x.numpy(), y.squeeze(-1).numpy()
             )
             return lambda z: (torch.from_numpy(model.predict(z.numpy())).unsqueeze(-1), None)
-        if method == "sklearn_gp":
-            kernel = ConstantKernel() * Matern(length_scale=0.4, nu=2.5)
+        if method in {"sklearn_gp", "sklearn_gp_ard"}:
+            length_scale = 0.4 if method == "sklearn_gp" else [0.4] * x.shape[-1]
+            kernel = ConstantKernel() * Matern(length_scale=length_scale, nu=2.5)
             model = GaussianProcessRegressor(
                 kernel=kernel + WhiteKernel(noise_level=0.05),
                 normalize_y=True,

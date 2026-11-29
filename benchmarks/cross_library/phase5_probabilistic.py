@@ -13,7 +13,12 @@ from phase5 import SURROGATE_PROFILE, TASKS
 from surrogates import evaluate_model, make_data
 from threadpoolctl import threadpool_limits
 
-METHODS = ("robotorchan_gp", "sklearn_gp")
+METHODS = {
+    task: ("robotorchan_gp", "sklearn_gp", "sklearn_gp_ard")
+    if task == "regression"
+    else ("robotorchan_gp", "sklearn_gp")
+    for task in TASKS
+}
 
 
 def main():
@@ -44,7 +49,8 @@ def main():
         "profile": SURROGATE_PROFILE,
         "tasks": TASKS,
         "methods": METHODS,
-        "sklearn_kernel": "ConstantKernel * isotropic Matern(2.5), length scale starts at 0.4",
+        "sklearn_kernel": "ConstantKernel * Matern(2.5), length scale starts at 0.4",
+        "sklearn_ard": "Regression sensitivity with one length scale per feature",
         "sklearn_regression": "WhiteKernel starts at 0.05; normalize_y=True",
         "sklearn_classification": "Laplace approximation; one-vs-rest for three labels",
     }
@@ -55,7 +61,7 @@ def main():
         for seed in args.seeds:
             for task in TASKS:
                 data = make_data(task, seed, **profile)
-                for method in METHODS:
+                for method in METHODS[task]:
                     for row in evaluate_model(task, method, seed, epochs, data):
                         out.write(json.dumps({**profile, **row}, allow_nan=False) + "\n")
 
