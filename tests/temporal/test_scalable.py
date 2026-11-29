@@ -82,9 +82,7 @@ def test_mixed_temporal_svgp():
     y = (t.sin() + x[:, 1]).unsqueeze(-1)
     with pytest.raises(ValueError, match="fixed"):
         make_temporal_svgp(x, y, num_inducing=4, cat_dims=[1])
-    model = make_temporal_svgp(
-        x, y, num_inducing=4, cat_dims=[1], learn_inducing_points=False
-    )
+    model = make_temporal_svgp(x, y, num_inducing=4, cat_dims=[1], learn_inducing_points=False)
     model.fit(epochs=2, batch_size=6)
     posterior = model.posterior(x[:2])
     assert posterior.mean.shape == (2, 1)
