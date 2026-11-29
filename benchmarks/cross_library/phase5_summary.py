@@ -30,6 +30,7 @@ METRICS = (
     "quadratic_weighted_kappa",
     "acquisition_value",
     "evaluations",
+    "point_evaluations",
     "fit_seconds",
     "inference_seconds",
     "optimization_seconds",

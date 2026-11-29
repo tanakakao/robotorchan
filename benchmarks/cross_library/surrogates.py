@@ -8,6 +8,8 @@ from botorch.fit import fit_gpytorch_mll
 from botorch.models import SingleTaskGP as BoTorchGP
 from gpytorch.mlls import ExactMarginalLogLikelihood
 from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
+from sklearn.gaussian_process import GaussianProcessClassifier, GaussianProcessRegressor
+from sklearn.gaussian_process.kernels import ConstantKernel, Matern, WhiteKernel
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
     average_precision_score,
@@ -117,6 +119,21 @@ def fit_model(task, method, x, y, seed, epochs):
                 x.numpy(), y.squeeze(-1).numpy()
             )
             return lambda z: (torch.from_numpy(model.predict(z.numpy())).unsqueeze(-1), None)
+        if method == "sklearn_gp":
+            kernel = ConstantKernel() * Matern(length_scale=0.4, nu=2.5)
+            model = GaussianProcessRegressor(
+                kernel=kernel + WhiteKernel(noise_level=0.05),
+                normalize_y=True,
+                random_state=seed,
+            ).fit(x.numpy(), y.numpy())
+
+            def predict_gaussian_process(z):
+                mean, std = model.predict(z.numpy(), return_std=True)
+                return torch.from_numpy(mean).reshape(-1, 1), torch.from_numpy(
+                    std.reshape(-1, 1)
+                ).square()
+
+            return predict_gaussian_process
         model = (SingleTaskGP if method == "robotorchan_gp" else BoTorchGP)(x, y)
         if method == "robotorchan_gp":
             model.fit()
@@ -141,7 +158,14 @@ def fit_model(task, method, x, y, seed, epochs):
         model = cls(x, y, inducing_points=min(24, len(x)), **kwargs)
         model.fit(epochs=epochs)
         return model.predict_proba
-    if method == "sklearn_logistic":
+    if method == "sklearn_gp":
+        model = GaussianProcessClassifier(
+            kernel=ConstantKernel() * Matern(length_scale=0.4, nu=2.5),
+            random_state=seed,
+            multi_class="one_vs_rest",
+            n_jobs=1,
+        )
+    elif method == "sklearn_logistic":
         model = LogisticRegression(max_iter=300)
     else:
         model = RandomForestClassifier(n_estimators=64, n_jobs=1, random_state=seed)

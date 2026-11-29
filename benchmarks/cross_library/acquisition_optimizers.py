@@ -21,9 +21,19 @@ class CountedAcquisition(AcquisitionFunction):
         super().__init__(model=acquisition.model)
         self.acquisition = acquisition
         self.evaluations = 0
+        self.point_evaluations = 0
+
+    @property
+    def X_pending(self):
+        return getattr(self.acquisition, "X_pending", None)
+
+    def set_X_pending(self, X_pending=None):
+        self.acquisition.set_X_pending(X_pending)
 
     def forward(self, x):
-        self.evaluations += x.numel() // (x.shape[-2] * x.shape[-1])
+        points = x.numel() // x.shape[-1]
+        self.evaluations += points // x.shape[-2]
+        self.point_evaluations += points
         return self.acquisition(x)
 
 
