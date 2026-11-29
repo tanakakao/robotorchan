@@ -1,6 +1,9 @@
+import gpytorch
 import pytest
 import torch
 from botorch.acquisition.monte_carlo import qUpperConfidenceBound
+from gpytorch.kernels import GridKernel, RBFKernel
+from linear_operator.operators import KroneckerProductLinearOperator, ToeplitzLinearOperator
 
 from robotorchan.models.temporal import (
     make_temporal_ski_gp,
@@ -51,3 +54,24 @@ def test_temporal_svgp_minibatch_and_acquisition():
     assert torch.isfinite(value).all()
     value.sum().backward()
     assert torch.isfinite(query.grad).all()
+
+
+def test_regular_grid_toeplitz_matches_dense():
+    x = torch.linspace(0, 1, 16, dtype=torch.double).unsqueeze(-1)
+    kernel = RBFKernel().double()
+    grid_kernel = GridKernel(kernel, grid=x.T.contiguous())
+    with gpytorch.settings.use_toeplitz(True):
+        structured = grid_kernel(x).evaluate_kernel()
+        assert isinstance(structured, ToeplitzLinearOperator)
+        rhs = torch.arange(16, dtype=x.dtype).unsqueeze(-1)
+        torch.testing.assert_close(structured.matmul(rhs), kernel(x).to_dense() @ rhs)
+
+
+def test_kronecker_grid_matmul_matches_dense():
+    t = torch.linspace(0, 1, 8, dtype=torch.double).unsqueeze(-1)
+    s = torch.linspace(0, 1, 3, dtype=torch.double).unsqueeze(-1)
+    kt = RBFKernel().double()(t).to_dense()
+    ks = RBFKernel().double()(s).to_dense()
+    structured = KroneckerProductLinearOperator(kt, ks)
+    rhs = torch.arange(24, dtype=t.dtype).unsqueeze(-1)
+    torch.testing.assert_close(structured.matmul(rhs), torch.kron(kt, ks) @ rhs)
