@@ -19,9 +19,7 @@ def test_conditional_epig_subtracts_pending_information() -> None:
     acquisition = qConditionalExpectedPredictiveInformationGain(
         model, target, pending, observation_noise=1e-3
     )
-    baseline = qJointExpectedPredictiveInformationGain(
-        model, target, observation_noise=1e-3
-    )
+    baseline = qJointExpectedPredictiveInformationGain(model, target, observation_noise=1e-3)
     pending_batch = pending.unsqueeze(0)
     combined = torch.cat((pending_batch, X), dim=-2)
     with torch.no_grad():
