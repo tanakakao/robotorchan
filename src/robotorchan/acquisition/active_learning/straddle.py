@@ -6,7 +6,7 @@ import torch
 from botorch.acquisition.acquisition import AcquisitionFunction
 from botorch.models.model import Model
 from botorch.posteriors.ensemble import EnsemblePosterior
-from botorch.utils.transforms import average_over_ensemble_models
+from botorch.utils.transforms import average_over_ensemble_models, concatenate_pending_points
 from torch import Tensor
 
 
@@ -24,6 +24,7 @@ class qStraddle(AcquisitionFunction):
         if beta < 0:
             raise ValueError("beta must be non-negative.")
         super().__init__(model=model)
+        self.X_pending = None
         self.target = target
         self.beta = beta
         self.output_index = output_index
@@ -45,6 +46,7 @@ class qStraddle(AcquisitionFunction):
             raise ValueError("output_index is required for multi-output posteriors.")
         return value
 
+    @concatenate_pending_points
     @average_over_ensemble_models
     def forward(self, X: Tensor) -> Tensor:
         """Return mean marginal qStraddle score across the q candidates."""
@@ -76,9 +78,11 @@ class qBoundaryVariance(qStraddle):
         output_index: int | None = None,
     ) -> None:
         AcquisitionFunction.__init__(self, model=model)
+        self.X_pending = None
         self.target = target
         self.output_index = output_index
 
+    @concatenate_pending_points
     @average_over_ensemble_models
     def forward(self, X: Tensor) -> Tensor:
         """Return mean boundary-weighted variance across q candidates."""
