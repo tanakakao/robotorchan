@@ -7,7 +7,10 @@ from gpytorch.kernels import GridInterpolationKernel, Kernel, RBFKernel, ScaleKe
 from torch import Tensor
 
 from robotorchan.models.standard.single_task import SingleTaskGP
-from robotorchan.models.standard.variational import SingleTaskVariationalGP
+from robotorchan.models.standard.variational import (
+    MixedSingleTaskVariationalGP,
+    SingleTaskVariationalGP,
+)
 
 
 def make_temporal_ski_gp(
@@ -110,15 +113,33 @@ def make_temporal_svgp(
     time_dim: int = 0,
     covar_module: Kernel | None = None,
     learn_inducing_points: bool = True,
+    cat_dims: list[int] | None = None,
 ) -> SingleTaskVariationalGP:
     """Construct a scalar variational GP with chronological inducing rows.
 
     All input dimensions remain available to the covariance module.
     Use the inherited fit(batch_size=...) for minibatch ELBO training.
+    Mixed inputs require fixed inducing rows to preserve categorical codes.
     """
     indices = temporal_inducing_indices(train_X, num_inducing=num_inducing, time_dim=time_dim)
     if train_Y.shape != (train_X.shape[0], 1):
         raise ValueError("Expected scalar outcomes of shape (n, 1)")
+    if cat_dims:
+        if covar_module is not None:
+            raise ValueError("Mixed inputs use the native mixed covariance")
+        if learn_inducing_points:
+            raise ValueError(
+                "Mixed inducing rows must remain fixed; set learn_inducing_points=False"
+            )
+        if time_dim in [dim % train_X.shape[-1] for dim in cat_dims]:
+            raise ValueError("Time dimension must not be categorical")
+        return MixedSingleTaskVariationalGP(
+            train_X,
+            train_Y,
+            cat_dims=cat_dims,
+            inducing_points=train_X[indices].detach().clone(),
+            learn_inducing_points=False,
+        )
     return SingleTaskVariationalGP(
         train_X,
         train_Y,
