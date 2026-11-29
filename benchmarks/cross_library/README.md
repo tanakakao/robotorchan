@@ -138,3 +138,9 @@ cell also represents the identical Mode C setting.
 See the [Phase 5 protocol and first campaign](phase5-results/README.md)
 for fixed-split surrogate prediction, calibration metrics and fixed-acquisition
 optimizer comparisons.
+
+## Phase 6 advanced BO comparisons
+
+See the [high-dimensional trust-region campaign](phase6-results/README.md)
+for matched global Thompson sampling, single-region TuRBO, multi-region TuRBO
+and Sobol trajectories, with seed-paired regret estimates.
