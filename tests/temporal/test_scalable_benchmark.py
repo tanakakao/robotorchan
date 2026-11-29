@@ -1,6 +1,11 @@
 import math
+import sys
 
-from robotorchan.temporal.scalable_benchmark import benchmark_temporal_gp
+from robotorchan.temporal.scalable_benchmark import (
+    benchmark_temporal_gp,
+    benchmark_temporal_gp_isolated,
+    benchmark_temporal_sensitivity,
+)
 
 
 def test_scalable_benchmark_smoke():
@@ -24,3 +29,34 @@ def test_scalable_benchmark_smoke():
         )
         assert row.rmse >= 0
         assert 0 <= row.coverage_95 <= 1
+
+
+def test_isolated_peak_rss():
+    row = benchmark_temporal_gp_isolated(
+        methods=("state_space",), n_train=8, n_test=3, steps=1, repeats=1
+    )[0]
+    assert row.method == "state_space"
+    if sys.platform in ("linux", "darwin"):
+        assert row.peak_rss_bytes is not None
+        assert row.peak_rss_bytes > 0
+    else:
+        assert row.peak_rss_bytes is None
+
+
+def test_sensitivity_sweep():
+    rows = benchmark_temporal_sensitivity(
+        inducing_counts=(3, 4),
+        grid_sizes=(16,),
+        local_sizes=(4,),
+        n_train=8,
+        n_test=3,
+        steps=1,
+        repeats=1,
+    )
+    assert [(row["method"], row["parameter_value"]) for row in rows] == [
+        ("svgp", 3),
+        ("svgp", 4),
+        ("ski", 16),
+        ("local", 4),
+    ]
+    assert all(math.isfinite(row["rmse"]) for row in rows)
