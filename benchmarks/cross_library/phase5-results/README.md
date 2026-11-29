@@ -207,6 +207,144 @@ python benchmarks/cross_library/phase5_scaling_plot.py \
   results/phase5-scaling-report results/phase5-scaling-report/training-size.png
 ```
 
-The optimizer campaign currently covers continuous box bounds. Mixed-space and
-constraint-aware acquisition optimization remain open, along with additional
-probabilistic surrogate baselines.
+
+## Mixed and constrained acquisition optimization
+
+Each of the 25 seeds defines one fitted model per domain. The five-dimensional
+continuous model uses the sparse quadratic fixture from the earlier optimizer
+campaign. The three-dimensional mixed model fits the negated existing
+`mixed_quadratic` objective. It uses a MixedSingleTaskGP with the categorical
+kernel on coordinate 2. Each model has 32 training points. The mixed box and
+mixed linear cases share their model and training data.
+
+| Case | Search space | Candidate constraint |
+| --- | --- | --- |
+| Continuous + linear | Five real coordinates in [0, 1] | x0 + x1 ≤ 1 at each proposed point |
+| Mixed box | x0 in [0, 1], integer x1 in {0,…,4}, nominal x2 in {0,1,2} | Domain bounds and valid levels |
+| Mixed + linear | Same mixed domain | x0 ≤ 0.55 at each proposed point |
+
+PosteriorMean is used at q=1 and qSimpleRegret with 64 seeded QMC draws at q=4.
+Direct BoTorch and robotorchan's BoTorch dispatch use the same configuration.
+Both enumerate 15 discrete assignments in the mixed domain and use pending
+points for greedy selection at q=4. The population and sampling methods search
+a joint batch. The acquisition counter forwards pending points to the
+wrapped acquisition. Final scoring uses the entire returned batch with pending
+points cleared. This compares within a case and q, on a shared score scale.
+
+BoTorch uses three restarts, 32 raw samples and a 35-iteration cap. Random and
+Sobol start with 256 proposed batches and evaluate only feasible batches.
+SciPy Differential Evolution uses 12 generations, population multiplier 5
+and no polish, with its actual acquisition count measured. Genetic Algorithm
+uses population 32 and eight generations. The continuous case also uses
+Particle Swarm, with 32 particles and eight iterations. The current PSO path
+supports continuous and integer dimensions. The mixed categorical variants
+use the other listed methods. CMA-ES requires the separate optional `cmaes`
+package, which is absent from this campaign lock. Multiobjective NSGA-II and
+nonlinear or inter-point constraints are outside these scalar acquisition cases.
+
+Measured calls count t-batches forwarded through the acquisition, including
+gradient evaluations. The data also record the number of input points in
+those batches before pending augmentation. Warm-up, final verification and
+constraint-only computations are excluded from the acquisition counts.
+Optimizer timings include feasibility and initialization work during search
+and reflect shared-host wall time. The methods use different search budgets.
+Read attained value alongside the actual acquisition count and elapsed time.
+The final feasibility check uses the box, exact integer/category membership
+and total linear violation tolerance of 1e-7. Failed or infeasible trials are
+included in feasibility counts and are excluded from quality statistics.
+
+- [Optimizer manifest](optimizer-domains/manifest.json)
+- [Raw candidates and trial outcomes](optimizer-domains/results.jsonl)
+- [Feasibility and errors](optimizer-domains/feasibility.csv)
+- [Acquisition quality, evaluations and timing](optimizer-domains/summary.csv)
+- [Seed-paired differences from direct BoTorch](optimizer-domains/paired.csv)
+
+![Acquisition quality versus measured evaluation count](optimizer-domains/quality-vs-evaluations.png)
+
+### Observed optimization results
+
+Of the 950 scheduled searches, 950 produced a feasible scored batch,
+0 returned an infeasible batch and 0 raised an error.
+Direct BoTorch and the robotorchan BoTorch dispatch matched on 150/150
+seed, domain and batch-size pairs for outcome, coordinates, score and evaluation counts.
+
+| Domain | q | Feasible scored | Infeasible | Errors |
+| --- | ---: | ---: | ---: | ---: |
+| continuous_linear | 1 | 175 | 0 | 0 |
+| continuous_linear | 4 | 175 | 0 | 0 |
+| mixed_box | 1 | 150 | 0 | 0 |
+| mixed_box | 4 | 150 | 0 | 0 |
+| mixed_linear | 1 | 150 | 0 | 0 |
+| mixed_linear | 4 | 150 | 0 | 0 |
+
+For mixed linear search at q=4, the median measured acquisition counts
+were 2,395 for BoTorch and 279 for Differential Evolution. Their median final
+acquisition values were −0.06089 and −0.06160 respectively. These are marginal
+medians over the same 25 seeds. The paired table reports seedwise differences.
+
+### Reproduce the domain campaign
+
+```sh
+export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+python benchmarks/cross_library/phase5_optimizer_domains.py \
+  --seeds $(seq 100 124) --workers 7 --output-dir results/phase5-domains
+python benchmarks/cross_library/phase5_optimizer_report.py \
+  results/phase5-domains results/phase5-domains-report
+python benchmarks/cross_library/phase5_optimizer_plot.py \
+  results/phase5-domains-report/summary.csv results/phase5-domains-report/quality-vs-evaluations.png
+```
+
+## External probabilistic GP baselines
+
+This campaign reuses the original fixed-split predictive dataset for each seed.
+Scikit-learn GP regression uses an isotropic Matérn-5/2 kernel with a learned
+amplitude, a WhiteKernel noise term and output standardization. A regression
+sensitivity run gives Matérn one length scale per feature (ARD) while keeping
+the initial length scale at 0.4 and the rest of the setup fixed. Predictive
+variance includes learned observation noise. The scikit-learn GP classifier uses
+the Laplace approximation with a logistic link and the same type of smooth
+kernel. It uses one-vs-rest for three classes, so its ordinal scores come from a
+nominal classifier evaluated with ordinal metrics. robotorchan uses the same
+exact and variational models and settings as the first campaign.
+These results compare fitted predictive recipes, including their kernel and
+likelihood choices. They use both in-domain and shifted test sets. Kernel
+optimization emitted bound warnings and GP calculations emitted numerical
+warnings. The report retains their successful predictions.
+
+- [Probabilistic baseline manifest](probabilistic/manifest.json)
+- [Raw predictive metrics](probabilistic/results.jsonl)
+- [Predictive summaries](probabilistic/summary.csv)
+- [Seed-paired differences from robotorchan GP](probabilistic/paired.csv)
+
+### Observed probabilistic baseline results
+
+All 450 predictive evaluations succeeded. All 200 robotorchan rows matched
+the initially published results outside the measured timings.
+
+| Task | Metric | robotorchan in-domain | scikit-learn in-domain | robotorchan shifted | scikit-learn shifted |
+| --- | --- | ---: | ---: | ---: | ---: |
+| regression | rmse | 0.1689 | 0.5004 | 0.6614 | 0.9846 |
+| binary | brier | 0.1128 | 0.1605 | 0.2140 | 0.3487 |
+| multiclass | brier | 0.4396 | 0.4147 | 0.6106 | 0.6459 |
+| ordinal | ranked_probability_score | 0.1177 | 0.1634 | 0.2064 | 0.2471 |
+
+| scikit-learn ARD regression | In-domain median | Shifted median |
+| --- | ---: | ---: |
+| rmse | 0.1738 | 0.8357 |
+| nlpd | -0.3403 | 1.1121 |
+| coverage_95 | 0.9453 | 1.0000 |
+| mean_interval_width | 0.6632 | 3.7634 |
+
+The ARD fit reduced the in-domain median RMSE relative to the isotropic
+scikit-learn recipe. Its shifted test split had broader prediction intervals
+and higher error than its in-domain split.
+
+### Reproduce the probabilistic baseline campaign
+
+```sh
+export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+python benchmarks/cross_library/phase5_probabilistic.py \
+  --seeds $(seq 100 124) --output-dir results/phase5-probabilistic
+python benchmarks/cross_library/phase5_summary.py \
+  results/phase5-probabilistic/results.jsonl results/phase5-probabilistic-report
+```
