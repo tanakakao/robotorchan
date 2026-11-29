@@ -213,14 +213,16 @@ class StateSpaceMaternGP(SupervisedTrainingDataMixin, FittableModelMixin, Model)
                 or not torch.isfinite(observation_noise).all()
                 or (observation_noise < 0).any()
             ):
-                raise ValueError("prediction noise must be finite and nonnegative on X dtype/device")
+                raise ValueError("prediction noise must be finite, nonnegative and match X")
             prediction_noise = torch.broadcast_to(observation_noise, X.shape).squeeze(-1)
             covariance = covariance + torch.diag_embed(prediction_noise)
         elif observation_noise:
             if self.log_noise is None:
                 raise ValueError("fixed-noise models require explicit prediction noise")
             covariance = covariance + torch.diag_embed(self.noise_variance.expand_as(mean))
-        distribution = MultivariateNormal(mean + self.mean_constant, DenseLinearOperator(covariance))
+        distribution = MultivariateNormal(
+            mean + self.mean_constant, DenseLinearOperator(covariance)
+        )
         posterior = GPyTorchPosterior(distribution)
         if posterior_transform is not None:
             return posterior_transform(posterior=posterior, X=X)
