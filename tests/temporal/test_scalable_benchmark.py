@@ -36,7 +36,7 @@ def test_isolated_peak_rss():
         methods=("state_space",), n_train=8, n_test=3, steps=1, repeats=1
     )[0]
     assert row.method == "state_space"
-    if sys.platform in ("linux", "darwin"):
+    if sys.platform in ("linux", "darwin", "win32"):
         assert row.peak_rss_bytes is not None
         assert row.peak_rss_bytes > 0
     else:
