@@ -2,6 +2,7 @@ import math
 import sys
 
 from robotorchan.temporal.scalable_benchmark import (
+    benchmark_block_temporal_gp,
     benchmark_ski_approximation,
     benchmark_structured_matmul,
     benchmark_temporal_gp,
@@ -88,3 +89,12 @@ def test_structured_matmul_benchmark():
         assert row["factor_elements"] < row["dense_elements"]
         assert row["structured_seconds"] >= 0
         assert row["dense_seconds"] >= 0
+
+
+def test_block_temporal_gp_benchmark():
+    rows = benchmark_block_temporal_gp(n_train=8, n_test=3, n_tasks=2, steps=2)
+    assert [row["method"] for row in rows] == ["independent", "kronecker"]
+    for row in rows:
+        assert row["n_tasks"] == 2
+        assert math.isfinite(row["rmse"])
+        assert row["mean_latent_variance"] >= 0
