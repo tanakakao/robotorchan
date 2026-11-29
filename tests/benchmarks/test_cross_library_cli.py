@@ -141,3 +141,25 @@ def test_analysis_pairs_only_matching_seeds_and_checks_fingerprints(monkeypatch)
 
     with pytest.raises(ValueError, match="fingerprint"):
         analyze.group_records(rows)
+
+
+def test_feasibility_summary_separates_initial_points_from_proposals(monkeypatch) -> None:
+    import importlib
+
+    monkeypatch.syspath_prepend(str(SCRIPT.parent))
+    analyze = importlib.import_module("analyze")
+    key = (("constrained", 1, 3, 5), "A", "botorch")
+    run = {
+        "seed": 100,
+        "status": "ok",
+        "problem_metadata": {"n_constraints": 2},
+        "initial_data": {"constraints": [[-1.0, 1.0], [1.0, -1.0], [-1.0, -1.0]]},
+        "observed_batches": [{"constraints": [[0.0, 0.2]]}, {"constraints": [[0.1, -0.2]]}],
+        "evaluation_count": 5,
+    }
+    [summary] = analyze.summarize_feasibility({key: {100: run, 101: {"status": "timeout"}}})
+    assert summary["successful"] == 1
+    assert summary["initial_feasible_runs"] == 0
+    assert summary["proposal_feasible_runs"] == 1
+    assert summary["recovered_runs"] == 1
+    assert summary["median_proposal_violation_fraction"] == 0.5

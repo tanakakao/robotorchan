@@ -73,6 +73,52 @@ def metadata(key: Key) -> dict:
     }
 
 
+def summarize_feasibility(groups: dict[Key, dict[int, dict]]) -> list[dict]:
+    """Summarize feasible observations before and after the shared initial design."""
+    summary = []
+    for key, rows in sorted(groups.items()):
+        initial_hits = []
+        proposal_hits = []
+        violation_fractions = []
+        for row in rows.values():
+            if row["status"] != "ok" or not row["problem_metadata"]["n_constraints"]:
+                continue
+            initial = [
+                all(slack >= 0 for slack in values) for values in row["initial_data"]["constraints"]
+            ]
+            proposals = [
+                all(slack >= 0 for slack in values)
+                for batch in row["observed_batches"]
+                for values in batch["constraints"]
+            ]
+            if (
+                len(initial) != key[0][2]
+                or not proposals
+                or len(initial) + len(proposals) != row["evaluation_count"]
+            ):
+                raise ValueError(
+                    f"Constraint record length mismatch for {key}, seed {row['seed']}."
+                )
+            initial_hits.append(any(initial))
+            proposal_hits.append(any(proposals))
+            violation_fractions.append(proposals.count(False) / len(proposals))
+        if violation_fractions:
+            summary.append(
+                metadata(key)
+                | {
+                    "successful": len(violation_fractions),
+                    "initial_feasible_runs": sum(initial_hits),
+                    "proposal_feasible_runs": sum(proposal_hits),
+                    "recovered_runs": sum(
+                        not initial and proposed
+                        for initial, proposed in zip(initial_hits, proposal_hits, strict=True)
+                    ),
+                    "median_proposal_violation_fraction": median(violation_fractions),
+                }
+            )
+    return summary
+
+
 def measures(rows: dict[int, dict]) -> tuple[str, dict[int, list]]:
     successful = {seed: row["metrics"] for seed, row in rows.items() if row["status"] == "ok"}
     for metric in ("simple_regret", "hypervolume"):
@@ -273,6 +319,7 @@ def main() -> None:
     write_csv(args.output_dir / "summary.csv", summary)
     write_csv(args.output_dir / "paired.csv", paired)
     write_csv(args.output_dir / "curves.csv", curves)
+    write_csv(args.output_dir / "feasibility.csv", summarize_feasibility(groups))
     if args.plots:
         plot_curves(curves, args.output_dir)
 

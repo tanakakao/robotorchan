@@ -120,6 +120,12 @@ quantiles and remains visible in finite-pair counts. Join missing records
 to `jobs.jsonl` for timeout and process exit details. Concurrent wall
 times are planning measurements and depend on run load.
 
+When constrained runs are present, `feasibility.csv` reports the number of runs
+that found a feasible point in the initial design, in later proposals, and in
+later proposals after an entirely infeasible initial design. The median
+violation fraction uses only post-initialization proposals and gives each
+successful seed equal weight.
+
 The five remaining Mode A specialist cells require SMAC3 (Mixed Quadratic
 and Categorical Switch), pymoo (Branin–Currin), OpenBox (constrained
 annulus), and Trieste (Hartmann6 q=4). Mode B for Ax requires matching

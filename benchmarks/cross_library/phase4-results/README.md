@@ -1,10 +1,10 @@
 # Phase 4 cross-library BO benchmark
 
-The standard campaign has **993 of 1,725 trial records** (993 successful). Results cover all 25 seeds in **37 of 69 configurations**. 732 scheduled trial records are pending.
+The standard campaign has **1,097 of 1,725 trial records** (1,097 successful). Results cover all 25 seeds in **43 of 69 configurations**. 628 scheduled trial records are pending.
 
 | Mode | Configurations with all 25 records | Planned |
 | --- | ---: | ---: |
-| A | 30 | 57 |
+| A | 36 | 57 |
 | B | 6 | 8 |
 | C | 1 | 4 |
 
@@ -59,22 +59,26 @@ Two objectives with an outcome constraint. Hypervolume uses only feasible observ
 
 #### categorical_switch, q=1
 
-Fixed categorical levels in the search space. The two baselines are random sampling and scrambled Sobol. Complete configurations: 4 of 5.
+Fixed categorical levels in the search space. The two baselines are random sampling and scrambled Sobol. Complete configurations: 5 of 5.
 
 | Method | Algorithm | Metric | Success | Feasible runs | Finite final results | Final median [IQR] | Difference vs. Sobol [95% interval] |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
 | baybe | — | simple_regret | 25/25 | 25 | 25 | 6.83418e-07 [1.88682e-07, 3.09081e-06] | -0.000385905 [-0.000624751, -0.000191322] (n=25) |
+| bofire | — | simple_regret | 25/25 | 25 | 25 | 1.45246e-07 [2.32848e-08, 5.32939e-07] | -0.000388076 [-0.000627106, -0.000193523] (n=25) |
 | random | — | simple_regret | 25/25 | 25 | 25 | 0.000454593 [5.33557e-05, 0.00172511] | 0.000847298 [0.000322243, 0.00146353] (n=25) |
 | robotorchan | — | simple_regret | 25/25 | 25 | 25 | 1.0802e-07 [3.14427e-09, 3.6138e-06] | -0.000381305 [-0.000621868, -0.000184341] (n=25) |
 | sobol | — | simple_regret | 25/25 | 25 | 25 | 9.69558e-05 [3.95649e-05, 0.000543952] | Reference |
 
 #### constrained_annulus, q=1
 
-An unknown outcome constraint defines an annular feasible region. A nonfinite final regret indicates that no feasible point was found. Complete configurations: 2 of 6.
+An unknown outcome constraint defines an annular feasible region. A nonfinite final regret indicates that no feasible point was found. Complete configurations: 5 of 6.
 
 | Method | Algorithm | Metric | Success | Feasible runs | Finite final results | Final median [IQR] | Difference vs. Sobol [95% interval] |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| ax | — | simple_regret | 25/25 | 25 | 25 | 0.00020515 [7.1883e-05, 0.000489158] | -0.0179317 [-0.0245649, -0.0118343] (n=25) |
+| botorch | — | simple_regret | 25/25 | 25 | 25 | 0.000172193 [8.07286e-05, 0.00047327] | -0.0178581 [-0.0245049, -0.0117922] (n=25) |
 | optuna | — | simple_regret | 25/25 | 25 | 25 | 0.0110617 [0.00368498, 0.0204916] | -0.00553767 [-0.0136827, 0.00213251] (n=25) |
+| robotorchan | — | simple_regret | 25/25 | 25 | 25 | 0.000172193 [8.07286e-05, 0.00047327] | -0.0178581 [-0.0245049, -0.0117922] (n=25) |
 | sobol | — | simple_regret | 25/25 | 25 | 25 | 0.014637 [0.00423641, 0.02616] | Reference |
 
 #### hartmann6, q=1
@@ -89,10 +93,12 @@ A six-dimensional continuous objective. Each configuration uses the same evaluat
 
 #### hartmann6, q=4
 
-A six-dimensional continuous objective. Each configuration uses the same evaluation budget within a given batch size. Complete configurations: 1 of 5.
+A six-dimensional continuous objective. Each configuration uses the same evaluation budget within a given batch size. Complete configurations: 3 of 5.
 
 | Method | Algorithm | Metric | Success | Feasible runs | Finite final results | Final median [IQR] | Difference vs. Sobol [95% interval] |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| botorch | — | simple_regret | 25/25 | 25 | 25 | 0.16007 [0.116332, 0.278957] | -1.24872 [-1.43475, -1.06063] (n=25) |
+| robotorchan | — | simple_regret | 25/25 | 25 | 25 | 0.210004 [0.130415, 0.322745] | -1.22428 [-1.39145, -1.05748] (n=25) |
 | sobol | — | simple_regret | 25/25 | 25 | 25 | 1.54951 [1.24615, 1.83747] | Reference |
 
 #### mixed_quadratic, q=1
@@ -118,6 +124,33 @@ Additive observation noise. The optimizer sees the noisy response, and regret us
 | robotorchan | — | simple_regret | 25/25 | 25 | 25 | 0.000564267 [0.000286457, 0.00110604] | -0.00331723 [-0.00488918, -0.00181275] (n=25) |
 | sobol | — | simple_regret | 25/25 | 25 | 25 | 0.00271465 [0.00178784, 0.00757587] | Reference |
 
+### Constraint feasibility after the shared initial design
+
+The annulus objective is squared radius, with a minimum of 0.25 on the feasible annulus between radii 0.5 and 1.0. A candidate is feasible when all recorded slacks are nonnegative. The [feasibility table](feasibility.csv) reports whether at least one feasible point appeared during initialization and whether at least one appeared among the subsequent proposals. A recovered run starts with zero feasible points and finds one among the subsequent proposals. Violation rates below use only the proposal stage. Partial conditions are available in the CSV with their successful sample counts.
+
+| Problem | Library | Complete runs | Initially feasible | Feasible after initialization | Recovered | Median proposal violation |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| c2_dtlz2 | sobol | 25 | 12 | 24 | 12 | 93.3% |
+| constrained_annulus | ax | 25 | 25 | 25 | 0 | 70.0% |
+| constrained_annulus | botorch | 25 | 25 | 25 | 0 | 87.5% |
+| constrained_annulus | optuna | 25 | 25 | 25 | 0 | 40.0% |
+| constrained_annulus | robotorchan | 25 | 25 | 25 | 0 | 87.5% |
+| constrained_annulus | sobol | 25 | 25 | 25 | 0 | 37.5% |
+
+### Completed Hartmann6 batch observations
+
+The q=4 data contain 12 initial observations followed by 13 complete four-point batches. The evaluation budget is 64 observations for both q=1 and q=4. The generation method describes the adapter path and the recorded batch sizes measure the evaluation loop.
+
+| Method | Successful recorded runs | Generation method | Verified batches per run |
+| --- | ---: | --- | ---: |
+| botorch | 25/25 | joint_acquisition | 13 |
+| robotorchan | 25/25 | joint_acquisition | 13 |
+| sobol | 25/25 | independent | 13 |
+
+### Hypervolume scale
+
+Branin–Currin maximizes negative Branin and Currin against the fixed reference point (-310, -1). C2-DTLZ2 minimizes both objectives against the fixed reference point (1.1, 1.1) in minimization orientation. Hypervolume is computed from the feasible set using latent objective values. Values for the two problems use different scales.
+
 ### Matched and best-practice configurations
 
 On Branin, the matched robotorchan and BoTorch qLogEI runs returned exactly the same 1,000 proposed points across all 25 seed pairs. The comparison uses candidate coordinates and objective values.
@@ -138,6 +171,7 @@ The table uses seed pairs with two successful runs. Agreement is measured on pro
 | branin | 25/25 | 25/25 | 1000/1000 | 0 |
 | hartmann6 | 25/25 | 25/25 | 1300/1300 | 0 |
 | noisy_quadratic | 25/25 | 25/25 | 1000/1000 | 0 |
+| branin_currin | 1/25 | 1/1 | 60/60 | 0 |
 
 The coordinate tolerance uses relative 1e-7 and absolute 1e-9. Acquisition function values are outside the recorded trajectory data.
 
@@ -147,6 +181,7 @@ The coordinate tolerance uses relative 1e-7 and absolute 1e-9. Acquisition funct
 - [branin-q1-n8-b48-B](figures/branin-q1-n8-b48-B.png)
 - [branin-q1-n8-b48-C](figures/branin-q1-n8-b48-C.png)
 - [branin_currin-q1-n12-b72-A](figures/branin_currin-q1-n12-b72-A.png)
+- [branin_currin-q1-n12-b72-B](figures/branin_currin-q1-n12-b72-B.png)
 - [c2_dtlz2-q1-n12-b72-A](figures/c2_dtlz2-q1-n12-b72-A.png)
 - [categorical_switch-q1-n8-b48-A](figures/categorical_switch-q1-n8-b48-A.png)
 - [constrained_annulus-q1-n8-b48-A](figures/constrained_annulus-q1-n8-b48-A.png)

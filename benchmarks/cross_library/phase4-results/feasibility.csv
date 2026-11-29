@@ -1,0 +1,7 @@
+problem,q,initial,budget,mode,library,successful,initial_feasible_runs,proposal_feasible_runs,recovered_runs,median_proposal_violation_fraction
+c2_dtlz2,1,12,72,A,sobol,25,12,24,12,0.9333333333333333
+constrained_annulus,1,8,48,A,ax,25,25,25,0,0.7
+constrained_annulus,1,8,48,A,botorch,25,25,25,0,0.875
+constrained_annulus,1,8,48,A,optuna,25,25,25,0,0.4
+constrained_annulus,1,8,48,A,robotorchan,25,25,25,0,0.875
+constrained_annulus,1,8,48,A,sobol,25,25,25,0,0.375
