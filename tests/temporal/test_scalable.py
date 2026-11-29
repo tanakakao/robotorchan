@@ -5,6 +5,7 @@ from gpytorch.kernels import RBFKernel
 from linear_operator.operators import KroneckerProductLinearOperator, ToeplitzLinearOperator
 
 from robotorchan.models.temporal import (
+    StateSpaceMaternGP,
     make_temporal_local_gp,
     make_temporal_multioutput_svgp,
     make_temporal_ski_gp,
@@ -12,6 +13,7 @@ from robotorchan.models.temporal import (
     temporal_inducing_indices,
     temporal_local_indices,
 )
+from robotorchan.temporal.kalman import kalman_filter
 
 
 def test_ski_joint_posterior():
@@ -117,4 +119,29 @@ def test_temporal_local_gp_aligned_data():
     value = qUpperConfidenceBound(model, beta=0.2)(query)
     assert torch.isfinite(value).all()
     value.sum().backward()
+    assert torch.isfinite(query.grad).all()
+
+
+@pytest.mark.parametrize("nu", [0.5, 1.5, 2.5])
+def test_terminal_filter_matches_full_history(nu):
+    x = torch.linspace(0, 1, 12, dtype=torch.double).unsqueeze(-1)
+    y = x.sin()
+    y[4] = float("nan")
+    model = StateSpaceMaternGP(x, y, nu=nu)
+    full = model.filter()
+    terminal = kalman_filter(
+        model.state_space(),
+        x[:, 0],
+        y[:, 0] - model.mean_constant,
+        model.noise_variance,
+        retain_history=False,
+    )
+    assert terminal.filtered_mean.shape[0] == 1
+    torch.testing.assert_close(terminal.filtered_mean, full.filtered_mean[-1:])
+    torch.testing.assert_close(terminal.filtered_covariance, full.filtered_covariance[-1:])
+    torch.testing.assert_close(terminal.log_likelihood, full.log_likelihood)
+    query = torch.tensor([[[1.1], [1.2]]], dtype=x.dtype, requires_grad=True)
+    posterior = model.posterior(query)
+    assert posterior.mean.shape == (1, 2, 1)
+    posterior.mean.sum().backward()
     assert torch.isfinite(query.grad).all()
