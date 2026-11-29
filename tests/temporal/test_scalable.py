@@ -2,8 +2,12 @@ import pytest
 import torch
 from botorch.acquisition.acquisition import AcquisitionFunction
 from botorch.acquisition.monte_carlo import qUpperConfidenceBound
-from botorch.optim import optimize_acqf
+from botorch.acquisition.multi_objective.logei import qLogExpectedHypervolumeImprovement
+from botorch.optim import optimize_acqf, optimize_acqf_mixed
 from botorch.sampling.normal import SobolQMCNormalSampler
+from botorch.utils.multi_objective.box_decompositions.non_dominated import (
+    FastNondominatedPartitioning,
+)
 from gpytorch.kernels import RBFKernel
 from linear_operator.operators import KroneckerProductLinearOperator, ToeplitzLinearOperator
 
@@ -181,7 +185,12 @@ def test_prepared_future_prediction_and_invalidation():
 class JointTemporalEntropy(AcquisitionFunction):
     """Test-only Gaussian joint entropy objective (up to additive constants)."""
 
+    X_pending = None
+
     def forward(self, X):
+        if self.X_pending is not None:
+            pending = self.X_pending.expand(*X.shape[:-2], *self.X_pending.shape[-2:])
+            X = torch.cat((X, pending), dim=-2)
         covariance = self.model.posterior(X).mvn.covariance_matrix
         eye = torch.eye(X.shape[-2], dtype=X.dtype, device=X.device)
         return 0.5 * torch.linalg.slogdet(covariance + 1e-6 * eye).logabsdet
@@ -214,6 +223,61 @@ def test_scalable_temporal_candidate_proposal(kind, task):
     else:
         # Gaussian entropy of a joint latent batch, without fantasy conditioning.
         acquisition = JointTemporalEntropy(model)
+    candidates, value = optimize_acqf(
+        acquisition, bounds, q=2, num_restarts=2, raw_samples=8, options={"maxiter": 5}
+    )
+    assert candidates.shape == (2, 1)
+    assert ((candidates >= bounds[0]) & (candidates <= bounds[1])).all()
+    assert torch.isfinite(value).all()
+
+
+@pytest.mark.parametrize("task", ["bo", "al"])
+def test_mixed_temporal_svgp_candidate_proposal(task):
+    torch.manual_seed(42)
+    t = torch.linspace(0, 0.7, 16, dtype=torch.double)
+    x = torch.stack((t, torch.arange(16, dtype=t.dtype) % 2), dim=-1)
+    y = ((5 * t).sin() + 0.2 * x[:, 1]).unsqueeze(-1)
+    model = make_temporal_svgp(x, y, num_inducing=6, cat_dims=[1], learn_inducing_points=False)
+    model.fit(epochs=3, batch_size=8)
+    model.requires_grad_(False)
+    if task == "bo":
+        acquisition = qUpperConfidenceBound(
+            model, beta=0.2, sampler=SobolQMCNormalSampler(torch.Size([32]))
+        )
+    else:
+        acquisition = JointTemporalEntropy(model)
+    bounds = x.new_tensor([[0.75, 0.0], [1.0, 1.0]])
+    candidates, value = optimize_acqf_mixed(
+        acquisition,
+        bounds,
+        q=2,
+        num_restarts=2,
+        raw_samples=8,
+        fixed_features_list=[{1: 0.0}, {1: 1.0}],
+        options={"maxiter": 5},
+    )
+    assert candidates.shape == (2, 2)
+    assert ((candidates >= bounds[0]) & (candidates <= bounds[1])).all()
+    assert torch.equal(candidates[:, 1], candidates[:, 1].round())
+    assert torch.isfinite(value).all()
+
+
+def test_multioutput_temporal_svgp_hypervolume_candidate():
+    torch.manual_seed(42)
+    x = torch.linspace(0, 0.7, 12, dtype=torch.double).unsqueeze(-1)
+    y = torch.cat(((5 * x).sin(), (5 * x).cos()), dim=-1)
+    model = make_temporal_multioutput_svgp(x, y, num_inducing=5)
+    for member in model.models:
+        member.fit(epochs=3, batch_size=6)
+    model.requires_grad_(False)
+    ref = y.min(dim=0).values - 0.1
+    partitioning = FastNondominatedPartitioning(ref_point=ref, Y=y)
+    acquisition = qLogExpectedHypervolumeImprovement(
+        model=model,
+        ref_point=ref.tolist(),
+        partitioning=partitioning,
+    )
+    bounds = x.new_tensor([[0.75], [1.0]])
     candidates, value = optimize_acqf(
         acquisition, bounds, q=2, num_restarts=2, raw_samples=8, options={"maxiter": 5}
     )
