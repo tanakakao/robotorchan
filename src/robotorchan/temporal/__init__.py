@@ -33,6 +33,10 @@ from robotorchan.temporal.multivariate_state import (
     multivariate_kalman_filter,
     multivariate_smoothed_moments,
 )
+from robotorchan.temporal.noise_prediction import (
+    predicted_replicate_variance,
+    replicate_log_variance_data,
+)
 from robotorchan.temporal.observation_noise import (
     CorrelatedObservationState,
     correlated_observation_state,
@@ -47,6 +51,7 @@ from robotorchan.temporal.shift import elapsed_mean_shift, rolling_mean_shift
 from robotorchan.temporal.spatiotemporal import make_spatiotemporal_kernel
 from robotorchan.temporal.split import rolling_origin_splits
 from robotorchan.temporal.state_space import LinearStateSpace, matern_state_space
+from robotorchan.temporal.uncertain_prediction import scenario_predictive_moments
 
 __all__ = [
     "AdditiveComponentPosterior",
@@ -91,9 +96,12 @@ __all__ = [
     "multivariate_smoothed_moments",
     "observation_component_moments",
     "observed_rows",
+    "predicted_replicate_variance",
+    "replicate_log_variance_data",
     "robust_kalman_filter",
     "rolling_mean_shift",
     "rolling_origin_splits",
+    "scenario_predictive_moments",
     "score_lag_candidates",
     "space_time_grid",
     "temporal_replicates",
