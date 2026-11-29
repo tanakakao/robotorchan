@@ -1,12 +1,12 @@
 # Phase 4 cross-library BO benchmark
 
-The standard campaign has **1,552 of 1,725 trial records** (1,552 successful). Results cover all 25 seeds in **60 of 69 configurations**. 173 scheduled trial records are pending.
+The standard campaign has **1,587 of 1,725 trial records** (1,587 successful). Results cover all 25 seeds in **62 of 69 configurations**. 138 scheduled trial records are pending.
 
-This coverage comprises 1,521 separately executed runs and 31 results reused across identical configurations.
+This coverage comprises 1,556 separately executed runs and 31 results reused across identical configurations.
 
 | Mode | Configurations with all 25 records | Planned |
 | --- | ---: | ---: |
-| A | 48 | 57 |
+| A | 50 | 57 |
 | B | 8 | 8 |
 | C | 4 | 4 |
 
@@ -115,14 +115,16 @@ A six-dimensional continuous objective. Each configuration uses the same evaluat
 
 #### mixed_quadratic, q=1
 
-The search space combines continuous and discrete variables. Complete configurations: 5 of 8.
+The search space combines continuous and discrete variables. Complete configurations: 7 of 8.
 
 | Method | Algorithm | Metric | Success | Feasible runs | Finite final results | Final median [IQR] | Difference vs. Sobol [95% interval] |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
 | ax | Client:default_generation_strategy | simple_regret | 25/25 | 25 | 25 | 0.000167513 [2.64875e-05, 0.000644406] | -0.00483941 [-0.0075135, -0.00250959] (n=25) |
 | baybe | Campaign:default_recommender | simple_regret | 25/25 | 25 | 25 | 6.16882e-07 [7.92769e-09, 1.25029e-06] | -0.00537387 [-0.00804636, -0.00303471] (n=25) |
+| botorch | qLogEI | simple_regret | 25/25 | 25 | 25 | 2.42819e-07 [9.36996e-09, 5.06035e-06] | -0.00537228 [-0.00804599, -0.00303297] (n=25) |
 | optuna | TPESampler | simple_regret | 25/25 | 25 | 25 | 8.10013e-06 [1.03479e-06, 1.5367e-05] | -0.00536301 [-0.00803786, -0.00302057] (n=25) |
 | random | random | simple_regret | 25/25 | 25 | 25 | 0.000731237 [0.000260181, 0.00409394] | -6.04497e-05 [-0.00419881, 0.00459505] (n=25) |
+| robotorchan | qLogEI | simple_regret | 25/25 | 25 | 25 | 2.42819e-07 [9.36996e-09, 5.06035e-06] | -0.00537228 [-0.00804599, -0.00303297] (n=25) |
 | sobol | sobol | simple_regret | 25/25 | 25 | 25 | 0.00279775 [0.000516481, 0.00818499] | Reference |
 
 #### noisy_quadratic, q=1
@@ -146,14 +148,16 @@ The fixture minimizes a category-dependent quadratic with one continuous coordin
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | ax | 25 | 15 | 25 | 10 | 2 | 0.0129427 |
 | baybe | 25 | 15 | 25 | 10 | 1 | 0.000785418 |
-| bofire | 11 | 8 | 11 | 3 | 1 | 0.000324879 |
-| botorch | 20 | 13 | 20 | 7 | 1.0 | 0.000331658 |
+| bofire | 21 | 13 | 21 | 8 | 1 | 0.000325622 |
+| botorch | 25 | 15 | 25 | 10 | 1 | 0.000492766 |
 | optuna | 25 | 15 | 25 | 10 | 3 | 0.00284607 |
 | random | 25 | 15 | 25 | 10 | 3 | 0.0330661 |
-| robotorchan | 21 | 14 | 21 | 7 | 1 | 0.000369993 |
+| robotorchan | 25 | 15 | 25 | 10 | 1 | 0.000492766 |
 | sobol | 25 | 15 | 25 | 10 | 4 | 0.0528937 |
 
 These diagnostics validate the bounds, the discrete variable levels, the evaluation count and the observed objective at every recorded point. The two medians are conditional on proposing the discrete pair. Read each method with its successful-run count.
+
+The [Mode A coordinate check](mixed-coordinate-parity.csv) compares robotorchan and BoTorch under their configured Mixed GP paths. Across 25 matched seeds, 1,200 of 1,200 proposed coordinates and 25 of 25 regret curves agree exactly.
 
 ### Constraint feasibility after the shared initial design
 
@@ -210,6 +214,23 @@ To regenerate this CSV, run the bundled phase4_diagnostics.py on the campaign re
 ### Hypervolume scale
 
 Branin–Currin maximizes negative Branin and Currin against the fixed reference point (-310, -1). C2-DTLZ2 minimizes both objectives against the fixed reference point (1.1, 1.1) in minimization orientation. Hypervolume is computed from the feasible set using latent objective values. Values for the two problems use different scales.
+
+### Hypervolume gain and feasible Pareto fronts
+
+The [Pareto diagnostics](pareto-diagnostics.csv) recompute every hypervolume curve from the saved latent objective vectors, objective directions, reference point and feasibility mask. The sweep checks all saved curve values. The final feasible Pareto front counts unique nondominated objective vectors among all evaluated points, including the shared initial design. The gain column is the median of each seed's final hypervolume minus its initial hypervolume. Read incomplete comparisons with their seed counts.
+
+| Problem | Method | Successful seeds | Median initial HV | Median final HV | Median HV gain | Median feasible Pareto points | Median feasible proposals | Runs with zero final HV |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| branin_currin | ax | 3 | 4151.43 | 4531.13 | 379.705 | 48 | 60 | 0 |
+| branin_currin | baybe | 7 | 4217.82 | 4534.74 | 315.854 | 32 | 60 | 0 |
+| branin_currin | botorch | 25 | 4237.22 | 4534.86 | 297.342 | 38 | 60 | 0 |
+| branin_currin | optuna | 25 | 4237.22 | 4516.02 | 242.974 | 20 | 60 | 0 |
+| branin_currin | robotorchan | 25 | 4237.22 | 4534.86 | 297.342 | 38 | 60 | 0 |
+| branin_currin | sobol | 25 | 4237.22 | 4497.08 | 230.358 | 9 | 60 | 0 |
+| c2_dtlz2 | ax | 2 | 0.0699609 | 0.243548 | 0.173588 | 21.5 | 40.5 | 0 |
+| c2_dtlz2 | botorch | 2 | 0.0699609 | 0.377196 | 0.307235 | 18.5 | 41.5 | 0 |
+| c2_dtlz2 | robotorchan | 2 | 0.0699609 | 0.377196 | 0.307235 | 18.5 | 41.5 | 0 |
+| c2_dtlz2 | sobol | 25 | 0 | 0.134532 | 0.101739 | 4 | 4 | 1 |
 
 ### Matched and best-practice configurations
 
