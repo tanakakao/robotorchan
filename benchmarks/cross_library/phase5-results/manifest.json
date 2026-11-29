@@ -1,0 +1,59 @@
+{
+  "lock_sha256": "9d6117599f9ab03da875f32320faf89e837960e171e82d2d8b05b1338b3128de",
+  "commit": "7f8c7585032b6043f7999d70afd3ccb7a76f3ec0",
+  "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+  "python": "3.12.14",
+  "versions": {
+    "torch": "2.15.0+cpu",
+    "botorch": "0.18.1",
+    "gpytorch": "1.15.2",
+    "scikit-learn": "1.9.1",
+    "scipy": "1.17.0"
+  },
+  "dtype": "float64",
+  "device": "cpu",
+  "numeric_threads": 1,
+  "suite": "both",
+  "seeds": [
+    100,
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    115,
+    116,
+    117,
+    118,
+    119,
+    120,
+    121,
+    122,
+    123,
+    124
+  ],
+  "surrogate": {
+    "n_train": 96,
+    "n_test": 128,
+    "dimension": 6,
+    "noise": 0.15,
+    "epochs": 60
+  },
+  "optimizer": {
+    "n_train": 32,
+    "dimension": 5,
+    "q": [
+      1,
+      4
+    ]
+  }
+}

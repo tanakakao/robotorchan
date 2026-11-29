@@ -132,3 +132,9 @@ annulus), and Trieste (Hartmann6 q=4). Mode B for Ax requires matching
 the generation strategy and transformations. Mode C for OSS Vizier and
 TuRBO requires the corresponding adapters. The BoFire constrained default
 cell also represents the identical Mode C setting.
+
+## Phase 5 standalone comparisons
+
+See the [Phase 5 protocol and first campaign](phase5-results/README.md)
+for fixed-split surrogate prediction, calibration metrics and fixed-acquisition
+optimizer comparisons.
