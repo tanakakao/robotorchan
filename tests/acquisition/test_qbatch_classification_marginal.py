@@ -75,11 +75,24 @@ def test_q_classification_pending_points(acquisition_type: type) -> None:
     candidate = X[:2].reshape(2, 1, 1)
     pending = X[2:3].clone().requires_grad_()
     combined = torch.cat([candidate, pending.detach().expand(2, 1, 1)], dim=-2)
-    torch.manual_seed(19)
-    expected = acquisition(combined)
-    acquisition.set_X_pending(pending.detach())
-    torch.manual_seed(19)
-    actual = acquisition(candidate)
+    if acquisition_type is qBALD:
+        # Hold the Monte Carlo draws fixed: the first posterior evaluation can
+        # initialize variational state and consume random numbers.
+        samples = model.sample_class_probabilities(
+            combined, sample_shape=torch.Size([acquisition.num_samples])
+        )
+        with patch.object(model, "sample_class_probabilities", return_value=samples) as predict:
+            expected = acquisition(combined)
+            acquisition.set_X_pending(pending.detach())
+            actual = acquisition(candidate)
+            assert predict.call_count == 2
+            for call in predict.call_args_list:
+                torch.testing.assert_close(call.args[0], combined)
+                assert call.kwargs["sample_shape"] == torch.Size([acquisition.num_samples])
+    else:
+        expected = acquisition(combined)
+        acquisition.set_X_pending(pending.detach())
+        actual = acquisition(candidate)
     torch.testing.assert_close(actual, expected)
     acquisition.set_X_pending(None)
     assert acquisition.X_pending is None
