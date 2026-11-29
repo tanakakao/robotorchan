@@ -1,12 +1,12 @@
 # Phase 4 cross-library BO benchmark
 
-The standard campaign has **1,650 of 1,725 trial records** (1,648 successful). Results cover all 25 seeds in **63 of 69 configurations**. 75 scheduled trial records are pending.
+The standard campaign has **1,670 of 1,725 trial records** (1,668 successful). Results cover all 25 seeds in **64 of 69 configurations**. 55 scheduled trial records are missing.
 
-This coverage comprises 1,619 separately executed runs and 31 results reused across identical configurations.
+This coverage comprises 1,639 separately executed runs and 31 results reused across identical configurations.
 
 | Mode | Configurations with all 25 records | Planned |
 | --- | ---: | ---: |
-| A | 51 | 57 |
+| A | 52 | 57 |
 | B | 8 | 8 |
 | C | 4 | 4 |
 
@@ -44,10 +44,11 @@ The interval is for the paired mean difference relative to Sobol. The median and
 
 #### branin_currin, q=1
 
-Two objectives with a fixed reference point. Larger hypervolume is better. Complete configurations: 4 of 7.
+Two objectives with a fixed reference point. Larger hypervolume is better. Complete configurations: 5 of 7.
 
 | Method | Algorithm | Metric | Success | Feasible runs | Finite final results | Final median [IQR] | Difference vs. Sobol [95% interval] |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| baybe | Campaign:default_recommender | hypervolume | 25/25 | 25 | 25 | 4534.9 [4534.57, 4535.11] | 45.6554 [38.5934, 53.2801] (n=25) |
 | botorch | qLogNEHVI | hypervolume | 25/25 | 25 | 25 | 4534.86 [4531.48, 4535.49] | 44.1928 [36.4443, 52.3631] (n=25) |
 | optuna | TPESampler | hypervolume | 25/25 | 25 | 25 | 4516.02 [4510.51, 4521.44] | 23.0544 [14.755, 31.338] (n=25) |
 | robotorchan | qLogNEHVI | hypervolume | 25/25 | 25 | 25 | 4534.86 [4531.48, 4535.49] | 44.1928 [36.4443, 52.3631] (n=25) |
@@ -216,6 +217,18 @@ To regenerate this CSV, run the bundled phase4_diagnostics.py on the campaign re
 
 Branin–Currin maximizes negative Branin and Currin against the fixed reference point (-310, -1). C2-DTLZ2 minimizes both objectives against the fixed reference point (1.1, 1.1) in minimization orientation. Hypervolume is computed from the feasible set using latent objective values. Values for the two problems use different scales.
 
+### Worker timeouts
+
+The [timeout ledger](worker-timeouts.csv) records worker attempts (n=1) stopped at the 1,800-second per-seed limit before the runner wrote a result. Seeds with a documented timeout account for 1 of the 55 seeds without a benchmark record. The ledger gives the measured duration and indicates whether a result was recovered for that seed. A timeout without a result has no Hypervolume or feasibility value.
+
+| Problem | Mode | Method | Seeds without a result | Documented timeouts |
+| --- | --- | --- | ---: | ---: |
+| branin_currin | A | ax | 7 | 0 |
+| branin_currin | A | bofire | 25 | 1 |
+| c2_dtlz2 | A | ax | 8 | 0 |
+| c2_dtlz2 | A | botorch | 8 | 0 |
+| c2_dtlz2 | A | robotorchan | 7 | 0 |
+
 ### Recorded trial failures
 
 The [failure ledger](failures.csv) records the stopping evaluation, error and feasibility counts for each failed trial. Failures contribute to recorded trial and failure counts. Quality summaries and paired quality comparisons use successful trials with the required metric.
@@ -233,15 +246,15 @@ The [Pareto diagnostics](pareto-diagnostics.csv) recompute every hypervolume cur
 
 | Problem | Method | Successful seeds | Median initial HV | Median final HV | Median HV gain | Median feasible Pareto points | Median feasible proposals | Runs with zero final HV |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| branin_currin | ax | 14 | 4191.67 | 4527.44 | 336.041 | 48 | 60 | 0 |
-| branin_currin | baybe | 21 | 4272.48 | 4534.81 | 261.687 | 31 | 60 | 0 |
+| branin_currin | ax | 18 | 4213.52 | 4528.81 | 317.831 | 48 | 60 | 0 |
+| branin_currin | baybe | 25 | 4237.22 | 4534.9 | 297.723 | 31 | 60 | 0 |
 | branin_currin | botorch | 25 | 4237.22 | 4534.86 | 297.342 | 38 | 60 | 0 |
 | branin_currin | optuna | 25 | 4237.22 | 4516.02 | 242.974 | 20 | 60 | 0 |
 | branin_currin | robotorchan | 25 | 4237.22 | 4534.86 | 297.342 | 38 | 60 | 0 |
 | branin_currin | sobol | 25 | 4237.22 | 4497.08 | 230.358 | 9 | 60 | 0 |
-| c2_dtlz2 | ax | 11 | 0 | 0.196178 | 0.196178 | 18 | 39 | 0 |
-| c2_dtlz2 | botorch | 13 | 0 | 0.376376 | 0.36202 | 18 | 41 | 0 |
-| c2_dtlz2 | robotorchan | 14 | 0 | 0.37431 | 0.3629 | 18 | 40.5 | 0 |
+| c2_dtlz2 | ax | 15 | 0 | 0.196178 | 0.196178 | 17 | 39 | 0 |
+| c2_dtlz2 | botorch | 17 | 0 | 0.372244 | 0.363186 | 18 | 40 | 0 |
+| c2_dtlz2 | robotorchan | 18 | 0 | 0.372072 | 0.362603 | 18 | 40.5 | 0 |
 | c2_dtlz2 | sobol | 25 | 0 | 0.134532 | 0.101739 | 4 | 4 | 1 |
 
 The figure traces the observed feasible nondominated points for the fixed example seed 100. The axes retain each problem's original objective directions. Overlapping fronts can hide a curve. Use the 25-seed targets and the reported sample counts when interpreting performance.
@@ -254,14 +267,14 @@ Each comparison uses the intersection of successful seed IDs. This also pairs th
 
 | Problem | Method | Matched seeds | Mean final HV difference [95% interval] |
 | --- | --- | ---: | ---: |
-| branin_currin | ax | 14/25 | +42.2912 [+30.4918, +55.2314] |
-| branin_currin | baybe | 21/25 | +45.9219 [+37.7477, +54.4469] |
+| branin_currin | ax | 18/25 | +40.1617 [+30.126, +50.7583] |
+| branin_currin | baybe | 25/25 | +45.6554 [+38.5934, +53.2801] |
 | branin_currin | botorch | 25/25 | +44.1928 [+36.4443, +52.3631] |
 | branin_currin | optuna | 25/25 | +23.0544 [+14.755, +31.338] |
 | branin_currin | robotorchan | 25/25 | +44.1928 [+36.4443, +52.3631] |
-| c2_dtlz2 | ax | 11/25 | +0.110208 [+0.0537015, +0.169163] |
-| c2_dtlz2 | botorch | 13/25 | +0.246808 [+0.22912, +0.26485] |
-| c2_dtlz2 | robotorchan | 14/25 | +0.244692 [+0.228061, +0.262474] |
+| c2_dtlz2 | ax | 15/25 | +0.108417 [+0.0632187, +0.156674] |
+| c2_dtlz2 | botorch | 17/25 | +0.238248 [+0.221735, +0.255223] |
+| c2_dtlz2 | robotorchan | 18/25 | +0.234446 [+0.217367, +0.251724] |
 
 ### Matched and best-practice configurations
 
@@ -362,4 +375,4 @@ The raw checkpoint bundle includes the run records, expected manifest, and pendi
 python reproduce/resume_phase4.py /path/to/checkpoint.zip   --checkout /path/to/pinned-checkout --output-dir resumed --dry-run
 ```
 
-Omit the dry-run flag to launch the selected trials. Use repeated problem, mode, or seed flags to select subsets. Each result file contains one trial; use the worker exit records to identify errors or solver timeouts before aggregation. Pass the previous results and the new complete results to the analysis script with the same manifest. Each cell and seed should appear once.
+Omit the dry-run flag to launch the selected trials. Use repeated problem, mode, or seed flags to select subsets. The default limit is 1,800 seconds per seed. Add `--retry-timeouts` to include seeds that previously reached the limit. Each result file contains one trial; use the worker exit records to identify errors or solver timeouts before aggregation. Pass the previous results and the new complete results to the analysis script with the same manifest. Each cell and seed should appear once.
