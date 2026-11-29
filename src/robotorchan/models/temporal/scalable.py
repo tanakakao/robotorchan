@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gpytorch
 import torch
 from botorch.models.model import ModelList
 from gpytorch.kernels import GridInterpolationKernel, Kernel, RBFKernel, ScaleKernel
@@ -12,6 +13,19 @@ from robotorchan.models.standard.variational import (
     MixedSingleTaskVariationalGP,
     SingleTaskVariationalGP,
 )
+
+
+class TemporalSKIGP(SingleTaskGP):
+    """SKI GP using the native non-LOVE predictive covariance path.
+
+    The interpolated prediction strategy's fast variance cache can retain
+    the initial test batch shape across calls with different t-batch sizes.
+    Disable that optional approximation locally, not globally.
+    """
+
+    def posterior(self, X, *args, **kwargs):
+        with gpytorch.settings.fast_pred_var(False), gpytorch.settings.fast_pred_samples(False):
+            return super().posterior(X, *args, **kwargs)
 
 
 def make_temporal_ski_gp(
@@ -51,7 +65,7 @@ def make_temporal_ski_gp(
             active_dims=(time_dim,),
         )
     ).to(train_X)
-    return SingleTaskGP(train_X, train_Y, covar_module=covariance)
+    return TemporalSKIGP(train_X, train_Y, covar_module=covariance)
 
 
 def temporal_local_indices(
