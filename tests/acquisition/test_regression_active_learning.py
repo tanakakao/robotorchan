@@ -50,3 +50,21 @@ def test_posterior_variance_validates_output_index() -> None:
 
     with pytest.raises(ValueError, match="output_index"):
         qPosteriorVariance(model, output_index=1)(X)
+
+
+@pytest.mark.parametrize("acquisition_type", [qPosteriorVariance, qPosteriorStd])
+def test_marginal_uncertainty_pending_points(acquisition_type) -> None:
+    model = _model()
+    acquisition = acquisition_type(model)
+    X = torch.tensor([[[0.25]], [[0.75]]], dtype=torch.double)
+    pending = X.new_tensor([[0.4], [0.6]])
+    assert acquisition.X_pending is None
+    original = acquisition(X)
+    acquisition.set_X_pending(pending)
+    combined = torch.cat((X, pending.expand(2, -1, -1)), dim=-2)
+    expected = model.posterior(combined).variance.squeeze(-1).mean(dim=-1)
+    if acquisition_type is qPosteriorStd:
+        expected = expected.sqrt()
+    torch.testing.assert_close(acquisition(X), expected)
+    acquisition.set_X_pending(None)
+    torch.testing.assert_close(acquisition(X), original)

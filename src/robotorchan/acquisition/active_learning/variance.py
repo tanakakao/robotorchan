@@ -6,7 +6,7 @@ import torch
 from botorch.acquisition.acquisition import AcquisitionFunction
 from botorch.models.model import Model
 from botorch.posteriors.ensemble import EnsemblePosterior
-from botorch.utils.transforms import average_over_ensemble_models
+from botorch.utils.transforms import average_over_ensemble_models, concatenate_pending_points
 from torch import Tensor
 
 
@@ -16,10 +16,12 @@ class qPosteriorVariance(AcquisitionFunction):
     def __init__(self, model: Model, *, output_index: int | None = None) -> None:
         super().__init__(model=model)
         self.output_index = output_index
+        self.set_X_pending(None)
 
+    @concatenate_pending_points
     @average_over_ensemble_models
     def forward(self, X: Tensor) -> Tensor:
-        """Return mean marginal variance across q candidates."""
+        """Return mean marginal variance across candidates and pending points."""
 
         if getattr(self.model, "_is_ensemble", False):
             raise ValueError("qPosteriorVariance does not yet support ensemble posteriors.")

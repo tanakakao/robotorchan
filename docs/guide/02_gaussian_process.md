@@ -385,7 +385,145 @@ controlsは(n-1, control_dim)で、行iはiからi+1への操作です。
 非線形推論と微小時間間隔は[粒子テスト](../../tests/temporal/test_particle_filter.py)で検証します。
 詳細な実行手順・可視化・候補提案は[Notebook 74](../../examples/notebooks/74_state_space_gp.ipynb)を参照してください。
 
-## 9. 実装の担当範囲と次の参照先
+
+## 9. 多出力・時空間GPの実装を読む
+
+### 9.1 データ表現とモデルの選択
+
+[多出力データ変換](../../src/robotorchan/temporal/multi_output.py)は
+入力座標と出力の観測集合を整理する担当です。
+`temporal_task_rows` は `X: (n,d)` と `Y: (n,m)` の有限観測だけを
+行優先で取り出し、最終列に元の出力番号を追加します。
+`asynchronous_task_rows` は出力ごとの異なる観測スケジュールを
+タスク順に連結し、補間や時刻の丸めは行いません。
+
+| 結果 | 形状・意味 |
+| --- | --- |
+| X | (N,d+1)、最終列はゼロ始まりのタスク番号 |
+| Y | (N,1)、観測済み応答 |
+| Yvar | (N,1) または None、観測ノイズ分散 |
+| rows | (N,)、元の観測行番号 |
+| tasks | (N,)、元の出力番号 |
+
+非同期入力の rows はタスク内の行番号です。
+観測が全くない出力を自動的に学習したことにはなりません。
+タスク番号は設計変数ではなく構造的な列なので、
+連続最適化や無条件の入力正規化から除外する必要があります。
+
+| データ | 実装 | 予測の契約 |
+| --- | --- | --- |
+| 独立多出力 | SingleTaskGP | (...,q,m)、出力独立 |
+| 非同期・共通入力カーネル | MultiTaskGP / MixedMultiTaskGP | タスク列なしの候補から多出力 |
+| 非同期・複数入力カーネル | LMC + SingleTaskGP | 明示的タスク行のスカラーGP |
+| LMC同時多目的 | LongFormatMultiOutputGP | (...,q,m) |
+| 完全ブロック | KroneckerMultiTaskGP | (...,q,m) |
+| 欠損直積格子 | LatentKroneckerGP | 空間・時間の直積 |
+| 任意時空間点 | 時空間カーネル + SingleTaskGP | 通常の候補点 |
+| 固定チャネル・長い時系列 | MultiOutputStateSpaceMaternGP | (...,q,m) |
+
+### 9.2 ICMとLMCの実装境界
+
+[既存多タスクモデル](../../src/robotorchan/models/standard/multitask.py)は
+BoTorchのタスク共分散と入力共分散を利用します。
+時間カーネルは covar_module、完全ブロックモデルでは data_covar_module
+に渡す責務を持ちます。Mixedモデルではカテゴリ入力と構造的タスク列は別です。
+MultiTaskGPの上流タスク共分散の制約を尊重し、任意符号の相関が
+必要な場合にはLMCを比較します。
+
+[make_lmc_kernel](../../src/robotorchan/temporal/coregionalization.py)は
+各入力カーネルと独立したGPyTorch IndexKernelの積を加算します。
+num_tasks、task_dim、ranks はそれぞれ出力数、構造列、各因子のランクです。
+入力カーネルの active_dims はタスク列を含めず、独立のインスタンスを渡します。
+LMCをMultiTaskGPに追加するとタスク共分散を二重に適用するため、
+明示的タスク列のSingleTaskGPと組み合わせます。
+
+[LongFormatMultiOutputGP](../../src/robotorchan/models/temporal/lmc.py)は
+学習済みスカラーGPの予測インターフェースを変換します。
+候補 (...,q,d) を点優先の (...,q*m,d+1) に展開し、既存モデルから
+同時共分散を取得します。その共分散を保持したまま
+MultitaskMultivariateNormalに変換するので出力を独立化しません。
+学習の担当は元モデルです。output_indices は出力の順番を指定するもので、
+元タスクIDそのものとは区別します。条件付き更新やfantasizeは未対応です。
+
+### 9.3 時空間カーネルと格子推論
+
+[make_spatiotemporal_kernel](../../src/robotorchan/temporal/spatiotemporal.py)
+は時間列と空間列の active_dims を分離して、product、sum、sum_product を
+ネイティブカーネルとして組み立てます。カテゴリカーネルとの積にも接続できます。
+この構成自体は格子構造を要求しません。
+
+[space_time_grid](../../src/robotorchan/temporal/grid.py)は
+任意の観測済み (space,time,value) を正確な座標一致によって
+X:(n_s,d)、T:(n_t,1)、Y:(n_s,n_t) に配置します。
+未観測セルはNaN、重複座標ペアはエラーです。spatial_rows と time_rows
+から元の観測に戻せます。全欠損の軸座標は訓練から除外し、予測座標にします。
+
+[LatentKroneckerGP](../../src/robotorchan/models/structured/latent_kronecker.py)
+は上流のマスク付きKronecker推論とpathwise samplingを再利用します。
+時間と空間のカーネルは covar_module_T と covar_module_X に対応します。
+平均と分散の非バッチ形状は (q_space*q_time,)、サンプルは
+(sample,q_space,q_time) です。空間優先でreshapeする可視化と、
+通常の多出力Posteriorを混同しないでください。
+既定Standardizeの元尺度への復元は既存ラッパーの責務です。
+
+### 9.4 多変量状態空間推論
+
+[状態空間下層関数](../../src/robotorchan/temporal/multivariate_state.py)は
+以下を担当します。
+
+| API | 責務 |
+| --- | --- |
+| coregionalized_state_space | 独立潜在状態のブロック対角結合、観測行列 |
+| multivariate_kalman_filter | 部分観測のInnovation、Joseph更新、対数尤度 |
+| kalman_smoother | 既存RTSによる平滑化状態 |
+| multivariate_future_moments | 最終状態から未来の同時平均・共分散 |
+| multivariate_smoothed_moments | 任意時刻を統合し、RTS交差共分散を復元 |
+
+観測は (n,m)、ノイズ分散はスカラー、(m,) または (n,m)。
+相関を持つ観測ノイズは現在の対象外です。欠損チャネルを選択して
+更新し、全欠損時刻では予測のみを行います。時間は同一単位・dtype・device
+で管理し、不規則間隔を実際の時間差で離散化します。
+未来・平滑化の同時共分散は点優先で (...,q*m,q*m) です。
+
+[MultiOutputStateSpaceMaternGP](../../src/robotorchan/models/temporal/multivariate_state.py)
+は上記をBoTorch Modelに接続します。訓練入力は (n,1)、
+応答は (n,m)、各出力に最低一つの有限観測が必要です。
+nus は潜在成分ごとの半整数Matérn平滑度、lengthscales は正の相関長、
+mixing は (m,R) の混合係数、learn_mixing は学習可否です。
+shared_lengthscale=True では全nusが同一であり、初期相関長は (1,) です。
+共有パラメータは予測時にR成分へ展開されます。
+単位潜在分散・混合係数による振幅・出力別平均の組で尤度を構成します。
+fit はAdamによるInnovation尤度最適化、posterior はネイティブ
+GPyTorchPosteriorを返す担当です。固定訓練ノイズでは将来観測ノイズを
+明示する必要があります。条件付きモデル更新・fantasize・状態キャッシュは未対応です。
+
+固定空間共分散のCholesky因子を混合行列に指定して固定し、
+同一平滑度・共有相関長を利用すれば分離可能な有限地点モデルになります。
+任意の新規地点への空間補間はこのモデルの責務ではありません。
+その用途では時空間カーネルGPまたは格子モデルを比較します。
+
+### 9.5 BO・ALとの接続と検証
+
+通常の多出力Posteriorを返すモデルはスカラー化LogEI、qLogEHVI、
+出力番号を指定するqPosteriorVarianceへ接続できます。
+Mixed LMCでは時刻を固定し、カテゴリごとの固定特徴集合と連続変数を
+既存Mixed Optimizerへ渡します。q>1では逐次候補提案となり、
+全カテゴリ割当ての同時探索とは区別します。
+qPosteriorVarianceとqPosteriorStdはPending Pointsを含む周辺分散平均を
+評価しますが、候補多様性や観測後の情報利得は直接評価しません。
+
+数値検証は[時空間・ICMテスト](../../tests/temporal/test_spatiotemporal.py)、
+[LMCテスト](../../tests/temporal/test_coregionalization.py)、
+[格子テスト](../../tests/temporal/test_space_time_grid.py)、
+[状態推論テスト](../../tests/temporal/test_multivariate_state.py)、
+[状態モデルテスト](../../tests/temporal/test_multivariate_state_model.py)、
+[LMC多出力テスト](../../tests/temporal/test_lmc_multioutput.py)、
+[Mixedテスト](../../tests/temporal/test_mixed_spatiotemporal.py)に分けています。
+予測可視化・数値照合・候補提案の実行例は
+[Notebook 75](../../examples/notebooks/75_multioutput_spatiotemporal_gp.ipynb)を参照してください。
+正式なFactory・Capability Registry統合は後続の統合段階で扱います。
+
+## 10. 実装の担当範囲と次の参照先
 
 | 区分 | 本章での担当範囲 |
 | --- | --- |

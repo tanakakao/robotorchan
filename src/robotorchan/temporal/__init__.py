@@ -6,6 +6,7 @@ from robotorchan.temporal.autoregression import (
     autoregressive_rows,
 )
 from robotorchan.temporal.axis import TimeAxis, datetime_seconds
+from robotorchan.temporal.coregionalization import make_lmc_kernel
 from robotorchan.temporal.dataframe import dataframe_to_tensors
 from robotorchan.temporal.decomposition import (
     AdditiveComponentPosterior,
@@ -17,12 +18,25 @@ from robotorchan.temporal.elapsed_autoregression import (
     elapsed_autoregressive_rows,
 )
 from robotorchan.temporal.features import lagged_rows, observed_rows
+from robotorchan.temporal.grid import SpaceTimeGrid, space_time_grid
 from robotorchan.temporal.kalman import KalmanResult, kalman_filter, kalman_smoother
 from robotorchan.temporal.kernels import make_temporal_kernel
 from robotorchan.temporal.lag_design import distributed_lag_features, score_lag_candidates
+from robotorchan.temporal.multi_output import (
+    TemporalTaskData,
+    asynchronous_task_rows,
+    temporal_task_rows,
+)
+from robotorchan.temporal.multivariate_state import (
+    coregionalized_state_space,
+    multivariate_future_moments,
+    multivariate_kalman_filter,
+    multivariate_smoothed_moments,
+)
 from robotorchan.temporal.particle_filter import ParticleFilterResult, bootstrap_particle_filter
 from robotorchan.temporal.regimes import ChangePointKernel, ChangeWindowKernel, MultiRegimeKernel
 from robotorchan.temporal.shift import elapsed_mean_shift, rolling_mean_shift
+from robotorchan.temporal.spatiotemporal import make_spatiotemporal_kernel
 from robotorchan.temporal.split import rolling_origin_splits
 from robotorchan.temporal.state_space import LinearStateSpace, matern_state_space
 
@@ -35,11 +49,15 @@ __all__ = [
     "LinearStateSpace",
     "MultiRegimeKernel",
     "ParticleFilterResult",
+    "SpaceTimeGrid",
+    "TemporalTaskData",
     "TimeAxis",
     "additive_component_posterior",
+    "asynchronous_task_rows",
     "autoregressive_features",
     "autoregressive_rows",
     "bootstrap_particle_filter",
+    "coregionalized_state_space",
     "dataframe_to_tensors",
     "datetime_seconds",
     "distributed_lag_features",
@@ -51,10 +69,17 @@ __all__ = [
     "kalman_filter",
     "kalman_smoother",
     "lagged_rows",
+    "make_lmc_kernel",
+    "make_spatiotemporal_kernel",
     "make_temporal_kernel",
     "matern_state_space",
+    "multivariate_future_moments",
+    "multivariate_kalman_filter",
+    "multivariate_smoothed_moments",
     "observed_rows",
     "rolling_mean_shift",
     "rolling_origin_splits",
     "score_lag_candidates",
+    "space_time_grid",
+    "temporal_task_rows",
 ]

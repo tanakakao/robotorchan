@@ -894,7 +894,256 @@ $
 将来軌跡・制約を扱う制御は別の問題です。
 線形GPの厳密性、非線形フィルタの近似誤差、実際の意思決定の安全性を区別します。
 
-## 2.19 この章で覚えておくこと
+## 2.19 多出力・時空間Gaussian Process
+
+### 2.19.1 なぜ独立したGPだけでは不十分なのか
+
+温度センサーAとBが同じ装置にあるとします。Aの測定が欠けていても、
+Bの測定値がAの予測に役立つ場合があります。一方、二つのセンサーが
+無関係なら、無理に相関を仮定すると予測が悪化することもあります。
+多出力GPはこの情報共有の程度を共分散で表現します。
+
+出力番号を $i=1,\ldots,m$ とし、ベクトル値関数
+$\boldsymbol f(x)=(f_1(x),\ldots,f_m(x))^\top$ を考えます。
+任意の有限個の入力・出力の組の関数値が同時正規分布に従うとき、
+多出力GPと呼びます。行列値カーネルの要素は
+
+$
+K_{ij}(x,x')=\mathrm{Cov}(f_i(x),f_j(x'))
+$
+
+です。対角ブロックが各出力の自己共分散、非対角ブロックが
+異なる出力の交差共分散です。独立GPでは非対角ブロックがゼロになります。
+同じ入力における出力間相関と、時間差を伴う出力間相関を区別しましょう。
+
+### 2.19.2 ICM：共通する入力相関と出力間相関
+
+Intrinsic Coregionalization Model (ICM) は
+
+$
+K_{ij}(x,x')=B_{ij}k(x,x'),\qquad
+B=WW^\top+\mathrm{diag}(\boldsymbol\kappa),\quad \kappa_i\geq 0
+$
+
+と表します。$B$ は半正定値な出力共分散行列、$W$ は混合係数です。
+例えば $B_{12}>0$ なら正の相関、$B_{12}<0$ なら負の相関を表せます。
+ただし採用するパラメータ制約によって許される相関の符号は異なります。
+$B_{ij}/\sqrt{B_{ii}B_{jj}}$ は同一入力での相関係数です。
+
+二つの出力に共通する時間カーネルをMatérnとすれば、
+時間差に対する相関の減衰は共通で、振幅と出力間相関が $B$ によって決まります。
+この仮定が適切な場合は少ないパラメータで情報共有できます。
+短期変動と長期変動の混ざり方が出力ごとに異なる場合には制約が強すぎます。
+
+### 2.19.3 LMC：複数の潜在カーネルによる情報共有
+
+Linear Model of Coregionalization (LMC) では、互いに独立な潜在GP
+$g_{ra}\sim\mathcal{GP}(0,k_r)$ を用いて
+
+$
+f_i(x)=\mu_i(x)+\sum_{r=1}^R\sum_{a=1}^{p_r}W^{(r)}_{ia}g_{ra}(x)
+$
+
+と構成します。独立性から異なる潜在成分の交差共分散が消えるため、
+
+$
+K_{ij}(x,x')=\sum_{r=1}^R B^{(r)}_{ij}k_r(x,x'),
+\qquad B^{(r)}=W^{(r)}W^{(r)\top}
+$
+
+となります。独立な出力固有成分を加えれば各 $B^{(r)}$ に非負対角項も
+追加できます。任意の観測係数に対する二次形式は潜在GPの分散の和なので
+非負であり、この構成は半正定値性を保証します。
+
+例えば長期成分には相関長の大きなMatérn、短期成分には小さなMatérn、
+周期成分には周期カーネルを選べます。ICMは一種類の入力カーネルによる特殊例です。
+LMCの混合行列の符号・回転・潜在成分の交換や、カーネル振幅との積には
+識別困難性があり、潜在成分を物理的原因と直ちに同一視してはいけません。
+予測分布の妥当性と成分の解釈可能性は別の問題です。
+
+### 2.19.4 非同期観測と欠損：観測集合で条件付ける
+
+全出力を全時刻に測定する完全ブロック観測に対し、
+非同期観測では観測集合 $\mathcal O=\{(x_a,i_a)\}_{a=1}^N$ が任意です。
+測定済みの値だけを並べたベクトルを $\boldsymbol y_{\mathcal O}$ とすると、
+訓練共分散は
+
+$
+[K_{\mathcal O\mathcal O}]_{ab}=K_{i_ai_b}(x_a,x_b),
+\qquad C=K_{\mathcal O\mathcal O}+R
+$
+
+です。予測集合 $\mathcal Q$ に対する条件付き平均・共分散は
+
+$
+\begin{aligned}
+\mu_{\mathcal Q|\mathcal O}&=\mu_{\mathcal Q}+
+ K_{\mathcal Q\mathcal O}C^{-1}(\boldsymbol y_{\mathcal O}-\mu_{\mathcal O}),\\
+\Sigma_{\mathcal Q|\mathcal O}&=K_{\mathcal Q\mathcal Q}-
+ K_{\mathcal Q\mathcal O}C^{-1}K_{\mathcal O\mathcal Q}.
+\end{aligned}
+$
+
+欠損をゼロや補間値として投入する必要はありません。未知の値を測定済みと
+扱うと観測数を水増しし、不確実性が過小評価されることがあります。
+出力間の情報共有が有効でも、観測が一つもない出力の相関パラメータは
+データから一般には識別できません。また欠損機構が応答に依存する場合、
+観測集合だけの尤度では欠損機構のモデル化を行っていない点に注意します。
+
+### 2.19.5 時空間GPと分離可能性
+
+入力を場所 $\boldsymbol s$ と時刻 $t$ に分けます。代表的なカーネルは
+
+$
+\begin{aligned}
+k_{\mathrm{prod}} &= k_s(\boldsymbol s,\boldsymbol s')k_t(t,t'),\\
+k_{\mathrm{sum}} &= k_s(\boldsymbol s,\boldsymbol s')+k_t(t,t'),\\
+k_{\mathrm{sumprod}} &= k_s+k_t+\tilde k_s\tilde k_t.
+\end{aligned}
+$
+
+積は分離可能な時空間相関、和は独立な空間効果と時間効果の加算、
+和と積の組合せは主効果と相互作用を表現します。いずれも正定値カーネルの
+和・積で構成できます。分離可能な積では、場所によらず時間方向の相関形状が
+共通です。移動する波や伝播遅延のように、時刻と場所の相関が結合する現象には
+一般の非分離カーネルが必要になる場合があります。和と積の混合は単一の積に
+限定されませんが、任意の伝播現象を表現できるという意味ではありません。
+
+### 2.19.6 Kronecker構造：格子とカーネルの両方が必要
+
+全空間地点 $n_s$ と全時刻 $n_t$ の直積格子を空間優先で並べ、
+積カーネルを仮定すると
+
+$
+K=K_s\otimes K_t
+$
+
+です。全要素を並べた観測数は $N=n_sn_t$ です。
+密行列では記憶量 $O(N^2)$、一般のCholesky分解は $O(N^3)$ ですが、
+二つの因子の固有分解は $O(n_s^3+n_t^3)$ です。
+独立等分散ノイズ $\sigma^2 I$ なら
+
+$
+K+\sigma^2 I=(U_s\otimes U_t)
+(\Lambda_s\otimes\Lambda_t+\sigma^2 I)
+(U_s\otimes U_t)^\top
+$
+
+と書けます。格子に欠損があれば選択行列 $M$ により
+$C=M(K_s\otimes K_t)M^\top+R$ となり、一般に同じ直接固有分解は
+使えません。しかしKronecker積の行列ベクトル積と反復解法を利用できます。
+反復解法の精度・速度は条件数、停止基準、前処理に依存し、
+欠損率だけから計算量の優位を保証することはできません。
+
+時間カーネルと空間カーネルの積を使っても、入力点が任意の散在点なら
+観測共分散自体が完全なKronecker積とは限りません。任意点の密行列GPと、
+完全格子・欠損格子向けの構造化推論を区別します。
+
+### 2.19.7 多出力状態空間GP
+
+半整数Matérnの潜在GPを状態ベクトル $\boldsymbol z_r$ で表し、
+独立な成分を結合すると
+
+$
+F=\mathrm{blockdiag}(F_1,\ldots,F_R),\quad
+P_\infty=\mathrm{blockdiag}(P_1,\ldots,P_R),\quad
+D=\mathrm{blockdiag}(D_1,\ldots,D_R).
+$
+
+観測行列は $H=[w_1h_1,\ldots,w_Rh_R]$ です。ここで
+$w_r$ は混合行列の列、$h_r$ は潜在状態から関数値を取り出す行です。
+時刻ごとの観測チャネル選択行列を $M_k$ とすると、
+観測行列は $H_k=M_kH$、ノイズ共分散は $R_k=M_kRM_k^\top$ になります。
+予測状態 $(a_k,P_k^-)$ に対して
+
+$
+\begin{aligned}
+v_k&=y_k-H_ka_k,\\
+S_k&=H_kP_k^-H_k^\top+R_k,\\
+G_k&=P_k^-H_k^\top S_k^{-1},\\
+m_k&=a_k+G_kv_k,\\
+P_k&=(I-G_kH_k)P_k^-(I-G_kH_k)^\top+G_kR_kG_k^\top.
+\end{aligned}
+$
+
+全チャネルが欠損なら更新を省略します。観測チャネル数を $m_k$ とすれば
+Innovation対数尤度は
+
+$
+\log p(y_{\mathcal O})=-\frac12\sum_k
+(m_k\log(2\pi)+\log|S_k|+v_k^\top S_k^{-1}v_k).
+$
+
+この尤度から相関長、混合係数、平均、観測ノイズを学習できます。
+潜在分散を1に固定して混合係数に振幅を持たせても、符号や回転の
+識別困難性がすべて消えるわけではありません。
+
+### 2.19.8 固定地点の分離可能な状態空間モデル
+
+固定された空間地点で空間共分散 $B$ を因子分解し、
+$B=WW^\top$ とします。独立な単位分散の潜在GPに共通の時間カーネル
+$k_t$ を持たせれば
+
+$
+K(t,t')=W I W^\top k_t(t,t')=Bk_t(t,t').
+$
+
+すべての潜在成分の平滑度と相関長を共有すれば学習後も分離可能です。
+個別の相関長を学習すれば一般のLMCになります。既知の空間共分散を
+固定する場合と、混合行列を学習する場合を区別します。
+有限地点での表現だけでは新規地点の空間補間は定義されません。
+低ランク空間近似を用いる場合は、その近似誤差も別途検証が必要です。
+
+状態次元 $p$ が固定なら逐次フィルタの時間計算量は観測時刻数に対して
+線形ですが、一時刻の更新には状態・観測チャネルの行列計算が必要です。
+全履歴を保存する平滑化は $O(np^2)$ の記憶を要し、
+全候補の同時共分散にはさらに $O(q^2m^2)$ の出力記憶が必要です。
+
+### 2.19.9 同時予測と意思決定
+
+未来時刻 $t_i$ の状態射影を $A_i=\exp(F(t_i-t_n))$ とします。
+最終フィルタ状態の平均・共分散を $(m_n,P_n)$ とすれば
+
+$
+\begin{aligned}
+\mathbb E[f(t_i)|y]&=\mu+HA_i m_n,\\
+\mathrm{Cov}(f(t_i),f(t_j)|y)&=
+K(t_i,t_j)-HA_i(P_\infty-P_n)A_j^\top H^\top.
+\end{aligned}
+$
+
+過去時刻を含む場合は全観測に基づく平滑化とRTSの後退ゲインから
+交差共分散を復元できます。将来情報を使う平滑化結果を過去時点の
+意思決定に投入すると情報漏洩になります。
+
+候補 $q$ 個・出力 $m$ 個の同時正規分布は平均 $(q,m)$、
+共分散 $(qm,qm)$ で表せます。重み $w$ によるスカラー化の分散は
+$w^\top\Sigma w$ であり、独立と仮定して対角項だけを使うと異なります。
+多目的改善量や同時軌跡サンプリングではこの交差共分散が重要です。
+周辺分散最大化は多様性や観測後の分散減少を直接最適化しません。
+
+時刻が測定・実験により選べる場合は時刻自体を候補変数にできます。
+環境時刻のように制御できない場合は、所与の時刻で操作可能な
+変数だけを最適化します。将来外部評価では時系列順に分割し、
+独立GP・ICM・LMCなどを同じ観測予算で比較します。
+
+### 2.19.10 モデル選択の整理
+
+| 観測構造・目的 | 候補 | 注意点 |
+| --- | --- | --- |
+| 出力間相関が不要 | 独立GP | 他出力の観測を借りない |
+| 共通時間特性・非同期観測 | ICM | 一つの入力カーネル |
+| 異なる時間特性・出力間相関 | LMC | 複雑さと識別性 |
+| 全地点・全時刻を観測 | Kronecker GP | 積構造と格子が必要 |
+| 部分欠損を含む直積格子 | マスク付きKronecker GP | 反復解法の収束 |
+| 任意の地点・時刻 | 時空間カーネルGP | 密行列計算の負荷 |
+| 固定地点で長い時系列 | 有限状態Matérn GP | 状態次元と空間補間の制約 |
+
+モデルの優劣は相関構造、データ数、計算予算、評価指標に依存します。
+複雑なモデルを選ぶ前に独立GPとの比較、保持データでの予測誤差、
+対数予測密度、予測区間の被覆率を確認するのが重要です。
+
+## 2.20 この章で覚えておくこと
 
 最初は次の流れを押さえると、GPの全体像を見失いにくくなります。
 
@@ -915,7 +1164,7 @@ BO が予測値と不確実性を利用
 GPの中心は単に「滑らかな曲線を引くこと」ではなく、
 **入力点間の共分散構造を通じて、未知関数についての確率分布を更新すること**です。
 
-## 2.20 次に読む章
+## 2.21 次に読む章
 
 GPの性質は kernel によって大きく決まります。
 
@@ -953,3 +1202,21 @@ GPの性質は kernel によって大きく決まります。
     *Advances in Neural Information Processing Systems 27*.
     https://proceedings.neurips.cc/paper_files/paper/2014/file/875b60cf697a9e09e12c0f07b982e431-Paper.pdf
 12. Särkkä, S., and Svensson, L. (2023). *Bayesian Filtering and Smoothing*, 2nd ed. Cambridge University Press.
+
+13. Álvarez, M. A., Rosasco, L., and Lawrence, N. D. (2012).
+    Kernels for vector-valued functions: a review. *Foundations and Trends in Machine Learning*, 4(3), 195–266.
+    https://doi.org/10.1561/2200000036
+14. Bonilla, E. V., Chai, K. M. A., and Williams, C. K. I. (2008).
+    Multi-task Gaussian process prediction. *Advances in Neural Information Processing Systems 20*.
+15. Cressie, N., and Wikle, C. K. (2011). *Statistics for Spatio-Temporal Data*. Wiley.
+16. Stegle, O., Lippert, C., Mooij, J. M., Lawrence, N. D., and Borgwardt, K. M. (2011).
+    Efficient inference in matrix-variate Gaussian models with i.i.d. observation noise.
+    *Advances in Neural Information Processing Systems 24*.
+17. Särkkä, S., and Hartikainen, J. (2012).
+    Infinite-dimensional Kalman filtering approach to spatio-temporal Gaussian process regression.
+    *Proceedings of AISTATS*, PMLR 22, 993–1001.
+    https://proceedings.mlr.press/v22/sarkka12.html
+18. Wilson, A. G., and Nickisch, H. (2015).
+    Kernel interpolation for scalable structured Gaussian processes (KISS-GP).
+    *Proceedings of ICML*, PMLR 37, 1775–1784.
+    https://proceedings.mlr.press/v37/wilson15.html

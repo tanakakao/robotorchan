@@ -251,3 +251,68 @@ effective sample sizes, means and full empirical state covariances;
 missing channels are omitted from the observation likelihood.
 Exact linear Matérn discretization additionally uses a Van Loan block
 exponential for small intervals to avoid stationary subtraction loss.
+
+## Phase 8: multivariate and spatiotemporal observation contracts
+
+TemporalTaskData converts wide partially observed outcome tables or
+independent task schedules to native long-format MultiTaskGP rows.
+Task labels are original zero-based channel positions; row provenance
+is retained, and missing outcomes are not imputed. An entirely missing
+task is not fabricated as training data. The caller must separately
+validate identifiable task coverage. Space-time covariance uses native
+GPyTorch products and sums over disjoint active dimensions. Product
+covariance is separable, but arbitrary observation locations need not
+form a Kronecker grid. Complete block designs can use KroneckerMultiTaskGP;
+asynchronous observations use MultiTaskGP. LatentKroneckerGP, LMC and
+spatiotemporal state-space inference remain subsequent Phase 8 work.
+
+### LMC and incomplete Cartesian grids
+
+make_lmc_kernel composes distinct native input kernels with independent
+IndexKernel task covariances. This is a sum of separable components,
+including each IndexKernel's diagonal residual. Use native SingleTaskGP
+on explicit task rows, not MultiTaskGP (which would multiply by another
+task covariance). Fixed task IDs are required for continuous candidate
+optimization; mixed per-candidate tasks and simultaneous multiobjective
+output semantics are not inferred from scalar long-format rows.
+space_time_grid retains exact spatial/time coordinate provenance and
+NaN holes; it rejects duplicate pairs and entirely unobserved axis
+coordinates. Existing LatentKroneckerGP performs masked grid inference
+and native pathwise sampling. It remains a structured grid posterior,
+not an ordinary multiobjective output posterior.
+
+### Multivariate state inference and LMC output view
+
+Coregionalized finite state systems use independent scalar temporal
+components and an explicit mixing matrix. A finite spatial covariance
+factor with identical temporal components represents a separable spatial
+field at a fixed set of locations. The multichannel filter handles
+asynchronous missing channels and diagonal observation noise, and
+returns the existing KalmanResult for RTS smoothing. Future joint
+moments use interleaved time/output covariance. This is a finite-location
+representation, not a spatial interpolation or infinite-dimensional
+state-space solver. Hyperparameters and mixing can be differentiated;
+a dedicated learned state-space BoTorch model is subsequent work.
+
+LongFormatMultiOutputGP exposes a fitted scalar long-format model as a
+native multitask Gaussian posterior, using explicit final-column task
+IDs and the full joint covariance. Training stays with the underlying GP.
+This model view is not a new independent GP or a replacement for
+MultiTaskGP. Formal registry integration is deferred to Phase 17.
+
+MultiOutputStateSpaceMaternGP adds native fit and joint Gaussian posterior
+for finite latent Matérn mixtures with learned mixing or fixed spatial
+factors, learned or fixed diagonal observation noise, and historical
+queries through RTS cross-covariance. Unit latent variance avoids redundant
+amplitude parameterization. All output channels need training observations.
+No arbitrary-location interpolation, caching or fantasy update is implied.
+
+Shared lengthscale mode uses one trainable scalar expanded across equal
+Matern orders; with fixed mixing this preserves the prescribed spatial
+covariance times a shared temporal covariance throughout fitting.
+Mixed space-time LMC composes native categorical kernels with disjoint
+time/spatial dimensions; the long-format model view inserts task IDs
+rather than optimizing them. Mixed q>1 uses native sequential mixed
+optimization, not exhaustive joint categorical assignment. Fixed time
+remains fixed during candidate selection. Time-only finite-state models
+do not accept arbitrary mixed design coordinates.
