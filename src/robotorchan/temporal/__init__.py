@@ -43,6 +43,7 @@ from robotorchan.temporal.observation_noise import (
     filter_correlated_observations,
     observation_component_moments,
 )
+from robotorchan.temporal.online import temporal_forgetting_weights, temporal_window_indices
 from robotorchan.temporal.particle_filter import ParticleFilterResult, bootstrap_particle_filter
 from robotorchan.temporal.regimes import ChangePointKernel, ChangeWindowKernel, MultiRegimeKernel
 from robotorchan.temporal.replicates import TemporalReplicateData, temporal_replicates
@@ -104,6 +105,8 @@ __all__ = [
     "scenario_predictive_moments",
     "score_lag_candidates",
     "space_time_grid",
+    "temporal_forgetting_weights",
     "temporal_replicates",
     "temporal_task_rows",
+    "temporal_window_indices",
 ]
