@@ -682,27 +682,7 @@ Scenario Moment Viewは非線形効用をシナリオ積分した厳密な獲得
 
 ### 11.1 モデル構築・学習
 
-```python
-from robotorchan.models.temporal import (
-    StateSpaceMaternGP,
-    make_temporal_local_gp,
-    make_temporal_ski_gp,
-    make_temporal_svgp,
-)
-
-svgp = make_temporal_svgp(train_X, train_Y, num_inducing=16)
-svgp.fit(epochs=60, batch_size=32)
-ski = make_temporal_ski_gp(
-    train_X, train_Y, grid_size=64, grid_bounds=(-0.1, 1.2)
-)
-ski.fit()
-local = make_temporal_local_gp(
-    train_X, train_Y, center=0.8, cutoff=0.8, size=32
-)
-local.fit()
-state = StateSpaceMaternGP(train_X, train_Y, nu=1.5)
-state.fit()
-```
+モデル構築は `make_temporal_svgp`、`make_temporal_ski_gp`、`make_temporal_local_gp`、`StateSpaceMaternGP` が担当します。SVGPの `fit(epochs=..., batch_size=...)` はmini-batch ELBOへ接続し、SKI・Local GPの `fit()` は既存の厳密GP学習経路へ接続します。状態空間モデルの `fit(steps=...)` はinnovation likelihoodを使います。各モデルの構築・学習・予測の実行例はNotebook 77の第1〜2節を参照してください。
 
 例では時刻を0〜1程度に正規化し、未来予測範囲を1.2までとします。
 実際のデータに合わせて格子範囲・cutoffを指定してください。
@@ -712,20 +692,7 @@ cutoffは観測時刻に対する条件であり、ラベルの到着遅延は�
 
 ### 11.2 状態再利用と候補提案
 
-```python
-from botorch.acquisition.monte_carlo import qUpperConfidenceBound
-from botorch.optim import optimize_acqf
-
-state.eval()
-state.requires_grad_(False)
-state.prepare_future_prediction()
-posterior = state.posterior(query_X)
-acqf = qUpperConfidenceBound(state, beta=0.2)
-candidates, value = optimize_acqf(
-    acqf, bounds, q=2, num_restarts=5, raw_samples=64
-)
-state.clear_future_prediction()
-```
+`prepare_future_prediction()` は評価モードかつ全パラメータが凍結されたモデルの最終filter状態を保存します。`posterior()` の未来予測経路はsnapshotの整合性を確認してから再利用します。`clear_future_prediction()` はsnapshotを破棄します。BoTorchの `qUpperConfidenceBound` と `optimize_acqf` による候補提案はNotebook 77の第3節で確認できます。
 
 boundsの時刻範囲は実際に選択可能な未来時刻とします。
 時刻が意思決定変数ではない問題では、時刻を固定して操作変数だけを探索します。
@@ -736,20 +703,7 @@ boundsの時刻範囲は実際に選択可能な未来時刻とします。
 
 ### 11.3 Mixed・多出力
 
-```python
-from robotorchan.models.temporal import make_temporal_multioutput_svgp
-
-mixed = make_temporal_svgp(
-    train_X, train_Y, num_inducing=16,
-    cat_dims=[1], learn_inducing_points=False,
-)
-mixed.fit(epochs=60, batch_size=32)
-multi = make_temporal_multioutput_svgp(
-    train_X, train_Y_multi, num_inducing=16
-)
-for member in multi.models:
-    member.fit(epochs=60, batch_size=32)
-```
+`make_temporal_svgp` の `cat_dims` と `learn_inducing_points=False` はMixed入力の誘導行を固定するための契約です。`make_temporal_multioutput_svgp` は出力ごとに独立したSVGPを作成し、BoTorchのModelListとして返します。各子モデルの `fit()` を個別に呼ぶ学習契約です。Mixed・多目的候補提案の実行例はNotebook 77の第4節を参照してください。
 
 Mixedではカテゴリ列を含む観測行を誘導点として固定します。
 BoTorchのoptimize_acqf_mixedにカテゴリごとのfixed_features_listを渡します。
@@ -760,23 +714,7 @@ q>1の標準Mixed探索は逐次方式です。
 
 ### 11.4 性能・精度の比較
 
-```python
-from robotorchan.temporal.scalable_benchmark import (
-    benchmark_temporal_gp,
-    benchmark_temporal_gp_isolated,
-    benchmark_temporal_sensitivity,
-    benchmark_ski_approximation,
-    benchmark_structured_matmul,
-    benchmark_block_temporal_gp,
-)
-
-rows = benchmark_temporal_gp(n_train=64, n_test=24)
-memory = benchmark_temporal_gp_isolated(n_train=64, n_test=24)
-sensitivity = benchmark_temporal_sensitivity(n_train=64)
-ski_error = benchmark_ski_approximation()
-matvec = benchmark_structured_matmul()
-block = benchmark_block_temporal_gp()
-```
+性能評価の実装は [`scalable_benchmark.py`](../../src/robotorchan/temporal/scalable_benchmark.py) に集約しています。`benchmark_temporal_gp` は共通データの学習・未来予測比較、`benchmark_temporal_gp_isolated` は独立プロセスのRSS、`benchmark_temporal_sensitivity` は近似パラメータの感度分析、`benchmark_ski_approximation` は固定パラメータでの補間誤差、`benchmark_structured_matmul` は構造化行列演算、`benchmark_block_temporal_gp` は完全ブロック設計のモデル比較を担当します。実行例はNotebook 77の第5〜7節を参照してください。
 
 RMSE、周辺NLPD、95%予測区間被覆率、学習時間、初回・再利用時の予測時間を
 比較します。Exact GPと同時に実行した場合は潜在事後平均・共分散との差も返します。
