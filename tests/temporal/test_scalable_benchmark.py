@@ -2,6 +2,7 @@ import math
 import sys
 
 from robotorchan.temporal.scalable_benchmark import (
+    benchmark_ski_approximation,
     benchmark_temporal_gp,
     benchmark_temporal_gp_isolated,
     benchmark_temporal_sensitivity,
@@ -60,3 +61,12 @@ def test_sensitivity_sweep():
         ("local", 4),
     ]
     assert all(math.isfinite(row["rmse"]) for row in rows)
+
+
+def test_ski_approximation_diagnostic():
+    rows = benchmark_ski_approximation(n_train=16, n_test=8, grid_sizes=(16, 64))
+    assert [row["grid_size"] for row in rows] == [16, 64]
+    for row in rows:
+        assert all(math.isfinite(value) and value >= 0 for value in row.values())
+    assert rows[-1]["kernel_relative_error"] < rows[0]["kernel_relative_error"]
+    assert rows[-1]["kernel_relative_error"] < 0.01
