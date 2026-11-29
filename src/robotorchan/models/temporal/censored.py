@@ -40,7 +40,9 @@ def censored_gaussian_log_prob(
         exact,
         log_density,
         torch.where(
-            left, torch.special.log_ndtr(hi), torch.where(right, torch.special.log_ndtr(-lo), log_mass)
+            left,
+            torch.special.log_ndtr(hi),
+            torch.where(right, torch.special.log_ndtr(-lo), log_mass),
         ),
     )
 
