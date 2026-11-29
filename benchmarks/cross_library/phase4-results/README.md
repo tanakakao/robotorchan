@@ -1,12 +1,12 @@
 # Phase 4 cross-library BO benchmark
 
-The standard campaign has **1,670 of 1,725 trial records** (1,668 successful). Results cover all 25 seeds in **64 of 69 configurations**. 55 scheduled trial records are missing.
+The standard campaign has **1,700 of 1,725 trial records** (1,698 successful). Results cover all 25 seeds in **68 of 69 configurations**. 25 scheduled trial records are missing.
 
-This coverage comprises 1,639 separately executed runs and 31 results reused across identical configurations.
+This coverage comprises 1,669 separately executed runs and 31 results reused across identical configurations.
 
 | Mode | Configurations with all 25 records | Planned |
 | --- | ---: | ---: |
-| A | 52 | 57 |
+| A | 56 | 57 |
 | B | 8 | 8 |
 | C | 4 | 4 |
 
@@ -44,10 +44,11 @@ The interval is for the paired mean difference relative to Sobol. The median and
 
 #### branin_currin, q=1
 
-Two objectives with a fixed reference point. Larger hypervolume is better. Complete configurations: 5 of 7.
+Two objectives with a fixed reference point. Larger hypervolume is better. Complete configurations: 6 of 7.
 
 | Method | Algorithm | Metric | Success | Feasible runs | Finite final results | Final median [IQR] | Difference vs. Sobol [95% interval] |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| ax | Client:default_generation_strategy | hypervolume | 25/25 | 25 | 25 | 4529.94 [4525.67, 4531.47] | 38.6921 [31.2048, 46.7053] (n=25) |
 | baybe | Campaign:default_recommender | hypervolume | 25/25 | 25 | 25 | 4534.9 [4534.57, 4535.11] | 45.6554 [38.5934, 53.2801] (n=25) |
 | botorch | qLogNEHVI | hypervolume | 25/25 | 25 | 25 | 4534.86 [4531.48, 4535.49] | 44.1928 [36.4443, 52.3631] (n=25) |
 | optuna | TPESampler | hypervolume | 25/25 | 25 | 25 | 4516.02 [4510.51, 4521.44] | 23.0544 [14.755, 31.338] (n=25) |
@@ -56,10 +57,13 @@ Two objectives with a fixed reference point. Larger hypervolume is better. Compl
 
 #### c2_dtlz2, q=1
 
-Two objectives with an outcome constraint. Hypervolume uses only feasible observations. Complete configurations: 1 of 4.
+Two objectives with an outcome constraint. Hypervolume uses only feasible observations. Complete configurations: 4 of 4.
 
 | Method | Algorithm | Metric | Success | Feasible runs | Finite final results | Final median [IQR] | Difference vs. Sobol [95% interval] |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| ax | Client:default_generation_strategy | hypervolume | 23/25 | 23 | 23 | 0.203754 [0.155404, 0.330816] | 0.116073 [0.0780607, 0.155039] (n=23) |
+| botorch | qLogNEHVI | hypervolume | 25/25 | 25 | 25 | 0.375249 [0.363186, 0.377586] | 0.243551 [0.226507, 0.262459] (n=25) |
+| robotorchan | qLogNEHVI | hypervolume | 25/25 | 25 | 25 | 0.375249 [0.363186, 0.377586] | 0.243551 [0.226507, 0.262459] (n=25) |
 | sobol | sobol | hypervolume | 25/25 | 24 | 25 | 0.134532 [0.101215, 0.148575] | Reference |
 
 #### categorical_switch, q=1
@@ -167,6 +171,8 @@ The annulus objective is squared radius, with a minimum of 0.25 on the feasible 
 
 | Problem | Library | Complete runs | Initially feasible | Feasible after initialization | Recovered | Median proposal violation |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| c2_dtlz2 | botorch | 25 | 12 | 25 | 13 | 33.3% |
+| c2_dtlz2 | robotorchan | 25 | 12 | 25 | 13 | 33.3% |
 | c2_dtlz2 | sobol | 25 | 12 | 24 | 12 | 93.3% |
 | constrained_annulus | ax | 25 | 25 | 25 | 0 | 70.0% |
 | constrained_annulus | bofire | 25 | 25 | 15 | 0 | 97.5% |
@@ -219,15 +225,13 @@ Branin–Currin maximizes negative Branin and Currin against the fixed reference
 
 ### Worker timeouts
 
-The [timeout ledger](worker-timeouts.csv) records worker attempts (n=1) stopped at the 1,800-second per-seed limit before the runner wrote a result. Seeds with a documented timeout account for 1 of the 55 seeds without a benchmark record. The ledger gives the measured duration and indicates whether a result was recovered for that seed. A timeout without a result has no Hypervolume or feasibility value.
+The [timeout ledger](worker-timeouts.csv) records worker attempts (n=3) stopped at the 1,800-second per-seed limit before the runner wrote a result. Seeds with a documented timeout account for 3 of the 25 seeds without a benchmark record. The ledger gives the measured duration and indicates whether a result was recovered for that seed. A timeout without a result has no Hypervolume or feasibility value.
+
+The continuation queue allows up to nine simultaneous single-threaded CPU workers. Elapsed time reflects that execution setup and the pinned adapter settings.
 
 | Problem | Mode | Method | Seeds without a result | Documented timeouts |
 | --- | --- | --- | ---: | ---: |
-| branin_currin | A | ax | 7 | 0 |
-| branin_currin | A | bofire | 25 | 1 |
-| c2_dtlz2 | A | ax | 8 | 0 |
-| c2_dtlz2 | A | botorch | 8 | 0 |
-| c2_dtlz2 | A | robotorchan | 7 | 0 |
+| branin_currin | A | bofire | 25 | 3 |
 
 ### Recorded trial failures
 
@@ -246,15 +250,15 @@ The [Pareto diagnostics](pareto-diagnostics.csv) recompute every hypervolume cur
 
 | Problem | Method | Successful seeds | Median initial HV | Median final HV | Median HV gain | Median feasible Pareto points | Median feasible proposals | Runs with zero final HV |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| branin_currin | ax | 18 | 4213.52 | 4528.81 | 317.831 | 48 | 60 | 0 |
+| branin_currin | ax | 25 | 4237.22 | 4529.94 | 288.451 | 48 | 60 | 0 |
 | branin_currin | baybe | 25 | 4237.22 | 4534.9 | 297.723 | 31 | 60 | 0 |
 | branin_currin | botorch | 25 | 4237.22 | 4534.86 | 297.342 | 38 | 60 | 0 |
 | branin_currin | optuna | 25 | 4237.22 | 4516.02 | 242.974 | 20 | 60 | 0 |
 | branin_currin | robotorchan | 25 | 4237.22 | 4534.86 | 297.342 | 38 | 60 | 0 |
 | branin_currin | sobol | 25 | 4237.22 | 4497.08 | 230.358 | 9 | 60 | 0 |
-| c2_dtlz2 | ax | 15 | 0 | 0.196178 | 0.196178 | 17 | 39 | 0 |
-| c2_dtlz2 | botorch | 17 | 0 | 0.372244 | 0.363186 | 18 | 40 | 0 |
-| c2_dtlz2 | robotorchan | 18 | 0 | 0.372072 | 0.362603 | 18 | 40.5 | 0 |
+| c2_dtlz2 | ax | 23 | 0 | 0.203754 | 0.196178 | 17 | 38 | 0 |
+| c2_dtlz2 | botorch | 25 | 0 | 0.375249 | 0.356521 | 17 | 40 | 0 |
+| c2_dtlz2 | robotorchan | 25 | 0 | 0.375249 | 0.356521 | 17 | 40 | 0 |
 | c2_dtlz2 | sobol | 25 | 0 | 0.134532 | 0.101739 | 4 | 4 | 1 |
 
 The figure traces the observed feasible nondominated points for the fixed example seed 100. The axes retain each problem's original objective directions. Overlapping fronts can hide a curve. Use the 25-seed targets and the reported sample counts when interpreting performance.
@@ -263,18 +267,22 @@ The figure traces the observed feasible nondominated points for the fixed exampl
 
 #### Mode A final Hypervolume versus Sobol
 
-Each comparison uses the intersection of successful seed IDs. This also pairs the initial observations, so the final hypervolume difference equals the difference in hypervolume gain from initialization. Rows below 25 pairs are preliminary. The 95% intervals are seed-level paired bootstrap intervals.
+Each comparison uses the intersection of successful seed IDs. This also pairs the initial observations, so the final hypervolume difference equals the difference in hypervolume gain from initialization. Rows below 25 pairs summarize a subset of seeds. The summary table gives the failed and missing trial counts. The 95% intervals are seed-level paired bootstrap intervals.
 
 | Problem | Method | Matched seeds | Mean final HV difference [95% interval] |
 | --- | --- | ---: | ---: |
-| branin_currin | ax | 18/25 | +40.1617 [+30.126, +50.7583] |
+| branin_currin | ax | 25/25 | +38.6921 [+31.2048, +46.7053] |
 | branin_currin | baybe | 25/25 | +45.6554 [+38.5934, +53.2801] |
 | branin_currin | botorch | 25/25 | +44.1928 [+36.4443, +52.3631] |
 | branin_currin | optuna | 25/25 | +23.0544 [+14.755, +31.338] |
 | branin_currin | robotorchan | 25/25 | +44.1928 [+36.4443, +52.3631] |
-| c2_dtlz2 | ax | 15/25 | +0.108417 [+0.0632187, +0.156674] |
-| c2_dtlz2 | botorch | 17/25 | +0.238248 [+0.221735, +0.255223] |
-| c2_dtlz2 | robotorchan | 18/25 | +0.234446 [+0.217367, +0.251724] |
+| c2_dtlz2 | ax | 23/25 | +0.116073 [+0.0780607, +0.155039] |
+| c2_dtlz2 | botorch | 25/25 | +0.243551 [+0.226507, +0.262459] |
+| c2_dtlz2 | robotorchan | 25/25 | +0.243551 [+0.226507, +0.262459] |
+
+The plot shows the same means and intervals, with an open marker for comparisons based on fewer than 25 matched seeds. The two problems use their own Hypervolume scales.
+
+![Paired final Hypervolume differences from Sobol](figures/paired-final-hypervolume.png)
 
 ### Matched and best-practice configurations
 
@@ -375,4 +383,4 @@ The raw checkpoint bundle includes the run records, expected manifest, and pendi
 python reproduce/resume_phase4.py /path/to/checkpoint.zip   --checkout /path/to/pinned-checkout --output-dir resumed --dry-run
 ```
 
-Omit the dry-run flag to launch the selected trials. Use repeated problem, mode, or seed flags to select subsets. The default limit is 1,800 seconds per seed. Add `--retry-timeouts` to include seeds that previously reached the limit. Each result file contains one trial; use the worker exit records to identify errors or solver timeouts before aggregation. Pass the previous results and the new complete results to the analysis script with the same manifest. Each cell and seed should appear once.
+Omit the dry-run flag to launch the selected trials. Use repeated problem, library, mode, or seed flags to select subsets. The default limit is 1,800 seconds per seed. Add `--retry-timeouts` to include seeds that previously reached the limit. Each result file contains one trial; use the worker exit records to identify errors or solver timeouts before aggregation. Pass the previous results and the new complete results to the analysis script with the same manifest. Each cell and seed should appear once.

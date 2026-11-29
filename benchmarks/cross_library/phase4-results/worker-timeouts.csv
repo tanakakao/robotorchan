@@ -1,2 +1,4 @@
 problem,library,q,initial,total,mode,seed,timeout_seconds,elapsed_seconds,result_recorded
 branin_currin,bofire,1,12,72,A,100,1800,1800.06,0
+branin_currin,bofire,1,12,72,A,101,1800,1800.07,0
+branin_currin,bofire,1,12,72,A,102,1800,1800.1,0
