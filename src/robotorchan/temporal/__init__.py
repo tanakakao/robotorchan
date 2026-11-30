@@ -12,6 +12,7 @@ from robotorchan.temporal.decomposition import (
     AdditiveComponentPosterior,
     additive_component_posterior,
 )
+from robotorchan.temporal.drift import CUSUMState, RetrainingPolicy, predictive_residuals
 from robotorchan.temporal.elapsed import elapsed_lag_features, forecast_times
 from robotorchan.temporal.elapsed_autoregression import (
     elapsed_autoregressive_features,
@@ -43,6 +44,7 @@ from robotorchan.temporal.observation_noise import (
     filter_correlated_observations,
     observation_component_moments,
 )
+from robotorchan.temporal.online import temporal_forgetting_weights, temporal_window_indices
 from robotorchan.temporal.particle_filter import ParticleFilterResult, bootstrap_particle_filter
 from robotorchan.temporal.regimes import ChangePointKernel, ChangeWindowKernel, MultiRegimeKernel
 from robotorchan.temporal.replicates import TemporalReplicateData, temporal_replicates
@@ -56,6 +58,7 @@ from robotorchan.temporal.uncertain_prediction import scenario_predictive_moment
 __all__ = [
     "AdditiveComponentPosterior",
     "AutoregressiveData",
+    "CUSUMState",
     "ChangePointKernel",
     "ChangeWindowKernel",
     "CorrelatedObservationState",
@@ -63,6 +66,7 @@ __all__ = [
     "LinearStateSpace",
     "MultiRegimeKernel",
     "ParticleFilterResult",
+    "RetrainingPolicy",
     "RobustKalmanResult",
     "SpaceTimeGrid",
     "TemporalReplicateData",
@@ -97,6 +101,7 @@ __all__ = [
     "observation_component_moments",
     "observed_rows",
     "predicted_replicate_variance",
+    "predictive_residuals",
     "replicate_log_variance_data",
     "robust_kalman_filter",
     "rolling_mean_shift",
@@ -104,6 +109,8 @@ __all__ = [
     "scenario_predictive_moments",
     "score_lag_candidates",
     "space_time_grid",
+    "temporal_forgetting_weights",
     "temporal_replicates",
     "temporal_task_rows",
+    "temporal_window_indices",
 ]

@@ -30,6 +30,7 @@ def kalman_filter(
     *,
     allow_repeated_times: bool = False,
     retain_history: bool = True,
+    initial_state: tuple[Tensor, Tensor, Tensor] | None = None,
 ) -> KalmanResult:
     """Filter centered scalar observations, skipping NaN (not infinity).
 
@@ -39,7 +40,9 @@ def kalman_filter(
     Missing observations contribute zero log likelihood. All moments remain
     differentiable with respect to model parameters. With retain_history=False,
     only the final row of each moment and transition is returned; smoothing
-    requires the default full history.
+    requires the default full history. initial_state optionally supplies the
+    previous filtered (time, mean, covariance) for a strictly later chunk.
+    The returned log likelihood then covers only the new observations.
     """
     validate_times(times)
     intervals = times[1:] - times[:-1]
@@ -63,13 +66,27 @@ def kalman_filter(
     h = system.H.squeeze(0)
     m = times.new_zeros(d)
     P = system.P_inf
+    if initial_state is not None:
+        previous_time, m, P = initial_state
+        if (
+            previous_time.ndim != 0
+            or m.shape != (d,)
+            or P.shape != (d, d)
+            or any(
+                v.dtype != times.dtype or v.device != times.device or not torch.isfinite(v).all()
+                for v in initial_state
+            )
+            or previous_time >= times[0]
+        ):
+            raise ValueError("initial_state must be finite, aligned and strictly before times")
     predicted_m, predicted_p, filtered_m, filtered_p, transitions = [], [], [], [], []
     log_likelihood = times.new_zeros(())
     for i, time in enumerate(times):
-        if i == 0:
+        if i == 0 and initial_state is None:
             A = eye
         else:
-            A, Q = system.discretize(time - times[i - 1])
+            previous = previous_time if i == 0 else times[i - 1]
+            A, Q = system.discretize(time - previous)
             m = A @ m
             P = A @ P @ A.T + Q
             P = (P + P.T) * 0.5

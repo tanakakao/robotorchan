@@ -94,3 +94,7 @@ HVKGの現在価値は有限候補集合上の最大2点のHypervolumeとし、f
 
 [Cross-library benchmark](cross_library/README.md) explains the locked
 CPU environment, paired initial data, adapters, and JSONL/CSV results.
+
+## オンライン時系列GP
+
+`python benchmarks/temporal_online.py --seeds 0,1,2` で全再学習・Window・Weighted Exact・Streaming・Elapsed Streaming・Adaptive Streamingを比較します。定常、急変、漸変、不規則時刻の各系列に対して、更新前のRMSE・NLPD・95%被覆率、予測時間・更新時間、保持行数、登録テンソル容量、再学習回数をJSONLで出力します。初期学習時間は除外し、登録テンソル容量はRSSとは区別します。Exact系は既知ノイズ、SVGP系は学習ノイズを使用します。[理論](../docs/theory/temporal_online_gp.md)・[Guide](../docs/guide/temporal_online_gp.md)・[Notebook 78](../examples/notebooks/78_online_temporal_gp.ipynb)を参照してください。
