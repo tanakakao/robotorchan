@@ -267,9 +267,7 @@ def test_streaming_elapsed_forgetting_chunk_equivalence():
     sequential.append_elapsed_observations(
         x[7:], y[7:], previous_as_of=0.65, as_of=1.0, half_life=0.2
     )
-    batch.append_elapsed_observations(
-        x[4:], y[4:], previous_as_of=0.3, as_of=1.0, half_life=0.2
-    )
+    batch.append_elapsed_observations(x[4:], y[4:], previous_as_of=0.3, as_of=1.0, half_life=0.2)
     torch.testing.assert_close(sequential.precision, batch.precision)
     torch.testing.assert_close(sequential.natural_mean, batch.natural_mean)
     torch.testing.assert_close(sequential.posterior(x).mean, batch.posterior(x).mean)
