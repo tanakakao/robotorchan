@@ -178,7 +178,9 @@ def recursive_forecast(
                 cross = cov[:, :-m, -m:]
                 residual = torch.cat(values, dim=-1) - mean[:, :-m]
                 projected = torch.linalg.solve_triangular(factor, cross, upper=False)
-                whitened = torch.linalg.solve_triangular(factor, residual.unsqueeze(-1), upper=False)
+                whitened = torch.linalg.solve_triangular(
+                    factor, residual.unsqueeze(-1), upper=False
+                )
                 conditional_mean = conditional_mean + (projected.mT @ whitened).squeeze(-1)
                 conditional_cov = conditional_cov - projected.mT @ projected
             conditional_cov = (conditional_cov + conditional_cov.mT) * 0.5
