@@ -2,6 +2,7 @@
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from itertools import pairwise
 
 import torch
 from torch import Tensor
@@ -58,7 +59,7 @@ def rolling_forecast_backtest(
     if (
         not origins
         or any(type(i) is not int or i < 0 or i + horizons >= len(times) for i in origins)
-        or any(a >= b for a, b in zip(origins[:-1], origins[1:], strict=True))
+        or any(a >= b for a, b in pairwise(origins))
     ):
         raise ValueError("Origins must be increasing indices with complete target horizons")
     available = times if available_times is None else available_times
