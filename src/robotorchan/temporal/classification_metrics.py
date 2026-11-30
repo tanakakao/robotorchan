@@ -57,12 +57,7 @@ def evaluate_classification_forecast(
         else torch.ones_like(targets, dtype=torch.bool)
     )
     y = torch.where(valid, targets, 0)
-    if (
-        not torch.isfinite(y).all()
-        or (y < 0).any()
-        or (y >= c).any()
-        or (y != y.long()).any()
-    ):
+    if not torch.isfinite(y).all() or (y < 0).any() or (y >= c).any() or (y != y.long()).any():
         raise ValueError("Targets must be valid integer class indices or NaN")
     y = y.long()
     count = valid.sum(0)
