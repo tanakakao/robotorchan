@@ -78,8 +78,7 @@ def continue_temporal_svgp(
     if not torch.isfinite(X).all() or not torch.isfinite(Y).all():
         raise ValueError("Replay observations must be finite")
     if any(
-        t.dtype != model.raw_train_X.dtype or t.device != model.raw_train_X.device
-        for t in (X, Y)
+        t.dtype != model.raw_train_X.dtype or t.device != model.raw_train_X.device for t in (X, Y)
     ):
         raise ValueError("Replay tensors must match model dtype and device")
     # Preserve fixed inducing locations and other intentionally frozen parameters.
