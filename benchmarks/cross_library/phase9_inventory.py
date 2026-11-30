@@ -146,12 +146,22 @@ def inventory(root):
         if trials:
             raise ValueError(f"Unexpected trials in {folder}: {sorted(trials)}.")
         observed_keys = set()
+        observed_metrics = set()
         with (folder / "summary.csv").open(newline="") as stream:
             for row in csv.DictReader(stream):
                 key = row.get("scenario") or row["case"], row["method"]
+                metric_key = (*key, row["metric"])
+                if not row["metric"] or metric_key in observed_metrics:
+                    raise ValueError(
+                        f"Missing or duplicate summary metric {metric_key} in {folder}."
+                    )
+                observed_metrics.add(metric_key)
                 observed_keys.add(key)
-                if (int(row["planned"]), int(row["completed"])) != expected_summary.get(key):
+                planned, completed = int(row["planned"]), int(row["completed"])
+                if (planned, completed) != expected_summary.get(key):
                     raise ValueError(f"Summary count differs from the logs for {key} in {folder}.")
+                if "values" in row and not 0 <= int(row["values"]) <= completed:
+                    raise ValueError(f"Invalid metric sample count for {metric_key} in {folder}.")
         if observed_keys != expected_summary.keys():
             raise ValueError(f"Summary roster differs from the manifest in {folder}.")
     return entries

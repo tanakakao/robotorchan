@@ -7103,6 +7103,11 @@
       "reason": "Phase 9の追加3事例の実用比較、データ出典、再現手順。"
     },
     {
+      "path": "benchmarks/cross_library/phase10-results/README.md",
+      "category": "Benchmark Report",
+      "reason": "Phase 10の比較結果の総括、ベンチマーク監査修正、改善優先度。"
+    },
+    {
       "path": "benchmarks/cross_library/phase9-results/overview.md",
       "category": "Benchmark Report",
       "reason": "Phase 9の実用10事例を横断する定量比較、適用範囲、完了根拠。"

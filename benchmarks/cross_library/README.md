@@ -167,3 +167,9 @@ The [Phase 9 report](phase9-results/README.md) covers budgeted candidate
 selection and active learning on public engineering and materials datasets.
 The paired offline runs include observed constraints, high-dimensional input,
 and multiclass defect labels, with checksum-verified source data.
+
+## Phase 10 cross-campaign analysis
+
+The [Phase 10 report](phase10-results/README.md) synthesizes the campaign
+evidence, defines the limits of matched comparisons, documents the artifact
+audit fix, and prioritizes follow-up work.
