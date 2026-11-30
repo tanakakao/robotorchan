@@ -7446,6 +7446,16 @@
       "path": "docs-internal/architecture/temporal-extension.md",
       "category": "Design",
       "reason": "Temporal Gaussian process and dynamic Bayesian optimization architecture contract and phased implementation gates."
+    },
+    {
+      "path": "docs/theory/temporal_online_gp.md",
+      "category": "Theory",
+      "reason": "Mathematical foundations of online Gaussian processes, weighted likelihoods, streaming variational inference and drift adaptation."
+    },
+    {
+      "path": "docs/guide/temporal_online_gp.md",
+      "category": "Guide",
+      "reason": "Model selection, public API contracts, prequential evaluation and adaptive online GP usage."
     }
   ],
   "status": "Documentation restructuring complete; local validation passed. Remote CI has not been run.",
