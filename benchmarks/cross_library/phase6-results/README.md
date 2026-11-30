@@ -213,6 +213,103 @@ python benchmarks/cross_library/phase6_safe_report.py \
   results/phase6-safe results/phase6-safe-report
 ```
 
-Preference, transfer, combinatorial, causal, contextual, decoupled, robust
-and additional lookahead comparisons are open. The current experiments
-use continuous designs and synthetic objectives.
+## Transfer BO and source mismatch
+
+The target is the quadratic maximization fixture from the repository's
+[transfer example](../../../examples/benchmarks/transfer_bo.py), with optimum
+at x=0.75. The aligned source has optimum x=0.70 and the misaligned source has
+optimum x=0.05. Each transfer policy fits a source GP to eight historical
+evaluations on a fixed grid. Source observations and fit times are recorded
+separately from the target budget. All methods receive the same four Sobol
+target points per seed and acquire four more target observations.
+
+- Target-only EI fits the same target GP recipe and uses target weight 1.
+  Its trajectory serves as the shared control for both source scenarios.
+- Fixed-weight TAF assigns 0.5 to each model. Its source contribution is the
+  positive improvement of the source posterior mean over the target incumbent.
+- RGPE estimates source and target weights from target rankings, using
+  independently refitted leave-one-out target models and 64 bootstrap draws.
+
+[Feurer et al.](https://arxiv.org/abs/1802.02219) is the RGPE method reference.
+This experiment uses robotorchan's implementation and fixture. The results
+cover sequential q=1 optimization with one source. The acquisition uses
+analytic EI through the public transfer APIs.
+
+- [Environment and matched protocol](transfer/manifest.json)
+- [Seed-level candidates, observations and weights](transfer/results.jsonl)
+- [Final simple regret, weight and timing summary](transfer/summary.csv)
+- [Seed-paired differences at 6 and 8 target evaluations](transfer/paired.csv)
+- [Learning-curve quartiles](transfer/curves.csv)
+
+![Transfer regret by source alignment, with interquartile bands](transfer/regret.png)
+
+All 125 runs completed. The paired final regret differences from target-only
+EI were positive for fixed TAF in both scenarios. The average excess regret
+was 0.000758 with the aligned source and 0.002907 with the misaligned source.
+RGPE with a misaligned source had a final difference of approximately
+1.11e−8, with a paired 95% interval including zero. RGPE
+with the aligned source had worse final regret than target-only EI in this
+short-budget experiment. RGPE assigned the misaligned source weight zero on
+the first proposal in all 25 seeds, while its median initial aligned-source
+weight was 0.953125. The target is simple and the resulting regret
+magnitudes are small.
+
+### Reproduce the transfer comparison
+
+```sh
+export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+python benchmarks/cross_library/phase6_transfer.py --output results/phase6-transfer
+python benchmarks/cross_library/phase6_sequential_report.py \
+  results/phase6-transfer results/phase6-transfer-report
+```
+
+## Combinatorial BO in binary domains
+
+The existing [combinatorial benchmark](../../../examples/combinatorial_bo_benchmark.py)
+provides the objective and candidate policies. The objective rewards sparse
+bitstrings before jumping to its unique optimum at the all-ones string.
+The campaign evaluates 4 and 6 binary dimensions, giving finite spaces of
+16 and 64 points. Every method begins with the same four points drawn
+without replacement per dimension and seed, then proposes six further
+points. The runner verifies binary membership and rejects repeat evaluations.
+
+The policies are Random, Sobol, numeric GP, mixed-variable GP, mixed GA,
+Hamming local search, discrete trust region, BOCS and COMBO. Hamming and
+discrete trust region reuse the COMBO model's acquisition. BOCS and COMBO
+use the repository's implementations. The benchmark compares policy
+behavior at this budget and logging includes unsuccessful runs.
+
+- [Environment and protocol](combinatorial/manifest.json)
+- [Seed-level candidates and outcomes](combinatorial/results.jsonl)
+- [Final regret, optimum discoveries and time](combinatorial/summary.csv)
+- [Seed-paired regret differences against Sobol](combinatorial/paired.csv)
+- [Learning-curve quartiles](combinatorial/curves.csv)
+
+![Combinatorial regret by domain size](combinatorial/regret.png)
+
+All 450 runs completed. In four dimensions, Sobol and Random each found the
+optimum in 16 of 25 seeds, while COMBO found it in 9 of 25. Five seeds started
+at the optimum under the shared design. In six dimensions, Sobol found it in
+4 of 25 seeds and Random in 3 of 25. Each model-based policy retained just
+the one optimum already present in the shared initial design. COMBO still
+achieved a median final regret of 2, compared with 3 for Sobol. Its seed-paired
+mean difference from Sobol was −0.40 with a 95% bootstrap interval of
+[−0.76, 0.04]. For this fixture, reaching the isolated optimum and improving
+the typical incumbent give different pictures of the same search behavior.
+
+The separate one-seed pilot reproduced all candidate sequences, objectives
+and regrets in its corresponding full-run records. The transfer pilot also
+reproduced model weights. Elapsed times varied between runs.
+
+### Reproduce the combinatorial comparison
+
+```sh
+export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+python benchmarks/cross_library/phase6_combinatorial.py --output results/phase6-combo --workers 7
+python benchmarks/cross_library/phase6_sequential_report.py \
+  results/phase6-combo results/phase6-combo-report
+```
+
+Preference, causal, contextual, decoupled, robust and additional lookahead
+comparisons remain open. The current transfer and combinatorial campaigns use
+synthetic objectives and the implementations available in the pinned environment.

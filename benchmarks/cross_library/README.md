@@ -142,5 +142,6 @@ optimizer comparisons.
 ## Phase 6 advanced BO comparisons
 
 See the [advanced BO benchmark campaigns](phase6-results/README.md) for
-high-dimensional trust-region BO, budgeted multi-fidelity BO, and Safe BO.
+high-dimensional trust-region BO, budgeted multi-fidelity BO, Safe BO, transfer BO,
+ and combinatorial BO.
 The report includes seed-paired estimates and reproducibility instructions.
