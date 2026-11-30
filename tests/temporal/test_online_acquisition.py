@@ -12,6 +12,8 @@ from botorch.utils.multi_objective.box_decompositions.non_dominated import (
 )
 
 from robotorchan.acquisition.active_learning.variance import qPosteriorVariance
+from robotorchan.models.standard.single_task import SingleTaskGP
+from robotorchan.models.temporal.online import condition_temporal_gp, continue_temporal_svgp
 from robotorchan.models.temporal.online_multioutput import (
     make_multioutput_streaming_gp,
     update_multioutput_streaming_gp,
@@ -20,7 +22,10 @@ from robotorchan.models.temporal.scalable import (
     make_temporal_multioutput_svgp,
     make_temporal_svgp,
 )
+from robotorchan.models.temporal.state_space import StateSpaceMaternGP
 from robotorchan.models.temporal.streaming import StreamingVariationalGP
+from robotorchan.models.temporal.weighted import make_temporal_weighted_gp
+from robotorchan.models.temporal.weighted_variational import fit_temporal_weighted_svgp
 
 
 @pytest.mark.parametrize("mixed", [False, True])
@@ -113,3 +118,40 @@ def test_multioutput_partial_observation_update():
     torch.testing.assert_close(updated.models[1].natural_mean, 0.8 * initial.models[1].natural_mean)
     assert not torch.equal(updated.models[0].precision, initial.models[0].precision)
     assert torch.isfinite(updated.posterior(x[-2:]).mean).all()
+
+
+@pytest.mark.parametrize("kind", ["exact", "replay", "weighted", "weighted_svgp", "state_space"])
+def test_online_family_candidate_proposal(kind):
+    torch.manual_seed(42)
+    x = torch.linspace(0, 0.7, 12, dtype=torch.double).unsqueeze(-1)
+    y = (5 * x).sin()
+    if kind == "exact":
+        model = SingleTaskGP(x[:8], y[:8], outcome_transform=None).eval()
+        model = condition_temporal_gp(model, x[8:], y[8:])
+    elif kind == "weighted":
+        model = make_temporal_weighted_gp(
+            x, y, torch.full_like(y, 0.02), as_of=0.7, half_life=0.2
+        )
+    elif kind == "state_space":
+        model = StateSpaceMaternGP(x[:8], y[:8]).eval()
+        model.requires_grad_(False)
+        model.append_observations(x[8:], y[8:])
+    else:
+        base = make_temporal_svgp(x[:8], y[:8], num_inducing=4)
+        base.fit(epochs=2)
+        if kind == "replay":
+            model = continue_temporal_svgp(base, x, y, epochs=2)
+        else:
+            model = fit_temporal_weighted_svgp(
+                base, x, y, as_of=0.7, half_life=0.2, epochs=2
+            )
+    model.eval()
+    model.requires_grad_(False)
+    bounds = x.new_tensor([[0.75], [1.0]])
+    for acq in (qUpperConfidenceBound(model, beta=0.2), qPosteriorVariance(model)):
+        candidate, value = optimize_acqf(
+            acq, bounds, q=2, num_restarts=2, raw_samples=8, options={"maxiter": 5}
+        )
+        assert candidate.shape == (2, 1)
+        assert torch.isfinite(value).all()
+        assert ((candidate >= bounds[0]) & (candidate <= bounds[1])).all()
