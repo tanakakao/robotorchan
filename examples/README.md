@@ -344,3 +344,5 @@ Accuracy・NLL・Brier score・ordinal MAEをCSVへ記録します。
 [77. 大規模時系列GPと計算効率化](notebooks/77_scalable_temporal_gp.ipynb)：SKI・SVGP・Local GP・状態空間GP、誘導点、Mixed・多目的BO、AL、時間・メモリ・近似誤差比較。
 
 [78. オンラインGP・忘却・適応的再学習](notebooks/78_online_temporal_gp.ipynb)：逐次条件付け、Kalman Filter、Weighted GP、Replay・Streaming SVGP、CUSUM、出力別適応更新、Mixed・多目的・制約付きBO・AL、Prequential比較・感度分析。
+
+[79. 時系列の確率的予測](notebooks/79_temporal_forecasting.ipynb)：Direct・Recursive・Joint・Scenario、多変量LMC、不規則時刻・Mixed、状態空間・Streaming、CRPS・Energy Score、Rolling-origin比較、長期予測の時間計測。

@@ -321,3 +321,7 @@ TheoryとGuideは主要章の章番号とファイル名を対応させていま
 ## オンライン時系列GP
 
 [オンラインGP・忘却・適応的再学習](temporal_online_gp.md)：モデル選択、逐次推論、重み付き学習、ドリフト診断、部分観測、BO・AL、性能評価。対応する[理論](../theory/temporal_online_gp.md)と[Notebook 78](../../examples/notebooks/78_online_temporal_gp.ipynb)も参照してください。
+
+## 時系列予測
+
+[時系列予測の実装ガイド](temporal_forecasting.md)：予測方式、Tensor契約、シナリオ、評価、長期予測。対応する[理論](../theory/temporal_forecasting.md)と[Notebook 79](../../examples/notebooks/79_temporal_forecasting.ipynb)を参照してください。

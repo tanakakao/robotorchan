@@ -19,6 +19,18 @@ from robotorchan.temporal.elapsed_autoregression import (
     elapsed_autoregressive_rows,
 )
 from robotorchan.temporal.features import lagged_rows, observed_rows
+from robotorchan.temporal.forecast import (
+    ForecastResult,
+    direct_forecast,
+    joint_forecast,
+    scenario_forecast,
+)
+from robotorchan.temporal.forecast_metrics import ForecastMetrics, evaluate_forecast
+from robotorchan.temporal.forecast_scenarios import recursive_scenario_forecast
+from robotorchan.temporal.forecast_validation import (
+    RollingForecastResult,
+    rolling_forecast_backtest,
+)
 from robotorchan.temporal.grid import SpaceTimeGrid, space_time_grid
 from robotorchan.temporal.kalman import KalmanResult, kalman_filter, kalman_smoother
 from robotorchan.temporal.kernels import make_temporal_kernel
@@ -46,6 +58,7 @@ from robotorchan.temporal.observation_noise import (
 )
 from robotorchan.temporal.online import temporal_forgetting_weights, temporal_window_indices
 from robotorchan.temporal.particle_filter import ParticleFilterResult, bootstrap_particle_filter
+from robotorchan.temporal.recursive_forecast import recursive_forecast
 from robotorchan.temporal.regimes import ChangePointKernel, ChangeWindowKernel, MultiRegimeKernel
 from robotorchan.temporal.replicates import TemporalReplicateData, temporal_replicates
 from robotorchan.temporal.robust_filter import RobustKalmanResult, robust_kalman_filter
@@ -62,12 +75,15 @@ __all__ = [
     "ChangePointKernel",
     "ChangeWindowKernel",
     "CorrelatedObservationState",
+    "ForecastMetrics",
+    "ForecastResult",
     "KalmanResult",
     "LinearStateSpace",
     "MultiRegimeKernel",
     "ParticleFilterResult",
     "RetrainingPolicy",
     "RobustKalmanResult",
+    "RollingForecastResult",
     "SpaceTimeGrid",
     "TemporalReplicateData",
     "TemporalTaskData",
@@ -81,13 +97,16 @@ __all__ = [
     "correlated_observation_state",
     "dataframe_to_tensors",
     "datetime_seconds",
+    "direct_forecast",
     "distributed_lag_features",
     "elapsed_autoregressive_features",
     "elapsed_autoregressive_rows",
     "elapsed_lag_features",
     "elapsed_mean_shift",
+    "evaluate_forecast",
     "filter_correlated_observations",
     "forecast_times",
+    "joint_forecast",
     "kalman_filter",
     "kalman_smoother",
     "lagged_rows",
@@ -102,10 +121,14 @@ __all__ = [
     "observed_rows",
     "predicted_replicate_variance",
     "predictive_residuals",
+    "recursive_forecast",
+    "recursive_scenario_forecast",
     "replicate_log_variance_data",
     "robust_kalman_filter",
+    "rolling_forecast_backtest",
     "rolling_mean_shift",
     "rolling_origin_splits",
+    "scenario_forecast",
     "scenario_predictive_moments",
     "score_lag_candidates",
     "space_time_grid",
