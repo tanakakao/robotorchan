@@ -6,6 +6,10 @@ from robotorchan.models.temporal.online import condition_temporal_gp, continue_t
 from robotorchan.models.temporal.scalable import make_temporal_svgp
 from robotorchan.models.temporal.state_space import StateSpaceMaternGP
 from robotorchan.models.temporal.weighted import make_temporal_weighted_gp
+from robotorchan.models.temporal.weighted_variational import (
+    WeightedVariationalELBO,
+    fit_temporal_weighted_svgp,
+)
 from robotorchan.temporal.kalman import kalman_filter
 from robotorchan.temporal.online import temporal_forgetting_weights, temporal_window_indices
 from robotorchan.temporal.state_space import matern_state_space
@@ -159,3 +163,46 @@ def test_weighted_gp_matches_power_likelihood():
         posterior = model.posterior(query)
     torch.testing.assert_close(posterior.mean[:, 0], mean)
     torch.testing.assert_close(posterior.mvn.covariance_matrix, cov)
+
+
+def test_weighted_elbo_reference():
+    x = torch.linspace(0, 1, 8, dtype=torch.double).unsqueeze(-1)
+    y = x.sin()
+    model = make_temporal_svgp(x, y, num_inducing=4)
+    output = model.model(x)
+    native = model.make_mll()(output, y[:, 0])
+    weighted = WeightedVariationalELBO(model.likelihood, model.model, num_data=len(x))
+    ones = torch.ones_like(y[:, 0])
+    torch.testing.assert_close(weighted(output, y[:, 0], weights=ones), native)
+    weights = torch.linspace(0.1, 1, len(x), dtype=x.dtype)
+    terms = model.likelihood.expected_log_prob(y[:, 0], output)
+    expected = native + ((weights - 1) * terms).mean()
+    actual = weighted(output, y[:, 0], weights=weights)
+    torch.testing.assert_close(actual, expected)
+    (-actual).backward()
+    assert all(torch.isfinite(p.grad).all() for p in model.parameters() if p.grad is not None)
+
+
+@pytest.mark.parametrize("mixed", [False, True])
+def test_weighted_svgp_replay(mixed):
+    x = torch.linspace(0, 1, 12, dtype=torch.double).unsqueeze(-1)
+    if mixed:
+        x = torch.cat((x, (torch.arange(len(x)) % 2).to(x).unsqueeze(-1)), dim=-1)
+    y = x[:, :1].sin()
+    model = make_temporal_svgp(
+        x[:6],
+        y[:6],
+        num_inducing=3,
+        cat_dims=[1] if mixed else None,
+        learn_inducing_points=not mixed,
+    )
+    model.fit(epochs=2)
+    before = model.model.variational_strategy.inducing_points.detach().clone()
+    updated = fit_temporal_weighted_svgp(
+        model, x, y, as_of=0.9, half_life=0.2, max_count=5, epochs=2, batch_size=3
+    )
+    torch.testing.assert_close(updated.raw_train_X, x[5:10])
+    torch.testing.assert_close(model.raw_train_X, x[:6])
+    assert torch.isfinite(updated.posterior(x[-2:]).mean).all()
+    if mixed:
+        torch.testing.assert_close(updated.model.variational_strategy.inducing_points, before)
