@@ -7083,6 +7083,11 @@
       "reason": "Phase 4 cross-library results, learning curves, and reproducibility metadata."
     },
     {
+      "path": "benchmarks/cross_library/phase7-results/README.md",
+      "category": "Benchmark Report",
+      "reason": "Active learning cross-library protocol, learning curves, calibration and reproducibility instructions."
+    },
+    {
       "path": "benchmarks/cross_library/phase6-results/README.md",
       "category": "Benchmark Report",
       "reason": "Advanced BO cross-library benchmark protocol, results, and reproducibility instructions."

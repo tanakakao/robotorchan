@@ -112,6 +112,19 @@ def classification_metrics(task, y, probabilities):
     return scores
 
 
+def fit_classification_gp(task, x, y, epochs):
+    cls = {
+        "binary": BinarySingleTaskGPClassifier,
+        "multiclass": MulticlassSingleTaskGPClassifier,
+        "ordinal": OrdinalSingleTaskGPClassifier,
+    }[task]
+    n_classes = 2 if task == "binary" else 3
+    kwargs = {} if task == "binary" else {"num_classes": n_classes}
+    model = cls(x, y, inducing_points=min(24, len(x)), **kwargs)
+    model.fit(epochs=epochs)
+    return model
+
+
 def fit_model(task, method, x, y, seed, epochs):
     if task == "regression":
         if method == "sklearn_rf":
@@ -150,15 +163,7 @@ def fit_model(task, method, x, y, seed, epochs):
 
     n_classes = 2 if task == "binary" else 3
     if method == "robotorchan_gp":
-        cls = {
-            "binary": BinarySingleTaskGPClassifier,
-            "multiclass": MulticlassSingleTaskGPClassifier,
-            "ordinal": OrdinalSingleTaskGPClassifier,
-        }[task]
-        kwargs = {} if task == "binary" else {"num_classes": n_classes}
-        model = cls(x, y, inducing_points=min(24, len(x)), **kwargs)
-        model.fit(epochs=epochs)
-        return model.predict_proba
+        return fit_classification_gp(task, x, y, epochs).predict_proba
     if method == "sklearn_gp":
         model = GaussianProcessClassifier(
             kernel=ConstantKernel() * Matern(length_scale=0.4, nu=2.5),

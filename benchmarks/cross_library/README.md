@@ -147,3 +147,10 @@ combinatorial BO, preference BO, contextual BO, causal BO, decoupled BO,
 input-robust BO, and lookahead BO. The report maps each planned area to an
 executed comparison or a theoretical reference and includes seed-paired
 estimates and reproducibility instructions.
+
+## Phase 7 active learning comparisons
+
+See the [Phase 7 active learning report](phase7-results/README.md) for
+paired label-budget experiments with regression, binary classification,
+multiclass classification, ordinal regression and level-set estimation,
+including batch selection and corrupted training feedback.
