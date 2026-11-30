@@ -310,6 +310,92 @@ python benchmarks/cross_library/phase6_sequential_report.py \
   results/phase6-combo results/phase6-combo-report
 ```
 
-Preference, causal, contextual, decoupled, robust and additional lookahead
-comparisons remain open. The current transfer and combinatorial campaigns use
-synthetic objectives and the implementations available in the pinned environment.
+## Preference BO with pairwise feedback
+
+The [preference example](../../../examples/preference_eubo_benchmark.py)
+provides the one-dimensional utility and deterministic preference oracle.
+Each seed starts with two matched comparisons over four Sobol-generated
+alternatives and adds four comparisons. The budget counts pair judgments.
+Both EUBO variants use a pairwise GP, Laplace MLL fitting, and BoTorch's
+analytic EUBO with the same optimizer settings. The robotorchan variant fits
+its public `PairwiseGP` wrapper. The random-pair policy uses the same wrapper
+after every update so it can also recommend a point and predict preferences.
+
+The recommendation maximizes the posterior mean on a 257-point grid.
+Recommendation regret is its true utility gap from the continuous optimum,
+which follows by differentiating the example's utility. The learner receives
+only pair labels during fitting and candidate selection. Preference accuracy
+uses 64 paired test alternatives from a separately scrambled Sobol sequence
+and compares the order of posterior means with the true order. The reported
+curves start at two comparisons. Recommendation regret can increase when a
+new label changes the recommended point.
+Each preference fit seeds both the PyTorch and NumPy random generators.
+
+## Contextual BO with an exogenous context
+
+The [contextual Study benchmark](../../contextual_study.py) provides the
+objective `1 - (x - context)^2`. Per seed, all methods get four matched
+initial observations and the same sequence of six exogenous contexts. They
+all use a SingleTaskGP and LogEI with the highest observed reward as the
+improvement threshold. The two context-aware variants model both coordinates.
+They use either robotorchan's `ContextualOptimizer` or BoTorch
+`optimize_acqf` with a fixed context feature. The blind control fits and
+optimizes on the decision coordinate alone.
+
+Cumulative online regret sums the loss relative to the context-specific
+optimum over the six new evaluations. After the last evaluation, each GP is
+refitted and recommends grid decisions using its posterior mean. Held-out
+policy regret averages the resulting squared errors across 19 equally
+spaced contexts from 0.05 to 0.95, with one fixed recommendation for the
+blind control. This measures recommendation quality separately from the cost
+of exploratory proposals during training.
+
+## Preference and contextual BO results
+
+- [Environment and protocol](preference-contextual/manifest.json)
+- [Seed-level comparisons, recommendations and outcomes](preference-contextual/results.jsonl)
+- [Final metrics and model fit plus proposal time](preference-contextual/summary.csv)
+- [Seed-paired differences and 95% bootstrap intervals](preference-contextual/paired.csv)
+- [Learning-curve quartiles](preference-contextual/curves.csv)
+
+![Preference and contextual BO learning curves](preference-contextual/learning_curves.png)
+
+Paired differences use seed intersections for each comparison. Failure
+records retain the error type, message, and any completed checkpoints.
+Summary medians and curve quartiles use completed trials, and the summary
+also reports planned and completed counts.
+
+| Final metric | Control median | robotorchan median | Paired mean difference and 95% interval |
+| --- | ---: | ---: | --- |
+| Preference recommendation regret | 0.822 | 0.739 | −0.034 [−0.277, 0.216] |
+| Held-out pair accuracy | 80.5% | 28.9% | −32.0 percentage points [−42.4, −21.3] |
+| Cumulative online contextual regret | 0.761 | 0.338 | −0.563 [−0.746, −0.399] |
+| Held-out contextual policy regret | 0.0916 | 0.00694 | −0.109 [−0.136, −0.087] |
+
+In preference BO, all three methods failed their initial GP fit on seed
+115, leaving 24 completed seeds per method. The two EUBO variants matched
+each other, including their failure. Compared with random pairs, the final
+recommendation regret difference was inconclusive. Random pairs yielded
+higher held-out ranking accuracy on this utility and test distribution.
+
+All 75 contextual trials completed. The two context-aware implementations
+returned identical decisions and recommendations under the matched settings.
+They reduced both metrics relative to the blind LogEI control on this
+objective, where the context directly determines the optimal decision.
+Separate replays of seeds 100, 110, and 115 reproduced all 18 records
+apart from elapsed timings, including the three initial fitting failures.
+
+### Reproduce the preference and contextual comparisons
+
+```sh
+export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+export PYTHONPATH=src
+python benchmarks/cross_library/phase6_preference_context.py --output results/phase6-preference-contextual
+python benchmarks/cross_library/phase6_preference_context_report.py \
+  results/phase6-preference-contextual results/phase6-preference-contextual-report
+```
+
+The campaigns use noise-free synthetic objectives and short budgets.
+Independent preference implementations, noisy judgments, mixed contexts,
+causal BO, decoupled BO, robust BO and additional lookahead comparisons
+remain open.
