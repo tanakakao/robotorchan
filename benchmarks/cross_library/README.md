@@ -138,3 +138,12 @@ cell also represents the identical Mode C setting.
 See the [Phase 5 protocol and first campaign](phase5-results/README.md)
 for fixed-split surrogate prediction, calibration metrics and fixed-acquisition
 optimizer comparisons.
+
+## Phase 6 advanced BO comparisons
+
+See the [advanced BO benchmark campaigns](phase6-results/README.md) for
+high-dimensional trust-region BO, budgeted multi-fidelity BO, Safe BO, transfer BO,
+combinatorial BO, preference BO, contextual BO, causal BO, decoupled BO,
+input-robust BO, and lookahead BO. The report maps each planned area to an
+executed comparison or a theoretical reference and includes seed-paired
+estimates and reproducibility instructions.

@@ -1,0 +1,13 @@
+scenario,method,reference,metric,pairs,mean_delta,lower,upper
+preference,robotorchan_eubo,random_pair,recommendation_regret,24,-0.03385214458655439,-0.27677140177821963,0.21628936186573752
+preference,robotorchan_eubo,random_pair,heldout_accuracy,24,-0.3203125,-0.423828125,-0.212890625
+preference,robotorchan_eubo,botorch_eubo,recommendation_regret,24,0.0,0.0,0.0
+preference,robotorchan_eubo,botorch_eubo,heldout_accuracy,24,0.0,0.0,0.0
+preference,botorch_eubo,random_pair,recommendation_regret,24,-0.03385214458655439,-0.27677140177821963,0.21628936186573752
+preference,botorch_eubo,random_pair,heldout_accuracy,24,-0.3203125,-0.423828125,-0.212890625
+contextual,robotorchan_context_logei,blind_logei,cumulative_online_regret,25,-0.563266520671574,-0.7455570764011638,-0.3994525183992268
+contextual,robotorchan_context_logei,blind_logei,heldout_policy_regret,25,-0.10938017192639801,-0.13599679147820723,-0.08690659854286598
+contextual,robotorchan_context_logei,botorch_context_logei,cumulative_online_regret,25,0.0,0.0,0.0
+contextual,robotorchan_context_logei,botorch_context_logei,heldout_policy_regret,25,0.0,0.0,0.0
+contextual,botorch_context_logei,blind_logei,cumulative_online_regret,25,-0.563266520671574,-0.7455570764011638,-0.3994525183992268
+contextual,botorch_context_logei,blind_logei,heldout_policy_regret,25,-0.10938017192639801,-0.13599679147820723,-0.08690659854286598
