@@ -70,6 +70,11 @@ class BinarySingleTaskGPClassifier(BinaryClassificationMixin, SingleTaskVariatio
         self._store_raw_tensor("train_Y", raw_train_Y)
         self._probability_quadrature = GaussHermiteQuadrature1D(num_locs=128).to(train_X)
 
+    def _variational_training_data(self) -> tuple[Tensor, Tensor]:
+        """Preserve public raw labels but use floating Bernoulli training targets."""
+        X = self.raw_train_X
+        return X, self.raw_train_Y.to(X)
+
     def load_state_dict(
         self,
         state_dict: dict[str, Tensor],
