@@ -164,5 +164,6 @@ extensibility and software adoption conditions with executable examples.
 ## Phase 9 practical dataset benchmarks
 
 The [Phase 9 report](phase9-results/README.md) covers budgeted candidate
-selection on fixed public concrete formulations and simulated building designs,
-with paired offline runs, observed constraints, and checksum-verified data.
+selection and active learning on public engineering and materials datasets.
+The paired offline runs include observed constraints, high-dimensional input,
+and multiclass defect labels, with checksum-verified source data.
