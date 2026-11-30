@@ -15,6 +15,7 @@ from time import perf_counter
 import torch
 from botorch.acquisition.analytic import LogExpectedImprovement
 from botorch.acquisition.preference import AnalyticExpectedUtilityOfBestOption
+from botorch.exceptions.errors import ModelFittingError
 from botorch.fit import fit_gpytorch_mll
 from botorch.models import PairwiseGP as BoTorchPairwiseGP
 from botorch.models.pairwise_gp import PairwiseLaplaceMarginalLogLikelihood
@@ -190,8 +191,13 @@ def run(job):
         try:
             evaluate = preference if scenario == "preference" else contextual
             return {**row, **evaluate(method, seed, row["history"]), "status": "ok"}
-        except (RuntimeError, ValueError, ArithmeticError) as error:
-            return {**row, "status": "error", "error": str(error)}
+        except (ModelFittingError, RuntimeError, ValueError, ArithmeticError) as error:
+            return {
+                **row,
+                "status": "error",
+                "error_type": type(error).__name__,
+                "error": str(error),
+            }
 
 
 def main():
