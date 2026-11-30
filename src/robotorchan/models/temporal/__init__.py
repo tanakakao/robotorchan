@@ -10,6 +10,10 @@ from robotorchan.models.temporal.multioutput_colored_noise import (
 )
 from robotorchan.models.temporal.multivariate_state import MultiOutputStateSpaceMaternGP
 from robotorchan.models.temporal.online import condition_temporal_gp, continue_temporal_svgp
+from robotorchan.models.temporal.online_multioutput import (
+    make_multioutput_streaming_gp,
+    update_multioutput_streaming_gp,
+)
 from robotorchan.models.temporal.scalable import (
     make_temporal_local_gp,
     make_temporal_multioutput_svgp,
@@ -44,6 +48,7 @@ __all__ = [
     "condition_temporal_gp",
     "continue_temporal_svgp",
     "fit_temporal_weighted_svgp",
+    "make_multioutput_streaming_gp",
     "make_temporal_local_gp",
     "make_temporal_multioutput_svgp",
     "make_temporal_ski_gp",
@@ -51,4 +56,5 @@ __all__ = [
     "make_temporal_weighted_gp",
     "temporal_inducing_indices",
     "temporal_local_indices",
+    "update_multioutput_streaming_gp",
 ]
