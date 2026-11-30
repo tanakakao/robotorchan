@@ -14,6 +14,7 @@ from robotorchan.temporal.classification_metrics import (
     TemporalClassificationMetrics,
     evaluate_classification_forecast,
 )
+from robotorchan.temporal.classification_recursive import recursive_classification_forecast
 from robotorchan.temporal.classification_validation import (
     RollingClassificationResult,
     rolling_classification_backtest,
@@ -138,6 +139,7 @@ __all__ = [
     "observed_rows",
     "predicted_replicate_variance",
     "predictive_residuals",
+    "recursive_classification_forecast",
     "recursive_forecast",
     "recursive_scenario_forecast",
     "replicate_log_variance_data",
