@@ -56,6 +56,7 @@ Use the documentation layers for different questions:
 - `docs/models/`: model selection, public model behavior, and model-specific limitations;
 - `docs/optimization/`: acquisition and candidate-search runtime contracts;
 - `examples/notebooks/`: executable user workflows;
+- `examples/notebooks/benchmarks/`: comparative examples and benchmark result reproduction;
 - `tests/`: focused correctness and compatibility contracts.
 
 A notebook is integration documentation, not a substitute for theory or tests.

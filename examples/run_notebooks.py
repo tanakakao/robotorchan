@@ -76,6 +76,7 @@ DEFAULT_NOTEBOOKS = [
     "77_scalable_temporal_gp.ipynb",
     "78_online_temporal_gp.ipynb",
     "79_temporal_forecasting.ipynb",
+    "cross_library_comparison.ipynb",
 ]
 
 SLOW_NOTEBOOKS = [
@@ -103,11 +104,16 @@ EXCLUDED_NOTEBOOKS = [
 ]
 
 
-def validate_notebook_manifest() -> None:
-    """Notebook ファイルが実行区分へ明示的に分類されていることを確認する。"""
-    discovered = {path.name for path in NOTEBOOK_DIR.glob("*.ipynb")}
-    prefixes = [name.split("_", 1)[0] for name in discovered]
-    expected = [f"{number:02d}" for number in range(1, len(discovered) + 1)]
+def validate_notebook_manifest() -> dict[str, Path]:
+    """実行区分が正しいNotebookのファイル名とパスを返す。"""
+    paths = {}
+    for path in sorted(NOTEBOOK_DIR.rglob("*.ipynb")):
+        if path.name in paths:
+            raise ValueError(f"Notebook のファイル名が重複しています: {paths[path.name]}, {path}")
+        paths[path.name] = path
+    discovered = set(paths)
+    prefixes = [name.split("_", 1)[0] for name in discovered if name.split("_", 1)[0].isdecimal()]
+    expected = [f"{number:02d}" for number in range(1, len(prefixes) + 1)]
     if sorted(prefixes) != expected:
         raise ValueError("Notebook の番号は 01 から重複・欠番なく連続させてください。")
     groups = {
@@ -128,7 +134,7 @@ def validate_notebook_manifest() -> None:
     ci_group_by_name = {name: group_name for group_name, names in groups.items() for name in names}
     metadata_group = {"default": "default", "slow": "slow", "manual": "excluded"}
     for name in sorted(discovered):
-        notebook = nbformat.read(NOTEBOOK_DIR / name, as_version=4)
+        notebook = nbformat.read(paths[name], as_version=4)
         metadata = notebook.metadata.get("robotorchan")
         if metadata is None or "ci" not in metadata:
             continue
@@ -150,6 +156,7 @@ def validate_notebook_manifest() -> None:
             "Notebook manifest が実ファイルと一致しません: "
             f"undeclared={sorted(undeclared)}, missing={sorted(missing)}"
         )
+    return paths
 
 
 def execute_notebook(path: Path, timeout: int) -> None:
@@ -160,7 +167,7 @@ def execute_notebook(path: Path, timeout: int) -> None:
         notebook,
         timeout=timeout,
         kernel_name="python3",
-        resources={"metadata": {"path": str(NOTEBOOK_DIR)}},
+        resources={"metadata": {"path": str(path.parent)}},
     )
     client.execute()
     print(f"[notebook] 実行完了: {path.name}", flush=True)
@@ -192,7 +199,7 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    validate_notebook_manifest()
+    paths = validate_notebook_manifest()
 
     notebook_names = list(DEFAULT_NOTEBOOKS)
     if args.include_slow:
@@ -202,12 +209,8 @@ def main() -> None:
     if args.only:
         notebook_names = list(dict.fromkeys(args.only))
 
-    missing = [name for name in notebook_names if not (NOTEBOOK_DIR / name).exists()]
-    if missing:
-        raise FileNotFoundError(f"Notebook が見つかりません: {missing}")
-
     for name in notebook_names:
-        execute_notebook(NOTEBOOK_DIR / name, timeout=args.timeout)
+        execute_notebook(paths[name], timeout=args.timeout)
 
     print(f"[notebook] {len(notebook_names)} 本の実行確認が完了しました。", flush=True)
 

@@ -1,6 +1,6 @@
 # ライブラリ比較の再現手順 / Reproduction guide
 
-[日本語レポート](README.md) · [English report](report_en.md)
+[日本語レポート](README.md) · [English report](report_en.md) · [最終検証 / Final verification](verification.md)
 
 比較の目的に応じて、保存結果の再集計、小規模な再実行、元のキャンペーンの再実行を選びます。Use the notebook to inspect archived results, the two-seed campaign to verify the execution path, or the original campaign instructions to reproduce a full experiment.
 
@@ -10,10 +10,10 @@
 
 ```sh
 python -m pip install nbclient nbformat ipykernel pandas matplotlib
-jupyter execute benchmarks/cross_library/comparison.ipynb --timeout=60
+jupyter execute examples/notebooks/benchmarks/cross_library_comparison.ipynb --timeout=60
 ```
 
-JupyterLabで開く場合は[比較Notebook](../../../benchmarks/cross_library/comparison.ipynb)を上から実行します。Braninの曲線、能動学習の対応区間、鋼板の平均差、チタン合金の費用別曲線を生成します。鋼板の平均差と比較組数は試行ログから再集計し、保存値と照合します。95%区間は保存済み集計を使用します。
+JupyterLabで開く場合は[比較Notebook](../../../examples/notebooks/benchmarks/cross_library_comparison.ipynb)を上から実行します。Braninの曲線、能動学習の対応区間、鋼板の平均差、チタン合金の費用別曲線を生成します。鋼板の平均差と比較組数は試行ログから再集計し、保存値と照合します。95%区間は保存済み集計を使用します。
 
 The notebook also regenerates the practical-case inventory and compares it with the archived CSV. Run the following standalone check with Python alone.
 

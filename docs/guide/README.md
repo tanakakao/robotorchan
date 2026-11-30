@@ -23,7 +23,7 @@
 - [Causal BOの理論](../theory/28_causal_bayesian_optimization.md)
 - [因果BO：理論と実装の対応](28_causal_bayesian_optimization.md)
 - [介入候補提案・Ask-and-Tell Notebook](../../examples/notebooks/58_causal_bayesian_optimization.ipynb)
-- [比較・Benchmark Notebook](../../examples/notebooks/59_causal_bo_benchmark.ipynb)
+- [比較・Benchmark Notebook](../../examples/notebooks/benchmarks/59_causal_bo_benchmark.ipynb)
 
 ## Combinatorial Bayesian Optimization
 
