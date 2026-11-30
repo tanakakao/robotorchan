@@ -129,9 +129,7 @@ def test_online_family_candidate_proposal(kind):
         model = SingleTaskGP(x[:8], y[:8], outcome_transform=None).eval()
         model = condition_temporal_gp(model, x[8:], y[8:])
     elif kind == "weighted":
-        model = make_temporal_weighted_gp(
-            x, y, torch.full_like(y, 0.02), as_of=0.7, half_life=0.2
-        )
+        model = make_temporal_weighted_gp(x, y, torch.full_like(y, 0.02), as_of=0.7, half_life=0.2)
     elif kind == "state_space":
         model = StateSpaceMaternGP(x[:8], y[:8]).eval()
         model.requires_grad_(False)
@@ -142,9 +140,7 @@ def test_online_family_candidate_proposal(kind):
         if kind == "replay":
             model = continue_temporal_svgp(base, x, y, epochs=2)
         else:
-            model = fit_temporal_weighted_svgp(
-                base, x, y, as_of=0.7, half_life=0.2, epochs=2
-            )
+            model = fit_temporal_weighted_svgp(base, x, y, as_of=0.7, half_life=0.2, epochs=2)
     model.eval()
     model.requires_grad_(False)
     bounds = x.new_tensor([[0.75], [1.0]])
