@@ -20,13 +20,13 @@ class DeterministicTransition:
 
 def test_elapsed_classification_lag():
     history = torch.tensor([0.0, 1.0, 0.0], dtype=torch.double)
-    times = history.new_tensor([0.0, 0.3, 0.7])
+    times = history.new_tensor([0.0, 0.25, 0.75])
     targets = history.new_tensor([1.0, 1.5])
     result = recursive_classification_forecast(
         DeterministicTransition(),
         history,
         steps=2,
-        response_lags=[0.4],
+        response_lags=[0.5],
         history_times=times,
         target_times=targets,
         encoding="index",
@@ -38,7 +38,7 @@ def test_elapsed_classification_lag():
             DeterministicTransition(),
             history,
             steps=2,
-            response_lags=[0.4],
+            response_lags=[0.5],
             history_times=times,
             target_times=targets,
             max_age=0.1,
@@ -49,9 +49,7 @@ def test_elapsed_classification_lag():
 @pytest.mark.parametrize("mode", ["joint", "marginal"])
 def test_classification_scenario_complete_paths(mode):
     torch.manual_seed(14)
-    scenarios = torch.tensor(
-        [[[0.0], [0.0], [0.0]], [[1.0], [1.0], [1.0]]], dtype=torch.double
-    )
+    scenarios = torch.tensor([[[0.0], [0.0], [0.0]], [[1.0], [1.0], [1.0]]], dtype=torch.double)
     weights = scenarios.new_tensor([0.25, 0.75])
     model = DeterministicTransition()
     fixed = scenario_classification_forecast(
