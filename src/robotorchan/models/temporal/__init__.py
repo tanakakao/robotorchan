@@ -20,6 +20,10 @@ from robotorchan.models.temporal.scalable import (
 from robotorchan.models.temporal.scenario import ScenarioMomentGP
 from robotorchan.models.temporal.state_space import StateSpaceMaternGP
 from robotorchan.models.temporal.weighted import make_temporal_weighted_gp
+from robotorchan.models.temporal.weighted_variational import (
+    WeightedVariationalELBO,
+    fit_temporal_weighted_svgp,
+)
 
 __all__ = [
     "CensoredSingleTaskGP",
@@ -30,9 +34,11 @@ __all__ = [
     "MultiOutputStateSpaceMaternGP",
     "ScenarioMomentGP",
     "StateSpaceMaternGP",
+    "WeightedVariationalELBO",
     "censored_gaussian_log_prob",
     "condition_temporal_gp",
     "continue_temporal_svgp",
+    "fit_temporal_weighted_svgp",
     "make_temporal_local_gp",
     "make_temporal_multioutput_svgp",
     "make_temporal_ski_gp",
