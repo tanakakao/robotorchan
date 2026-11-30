@@ -25,6 +25,9 @@ from robotorchan.temporal.forecast import (
     joint_forecast,
     scenario_forecast,
 )
+from robotorchan.temporal.forecast_metrics import ForecastMetrics, evaluate_forecast
+from robotorchan.temporal.forecast_scenarios import recursive_scenario_forecast
+from robotorchan.temporal.forecast_validation import RollingForecastResult, rolling_forecast_backtest
 from robotorchan.temporal.grid import SpaceTimeGrid, space_time_grid
 from robotorchan.temporal.kalman import KalmanResult, kalman_filter, kalman_smoother
 from robotorchan.temporal.kernels import make_temporal_kernel
@@ -69,6 +72,7 @@ __all__ = [
     "ChangePointKernel",
     "ChangeWindowKernel",
     "CorrelatedObservationState",
+    "ForecastMetrics",
     "ForecastResult",
     "KalmanResult",
     "LinearStateSpace",
@@ -76,6 +80,7 @@ __all__ = [
     "ParticleFilterResult",
     "RetrainingPolicy",
     "RobustKalmanResult",
+    "RollingForecastResult",
     "SpaceTimeGrid",
     "TemporalReplicateData",
     "TemporalTaskData",
@@ -95,6 +100,7 @@ __all__ = [
     "elapsed_autoregressive_rows",
     "elapsed_lag_features",
     "elapsed_mean_shift",
+    "evaluate_forecast",
     "filter_correlated_observations",
     "forecast_times",
     "joint_forecast",
@@ -113,8 +119,10 @@ __all__ = [
     "predicted_replicate_variance",
     "predictive_residuals",
     "recursive_forecast",
+    "recursive_scenario_forecast",
     "replicate_log_variance_data",
     "robust_kalman_filter",
+    "rolling_forecast_backtest",
     "rolling_mean_shift",
     "rolling_origin_splits",
     "scenario_forecast",
