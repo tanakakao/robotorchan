@@ -92,10 +92,14 @@ class StreamingVariationalGP(Model):
             or Y.shape != (len(X), 1)
         ):
             raise ValueError("Expected aligned nonempty scalar observation matrices")
-        if any(
-            t.dtype != self.inducing_points.dtype or t.device != self.inducing_points.device
-            for t in (X, Y)
-        ) or not torch.isfinite(X).all() or not torch.isfinite(Y).all():
+        if (
+            any(
+                t.dtype != self.inducing_points.dtype or t.device != self.inducing_points.device
+                for t in (X, Y)
+            )
+            or not torch.isfinite(X).all()
+            or not torch.isfinite(Y).all()
+        ):
             raise ValueError("Observations must be finite and match model dtype/device")
         if not math.isfinite(forgetting) or not 0 <= forgetting <= 1:
             raise ValueError("forgetting must be in [0, 1]")
@@ -114,9 +118,9 @@ class StreamingVariationalGP(Model):
         a = self._features(X)
         eye = torch.eye(len(self.inducing_points), dtype=X.dtype, device=X.device)
         precision = eye + forgetting * (self.precision - eye) + (a / noise) @ a.T
-        natural_mean = forgetting * self.natural_mean + a @ (
-            (Y[:, 0] - self.mean_module(X)) / noise
-        )[:, None]
+        natural_mean = (
+            forgetting * self.natural_mean + a @ ((Y[:, 0] - self.mean_module(X)) / noise)[:, None]
+        )
         precision = (precision + precision.T) * 0.5
         if not torch.isfinite(precision).all() or not torch.isfinite(natural_mean).all():
             raise RuntimeError("Nonfinite streaming natural parameters")
