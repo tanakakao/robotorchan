@@ -135,6 +135,11 @@ candidates, values = optimize(acq, bounds, q=2)
 | [68](examples/notebooks/68_decoupled_study_async.ipynb) | Study・部分tell・pending・retry |
 | [69](examples/notebooks/69_decoupled_bo_benchmark.ipynb) | 共通予算比較・統計的評価 |
 
+
+## ライブラリ比較
+
+ベイズ最適化と能動学習の比較結果は[日本語レポート](docs/benchmarks/cross_library/README.md)と[英語レポート](docs/benchmarks/cross_library/report_en.md)で確認できます。[再現手順](docs/benchmarks/cross_library/reproduction.md)には、小規模な実験の実行と、保存済み結果から図表を再生成するNotebookを掲載しています。
+
 ## ドキュメント
 
 目的に応じて次の順に進むと、モデル選択から理論、実行例まで辿れます。

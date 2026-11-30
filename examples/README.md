@@ -8,6 +8,8 @@
 [モデル選択](../docs/getting_started/model_selection.md) → [Model guides](../docs/models/README.md) →
 [理論確認](../docs/theory/README.md) → **実行例（現在地）**、という導線を想定しています。モデルの背景を確認したい場合は対応する理論章へ戻り、実装詳細が必要な場合は [architecture](../docs-internal/architecture/architecture.md) を参照してください。
 
+[ライブラリ比較Notebook](../benchmarks/cross_library/comparison.ipynb)では、保存済みの試行から収束曲線、分類の手法差、費用別の結果を再生成します。
+
 ## インストール
 
 Notebook 用依存関係を含めてインストールします。
