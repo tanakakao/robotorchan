@@ -12,6 +12,7 @@ from linear_operator.operators import DenseLinearOperator
 from torch import Tensor
 
 from robotorchan.models.standard.variational import SingleTaskVariationalGP
+from robotorchan.temporal.online import temporal_forgetting_weights
 
 
 class StreamingVariationalGP(Model):
@@ -78,12 +79,19 @@ class StreamingVariationalGP(Model):
 
     @torch.no_grad()
     def append_observations(
-        self, X: Tensor, Y: Tensor, *, forgetting: float = 1.0, Yvar: Tensor | None = None
+        self,
+        X: Tensor,
+        Y: Tensor,
+        *,
+        forgetting: float = 1.0,
+        Yvar: Tensor | None = None,
+        weights: Tensor | None = None,
     ) -> None:
         """Assimilate a new batch once, discounting old likelihood information.
 
         forgetting=1 preserves all compressed information. A smaller factor
         discounts the previous posterior-to-prior log density ratio.
+        Optional weights discount each new Gaussian likelihood separately.
         """
         if (
             X.ndim != 2
@@ -115,11 +123,25 @@ class StreamingVariationalGP(Model):
             ):
                 raise ValueError("Yvar must be aligned positive finite variances")
             noise = Yvar[:, 0]
+        if weights is None:
+            information_weight = noise.reciprocal()
+        else:
+            if (
+                weights.shape != (len(X),)
+                or weights.dtype != X.dtype
+                or weights.device != X.device
+                or not torch.isfinite(weights).all()
+                or (weights < 0).any()
+                or (weights > 1).any()
+            ):
+                raise ValueError("weights must be aligned finite values in [0, 1]")
+            information_weight = weights / noise
         a = self._features(X)
         eye = torch.eye(len(self.inducing_points), dtype=X.dtype, device=X.device)
-        precision = eye + forgetting * (self.precision - eye) + (a / noise) @ a.T
+        precision = eye + forgetting * (self.precision - eye) + (a * information_weight) @ a.T
         natural_mean = (
-            forgetting * self.natural_mean + a @ ((Y[:, 0] - self.mean_module(X)) / noise)[:, None]
+            forgetting * self.natural_mean
+            + a @ ((Y[:, 0] - self.mean_module(X)) * information_weight)[:, None]
         )
         precision = (precision + precision.T) * 0.5
         if not torch.isfinite(precision).all() or not torch.isfinite(natural_mean).all():
@@ -127,6 +149,39 @@ class StreamingVariationalGP(Model):
         torch.linalg.cholesky(precision)
         self.precision.copy_(precision)
         self.natural_mean.copy_(natural_mean)
+
+    def append_elapsed_observations(
+        self,
+        X: Tensor,
+        Y: Tensor,
+        *,
+        previous_as_of: float,
+        as_of: float,
+        half_life: float,
+        time_dim: int = 0,
+        Yvar: Tensor | None = None,
+    ) -> None:
+        """Apply elapsed-time discounting to compressed and new information.
+
+        The caller must supply the reference time of the current compressed
+        posterior. Initial SVGP information is treated as anchored at that
+        reference time, not retrospectively reweighted. Every new row must
+        lie in (previous_as_of, as_of], and must be assimilated only once.
+        """
+        if X.ndim != 2 or not 0 <= time_dim < X.shape[-1]:
+            raise ValueError("Expected matrix inputs and a valid time dimension")
+        if (
+            not math.isfinite(previous_as_of)
+            or not math.isfinite(as_of)
+            or as_of <= previous_as_of
+        ):
+            raise ValueError("Reference times must be finite and strictly increasing")
+        times = X[:, time_dim]
+        weights = temporal_forgetting_weights(times, as_of=as_of, half_life=half_life)
+        if (times <= previous_as_of).any() or (times > as_of).any():
+            raise ValueError("New times must lie in (previous_as_of, as_of]")
+        forgetting = math.exp2(-(as_of - previous_as_of) / half_life)
+        self.append_observations(X, Y, forgetting=forgetting, Yvar=Yvar, weights=weights)
 
     def posterior(
         self,
