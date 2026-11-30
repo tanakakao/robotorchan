@@ -1,5 +1,6 @@
 """Models with genuinely temporal inference semantics."""
 
+from robotorchan.models.temporal.adaptive import AdaptiveUpdateResult, adaptive_streaming_update
 from robotorchan.models.temporal.censored import CensoredSingleTaskGP, censored_gaussian_log_prob
 from robotorchan.models.temporal.colored_noise import ColoredNoiseStateSpaceGP
 from robotorchan.models.temporal.gpssm import GPStateSpaceModel
@@ -27,6 +28,7 @@ from robotorchan.models.temporal.weighted_variational import (
 )
 
 __all__ = [
+    "AdaptiveUpdateResult",
     "CensoredSingleTaskGP",
     "ColoredNoiseStateSpaceGP",
     "GPStateSpaceModel",
@@ -37,6 +39,7 @@ __all__ = [
     "StateSpaceMaternGP",
     "StreamingVariationalGP",
     "WeightedVariationalELBO",
+    "adaptive_streaming_update",
     "censored_gaussian_log_prob",
     "condition_temporal_gp",
     "continue_temporal_svgp",
