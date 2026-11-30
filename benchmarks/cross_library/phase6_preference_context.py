@@ -12,6 +12,7 @@ from math import acos, pi
 from pathlib import Path
 from time import perf_counter
 
+import numpy as np
 import torch
 from botorch.acquisition.analytic import LogExpectedImprovement
 from botorch.acquisition.preference import AnalyticExpectedUtilityOfBestOption
@@ -67,7 +68,10 @@ def preference(method, seed, history):
     optimum = utility(x.new_tensor([[optimum_x]])).item()
     random_pairs = torch.rand(4, 2, generator=torch.Generator().manual_seed(seed), dtype=x.dtype)
     for step in range(5):
-        torch.manual_seed(seed * 1009 + step)
+        step_seed = (seed * 1009 + step) % (2**32)
+        torch.manual_seed(step_seed)
+        # BoTorch's Laplace solver also initializes from NumPy's RNG.
+        np.random.seed(step_seed)
         start = perf_counter()
         model = preference_model(x, labels, method)
         fit_seconds = perf_counter() - start
@@ -217,7 +221,7 @@ def main():
         "lock_sha256": hashlib.sha256(lock.read_bytes()).hexdigest(),
         "platform": platform.platform(),
         "python": platform.python_version(),
-        "versions": {p: version(p) for p in ("torch", "botorch", "gpytorch")},
+        "versions": {p: version(p) for p in ("torch", "botorch", "gpytorch", "numpy", "scipy")},
         "device": "cpu",
         "dtype": "float64",
         "workers": args.workers,
