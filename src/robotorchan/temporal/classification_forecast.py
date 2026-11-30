@@ -23,6 +23,7 @@ class ClassificationForecastResult:
     label_samples: Tensor | None = None
     recursive: bool = False
     scenario_mixture: bool = False
+    task_axis: bool = False
 
     @property
     def predictive_entropy(self) -> Tensor:
@@ -61,7 +62,8 @@ class ClassificationForecastResult:
         ):
             raise ValueError("Expected valid class indices")
         indices = self.label_samples.new_tensor(classes)
-        event = torch.isin(self.label_samples, indices).any(-1)
+        horizon_dim = -2 if self.task_axis else -1
+        event = torch.isin(self.label_samples, indices).any(horizon_dim)
         return event.to(self.probabilities.dtype).mean(0)
 
 
