@@ -23,6 +23,7 @@ def recursive_scenario_forecast(
     target_times: Tensor | None = None,
     max_age: float | None = None,
     covariance_layout: str = "point_major",
+    sample_batch_size: int | None = None,
 ) -> ForecastResult:
     """Sample a complete covariate scenario once per recursive trajectory.
 
@@ -72,6 +73,7 @@ def recursive_scenario_forecast(
                 target_times=target_times,
                 max_age=max_age,
                 covariance_layout=covariance_layout,
+                sample_batch_size=sample_batch_size,
             )
             samples[mask] = forecast.samples
     return ForecastResult(samples.mean(0), samples.var(0, unbiased=False), samples)
