@@ -18,9 +18,7 @@ METHODS = ("persistence", "direct", "recursive_mean", "recursive_path", "joint")
 SCENARIOS = ("stationary", "nonstationary", "irregular")
 
 
-def forecast_benchmark_data(
-    *, scenario: str, seed: int, n: int
-) -> tuple[Tensor, Tensor]:
+def forecast_benchmark_data(*, scenario: str, seed: int, n: int) -> tuple[Tensor, Tensor]:
     """Generate a common seeded nonlinear series with optional irregular sampling."""
     if scenario not in SCENARIOS or n < 8:
         raise ValueError("Unknown scenario or insufficient observations")
