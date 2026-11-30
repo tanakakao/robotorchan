@@ -33,12 +33,7 @@ def multitask_classification_forecast(
     the grid internally. The binary block classifier treats time rows as
     batch dimensions, so use its long-format counterpart for joint paths.
     """
-    if (
-        X.ndim != 2
-        or not all(X.shape)
-        or not X.is_floating_point()
-        or not torch.isfinite(X).all()
-    ):
+    if X.ndim != 2 or not all(X.shape) or not X.is_floating_point() or not torch.isfinite(X).all():
         raise ValueError("Expected finite shared (H, d) input rows")
     if type(num_samples) is not int or num_samples < 0:
         raise ValueError("num_samples must be nonnegative")
