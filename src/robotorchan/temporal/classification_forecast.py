@@ -39,7 +39,7 @@ class ClassificationForecastResult:
     @property
     def mutual_information(self) -> Tensor | None:
         """Marginal BALD for fixed inputs; undefined for recursive histories."""
-        if self.probability_samples is None:
+        if self.recursive or self.probability_samples is None:
             return None
         p = self.probability_samples
         mean = p.mean(0)
