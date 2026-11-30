@@ -253,3 +253,40 @@ def test_streaming_forgetting_resets_old_information():
     torch.testing.assert_close(a.natural_mean, b.natural_mean)
     with pytest.raises(ValueError, match="forgetting"):
         a.append_observations(x[8:], y[8:], forgetting=1.1)
+
+
+def test_streaming_elapsed_forgetting_chunk_equivalence():
+    x = torch.arange(10, dtype=torch.double).unsqueeze(-1) / 10
+    y = x.sin()
+    model = make_temporal_svgp(x[:4], y[:4], num_inducing=3)
+    model.fit(epochs=3)
+    sequential, batch = StreamingVariationalGP(model), StreamingVariationalGP(model)
+    sequential.append_elapsed_observations(
+        x[4:7], y[4:7], previous_as_of=0.3, as_of=0.65, half_life=0.2
+    )
+    sequential.append_elapsed_observations(
+        x[7:], y[7:], previous_as_of=0.65, as_of=1.0, half_life=0.2
+    )
+    batch.append_elapsed_observations(
+        x[4:], y[4:], previous_as_of=0.3, as_of=1.0, half_life=0.2
+    )
+    torch.testing.assert_close(sequential.precision, batch.precision)
+    torch.testing.assert_close(sequential.natural_mean, batch.natural_mean)
+    torch.testing.assert_close(sequential.posterior(x).mean, batch.posterior(x).mean)
+    with pytest.raises(ValueError, match="New times"):
+        batch.append_elapsed_observations(
+            x[7:], y[7:], previous_as_of=1.0, as_of=1.1, half_life=0.2
+        )
+
+
+def test_streaming_zero_observation_weight():
+    x = torch.linspace(0, 1, 8, dtype=torch.double).unsqueeze(-1)
+    y = x.sin()
+    model = make_temporal_svgp(x[:4], y[:4], num_inducing=3)
+    model.fit(epochs=2)
+    streaming = StreamingVariationalGP(model)
+    precision = streaming.precision.clone()
+    natural_mean = streaming.natural_mean.clone()
+    streaming.append_observations(x[4:], y[4:], weights=x.new_zeros(4))
+    torch.testing.assert_close(streaming.precision, precision)
+    torch.testing.assert_close(streaming.natural_mean, natural_mean)
