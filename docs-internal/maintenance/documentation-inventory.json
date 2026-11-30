@@ -7083,6 +7083,11 @@
       "reason": "Phase 4 cross-library results, learning curves, and reproducibility metadata."
     },
     {
+      "path": "benchmarks/cross_library/phase9-results/materials/README.md",
+      "category": "Benchmark Report",
+      "reason": "Phase 9の材料組成・造形プロセス比較と再現手順。"
+    },
+    {
       "path": "benchmarks/cross_library/phase9-results/extended/README.md",
       "category": "Benchmark Report",
       "reason": "Phase 9の追加3事例の実用比較、データ出典、再現手順。"
