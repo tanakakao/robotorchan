@@ -36,6 +36,10 @@ def condition_temporal_gp(
         raise ValueError("noise must be positive, finite and aligned with Y")
     if not torch.isfinite(X).all() or not torch.isfinite(Y).all():
         raise ValueError("Observations must be finite")
+    if any(
+        t.dtype != model.raw_train_X.dtype or t.device != model.raw_train_X.device for t in (X, Y)
+    ):
+        raise ValueError("Observations must match model dtype and device")
     if model.training:
         raise ValueError("Conditioning requires an evaluation-mode model")
     with torch.no_grad():
@@ -61,8 +65,10 @@ def continue_temporal_svgp(
     parameters initialize the next optimization. This is not streaming
     variational Bayes with a posterior-to-prior correction.
     """
-    if model.num_outputs != 1 or hasattr(model, "input_transform") or hasattr(
-        model, "outcome_transform"
+    if (
+        model.num_outputs != 1
+        or getattr(model, "input_transform", None) is not None
+        or getattr(model, "outcome_transform", None) is not None
     ):
         raise ValueError("Replay continuation supports scalar, untransformed SVGPs")
     if X.ndim != 2 or X.shape[-1] != model.raw_train_X.shape[-1]:
@@ -76,8 +82,11 @@ def continue_temporal_svgp(
         for t in (X, Y)
     ):
         raise ValueError("Replay tensors must match model dtype and device")
+    # Preserve fixed inducing locations and other intentionally frozen parameters.
     updated = deepcopy(model)
-    updated.requires_grad_(True)
+    updated.train()
+    if not any(parameter.requires_grad for parameter in updated.parameters()):
+        raise ValueError("Replay continuation requires trainable model parameters")
     updated._store_raw_tensor("train_X", X)
     updated._store_raw_tensor("train_Y", Y)
     updated.fit(epochs=epochs, lr=lr, batch_size=batch_size)
