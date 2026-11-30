@@ -1,0 +1,1470 @@
+{
+  "commit": "ea0e105e368c4785d4c7b4b417a703ec699a3d6c",
+  "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+  "python": "3.12.14",
+  "device": "cpu",
+  "dtype": "float64",
+  "seed": 17,
+  "lock_hashes": {
+    "requirements-linux-x86_64-py312.lock": "9d6117599f9ab03da875f32320faf89e837960e171e82d2d8b05b1338b3128de",
+    "requirements-phase7-specialist.lock": "c7ff605e2d5986378b4344d518521ef356480609787db9296a67ef6edfb05744"
+  },
+  "package_metadata": [
+    {
+      "distribution": "botorch",
+      "version": "0.18.1",
+      "requires_python": ">=3.11",
+      "license_expression": "MIT",
+      "license_classifiers": [],
+      "project_urls": [
+        "Homepage, https://botorch.org",
+        "Documentation, https://botorch.org",
+        "Repository, https://github.com/meta-pytorch/botorch"
+      ]
+    },
+    {
+      "distribution": "ax-platform",
+      "version": "1.3.1",
+      "requires_python": ">=3.11",
+      "license_expression": "MIT",
+      "license_classifiers": [],
+      "project_urls": [
+        "Homepage, https://ax.dev/",
+        "Repository, https://github.com/facebook/Ax"
+      ]
+    },
+    {
+      "distribution": "optuna",
+      "version": "5.1.0",
+      "requires_python": ">=3.10",
+      "license_expression": null,
+      "license_classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "project_urls": [
+        "homepage, https://optuna.org/",
+        "repository, https://github.com/optuna/optuna",
+        "documentation, https://optuna.readthedocs.io",
+        "bugtracker, https://github.com/optuna/optuna/issues"
+      ]
+    },
+    {
+      "distribution": "baybe",
+      "version": "0.15.2",
+      "requires_python": "<3.16,>=3.10",
+      "license_expression": null,
+      "license_classifiers": [
+        "License :: OSI Approved :: Apache Software License"
+      ],
+      "project_urls": [
+        "Homepage, https://emdgroup.github.io/baybe/",
+        "Documentation, https://emdgroup.github.io/baybe/_autosummary/baybe.html",
+        "Changelog, https://emdgroup.github.io/baybe/misc/changelog_link.html",
+        "GitHub, https://github.com/emdgroup/baybe/",
+        "Issues, https://github.com/emdgroup/baybe/issues/"
+      ]
+    },
+    {
+      "distribution": "bofire",
+      "version": "0.5.0",
+      "requires_python": "<3.15,>=3.11.0",
+      "license_expression": null,
+      "license_classifiers": [
+        "License :: OSI Approved :: BSD License"
+      ],
+      "project_urls": [
+        "homepage, https://github.com/experimental-design/bofire"
+      ]
+    },
+    {
+      "distribution": "scikit-learn",
+      "version": "1.9.1",
+      "requires_python": ">=3.11",
+      "license_expression": "BSD-3-Clause",
+      "license_classifiers": [],
+      "project_urls": [
+        "homepage, https://scikit-learn.org",
+        "source, https://github.com/scikit-learn/scikit-learn",
+        "download, https://pypi.org/project/scikit-learn/#files",
+        "tracker, https://github.com/scikit-learn/scikit-learn/issues",
+        "release notes, https://scikit-learn.org/stable/whats_new"
+      ]
+    },
+    {
+      "distribution": "scikit-activeml",
+      "version": "1.0.1",
+      "requires_python": ">=3.10",
+      "license_expression": "BSD-3-Clause AND Apache-2.0 AND BSD-2-Clause",
+      "license_classifiers": [],
+      "project_urls": [
+        "Homepage, https://scikit-activeml.github.io",
+        "Source, https://github.com/scikit-activeml/scikit-activeml"
+      ]
+    }
+  ],
+  "results": [
+    {
+      "status": "ok",
+      "candidate": 1.0,
+      "score": 0.9099999999999999,
+      "scenario": "workflow_recommendation",
+      "path": "robotorchan",
+      "elapsed_seconds": 0.497969,
+      "warning_types": []
+    },
+    {
+      "status": "ok",
+      "candidate": 1.0,
+      "score": 0.9099999999999999,
+      "logical_statements": 7,
+      "explicit_keyword_arguments": 1,
+      "imported_symbols_used": [
+        "SingleTaskGP",
+        "optimize_acqf",
+        "qLogExpectedImprovement"
+      ],
+      "scenario": "single_objective",
+      "path": "robotorchan_low_level",
+      "elapsed_seconds": 0.079151,
+      "warning_types": []
+    },
+    {
+      "status": "ok",
+      "candidate": 1.0,
+      "score": 0.9099999999999999,
+      "logical_statements": 7,
+      "explicit_keyword_arguments": 1,
+      "imported_symbols_used": [
+        "BoTorchGP",
+        "ExactMarginalLogLikelihood",
+        "fit_gpytorch_mll",
+        "optimize_botorch",
+        "qLogExpectedImprovement"
+      ],
+      "scenario": "single_objective",
+      "path": "botorch_low_level",
+      "elapsed_seconds": 0.085824,
+      "warning_types": []
+    },
+    {
+      "status": "ok",
+      "candidate": 1.0,
+      "score": 0.9099999999999999,
+      "logical_statements": 8,
+      "explicit_keyword_arguments": 2,
+      "imported_symbols_used": [
+        "create_acquisition",
+        "create_model",
+        "create_optimizer"
+      ],
+      "scenario": "single_objective",
+      "path": "robotorchan_factory",
+      "elapsed_seconds": 0.17495,
+      "warning_types": []
+    },
+    {
+      "status": "ok",
+      "candidate": 1.0,
+      "score": 0.9099999999999999,
+      "logical_statements": 11,
+      "explicit_keyword_arguments": 5,
+      "imported_symbols_used": [
+        "create_study"
+      ],
+      "scenario": "single_objective",
+      "path": "robotorchan_study",
+      "elapsed_seconds": 0.080072,
+      "warning_types": []
+    },
+    {
+      "status": "ok",
+      "candidate": 0.21123193204402924,
+      "score": 0.7611057757465876,
+      "logical_statements": 12,
+      "explicit_keyword_arguments": 9,
+      "imported_symbols_used": [
+        "Client",
+        "RangeParameterConfig"
+      ],
+      "scenario": "single_objective",
+      "path": "ax",
+      "elapsed_seconds": 0.128894,
+      "warning_types": [
+        "DeprecationWarning"
+      ]
+    },
+    {
+      "status": "ok",
+      "candidate": 0.9652070824212483,
+      "score": 0.9296652034336091,
+      "logical_statements": 11,
+      "explicit_keyword_arguments": 9,
+      "imported_symbols_used": [
+        "FloatDistribution",
+        "TPESampler",
+        "create_optuna",
+        "create_trial"
+      ],
+      "scenario": "single_objective",
+      "path": "optuna",
+      "elapsed_seconds": 0.016295,
+      "warning_types": []
+    },
+    {
+      "status": "ok",
+      "candidate": 0.6820068900814679,
+      "score": 0.9996762479954596,
+      "logical_statements": 10,
+      "explicit_keyword_arguments": 4,
+      "imported_symbols_used": [
+        "Campaign",
+        "NumericalContinuousParameter",
+        "NumericalTarget",
+        "SearchSpace",
+        "SingleTargetObjective",
+        "torch"
+      ],
+      "scenario": "single_objective",
+      "path": "baybe",
+      "elapsed_seconds": 0.141519,
+      "warning_types": [
+        "UserWarning"
+      ]
+    },
+    {
+      "status": "ok",
+      "candidate": 1.0,
+      "score": 0.9099999999999999,
+      "logical_statements": 10,
+      "explicit_keyword_arguments": 13,
+      "imported_symbols_used": [
+        "ContinuousInput",
+        "ContinuousOutput",
+        "Domain",
+        "MaximizeObjective",
+        "SoboStrategy",
+        "map_strategy",
+        "torch"
+      ],
+      "scenario": "single_objective",
+      "path": "bofire",
+      "elapsed_seconds": 0.499805,
+      "warning_types": []
+    },
+    {
+      "status": "ok",
+      "candidate": 1.0,
+      "score": 0.9099999999999999,
+      "exported_columns": [
+        "number",
+        "state",
+        "value",
+        "x"
+      ],
+      "scenario": "dataframe",
+      "path": "robotorchan_study",
+      "elapsed_seconds": 0.077479,
+      "warning_types": []
+    },
+    {
+      "status": "ok",
+      "candidate": 0.6820068900814679,
+      "score": 0.9996762479954596,
+      "scenario": "dataframe",
+      "path": "baybe",
+      "elapsed_seconds": 0.143897,
+      "warning_types": []
+    },
+    {
+      "status": "ok",
+      "candidate": 1.0,
+      "score": 0.9099999999999999,
+      "scenario": "dataframe",
+      "path": "bofire",
+      "elapsed_seconds": 0.501108,
+      "warning_types": []
+    },
+    {
+      "status": "ok",
+      "candidate": 0.9652070824212483,
+      "score": 0.9296652034336091,
+      "scenario": "dataframe",
+      "path": "optuna",
+      "elapsed_seconds": 0.005046,
+      "warning_types": []
+    },
+    {
+      "status": "ok",
+      "pending_id": 4,
+      "completed_score": 0.9099999999999999,
+      "next_id": 5,
+      "scenario": "storage_resume",
+      "path": "robotorchan_study",
+      "elapsed_seconds": 0.173266,
+      "warning_types": []
+    },
+    {
+      "status": "ok",
+      "pending_id": 4,
+      "completed_score": 0.9296652034336091,
+      "next_id": 5,
+      "scenario": "storage_resume",
+      "path": "optuna",
+      "elapsed_seconds": 0.490513,
+      "warning_types": []
+    },
+    {
+      "status": "ok",
+      "pending_id": 4,
+      "completed_score": 0.7611057757465876,
+      "next_id": 5,
+      "scenario": "storage_resume",
+      "path": "ax",
+      "elapsed_seconds": 0.429424,
+      "warning_types": [
+        "DeprecationWarning"
+      ]
+    },
+    {
+      "status": "ok",
+      "restored_observations": 4,
+      "complete_observations": 5,
+      "scenario": "storage_resume",
+      "path": "baybe",
+      "elapsed_seconds": 0.157061,
+      "warning_types": []
+    },
+    {
+      "status": "ok",
+      "candidate": 0.9999999999999789,
+      "score": 0.9100000000000126,
+      "scenario": "candidate_constraint",
+      "path": "robotorchan",
+      "elapsed_seconds": 0.650028,
+      "warning_types": []
+    },
+    {
+      "status": "ok",
+      "candidate": 0.9999999999999789,
+      "score": 0.9100000000000126,
+      "scenario": "candidate_constraint",
+      "path": "botorch",
+      "elapsed_seconds": 0.588467,
+      "warning_types": []
+    },
+    {
+      "status": "ok",
+      "candidate": 1.0,
+      "score": 0.9099999999999999,
+      "acquisition_value": 0.0049282495041028905,
+      "scenario": "custom_model_and_acquisition",
+      "path": "robotorchan_factory",
+      "elapsed_seconds": 0.149578,
+      "warning_types": []
+    },
+    {
+      "status": "ok",
+      "candidate": 1.0,
+      "score": 0.9099999999999999,
+      "acquisition_value": 0.0049282495041028905,
+      "scenario": "custom_model_and_acquisition",
+      "path": "botorch",
+      "elapsed_seconds": 0.132722,
+      "warning_types": []
+    },
+    {
+      "status": "ok",
+      "candidate": [
+        0.6871191470660691,
+        0.5
+      ],
+      "score": 0.14889442271614303,
+      "cost": 0.325,
+      "scenario": "multi_fidelity",
+      "path": "robotorchan",
+      "elapsed_seconds": 1.011802,
+      "warning_types": []
+    },
+    {
+      "status": "ok",
+      "candidate": [
+        0.6871191470660691,
+        0.5
+      ],
+      "score": 0.14889442271614303,
+      "cost": 0.325,
+      "scenario": "multi_fidelity",
+      "path": "botorch",
+      "elapsed_seconds": 1.034224,
+      "warning_types": []
+    },
+    {
+      "status": "ok",
+      "pool_index": 28,
+      "candidate": [
+        0.347030034288764,
+        0.8669467102736235
+      ],
+      "label": 1,
+      "labeled_count_after_update": 13,
+      "native_prediction_shape": [
+        2
+      ],
+      "scenario": "classification_al",
+      "path": "robotorchan",
+      "elapsed_seconds": 1.613914,
+      "warning_types": [
+        "InputDataWarning"
+      ]
+    },
+    {
+      "status": "ok",
+      "pool_index": 76,
+      "candidate": [
+        0.30570368375629187,
+        0.8048970112577081
+      ],
+      "label": 1,
+      "labeled_count_after_update": 13,
+      "native_prediction_shape": [
+        1,
+        2
+      ],
+      "scenario": "classification_al",
+      "path": "scikit-learn",
+      "elapsed_seconds": 0.03474,
+      "warning_types": []
+    },
+    {
+      "status": "ok",
+      "pool_index": 43,
+      "candidate": [
+        0.46285890508443117,
+        0.18567010667175055
+      ],
+      "label": 1,
+      "labeled_count_after_update": 13,
+      "native_prediction_shape": [
+        1,
+        2
+      ],
+      "scenario": "classification_al",
+      "path": "scikit-activeml",
+      "elapsed_seconds": 0.040864,
+      "warning_types": []
+    },
+    {
+      "status": "ok",
+      "exception": "ValueError",
+      "message": "Unknown optimizer 'unknown_optimizer'. Use list_optimizers().",
+      "scenario": "invalid_input",
+      "path": "robotorchan_factory",
+      "elapsed_seconds": 1.5e-05,
+      "warning_types": []
+    },
+    {
+      "status": "ok",
+      "exception": "ValueError",
+      "message": "The input dataframe is missing columns for the following targets: {'score'}",
+      "scenario": "invalid_input",
+      "path": "baybe",
+      "elapsed_seconds": 0.002199,
+      "warning_types": []
+    },
+    {
+      "status": "ok",
+      "exception": "ValueError",
+      "message": "no col for output feature `score`",
+      "scenario": "invalid_input",
+      "path": "bofire",
+      "elapsed_seconds": 0.005473,
+      "warning_types": []
+    },
+    {
+      "status": "ok",
+      "exception": "ValueError",
+      "message": "`low <= high` must hold, but got (low=1.0, high=0.0).",
+      "scenario": "invalid_input",
+      "path": "optuna",
+      "elapsed_seconds": 1.3e-05,
+      "warning_types": []
+    },
+    {
+      "status": "ok",
+      "exception": "BotorchTensorDimensionError",
+      "message": "An explicit output dimension is required for targets. Expected Y with dimension 2 (got Y.dim()=1).",
+      "scenario": "invalid_input",
+      "path": "botorch",
+      "elapsed_seconds": 0.000136,
+      "warning_types": []
+    },
+    {
+      "status": "ok",
+      "exception": "AssertionError",
+      "message": "Experiment not set. Please call configure_experiment or load an experiment before utilizing any other methods on the Client.",
+      "scenario": "invalid_input",
+      "path": "ax",
+      "elapsed_seconds": 0.000293,
+      "warning_types": []
+    },
+    {
+      "status": "ok",
+      "attached_trial_id": 0,
+      "x": 1.5,
+      "configured_upper_bound": 1.0,
+      "scenario": "external_out_of_design",
+      "path": "ax",
+      "elapsed_seconds": 0.000346,
+      "warning_types": [
+        "RuntimeWarning"
+      ]
+    },
+    {
+      "status": "ok",
+      "error": null,
+      "algorithm": "qLogEI",
+      "batch_method": "sequential_pending",
+      "initial_data_id": "08b0d4c359716342dd7871e9bc53ca6a7ce526ec820b1c1f48f40172258eebae",
+      "candidate_batches": [
+        {
+          "X": [
+            [
+              0.1315174249920802,
+              2.0,
+              2.0
+            ]
+          ],
+          "Y_observed": [
+            [
+              0.3014311505836753
+            ]
+          ],
+          "constraints": [
+            []
+          ],
+          "costs": [
+            [
+              1.0
+            ]
+          ]
+        }
+      ],
+      "observations": 9,
+      "expected_batch_size": 1,
+      "scenario": "mixed",
+      "path": "robotorchan",
+      "elapsed_seconds": 1.229651,
+      "warning_types": []
+    },
+    {
+      "status": "ok",
+      "error": null,
+      "algorithm": "qLogEI",
+      "batch_method": "sequential_pending",
+      "initial_data_id": "08b0d4c359716342dd7871e9bc53ca6a7ce526ec820b1c1f48f40172258eebae",
+      "candidate_batches": [
+        {
+          "X": [
+            [
+              0.1315174249920802,
+              2.0,
+              2.0
+            ]
+          ],
+          "Y_observed": [
+            [
+              0.3014311505836753
+            ]
+          ],
+          "constraints": [
+            []
+          ],
+          "costs": [
+            [
+              1.0
+            ]
+          ]
+        }
+      ],
+      "observations": 9,
+      "expected_batch_size": 1,
+      "scenario": "mixed",
+      "path": "botorch",
+      "elapsed_seconds": 1.252503,
+      "warning_types": []
+    },
+    {
+      "status": "ok",
+      "error": null,
+      "algorithm": "Client:default_generation_strategy",
+      "batch_method": "multiple_trials",
+      "initial_data_id": "08b0d4c359716342dd7871e9bc53ca6a7ce526ec820b1c1f48f40172258eebae",
+      "candidate_batches": [
+        {
+          "X": [
+            [
+              0.21123193204402924,
+              4.0,
+              1.0
+            ]
+          ],
+          "Y_observed": [
+            [
+              1.3466478378446067
+            ]
+          ],
+          "constraints": [
+            []
+          ],
+          "costs": [
+            [
+              1.0
+            ]
+          ]
+        }
+      ],
+      "observations": 9,
+      "expected_batch_size": 1,
+      "scenario": "mixed",
+      "path": "ax",
+      "elapsed_seconds": 0.168413,
+      "warning_types": [
+        "DeprecationWarning"
+      ]
+    },
+    {
+      "status": "ok",
+      "error": null,
+      "algorithm": "TPESampler",
+      "batch_method": "sequential_pending",
+      "initial_data_id": "08b0d4c359716342dd7871e9bc53ca6a7ce526ec820b1c1f48f40172258eebae",
+      "candidate_batches": [
+        {
+          "X": [
+            [
+              0.2946650026871097,
+              2.0,
+              2.0
+            ]
+          ],
+          "Y_observed": [
+            [
+              0.22412896139019564
+            ]
+          ],
+          "constraints": [
+            []
+          ],
+          "costs": [
+            [
+              1.0
+            ]
+          ]
+        }
+      ],
+      "observations": 9,
+      "expected_batch_size": 1,
+      "scenario": "mixed",
+      "path": "optuna",
+      "elapsed_seconds": 0.009223,
+      "warning_types": []
+    },
+    {
+      "status": "ok",
+      "error": null,
+      "algorithm": "Campaign:default_recommender",
+      "batch_method": "library_batch",
+      "initial_data_id": "08b0d4c359716342dd7871e9bc53ca6a7ce526ec820b1c1f48f40172258eebae",
+      "candidate_batches": [
+        {
+          "X": [
+            [
+              0.3173062580694656,
+              1.0,
+              1.0
+            ]
+          ],
+          "Y_observed": [
+            [
+              0.48299324849890135
+            ]
+          ],
+          "constraints": [
+            []
+          ],
+          "costs": [
+            [
+              1.0
+            ]
+          ]
+        }
+      ],
+      "observations": 9,
+      "expected_batch_size": 1,
+      "scenario": "mixed",
+      "path": "baybe",
+      "elapsed_seconds": 1.039833,
+      "warning_types": []
+    },
+    {
+      "status": "ok",
+      "error": null,
+      "algorithm": "SoboStrategy",
+      "batch_method": "library_batch",
+      "initial_data_id": "08b0d4c359716342dd7871e9bc53ca6a7ce526ec820b1c1f48f40172258eebae",
+      "candidate_batches": [
+        {
+          "X": [
+            [
+              0.16409988737408526,
+              2.0,
+              2.0
+            ]
+          ],
+          "Y_observed": [
+            [
+              0.28173887439951073
+            ]
+          ],
+          "constraints": [
+            []
+          ],
+          "costs": [
+            [
+              1.0
+            ]
+          ]
+        }
+      ],
+      "observations": 9,
+      "expected_batch_size": 1,
+      "scenario": "mixed",
+      "path": "bofire",
+      "elapsed_seconds": 2.644758,
+      "warning_types": []
+    },
+    {
+      "status": "ok",
+      "error": null,
+      "algorithm": "qLogNEHVI",
+      "batch_method": "joint_acquisition",
+      "initial_data_id": "1efd364214c6ec18a2101629dbf533ebbdf7f2bcaf93f8c8110d47ca4a73c994",
+      "candidate_batches": [
+        {
+          "X": [
+            [
+              0.5834026382274563,
+              0.0980105245887262
+            ]
+          ],
+          "Y_observed": [
+            [
+              -2.269144039540932,
+              11.224648567765355
+            ]
+          ],
+          "constraints": [
+            []
+          ],
+          "costs": [
+            [
+              1.0
+            ]
+          ]
+        }
+      ],
+      "observations": 9,
+      "expected_batch_size": 1,
+      "scenario": "multiobjective",
+      "path": "robotorchan",
+      "elapsed_seconds": 0.443819,
+      "warning_types": [
+        "UserWarning"
+      ]
+    },
+    {
+      "status": "ok",
+      "error": null,
+      "algorithm": "qLogNEHVI",
+      "batch_method": "joint_acquisition",
+      "initial_data_id": "1efd364214c6ec18a2101629dbf533ebbdf7f2bcaf93f8c8110d47ca4a73c994",
+      "candidate_batches": [
+        {
+          "X": [
+            [
+              0.5834026382274563,
+              0.0980105245887262
+            ]
+          ],
+          "Y_observed": [
+            [
+              -2.269144039540932,
+              11.224648567765355
+            ]
+          ],
+          "constraints": [
+            []
+          ],
+          "costs": [
+            [
+              1.0
+            ]
+          ]
+        }
+      ],
+      "observations": 9,
+      "expected_batch_size": 1,
+      "scenario": "multiobjective",
+      "path": "botorch",
+      "elapsed_seconds": 0.40719,
+      "warning_types": []
+    },
+    {
+      "status": "ok",
+      "error": null,
+      "algorithm": "Client:default_generation_strategy",
+      "batch_method": "multiple_trials",
+      "initial_data_id": "1efd364214c6ec18a2101629dbf533ebbdf7f2bcaf93f8c8110d47ca4a73c994",
+      "candidate_batches": [
+        {
+          "X": [
+            [
+              0.21123193204402924,
+              0.9331669211387634
+            ]
+          ],
+          "Y_observed": [
+            [
+              -29.13983986651803,
+              9.071361883088752
+            ]
+          ],
+          "constraints": [
+            []
+          ],
+          "costs": [
+            [
+              1.0
+            ]
+          ]
+        }
+      ],
+      "observations": 9,
+      "expected_batch_size": 1,
+      "scenario": "multiobjective",
+      "path": "ax",
+      "elapsed_seconds": 0.154124,
+      "warning_types": [
+        "DeprecationWarning"
+      ]
+    },
+    {
+      "status": "ok",
+      "error": null,
+      "algorithm": "TPESampler",
+      "batch_method": "sequential_pending",
+      "initial_data_id": "1efd364214c6ec18a2101629dbf533ebbdf7f2bcaf93f8c8110d47ca4a73c994",
+      "candidate_batches": [
+        {
+          "X": [
+            [
+              0.2946650026871097,
+              0.5305867556052941
+            ]
+          ],
+          "Y_observed": [
+            [
+              -19.016141117164256,
+              11.370385436652906
+            ]
+          ],
+          "constraints": [
+            []
+          ],
+          "costs": [
+            [
+              1.0
+            ]
+          ]
+        }
+      ],
+      "observations": 9,
+      "expected_batch_size": 1,
+      "scenario": "multiobjective",
+      "path": "optuna",
+      "elapsed_seconds": 0.011987,
+      "warning_types": []
+    },
+    {
+      "status": "ok",
+      "error": null,
+      "algorithm": "Campaign:default_recommender",
+      "batch_method": "library_batch",
+      "initial_data_id": "1efd364214c6ec18a2101629dbf533ebbdf7f2bcaf93f8c8110d47ca4a73c994",
+      "candidate_batches": [
+        {
+          "X": [
+            [
+              0.5458146139735828,
+              0.07994004447585305
+            ]
+          ],
+          "Y_observed": [
+            [
+              -1.4906995539863956,
+              11.429337968159194
+            ]
+          ],
+          "constraints": [
+            []
+          ],
+          "costs": [
+            [
+              1.0
+            ]
+          ]
+        }
+      ],
+      "observations": 9,
+      "expected_batch_size": 1,
+      "scenario": "multiobjective",
+      "path": "baybe",
+      "elapsed_seconds": 0.547863,
+      "warning_types": []
+    },
+    {
+      "status": "ok",
+      "error": null,
+      "algorithm": "MoboStrategy",
+      "batch_method": "library_batch",
+      "initial_data_id": "1efd364214c6ec18a2101629dbf533ebbdf7f2bcaf93f8c8110d47ca4a73c994",
+      "candidate_batches": [
+        {
+          "X": [
+            [
+              0.5651065419689373,
+              0.11058862795015953
+            ]
+          ],
+          "Y_observed": [
+            [
+              -1.0681481002970443,
+              11.319952646598159
+            ]
+          ],
+          "constraints": [
+            []
+          ],
+          "costs": [
+            [
+              1.0
+            ]
+          ]
+        }
+      ],
+      "observations": 9,
+      "expected_batch_size": 1,
+      "scenario": "multiobjective",
+      "path": "bofire",
+      "elapsed_seconds": 4.726444,
+      "warning_types": []
+    },
+    {
+      "status": "ok",
+      "error": null,
+      "algorithm": "qLogNEI",
+      "batch_method": "joint_acquisition",
+      "initial_data_id": "97ab1b101e0f24245ef6edb68affdd0cf1d809a4f82107e167c7c978fe88d2ef",
+      "candidate_batches": [
+        {
+          "X": [
+            [
+              0.08083306554262673,
+              0.35889973558033883
+            ]
+          ],
+          "Y_observed": [
+            [
+              0.13534300468465574
+            ]
+          ],
+          "constraints": [
+            [
+              -0.11465699531534426,
+              0.8646569953153442
+            ]
+          ],
+          "costs": [
+            [
+              1.0
+            ]
+          ]
+        }
+      ],
+      "observations": 9,
+      "expected_batch_size": 1,
+      "scenario": "outcome_constraint",
+      "path": "robotorchan",
+      "elapsed_seconds": 0.604348,
+      "warning_types": []
+    },
+    {
+      "status": "ok",
+      "error": null,
+      "algorithm": "qLogNEI",
+      "batch_method": "joint_acquisition",
+      "initial_data_id": "97ab1b101e0f24245ef6edb68affdd0cf1d809a4f82107e167c7c978fe88d2ef",
+      "candidate_batches": [
+        {
+          "X": [
+            [
+              0.08083306554262673,
+              0.35889973558033883
+            ]
+          ],
+          "Y_observed": [
+            [
+              0.13534300468465574
+            ]
+          ],
+          "constraints": [
+            [
+              -0.11465699531534426,
+              0.8646569953153442
+            ]
+          ],
+          "costs": [
+            [
+              1.0
+            ]
+          ]
+        }
+      ],
+      "observations": 9,
+      "expected_batch_size": 1,
+      "scenario": "outcome_constraint",
+      "path": "botorch",
+      "elapsed_seconds": 0.642349,
+      "warning_types": []
+    },
+    {
+      "status": "ok",
+      "error": null,
+      "algorithm": "Client:default_generation_strategy",
+      "batch_method": "multiple_trials",
+      "initial_data_id": "97ab1b101e0f24245ef6edb68affdd0cf1d809a4f82107e167c7c978fe88d2ef",
+      "candidate_batches": [
+        {
+          "X": [
+            [
+              -0.5775361359119415,
+              0.8663338422775269
+            ]
+          ],
+          "Y_observed": [
+            [
+              1.0840823145594394
+            ]
+          ],
+          "constraints": [
+            [
+              0.8340823145594394,
+              -0.08408231455943938
+            ]
+          ],
+          "costs": [
+            [
+              1.0
+            ]
+          ]
+        }
+      ],
+      "observations": 9,
+      "expected_batch_size": 1,
+      "scenario": "outcome_constraint",
+      "path": "ax",
+      "elapsed_seconds": 0.186339,
+      "warning_types": [
+        "DeprecationWarning"
+      ]
+    },
+    {
+      "status": "ok",
+      "error": null,
+      "algorithm": "TPESampler",
+      "batch_method": "sequential_pending",
+      "initial_data_id": "97ab1b101e0f24245ef6edb68affdd0cf1d809a4f82107e167c7c978fe88d2ef",
+      "candidate_batches": [
+        {
+          "X": [
+            [
+              -0.4106699946257806,
+              0.06117351121058823
+            ]
+          ],
+          "Y_observed": [
+            [
+              0.17239204295977062
+            ]
+          ],
+          "constraints": [
+            [
+              -0.07760795704022938,
+              0.8276079570402294
+            ]
+          ],
+          "costs": [
+            [
+              1.0
+            ]
+          ]
+        }
+      ],
+      "observations": 9,
+      "expected_batch_size": 1,
+      "scenario": "outcome_constraint",
+      "path": "optuna",
+      "elapsed_seconds": 0.008653,
+      "warning_types": []
+    },
+    {
+      "status": "unsupported",
+      "error": "BayBE adapter does not support observed constraints.",
+      "algorithm": null,
+      "batch_method": null,
+      "initial_data_id": null,
+      "candidate_batches": [],
+      "observations": 0,
+      "expected_batch_size": 1,
+      "scenario": "outcome_constraint",
+      "path": "baybe",
+      "elapsed_seconds": 0.005121,
+      "warning_types": []
+    },
+    {
+      "status": "ok",
+      "error": null,
+      "algorithm": "SoboStrategy",
+      "batch_method": "library_batch",
+      "initial_data_id": "97ab1b101e0f24245ef6edb68affdd0cf1d809a4f82107e167c7c978fe88d2ef",
+      "candidate_batches": [
+        {
+          "X": [
+            [
+              0.11639983766158654,
+              0.4810288265285419
+            ]
+          ],
+          "Y_observed": [
+            [
+              0.24493765415906976
+            ]
+          ],
+          "constraints": [
+            [
+              -0.005062345840930238,
+              0.7550623458409302
+            ]
+          ],
+          "costs": [
+            [
+              1.0
+            ]
+          ]
+        }
+      ],
+      "observations": 9,
+      "expected_batch_size": 1,
+      "scenario": "outcome_constraint",
+      "path": "bofire",
+      "elapsed_seconds": 1.862114,
+      "warning_types": []
+    },
+    {
+      "status": "ok",
+      "error": null,
+      "algorithm": "Study:qLogEI",
+      "batch_method": "joint_acquisition",
+      "initial_data_id": "aa578aab14c30d820a1167ab898f185acc163b3a88114e9e31117c16a9999c74",
+      "candidate_batches": [
+        {
+          "X": [
+            [
+              4.156676588893651,
+              4.899098974250756
+            ],
+            [
+              0.6914444863028781,
+              13.556737684652566
+            ]
+          ],
+          "Y_observed": [
+            [
+              15.709949803455777
+            ],
+            [
+              91.27839892511876
+            ]
+          ],
+          "constraints": [
+            [],
+            []
+          ],
+          "costs": [
+            [
+              1.0
+            ],
+            [
+              1.0
+            ]
+          ]
+        }
+      ],
+      "observations": 10,
+      "expected_batch_size": 2,
+      "scenario": "batch",
+      "path": "robotorchan",
+      "elapsed_seconds": 0.175678,
+      "warning_types": [
+        "InputDataWarning"
+      ]
+    },
+    {
+      "status": "ok",
+      "error": null,
+      "algorithm": "qLogEI",
+      "batch_method": "joint_acquisition",
+      "initial_data_id": "aa578aab14c30d820a1167ab898f185acc163b3a88114e9e31117c16a9999c74",
+      "candidate_batches": [
+        {
+          "X": [
+            [
+              -5.0,
+              10.710823080610156
+            ],
+            [
+              4.526584939280631,
+              0.48995402748789585
+            ]
+          ],
+          "Y_observed": [
+            [
+              54.66928521239709
+            ],
+            [
+              9.133867449391103
+            ]
+          ],
+          "constraints": [
+            [],
+            []
+          ],
+          "costs": [
+            [
+              1.0
+            ],
+            [
+              1.0
+            ]
+          ]
+        }
+      ],
+      "observations": 10,
+      "expected_batch_size": 2,
+      "scenario": "batch",
+      "path": "botorch",
+      "elapsed_seconds": 0.224039,
+      "warning_types": []
+    },
+    {
+      "status": "ok",
+      "error": null,
+      "algorithm": "Client:default_generation_strategy",
+      "batch_method": "multiple_trials",
+      "initial_data_id": "aa578aab14c30d820a1167ab898f185acc163b3a88114e9e31117c16a9999c74",
+      "candidate_batches": [
+        {
+          "X": [
+            [
+              -1.8315210193395615,
+              13.997503817081451
+            ],
+            [
+              -5.0,
+              10.691124677730746
+            ]
+          ],
+          "Y_observed": [
+            [
+              29.13983986651803
+            ],
+            [
+              54.92482810187435
+            ]
+          ],
+          "constraints": [
+            [],
+            []
+          ],
+          "costs": [
+            [
+              1.0
+            ],
+            [
+              1.0
+            ]
+          ]
+        }
+      ],
+      "observations": 10,
+      "expected_batch_size": 2,
+      "scenario": "batch",
+      "path": "ax",
+      "elapsed_seconds": 0.724431,
+      "warning_types": [
+        "DeprecationWarning"
+      ]
+    },
+    {
+      "status": "ok",
+      "error": null,
+      "algorithm": "TPESampler",
+      "batch_method": "sequential_pending",
+      "initial_data_id": "aa578aab14c30d820a1167ab898f185acc163b3a88114e9e31117c16a9999c74",
+      "candidate_batches": [
+        {
+          "X": [
+            [
+              -0.580024959693354,
+              7.9588013340794115
+            ],
+            [
+              -2.127188195787577,
+              1.0185053728693705
+            ]
+          ],
+          "Y_observed": [
+            [
+              19.016141117164256
+            ],
+            [
+              85.05949339404415
+            ]
+          ],
+          "constraints": [
+            [],
+            []
+          ],
+          "costs": [
+            [
+              1.0
+            ],
+            [
+              1.0
+            ]
+          ]
+        }
+      ],
+      "observations": 10,
+      "expected_batch_size": 2,
+      "scenario": "batch",
+      "path": "optuna",
+      "elapsed_seconds": 0.009905,
+      "warning_types": []
+    },
+    {
+      "status": "ok",
+      "error": null,
+      "algorithm": "Campaign:default_recommender",
+      "batch_method": "library_batch",
+      "initial_data_id": "aa578aab14c30d820a1167ab898f185acc163b3a88114e9e31117c16a9999c74",
+      "candidate_batches": [
+        {
+          "X": [
+            [
+              5.087033325420177,
+              1.5682867947549763
+            ],
+            [
+              -5.0,
+              10.712710252918814
+            ]
+          ],
+          "Y_observed": [
+            [
+              13.617191712518029
+            ],
+            [
+              54.64484409199673
+            ]
+          ],
+          "constraints": [
+            [],
+            []
+          ],
+          "costs": [
+            [
+              1.0
+            ],
+            [
+              1.0
+            ]
+          ]
+        }
+      ],
+      "observations": 10,
+      "expected_batch_size": 2,
+      "scenario": "batch",
+      "path": "baybe",
+      "elapsed_seconds": 0.5476,
+      "warning_types": []
+    },
+    {
+      "status": "ok",
+      "error": null,
+      "algorithm": "SoboStrategy",
+      "batch_method": "library_batch",
+      "initial_data_id": "aa578aab14c30d820a1167ab898f185acc163b3a88114e9e31117c16a9999c74",
+      "candidate_batches": [
+        {
+          "X": [
+            [
+              10.0,
+              3.6853881045350296
+            ],
+            [
+              -5.0,
+              10.73355201301826
+            ]
+          ],
+          "Y_observed": [
+            [
+              2.408853414158969
+            ],
+            [
+              54.37539228231645
+            ]
+          ],
+          "constraints": [
+            [],
+            []
+          ],
+          "costs": [
+            [
+              1.0
+            ],
+            [
+              1.0
+            ]
+          ]
+        }
+      ],
+      "observations": 10,
+      "expected_batch_size": 2,
+      "scenario": "batch",
+      "path": "bofire",
+      "elapsed_seconds": 1.119675,
+      "warning_types": []
+    }
+  ]
+}

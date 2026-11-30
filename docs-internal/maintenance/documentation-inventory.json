@@ -7083,6 +7083,11 @@
       "reason": "Phase 4 cross-library results, learning curves, and reproducibility metadata."
     },
     {
+      "path": "benchmarks/cross_library/phase8-results/README.md",
+      "category": "Benchmark Report",
+      "reason": "比較Phase 8の実行可能なAPI・運用・拡張性の比較。"
+    },
+    {
       "path": "benchmarks/cross_library/phase7-results/README.md",
       "category": "Benchmark Report",
       "reason": "Active learning cross-library protocol, learning curves, calibration and reproducibility instructions."
