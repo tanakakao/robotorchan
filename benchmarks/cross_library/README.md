@@ -160,3 +160,9 @@ including batch selection and corrupted training feedback.
 The [Phase 8 report](phase8-results/README.md) compares public API calls,
 DataFrame workflows, batching, history restoration, external evaluation,
 extensibility and software adoption conditions with executable examples.
+
+## Phase 9 practical dataset benchmarks
+
+The [Phase 9 report](phase9-results/README.md) covers budgeted candidate
+selection on fixed public concrete formulations and simulated building designs,
+with paired offline runs, observed constraints, and checksum-verified data.
