@@ -5,6 +5,7 @@ from botorch.acquisition.monte_carlo import qUpperConfidenceBound
 from botorch.acquisition.multi_objective.logei import qLogExpectedHypervolumeImprovement
 from botorch.acquisition.objective import GenericMCObjective
 from botorch.optim import optimize_acqf, optimize_acqf_mixed
+from botorch.sampling.list_sampler import ListSampler
 from botorch.sampling.normal import SobolQMCNormalSampler
 from botorch.utils.multi_objective.box_decompositions.non_dominated import (
     FastNondominatedPartitioning,
@@ -69,13 +70,20 @@ def test_multioutput_streaming_candidate_proposal():
     assert posterior.rsample(torch.Size([4])).shape == (4, 2, 2)
     ref = y.min(dim=0).values - 0.1
     partition = FastNondominatedPartitioning(ref_point=ref, Y=y)
-    multi = qLogExpectedHypervolumeImprovement(model, ref_point=ref.tolist(), partitioning=partition)
+    multi = qLogExpectedHypervolumeImprovement(
+        model=model,
+        ref_point=ref.tolist(),
+        partitioning=partition,
+    )
     constrained = qLogExpectedImprovement(
         model,
-        best_f=y[:, 0].max(),
+        best_f=y[y[:, 1] <= 0.5, 0].max(),
         objective=GenericMCObjective(lambda samples, X=None: samples[..., 0]),
         constraints=[lambda samples: samples[..., 1] - 0.5],
-        sampler=SobolQMCNormalSampler(torch.Size([16])),
+        sampler=ListSampler(
+            SobolQMCNormalSampler(torch.Size([16]), seed=42),
+            SobolQMCNormalSampler(torch.Size([16]), seed=43),
+        ),
     )
     bounds = x.new_tensor([[0.75], [1.0]])
     for acq in (multi, constrained):
@@ -102,8 +110,6 @@ def test_multioutput_partial_observation_update():
     torch.testing.assert_close(
         updated.models[1].precision, eye + 0.8 * (initial.models[1].precision - eye)
     )
-    torch.testing.assert_close(
-        updated.models[1].natural_mean, 0.8 * initial.models[1].natural_mean
-    )
+    torch.testing.assert_close(updated.models[1].natural_mean, 0.8 * initial.models[1].natural_mean)
     assert not torch.equal(updated.models[0].precision, initial.models[0].precision)
     assert torch.isfinite(updated.posterior(x[-2:]).mean).all()
