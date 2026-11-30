@@ -6,6 +6,8 @@ import json
 import multiprocessing as mp
 import platform
 import subprocess
+import warnings
+from collections import Counter
 from dataclasses import asdict
 from importlib.metadata import version
 from pathlib import Path
@@ -19,6 +21,7 @@ from botorch.acquisition.monte_carlo import qSimpleRegret
 from botorch.acquisition.multi_step_lookahead import qMultiStepLookahead
 from botorch.acquisition.risk_measures import Expectation
 from botorch.exceptions.errors import ModelFittingError
+from botorch.exceptions.warnings import OptimizationWarning
 from botorch.fit import fit_gpytorch_mll
 from botorch.models import SingleTaskGP
 from botorch.models.transforms.input import InputPerturbation
@@ -199,7 +202,9 @@ def run(job):
     torch.set_num_threads(1)
     torch.manual_seed(seed)
     np.random.seed(seed)
-    with threadpool_limits(1):
+    with threadpool_limits(1), warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always", OptimizationWarning)
+        warnings.simplefilter("always", RuntimeWarning)
         started = perf_counter()
         try:
             row.update(CAMPAIGNS[scenario](method, seed, row["history"]))
@@ -207,6 +212,13 @@ def run(job):
         except (ModelFittingError, ArithmeticError, RuntimeError, ValueError) as error:
             row.update(status="error", error_type=type(error).__name__, error=str(error))
         row["runtime_seconds"] = perf_counter() - started
+    row["warning_counts"] = dict(
+        Counter(
+            warning.category.__name__
+            for warning in caught
+            if issubclass(warning.category, (OptimizationWarning, RuntimeWarning))
+        )
+    )
     return row
 
 
@@ -237,6 +249,7 @@ def main():
         "device": "cpu",
         "workers": args.workers,
         "numeric_threads": 1,
+        "logical_cpus": mp.cpu_count(),
         "cells": CELLS,
         "seeds": args.seeds,
         "causal": {
