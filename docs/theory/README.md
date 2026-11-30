@@ -38,6 +38,7 @@
 - [32. 異種モデルによる分類制約付きベイズ最適化](32_heterogeneous_classification_constraints.md)
 - [33. Decoupled Bayesian Optimization](33_decoupled_bayesian_optimization.md)
 - [オンラインGP・忘却・適応的再学習](temporal_online_gp.md)
+- [時系列の確率的予測](temporal_forecasting.md)
 - [獲得関数の詳細理論](acquisition/README.md)
 - [候補最適化の詳細理論](optimization/README.md)
 
