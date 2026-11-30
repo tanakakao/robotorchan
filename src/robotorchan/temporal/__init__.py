@@ -27,7 +27,10 @@ from robotorchan.temporal.forecast import (
 )
 from robotorchan.temporal.forecast_metrics import ForecastMetrics, evaluate_forecast
 from robotorchan.temporal.forecast_scenarios import recursive_scenario_forecast
-from robotorchan.temporal.forecast_validation import RollingForecastResult, rolling_forecast_backtest
+from robotorchan.temporal.forecast_validation import (
+    RollingForecastResult,
+    rolling_forecast_backtest,
+)
 from robotorchan.temporal.grid import SpaceTimeGrid, space_time_grid
 from robotorchan.temporal.kalman import KalmanResult, kalman_filter, kalman_smoother
 from robotorchan.temporal.kernels import make_temporal_kernel
