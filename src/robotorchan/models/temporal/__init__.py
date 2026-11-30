@@ -19,6 +19,7 @@ from robotorchan.models.temporal.scalable import (
 )
 from robotorchan.models.temporal.scenario import ScenarioMomentGP
 from robotorchan.models.temporal.state_space import StateSpaceMaternGP
+from robotorchan.models.temporal.weighted import make_temporal_weighted_gp
 
 __all__ = [
     "CensoredSingleTaskGP",
@@ -36,6 +37,7 @@ __all__ = [
     "make_temporal_multioutput_svgp",
     "make_temporal_ski_gp",
     "make_temporal_svgp",
+    "make_temporal_weighted_gp",
     "temporal_inducing_indices",
     "temporal_local_indices",
 ]
