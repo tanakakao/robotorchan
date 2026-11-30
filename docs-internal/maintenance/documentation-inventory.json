@@ -7471,6 +7471,16 @@
       "path": "docs/guide/temporal_online_gp.md",
       "category": "Guide",
       "reason": "Model selection, public API contracts, prequential evaluation and adaptive online GP usage."
+    },
+    {
+      "path": "docs/theory/temporal_forecasting.md",
+      "category": "Theory",
+      "reason": "Probabilistic multi-horizon forecasting, pathwise conditioning and proper scoring rules."
+    },
+    {
+      "path": "docs/guide/temporal_forecasting.md",
+      "category": "Guide",
+      "reason": "Forecast adapter contracts, scenarios, model selection and rolling-origin evaluation."
     }
   ],
   "status": "Documentation restructuring complete; local validation passed. Remote CI has not been run.",
