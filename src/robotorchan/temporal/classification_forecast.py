@@ -14,12 +14,14 @@ class ClassificationForecastResult:
 
     Probability samples have shape (B, ..., H, C); label samples are
     class indices of shape (B, ..., H). Labels are conditionally independent
-    given the sampled probability trajectory, not marginally independent.
+    given the sampled probability trajectory for fixed future inputs.
+    Recursive results instead have history-dependent conditional probabilities.
     """
 
     probabilities: Tensor
     probability_samples: Tensor | None = None
     label_samples: Tensor | None = None
+    recursive: bool = False
 
     @property
     def predictive_entropy(self) -> Tensor:
@@ -29,14 +31,14 @@ class ClassificationForecastResult:
 
     @property
     def epistemic_variance(self) -> Tensor | None:
-        """Variance of the probabilities, not of the categorical observation."""
-        if self.probability_samples is None:
+        """Epistemic variance for fixed inputs; undefined for recursive histories."""
+        if self.recursive or self.probability_samples is None:
             return None
         return self.probability_samples.var(0, unbiased=False)
 
     @property
     def mutual_information(self) -> Tensor | None:
-        """Marginal BALD estimated from the same probability samples."""
+        """Marginal BALD for fixed inputs; undefined for recursive histories."""
         if self.probability_samples is None:
             return None
         p = self.probability_samples
