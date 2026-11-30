@@ -14,6 +14,7 @@ from robotorchan.temporal.classification_metrics import (
     TemporalClassificationMetrics,
     evaluate_classification_forecast,
 )
+from robotorchan.temporal.classification_multitask import multitask_classification_forecast
 from robotorchan.temporal.classification_recursive import recursive_classification_forecast
 from robotorchan.temporal.classification_scenarios import (
     recursive_scenario_classification_forecast,
@@ -136,6 +137,7 @@ __all__ = [
     "make_spatiotemporal_kernel",
     "make_temporal_kernel",
     "matern_state_space",
+    "multitask_classification_forecast",
     "multivariate_future_moments",
     "multivariate_kalman_filter",
     "multivariate_smoothed_moments",
