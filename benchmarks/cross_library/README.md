@@ -173,3 +173,11 @@ and multiclass defect labels, with checksum-verified source data.
 The [Phase 10 report](phase10-results/README.md) synthesizes the campaign
 evidence, defines the limits of matched comparisons, documents the artifact
 audit fix, and prioritizes follow-up work.
+
+## Phase 11 reports and notebook
+
+Read the [Japanese report](../../docs/benchmarks/cross_library/README.md) or
+[English report](../../docs/benchmarks/cross_library/report_en.md). The
+[reproduction guide](../../docs/benchmarks/cross_library/reproduction.md) links
+the archived evidence, a [comparison notebook](comparison.ipynb), and a
+two-seed matched campaign.
