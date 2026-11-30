@@ -50,6 +50,12 @@ CELLS = {
     "binary_input_uncertainty": (("random", 1), ("entropy", 1), ("sklearn_entropy", 1)),
 }
 
+SPECIALIST_CELLS = {
+    scenario: (("specialist_random", 1), ("specialist_entropy", 1))
+    for scenario in CELLS
+    if scenario.startswith("binary") or scenario in ("multiclass", "ordinal")
+}
+
 
 def targets(scenario, x):
     a, b = x.unbind(dim=-1)
@@ -105,6 +111,17 @@ def design(scenario, seed):
 
 
 def learner(task, policy, x, y, seed):
+    if policy.startswith("specialist_"):
+        from skactiveml.classifier import ParzenWindowClassifier
+
+        model = ParzenWindowClassifier(
+            metric_dict={"gamma": 8.0}, class_prior=0.1, random_state=seed
+        ).fit(x.numpy(), y.numpy())
+
+        def predict(z):
+            return torch.from_numpy(model.predict_proba(z.numpy()))
+
+        return model, predict
     if policy.startswith("sklearn_"):
         return None, fit_model(task, "sklearn_gp", x, y, seed, EPOCHS)
     if task == "regression":
@@ -212,6 +229,17 @@ def pick_pool(policy, model, predict, x, q, rng):
     return score.argsort(descending=True, stable=True)[:q]
 
 
+def pick_specialist(model, x, y, candidates, rng):
+    from skactiveml.pool import UncertaintySampling
+
+    seed = torch.randint(0, 2**31, (), generator=rng).item()
+    strategy = UncertaintySampling(method="entropy", random_state=seed)
+    indices = strategy.query(
+        X=x.numpy(), y=y.numpy(), clf=model, fit_clf=False, candidates=candidates.numpy()
+    )
+    return torch.from_numpy(indices)
+
+
 def pick_continuous(policy, model, x, rng):
     if policy == "continuous_random":
         return torch.rand((1, 2), dtype=x.dtype, generator=rng), False
@@ -266,8 +294,13 @@ def trial(job):
                     observed = targets(scenario, query)
                     point["fallback"] = fallback
                 else:
+                    candidates = pool[available]
                     with torch.no_grad():
-                        indices = pick_pool(policy, model, predict, pool[available], q, rng)
+                        if policy == "specialist_entropy":
+                            indices = pick_specialist(model, x, y, candidates, rng)
+                        else:
+                            rule = "random" if policy == "specialist_random" else policy
+                            indices = pick_pool(rule, model, predict, candidates, q, rng)
                     selected = available[indices]
                     query, observed = pool[selected], pool_y[selected]
                     point["pool_indices"] = selected.tolist()
@@ -287,7 +320,9 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--seeds", type=int, nargs="+", default=list(range(100, 125)))
     parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument("--specialist", action="store_true", help="Run scikit-activeml baselines.")
     args = parser.parse_args()
+    cells = SPECIALIST_CELLS if args.specialist else CELLS
     if (
         args.workers < 1
         or len(set(args.seeds)) != len(args.seeds)
@@ -307,7 +342,7 @@ def main():
         dtype="float64",
         numeric_threads=1,
         workers=args.workers,
-        cells=CELLS,
+        cells=cells,
         seeds=args.seeds,
         initial=INITIAL,
         additional_labels=BUDGET,
@@ -319,15 +354,24 @@ def main():
         level_set_threshold_band=THRESHOLD_BAND,
         regression_observation_sd=0.1,
     )
+    if args.specialist:
+        specialist_lock = source.with_name("requirements-phase7-specialist.lock")
+        manifest["specialist_lock_sha256"] = hashlib.sha256(
+            specialist_lock.read_bytes()
+        ).hexdigest()
+        manifest["versions"]["scikit-activeml"] = version("scikit-activeml")
+        manifest["specialist_parzen"] = {"gamma": 8.0, "class_prior": 0.1}
     args.output.mkdir(parents=True, exist_ok=False)
     (args.output / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
-    jobs = [(s, p, q, seed) for seed in args.seeds for s, cells in CELLS.items() for p, q in cells]
+    jobs = [
+        (s, p, q, seed) for seed in args.seeds for s, policies in cells.items() for p, q in policies
+    ]
     with ExitStack() as stack:
         streams = {
             scenario: stack.enter_context(
                 (args.output / f"{scenario}.jsonl").open("x", buffering=1)
             )
-            for scenario in CELLS
+            for scenario in cells
         }
         pool = stack.enter_context(mp.get_context("spawn").Pool(args.workers, maxtasksperchild=50))
         for row in pool.imap(trial, jobs, chunksize=1):
