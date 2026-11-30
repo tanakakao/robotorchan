@@ -8,6 +8,14 @@ from robotorchan.models.temporal.multioutput_colored_noise import (
     MultiOutputColoredNoiseStateSpaceGP,
 )
 from robotorchan.models.temporal.multivariate_state import MultiOutputStateSpaceMaternGP
+from robotorchan.models.temporal.scalable import (
+    make_temporal_local_gp,
+    make_temporal_multioutput_svgp,
+    make_temporal_ski_gp,
+    make_temporal_svgp,
+    temporal_inducing_indices,
+    temporal_local_indices,
+)
 from robotorchan.models.temporal.scenario import ScenarioMomentGP
 from robotorchan.models.temporal.state_space import StateSpaceMaternGP
 
@@ -21,4 +29,10 @@ __all__ = [
     "ScenarioMomentGP",
     "StateSpaceMaternGP",
     "censored_gaussian_log_prob",
+    "make_temporal_local_gp",
+    "make_temporal_multioutput_svgp",
+    "make_temporal_ski_gp",
+    "make_temporal_svgp",
+    "temporal_inducing_indices",
+    "temporal_local_indices",
 ]

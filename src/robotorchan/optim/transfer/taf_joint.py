@@ -10,6 +10,7 @@ from botorch.acquisition.monte_carlo import qExpectedImprovement
 from botorch.acquisition.objective import GenericMCObjective
 from botorch.models.model import Model
 from botorch.sampling.normal import SobolQMCNormalSampler
+from botorch.utils.transforms import concatenate_pending_points
 from torch import Tensor
 
 
@@ -41,6 +42,7 @@ class qTransferAcquisitionFunction(AcquisitionFunction):
         if mc_samples < 1:
             raise ValueError("mc_samples must be positive")
         super().__init__(model=target_model)
+        self.X_pending = None
         self.source_models = torch.nn.ModuleList(source_models)
         self.register_buffer("weights", weights.detach().clone())
         self.register_buffer("best_f", torch.as_tensor(best_f).detach().clone())
@@ -56,8 +58,9 @@ class qTransferAcquisitionFunction(AcquisitionFunction):
             ),
         )
 
+    @concatenate_pending_points
     def forward(self, X: Tensor) -> Tensor:
-        """Return a joint improvement value for each t-batch."""
+        """Return joint improvement over candidates and any pending points."""
         result = self.weights[-1] * self.target_qei(X)
         incumbent = self.best_f.to(dtype=result.dtype, device=result.device)
         for weight, model in zip(self.weights[:-1], self.source_models, strict=True):

@@ -8,6 +8,7 @@ import torch
 from botorch.acquisition.acquisition import AcquisitionFunction
 from botorch.models.model import Model
 from botorch.posteriors.ensemble import EnsemblePosterior
+from botorch.utils.transforms import concatenate_pending_points
 from torch import Tensor
 
 
@@ -28,6 +29,7 @@ class ExpectedPredictiveInformationGain(AcquisitionFunction):
         target_weights: Tensor | None = None,
     ) -> None:
         super().__init__(model=model)
+        self.X_pending = None
         if target_X.ndim != 2:
             raise ValueError("target_X must have shape (n_target, d).")
         if target_X.shape[-2] == 0:
@@ -85,6 +87,7 @@ class ExpectedPredictiveInformationGain(AcquisitionFunction):
 class qExpectedPredictiveInformationGain(ExpectedPredictiveInformationGain):
     """Mean marginal Gaussian EPIG across q candidates, not joint information gain."""
 
+    @concatenate_pending_points
     def forward(self, X: Tensor) -> Tensor:
         if X.shape[-2] < 1:
             raise ValueError("qExpectedPredictiveInformationGain requires q >= 1.")
@@ -111,7 +114,11 @@ class qJointExpectedPredictiveInformationGain(ExpectedPredictiveInformationGain)
         self.candidate_noise_function = candidate_noise_function
         self.target_noise_function = target_noise_function
 
+    @concatenate_pending_points
     def forward(self, X: Tensor) -> Tensor:
+        return self._joint_information(X)
+
+    def _joint_information(self, X: Tensor) -> Tensor:
         q = X.shape[-2]
         if q < 1:
             raise ValueError("qJointExpectedPredictiveInformationGain requires q >= 1.")
@@ -187,6 +194,7 @@ class qConditionalExpectedPredictiveInformationGain(qJointExpectedPredictiveInfo
             observation_noise=observation_noise,
             target_weights=target_weights,
         )
+        del self.X_pending
         self.register_buffer("X_pending", None)
         self.set_X_pending(X_pending)
 
@@ -202,8 +210,8 @@ class qConditionalExpectedPredictiveInformationGain(qJointExpectedPredictiveInfo
         if X.shape[-2] < 1:
             raise ValueError("qConditionalExpectedPredictiveInformationGain requires q >= 1.")
         if self.X_pending is None or self.X_pending.shape[-2] == 0:
-            return super().forward(X)
+            return self._joint_information(X)
         pending = self.X_pending.to(dtype=X.dtype, device=X.device)
         pending = pending.expand(*X.shape[:-2], *pending.shape)
         joint = torch.cat((pending, X), dim=-2)
-        return super().forward(joint) - super().forward(pending)
+        return self._joint_information(joint) - self._joint_information(pending)

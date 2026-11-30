@@ -123,6 +123,56 @@ class StateSpaceMaternGP(SupervisedTrainingDataMixin, FittableModelMixin, Model)
             self.noise_variance,
         )
 
+    def prepare_future_prediction(self) -> None:
+        """Freeze a terminal-state snapshot for repeated inference.
+
+        Call after fitting, with model parameters frozen. The snapshot is
+        nonpersistent and is discarded when entering training mode.
+        """
+        if self.training or any(p.requires_grad for p in self.parameters()):
+            raise RuntimeError("Future prediction preparation requires eval and frozen parameters")
+        with torch.no_grad():
+            self._future_filter = kalman_filter(
+                self.state_space(),
+                self.raw_train_X[:, 0],
+                self.raw_train_Y[:, 0] - self.mean_constant,
+                self.noise_variance,
+                retain_history=False,
+            )
+            self._future_snapshot = tuple(
+                t.detach().clone() for t in (*self.parameters(), *self.buffers())
+            )
+
+    def clear_future_prediction(self) -> None:
+        """Discard the optional inference snapshot."""
+        self._future_filter = None
+        self._future_snapshot = None
+
+    def train(self, mode: bool = True):
+        if mode:
+            self.clear_future_prediction()
+        return super().train(mode)
+
+    def _terminal_filter(self, system, times, centered, noise) -> KalmanResult:
+        cached = getattr(self, "_future_filter", None)
+        if cached is not None:
+            current = (*self.parameters(), *self.buffers())
+            snapshot = self._future_snapshot
+            if (
+                not self.training
+                and not any(p.requires_grad for p in self.parameters())
+                and len(current) == len(snapshot)
+                and all(
+                    a.device == b.device
+                    and a.dtype == b.dtype
+                    and torch.allclose(a, b, rtol=0, atol=0, equal_nan=True)
+                    for a, b in zip(current, snapshot, strict=True)
+                )
+            ):
+                return cached
+            self.clear_future_prediction()
+        return kalman_filter(system, times, centered, noise, retain_history=False)
+
     def log_likelihood(self) -> Tensor:
         """Exact Gaussian innovations log likelihood at current parameters."""
         return self.filter().log_likelihood
@@ -187,7 +237,7 @@ class StateSpaceMaternGP(SupervisedTrainingDataMixin, FittableModelMixin, Model)
         centered = self.raw_train_Y[:, 0] - self.mean_constant
         noise = self.noise_variance
         if (query >= times[-1]).all():
-            filtered = kalman_filter(system, times, centered, noise)
+            filtered = self._terminal_filter(system, times, centered, noise)
             mean, covariance = future_matern_moments(
                 system,
                 filtered,

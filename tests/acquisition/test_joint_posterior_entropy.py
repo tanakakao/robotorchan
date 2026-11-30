@@ -7,6 +7,12 @@ import torch
 from botorch.models import SingleTaskGP
 
 from robotorchan.acquisition import qJointPosteriorEntropy
+from robotorchan.acquisition.active_learning.epig import (
+    qConditionalExpectedPredictiveInformationGain,
+    qExpectedPredictiveInformationGain,
+    qJointExpectedPredictiveInformationGain,
+)
+from robotorchan.acquisition.active_learning.straddle import qBoundaryVariance, qStraddle
 from robotorchan.acquisition.registry import get_acquisition_registry_entry
 from robotorchan.optim.backends import optimize_acqf_sampling
 
@@ -51,3 +57,42 @@ def test_joint_entropy_optimizes_a_real_q_batch() -> None:
     assert candidates.shape == (4, 1)
     torch.testing.assert_close(value.reshape(()), acquisition(candidates.unsqueeze(0)).reshape(()))
     assert torch.isfinite(value).all()
+
+
+@pytest.mark.parametrize(
+    "kind", ["straddle", "boundary", "entropy", "marginal_epig", "joint_epig", "conditional_epig"]
+)
+def test_regression_acquisitions_pending_contract(kind: str) -> None:
+    x = torch.linspace(0, 1, 7, dtype=torch.double).unsqueeze(-1)
+    model = SingleTaskGP(x, x.sin()).eval()
+    targets = x.new_tensor([[0.15], [0.85]])
+    factories = {
+        "straddle": lambda: qStraddle(model, target=0.5),
+        "boundary": lambda: qBoundaryVariance(model, target=0.5),
+        "entropy": lambda: qJointPosteriorEntropy(model),
+        "marginal_epig": lambda: qExpectedPredictiveInformationGain(
+            model, targets, observation_noise=0.01
+        ),
+        "joint_epig": lambda: qJointExpectedPredictiveInformationGain(
+            model, targets, observation_noise=0.01
+        ),
+        "conditional_epig": lambda: qConditionalExpectedPredictiveInformationGain(
+            model, targets, observation_noise=0.01
+        ),
+    }
+    acq = factories[kind]()
+    candidate = x.new_tensor([[[0.25]], [[0.75]]])
+    pending = x.new_tensor([[0.5]])
+    expanded = pending.expand(2, 1, 1)
+    combined = torch.cat([expanded, candidate], dim=-2)
+    assert acq.X_pending is None
+    with torch.no_grad():
+        baseline = acq(candidate)
+        expected = acq(combined)
+        if kind == "conditional_epig":
+            expected = expected - acq(expanded)
+        acq.set_X_pending(pending)
+        torch.testing.assert_close(acq(candidate), expected)
+        acq.set_X_pending(None)
+        assert acq.X_pending is None
+        torch.testing.assert_close(acq(candidate), baseline)

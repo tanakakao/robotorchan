@@ -383,3 +383,19 @@ ScenarioMomentGP exposes a Gaussian moment approximation for acquisition
 optimization, not exact mixture utility. Candidate-specific scenarios
 require matching q; category offsets and feasible actual-time ranges
 are caller responsibilities.
+
+## Phase 10: scalable temporal GP
+
+Model constructors live in models/temporal/scalable.py and reuse native exact
+and variational GP wrappers. Time-only SKI uses a stationary grid kernel and
+locally disables LOVE prediction approximations for variable t-batch sizes.
+SVGP selects chronological observed inducing rows; mixed inducing rows are
+fixed. Independent multioutput SVGP returns native ModelList. Local GP fixes
+its subset before fitting and respects an optional observation-time cutoff.
+StateSpaceMaternGP supports terminal-only filtering and explicit frozen
+future-inference snapshots; validation still scans parameter/buffer snapshots.
+Training and historical smoothing retain their existing contracts.
+Benchmark diagnostics live in temporal/scalable_benchmark.py; the notebook
+uses those functions rather than duplicating evaluation code. RSS is a
+whole-process peak, and matrix-factor storage is a separate theoretical metric.
+No online updating or arbitrary nonstationary SKI support is implied.
