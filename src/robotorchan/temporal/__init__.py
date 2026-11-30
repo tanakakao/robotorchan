@@ -52,8 +52,8 @@ from robotorchan.temporal.observation_noise import (
 )
 from robotorchan.temporal.online import temporal_forgetting_weights, temporal_window_indices
 from robotorchan.temporal.particle_filter import ParticleFilterResult, bootstrap_particle_filter
-from robotorchan.temporal.regimes import ChangePointKernel, ChangeWindowKernel, MultiRegimeKernel
 from robotorchan.temporal.recursive_forecast import recursive_forecast
+from robotorchan.temporal.regimes import ChangePointKernel, ChangeWindowKernel, MultiRegimeKernel
 from robotorchan.temporal.replicates import TemporalReplicateData, temporal_replicates
 from robotorchan.temporal.robust_filter import RobustKalmanResult, robust_kalman_filter
 from robotorchan.temporal.shift import elapsed_mean_shift, rolling_mean_shift
