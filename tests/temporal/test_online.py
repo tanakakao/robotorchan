@@ -1,6 +1,9 @@
 import pytest
 import torch
 
+from robotorchan.models.standard.single_task import SingleTaskGP
+from robotorchan.models.temporal.online import condition_temporal_gp, continue_temporal_svgp
+from robotorchan.models.temporal.scalable import make_temporal_svgp
 from robotorchan.models.temporal.state_space import StateSpaceMaternGP
 from robotorchan.temporal.kalman import kalman_filter
 from robotorchan.temporal.online import temporal_forgetting_weights, temporal_window_indices
@@ -73,3 +76,45 @@ def test_state_space_append_matches_full(fixed_noise):
     with pytest.raises(ValueError, match="initial_state"):
         model.append_observations(x[-1:], y[-1:], None if var is None else var[-1:])
     torch.testing.assert_close(model.raw_train_X, x)
+
+
+def test_exact_online_conditioning_matches_full():
+    x = torch.linspace(0, 1, 10, dtype=torch.double).unsqueeze(-1)
+    y = x.sin()
+    model = SingleTaskGP(x[:5], y[:5], outcome_transform=None)
+    model.eval()
+    updated = condition_temporal_gp(model, x[5:7], y[5:7])
+    updated = condition_temporal_gp(updated, x[7:], y[7:])
+    full = SingleTaskGP(x, y, outcome_transform=None)
+    full.load_state_dict(model.state_dict())
+    full.eval()
+    query = x.new_tensor([[1.1], [1.3]])
+    actual, expected = updated.posterior(query), full.posterior(query)
+    torch.testing.assert_close(actual.mean, expected.mean)
+    torch.testing.assert_close(actual.mvn.covariance_matrix, expected.mvn.covariance_matrix)
+    assert model.train_inputs[0].shape[-2] == 5
+    assert updated.train_inputs[0].shape[-2] == 10
+
+
+@pytest.mark.parametrize("mixed", [False, True])
+def test_svgp_replay_continuation(mixed):
+    torch.manual_seed(11)
+    x = torch.linspace(0, 1, 12, dtype=torch.double).unsqueeze(-1)
+    if mixed:
+        x = torch.cat((x, (torch.arange(len(x)) % 2).to(x).unsqueeze(-1)), dim=-1)
+    y = x[:, :1].sin()
+    model = make_temporal_svgp(
+        x[:8],
+        y[:8],
+        num_inducing=4,
+        cat_dims=[1] if mixed else None,
+        learn_inducing_points=not mixed,
+    )
+    model.fit(epochs=2, batch_size=4)
+    before = model.model.variational_strategy.inducing_points.detach().clone()
+    updated = continue_temporal_svgp(model, x, y, epochs=2, batch_size=4)
+    assert model.raw_train_X.shape[0] == 8
+    torch.testing.assert_close(updated.raw_train_X, x)
+    assert torch.isfinite(updated.posterior(x[-2:]).mean).all()
+    if mixed:
+        torch.testing.assert_close(updated.model.variational_strategy.inducing_points, before)
