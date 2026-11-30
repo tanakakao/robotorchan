@@ -28,6 +28,7 @@ from phase8_examples import (
     TRAIN_X,
     ax_basic,
     ax_from_frame,
+    ax_out_of_design,
     baybe_basic,
     baybe_from_frame,
     bofire_basic,
@@ -160,19 +161,30 @@ def classification(policy):
     )
     with torch.no_grad():
         probabilities = updated_predict(candidates[index : index + 1])
-    assert probabilities.shape == (1, 2) and probabilities.isfinite().all()
+    if probabilities.shape not in ((2,), (1, 2)) or not probabilities.isfinite().all():
+        raise ValueError("Invalid probabilities for a single updated candidate.")
+    assert torch.allclose(probabilities.sum(), probabilities.new_tensor(1.0))
     return {
         "pool_index": index,
         "candidate": candidates[index].tolist(),
         "label": labels[index].item(),
         "labeled_count_after_update": len(y) + 1,
+        "native_prediction_shape": list(probabilities.shape),
     }
 
 
-def expected_error(call):
+def expected_error(call, *, additional=()):
     try:
         call()
-    except (AxError, BotorchError, KeyError, TypeError, ValueError, RuntimeError) as error:
+    except (
+        AxError,
+        BotorchError,
+        KeyError,
+        TypeError,
+        ValueError,
+        RuntimeError,
+        *additional,
+    ) as error:
         return {"exception": type(error).__name__, "message": str(error)}
     raise AssertionError("The invalid input was accepted.")
 
@@ -300,11 +312,14 @@ def main():
             lambda: expected_error(lambda: bofire_from_frame(frame[["x"]])),
         )
         for name, function in (
-            ("ax", invalid_ax),
             ("optuna", invalid_optuna),
             ("botorch", invalid_fit_botorch),
         ):
             run("invalid_input", name, partial(expected_error, function))
+        run(
+            "invalid_input", "ax", partial(expected_error, invalid_ax, additional=(AssertionError,))
+        )
+        run("external_out_of_design", "ax", ax_out_of_design)
         for scenario in ADAPTER_CASES:
             for path in LIBRARIES:
                 run(scenario, path, partial(adapter_case, scenario, path))

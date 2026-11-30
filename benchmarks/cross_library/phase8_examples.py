@@ -249,6 +249,13 @@ def invalid_ax():
     return Client().get_next_trials(max_trials=1)
 
 
+def ax_out_of_design():
+    client = Client()
+    client.configure_experiment(parameters=[RangeParameterConfig("x", (0.0, 1.0), "float")])
+    index = client.attach_trial(parameters={"x": 1.5})
+    return {"attached_trial_id": index, "x": 1.5, "configured_upper_bound": 1.0}
+
+
 def invalid_optuna():
     return FloatDistribution(1.0, 0.0)
 
