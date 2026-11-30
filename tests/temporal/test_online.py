@@ -5,6 +5,7 @@ from robotorchan.models.standard.single_task import SingleTaskGP
 from robotorchan.models.temporal.online import condition_temporal_gp, continue_temporal_svgp
 from robotorchan.models.temporal.scalable import make_temporal_svgp
 from robotorchan.models.temporal.state_space import StateSpaceMaternGP
+from robotorchan.models.temporal.weighted import make_temporal_weighted_gp
 from robotorchan.temporal.kalman import kalman_filter
 from robotorchan.temporal.online import temporal_forgetting_weights, temporal_window_indices
 from robotorchan.temporal.state_space import matern_state_space
@@ -118,3 +119,43 @@ def test_svgp_replay_continuation(mixed):
     assert torch.isfinite(updated.posterior(x[-2:]).mean).all()
     if mixed:
         torch.testing.assert_close(updated.model.variational_strategy.inducing_points, before)
+
+
+@pytest.mark.parametrize("mixed", [False, True])
+def test_weighted_temporal_gp(mixed):
+    x = torch.linspace(0, 1, 6, dtype=torch.double).unsqueeze(-1)
+    y = x.sin()
+    if mixed:
+        x = torch.cat((x, (torch.arange(len(x)) % 2).to(x).unsqueeze(-1)), dim=-1)
+    var = torch.full_like(y, 0.02)
+    model = make_temporal_weighted_gp(
+        x, y, var, as_of=0.8, half_life=0.4, max_count=3, cat_dims=[1] if mixed else None
+    )
+    torch.testing.assert_close(model.raw_train_X, x[2:5])
+    torch.testing.assert_close(
+        model.raw_train_Yvar, var[2:5] / torch.exp2(-(0.8 - x[2:5, :1]) / 0.4)
+    )
+    model.eval()
+    assert torch.isfinite(model.posterior(x[-2:]).mean).all()
+
+
+def test_weighted_gp_matches_power_likelihood():
+    x = torch.linspace(0, 1, 5, dtype=torch.double).unsqueeze(-1)
+    y = x.sin()
+    var = torch.full_like(y, 0.03)
+    model = make_temporal_weighted_gp(x, y, var, as_of=1.0, half_life=0.5)
+    model.eval()
+    query = x.new_tensor([[0.4], [1.2]])
+    with torch.no_grad():
+        k = model.covar_module(x).to_dense()
+        cross = model.covar_module(query, x).to_dense()
+        kqq = model.covar_module(query).to_dense()
+        weights = torch.exp2(-(1.0 - x[:, 0]) / 0.5)
+        c = k + torch.diag(var[:, 0] / weights)
+        mean = model.mean_module(query) + cross @ torch.linalg.solve(
+            c, y[:, 0] - model.mean_module(x)
+        )
+        cov = kqq - cross @ torch.linalg.solve(c, cross.T)
+        posterior = model.posterior(query)
+    torch.testing.assert_close(posterior.mean[:, 0], mean)
+    torch.testing.assert_close(posterior.mvn.covariance_matrix, cov)
