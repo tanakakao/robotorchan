@@ -143,5 +143,7 @@ optimizer comparisons.
 
 See the [advanced BO benchmark campaigns](phase6-results/README.md) for
 high-dimensional trust-region BO, budgeted multi-fidelity BO, Safe BO, transfer BO,
-combinatorial BO, preference BO, and contextual BO.
-The report includes seed-paired estimates and reproducibility instructions.
+combinatorial BO, preference BO, contextual BO, causal BO, decoupled BO,
+input-robust BO, and lookahead BO. The report maps each planned area to an
+executed comparison or a theoretical reference and includes seed-paired
+estimates and reproducibility instructions.

@@ -1,5 +1,27 @@
 # Phase 6 advanced BO comparisons
 
+The table maps the planned methods to measured comparisons and external
+references. Each measured result applies to the stated synthetic fixture,
+budget, seed set, and implementation. For original implementations with only
+a method reference, a numerical head-to-head remains outside this campaign.
+
+| Planned area | Executed comparison | Reference and scope |
+| --- | --- | --- |
+| High-dimensional BO | Ackley 20D and sparse sphere 50D with global and local Thompson sampling | [High-dimensional model theory](../../../docs/theory/21_advanced_high_dimensional_models.md) covers sparse priors and embeddings. The [SAASBO paper](https://proceedings.mlr.press/v161/eriksson21a.html) illustrates sparsity in the model prior. The measured trust-region policies instead restrict the local search domain. |
+| TuRBO-1 / TuRBO-m | Global BoTorch Thompson sampling, robotorchan TuRBO-1 and TuRBO-3, and Sobol | Original TuRBO code and the BoTorch tutorial are methodology references. The campaign uses a common 36-evaluation budget and the repository's region allocation and restart rules. |
+| Multi-Fidelity | Target-only policies and MFKG on two costed fidelity fixtures | Public BoTorch MFKG and mixed optimization are exercised with two discrete fidelities. |
+| Cost-aware | Uniform and known-cost weighting of the same MFKG reward | Costs are known and deterministic. Both policies reserve funds for terminal target evaluation. |
+| Safe BO | Mean versus confidence filtering and safety-uncertainty expansion, q=1 and q=2 | [SafeOpt](https://proceedings.mlr.press/v37/sui15.html) uses reachability and expander reasoning. The measured finite-pool filters use predicted bounds and report actual synthetic violations. |
+| Preference BO | BoTorch and robotorchan analytic EUBO plus random pairs | [Preferential BO](https://proceedings.mlr.press/v70/gonzalez17a.html) motivates optimization from pair feedback. This campaign uses noise-free pair judgments and the public pairwise GP/EUBO path. |
+| Transfer BO | Target-only EI, fixed-weight TAF, and RGPE in aligned and misaligned source scenarios | RGPE rankings and TAF improvement weights are exercised on one source and a sequential budget. |
+| Combinatorial BO | BOCS and COMBO variants against discrete baselines | The [combinatorial BO theory](../../../docs/theory/27_combinatorial_bayesian_optimization.md) relates the quadratic and graph-diffusion surrogates to the original papers. The measured policies use the local surrogate and search recipes. |
+| Causal BO | Single-set GP-BO, random interventions, set-wise CBO, and GP-SCM | [Aglietti et al.](https://proceedings.mlr.press/v108/aglietti20a) provides the intervention-selection reference. The fixture supplies a known DAG and identical initial interventions. |
+| Contextual BO | robotorchan and BoTorch fixed-context LogEI versus context-blind LogEI | The context is known before each proposal, and the optimum varies with it. |
+| Decoupled BO | Coupled and decoupled Sobol and EPIG policies at a common cost cap | [Hypervolume KG](https://proceedings.mlr.press/v202/daulton23a.html) directly values multi-objective recommendations after partial observations. EPIG instead values predictive information. The experiment scores both sampling policies by oracle hypervolume at their recommendations. |
+| Robust BO | Nominal and input-perturbed qSimpleRegret | The [BoTorch input-perturbation tutorial](https://botorch.org/docs/v0.15.0/tutorials/risk_averse_bo_with_input_perturbations) informs the construction. The experiment uses expected deployment reward over seven offsets. |
+| Lookahead BO | LogEI, public BoTorch qKG, and a two-evaluation one-shot tree | [Jiang et al.](https://proceedings.neurips.cc/paper_files/paper/2020/hash/d1d5923fc822531bbfd9d87d4760914b-Abstract.html) provides the tree construction. The experiment uses a short horizon and small fantasy counts. |
+| PFN-based BO (reference) | Theory comparison | [PFNs4BO](https://proceedings.mlr.press/v202/muller23a.html) approximates posterior prediction by in-context inference with a pretrained network. The measured campaigns fit GP hyperparameters per trial. A shared PFN model, prior, and experiment protocol were outside this campaign. |
+
 ## High-dimensional trust-region campaign
 
 This campaign compares batch Thompson sampling over the whole domain, the
@@ -396,6 +418,132 @@ python benchmarks/cross_library/phase6_preference_context_report.py \
 ```
 
 The campaigns use noise-free synthetic objectives and short budgets.
-Independent preference implementations, noisy judgments, mixed contexts,
-causal BO, decoupled BO, robust BO and additional lookahead comparisons
-remain open.
+Independent preference implementations, noisy judgments, and mixed contexts
+are outside the measured scope.
+
+## Causal BO with a known intervention graph
+
+The [causal benchmark](../../../src/robotorchan/benchmarks/causal.py) supplies
+the deterministic graph `X → M → Y ← Z` and the known maximum `Y = 0`.
+Each method starts with the same six actual hard interventions, two for
+each of the sets `{X}`, `{Z}`, and `{X, Z}`. All four methods make four more
+interventions. The ordinary GP baseline proposes and trains only on joint
+interventions, while the causal and random policies can choose the set.
+GP-SCM uses the measured mediator from the shared initial and subsequent
+records. It receives no additional observational dataset. Costs of the
+three intervention sets are respectively 1, 1.5, and 3. Reported cost
+includes initialization, and near-optimal means regret at most 0.01.
+
+## Decoupled BO with asymmetric output costs
+
+The [decoupled benchmark](../../../src/robotorchan/benchmarks/decoupled.py)
+uses Branin–Currin with output costs 1 and 3. Four common fully observed
+Sobol points consume 16 of the common budget of 24. A coupled policy buys
+both outputs at each proposed point. A decoupled policy can also buy one
+eligible output. For Sobol proposals, the decoupled baseline samples an
+affordable evaluation mask uniformly. EPIG uses the existing masked
+acquisition over a finite Sobol candidate pool.
+
+At each observed cost, the fitted GPs recommend posterior-mean
+nondominated points in the same 64-point grid per seed. Hypervolume is
+computed from the true responses of those recommendations using the
+fixture's reference point. This scoring probe is held out from acquisition
+and fitting. The cost curves carry the latest recommendation forward until
+the next affordable measurement. Recommendation hypervolume can decrease
+after a model update.
+
+## Input-robust BO under deployment perturbations
+
+The synthetic objective has a narrow peak and a lower, wider peak. Each
+policy observes six shared initial points and five additional points at
+their nominal inputs. A recommendation maximizes the fitted score over a
+257-point grid. The nominal policy uses the GP posterior at the stated
+input. The expected-reward policy uses BoTorch `InputPerturbation` and
+`Expectation` to average over seven equally weighted offsets between −0.12
+and 0.12, clipped to the domain. Both use qSimpleRegret with q=1. Deployment
+regret is the difference between the best true expected deployment score
+on the grid and the score at the recommended point. The nominal score
+at that point is also recorded. This fixture uses a known discrete
+perturbation law and evaluates expected reward.
+
+## Lookahead BO on Branin
+
+All three policies use the same six initial Sobol observations, the same
+`SingleTaskGP` fit recipe, and four sequential queries. LogEI targets
+improvement over the best observation. qKG values the posterior mean after
+one fantasy observation, using four fantasies. The one-shot multi-step
+tree uses two fantasies per stage and terminal posterior mean. On the
+last query that policy switches to qKG so it plans within the remaining
+budget. The outcomes report best observed Branin regret and acquisition
+proposal time separately. The small restart, raw-sample, and fantasy
+budgets bound CPU cost and affect the optimizer solutions.
+
+## Causal, decoupled, robust, and lookahead results
+
+- [Environment, budget, and source revision](remaining/manifest.json)
+- [Seed-level checkpoints, numerical warnings, and outcomes](remaining/results.jsonl)
+- [Final distributions and success counts](remaining/summary.csv)
+- [Paired differences and 95% bootstrap intervals](remaining/paired.csv)
+- [Checkpoint distributions](remaining/curves.csv)
+
+![Median and interquartile bands for the final four Phase 6 comparisons](remaining/curves.png)
+
+All 325 planned runs in the four final comparisons completed across 25
+seeds. Separate pilots for seeds 100 and 115 reproduced all 26 outcome
+records outside wall time. Across all Phase 6 campaigns, 1,647 of 1,650
+runs completed. The three failures were the preference fits described above.
+
+| Final comparison | Paired mean difference [95% interval] |
+| --- | ---: |
+| Causal GP-SCM minus joint-only GP: simple regret | −0.00455 [−0.01041, +0.00192] |
+| Causal GP-SCM minus joint-only GP: cumulative evaluation cost | −2.10 [−2.80, −1.40] |
+| Decoupled EPIG minus coupled EPIG: recommendation hypervolume | −39.2 [−144.6, +61.5] |
+| Expected qSimpleRegret minus nominal qSimpleRegret: deployment regret | −0.0902 [−0.1512, −0.0296] |
+| Two-step lookahead minus LogEI: simple regret | +0.530 [−1.119, +2.255] |
+| Two-step lookahead minus LogEI: total proposal time in seconds | +27.36 [+24.24, +30.61] |
+
+- **Causal**. GP-SCM reached regret at most 0.01 in 21 of 25 runs, compared
+  with 16 for joint-only GP. GP-SCM incurred a lower intervention cost
+  at the shared count. The regret and near-optimal-rate intervals include
+  zero. The set-wise CBO policy reduced cost and incurred higher regret
+  than the joint-only GP baseline.
+- **Decoupled**. All methods reached the cap of 24. The EPIG and Sobol
+  mask comparisons yielded hypervolume intervals spanning zero on this
+  fixture.
+- **Robust**. Mean deployment regret fell from 0.1069 to 0.0167, while
+  the expected-reward policy sacrificed nominal score. Both had median
+  deployment regret below 0.0005, so the mean deployment difference
+  reflects the larger misses in some seeds.
+- **Lookahead**. Median cumulative proposal times for LogEI, qKG, and the
+  two-step policy were 0.34 s, 3.33 s, and 25.51 s. The two-step policy
+  attained a lower median regret, while the paired mean difference had
+  an interval spanning zero. Optimizer warnings were captured in 24
+  two-step trials and six causal GP-SCM trials.
+
+The analyzer checks trial coverage, matching initial records or initial
+scores, cumulative costs, and final evaluation budgets. Pairwise intervals
+use 10,000 percentile bootstrap resamples over common successful seeds.
+Intervals are descriptive and pointwise, with no multiplicity adjustment.
+The first launch slowed to a stall with seven concurrent workers. The
+published ledger retains its 16 complete seed cohorts and uses a four-worker
+replay for the nine remaining seeds. All methods within each seed use the
+same worker count and one numeric thread per worker. The pooled wall times
+describe this host and can reflect different contention between the two
+batches. Numerical optimizer warnings are recorded separately from trials
+that terminate with errors.
+
+### Reproduce the final four comparisons
+
+Use the [pinned CPU environment](../README.md#reproduce-the-smoke-run).
+The manifest records the execution commit, the dependency lock digest, and
+the complete seed set. The host reports an Intel Xeon Platinum 8573C,
+nine logical CPUs and approximately 10 GB of system RAM. The command
+below uses four workers for a single replay of all 25 seeds.
+
+```sh
+export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+export PYTHONPATH=src
+python benchmarks/cross_library/phase6_remaining.py --workers 4 --output results/phase6-remaining
+python benchmarks/cross_library/phase6_remaining_report.py \
+  results/phase6-remaining results/phase6-remaining-report
+```
