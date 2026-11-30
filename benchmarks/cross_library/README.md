@@ -4,6 +4,15 @@ Phase 3 establishes an executable CPU comparison for robotorchan, BoTorch, Ax,
 Optuna, BayBE and BoFire. It also provides Random and Sobol baselines.
 Comparisons use the existing benchmark problems, trajectory format and metrics.
 
+## Repository layout
+
+| Location | Contents |
+| --- | --- |
+| [Public comparison reports](../../docs/benchmarks/cross_library/README.md) | Japanese and English reports, reproduction instructions, and verification record |
+| [Benchmark notebooks](../../examples/notebooks/benchmarks/README.md) | Executable examples and a cross-library notebook that reads archived results |
+| `benchmarks/cross_library/` | Runners, adapters, configurations, lockfiles, and analysis code |
+| `benchmarks/cross_library/phase*-results/` | Archived manifests, execution records, summaries, and figures grouped by campaign |
+
 ## Reproduce the smoke run
 
 From the repository root on Linux x86_64, create a separate CPython 3.12 environment.
@@ -179,5 +188,5 @@ audit fix, and prioritizes follow-up work.
 Read the [Japanese report](../../docs/benchmarks/cross_library/README.md) or
 [English report](../../docs/benchmarks/cross_library/report_en.md). The
 [reproduction guide](../../docs/benchmarks/cross_library/reproduction.md) links
-the archived evidence, a [comparison notebook](comparison.ipynb), and a
+the archived evidence, a [comparison notebook](../../examples/notebooks/benchmarks/cross_library_comparison.ipynb), and a
 two-seed matched campaign.

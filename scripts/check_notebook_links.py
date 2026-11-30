@@ -17,7 +17,7 @@ LINK_RE = re.compile(r"(?<!!)\[[^\]]*\]\((<[^>]+>|[^)\s]+)(?:\s+['\"][^)]*['\"])
 def check_notebook_links(root: Path) -> list[str]:
     """Return missing relative link targets from notebook Markdown cells."""
     failures = []
-    for notebook in sorted((root / "examples" / "notebooks").glob("*.ipynb")):
+    for notebook in sorted((root / "examples" / "notebooks").rglob("*.ipynb")):
         data = json.loads(notebook.read_text(encoding="utf-8"))
         for index, cell in enumerate(data.get("cells", [])):
             if cell.get("cell_type") != "markdown":

@@ -2,7 +2,7 @@
 
 [理論](../theory/28_causal_bayesian_optimization.md) /
 [実践Notebook 58](../../examples/notebooks/58_causal_bayesian_optimization.ipynb) /
-[比較Notebook 59](../../examples/notebooks/59_causal_bo_benchmark.ipynb) /
+[比較Notebook 59](../../examples/notebooks/benchmarks/59_causal_bo_benchmark.ipynb) /
 [Benchmarkの解釈](../benchmarks/README.md)
 
 本章は、[因果ベイズ最適化の理論](../theory/28_causal_bayesian_optimization.md)で定義した介入と改善量が、実際にどのモジュールで処理されるかを順に追います。使用コード、図、実験ループはNotebookにまとめています。

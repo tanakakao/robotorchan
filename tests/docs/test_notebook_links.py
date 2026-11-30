@@ -54,6 +54,18 @@ class NotebookLinkTests(unittest.TestCase):
                 ["examples/notebooks/example.ipynb cell 1: missing target: missing.md"],
             )
 
+    def test_nested_benchmark_links_are_checked(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self._write_notebook(root, [{"cell_type": "markdown", "source": ["[bad](missing.md)"]}])
+            notebooks = root / "examples" / "notebooks"
+            (notebooks / "benchmarks").mkdir()
+            (notebooks / "example.ipynb").rename(notebooks / "benchmarks" / "example.ipynb")
+            self.assertEqual(
+                MODULE.check_notebook_links(root),
+                ["examples/notebooks/benchmarks/example.ipynb cell 0: missing target: missing.md"],
+            )
+
     def test_outside_repository_target_is_rejected(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

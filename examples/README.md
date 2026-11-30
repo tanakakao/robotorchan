@@ -8,7 +8,7 @@
 [モデル選択](../docs/getting_started/model_selection.md) → [Model guides](../docs/models/README.md) →
 [理論確認](../docs/theory/README.md) → **実行例（現在地）**、という導線を想定しています。モデルの背景を確認したい場合は対応する理論章へ戻り、実装詳細が必要な場合は [architecture](../docs-internal/architecture/architecture.md) を参照してください。
 
-[ライブラリ比較Notebook](../benchmarks/cross_library/comparison.ipynb)では、保存済みの試行から収束曲線、分類の手法差、費用別の結果を再生成します。
+[ベンチマークNotebook一覧](notebooks/benchmarks/README.md)から、個別の手法比較と、保存結果を再集計するライブラリ横断比較を開けます。
 
 ## インストール
 
@@ -203,11 +203,11 @@ Notebook は標準 GP から Robust / Noise / Input uncertainty / Nonstationary�
 
 | Notebook | 主なモデル | 状態 |
 |---|---|---|
-| [`54_high_dimensional_bo_benchmark.ipynb`](notebooks/54_high_dimensional_bo_benchmark.ipynb) | 高次元BO benchmark | 利用可能 / benchmark解説 |
-| [`55_heterogeneous_bo_benchmark.ipynb`](notebooks/55_heterogeneous_bo_benchmark.ipynb) | Heterogeneous BO benchmark | 利用可能 |
-| [`56_turbo_multi_benchmark.ipynb`](notebooks/56_turbo_multi_benchmark.ipynb) | TuRBO-m benchmark | 利用可能 |
-| [`57_safe_bo_benchmark.ipynb`](notebooks/57_safe_bo_benchmark.ipynb) | Safe BO benchmark | 利用可能 |
-| [`59_causal_bo_benchmark.ipynb`](notebooks/59_causal_bo_benchmark.ipynb) | Causal BO / 固定集合GP-BO / Randomの比較 | 利用可能 / 手動実行 |
+| [`54_high_dimensional_bo_benchmark.ipynb`](notebooks/benchmarks/54_high_dimensional_bo_benchmark.ipynb) | 高次元BO benchmark | 利用可能 / benchmark解説 |
+| [`55_heterogeneous_bo_benchmark.ipynb`](notebooks/benchmarks/55_heterogeneous_bo_benchmark.ipynb) | Heterogeneous BO benchmark | 利用可能 |
+| [`56_turbo_multi_benchmark.ipynb`](notebooks/benchmarks/56_turbo_multi_benchmark.ipynb) | TuRBO-m benchmark | 利用可能 |
+| [`57_safe_bo_benchmark.ipynb`](notebooks/benchmarks/57_safe_bo_benchmark.ipynb) | Safe BO benchmark | 利用可能 |
+| [`59_causal_bo_benchmark.ipynb`](notebooks/benchmarks/59_causal_bo_benchmark.ipynb) | Causal BO / 固定集合GP-BO / Randomの比較 | 利用可能 / 手動実行 |
 
 
 ## Benchmark
@@ -313,7 +313,7 @@ Accuracy・NLL・Brier score・ordinal MAEをCSVへ記録します。
 
 [`63_capability_recommendation.ipynb`](notebooks/63_capability_recommendation.ipynb)：問題要件・適合判定・推薦構成から候補提案まで。
 
-[`64_unified_study_benchmark.ipynb`](notebooks/64_unified_study_benchmark.ipynb)：個別FactoryのBOループ、Study、Ask-and-Tell、履歴再開、Mixed制約、Benchmark比較。
+[`64_unified_study_benchmark.ipynb`](notebooks/benchmarks/64_unified_study_benchmark.ipynb)：個別FactoryのBOループ、Study、Ask-and-Tell、履歴再開、Mixed制約、Benchmark比較。
 
 ### Decoupled Bayesian Optimization
 
@@ -325,7 +325,7 @@ Accuracy・NLL・Brier score・ordinal MAEをCSVへ記録します。
 
 [68. Decoupled BO：Study・非同期評価](notebooks/68_decoupled_study_async.ipynb)：推薦、部分tell、pending、retry、予算、履歴再開。
 
-[69. Decoupled BO：共通評価予算によるベンチマーク](notebooks/69_decoupled_bo_benchmark.ipynb)：多目的、制約、Mixed、忠実度、異種出力、paired bootstrap。
+[69. Decoupled BO：共通評価予算によるベンチマーク](notebooks/benchmarks/69_decoupled_bo_benchmark.ipynb)：多目的、制約、Mixed、忠実度、異種出力、paired bootstrap。
 
 ### 時系列Gaussian Process
 

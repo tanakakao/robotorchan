@@ -113,7 +113,7 @@ candidates, values = optimize(acq, bounds, q=2)
 
 - [62: 個別Factory](examples/notebooks/62_unified_factories.ipynb)
 - [63: Capability・Recommendation](examples/notebooks/63_capability_recommendation.ipynb)
-- [64: Study・Ask-and-Tell・Benchmark](examples/notebooks/64_unified_study_benchmark.ipynb)
+- [64: Study・Ask-and-Tell・Benchmark](examples/notebooks/benchmarks/64_unified_study_benchmark.ipynb)
 
 ## Decoupled Bayesian Optimization
 
@@ -133,7 +133,7 @@ candidates, values = optimize(acq, bounds, q=2)
 | [66](examples/notebooks/66_decoupled_cost_mixed_multifidelity.ipynb) | 費用・Mixed・バッチ・忠実度 |
 | [67](examples/notebooks/67_decoupled_heterogeneous_classification.ipynb) | 回帰・二値・多クラス・順序分類 |
 | [68](examples/notebooks/68_decoupled_study_async.ipynb) | Study・部分tell・pending・retry |
-| [69](examples/notebooks/69_decoupled_bo_benchmark.ipynb) | 共通予算比較・統計的評価 |
+| [69](examples/notebooks/benchmarks/69_decoupled_bo_benchmark.ipynb) | 共通予算比較・統計的評価 |
 
 
 ## ライブラリ比較

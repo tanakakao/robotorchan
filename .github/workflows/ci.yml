@@ -213,8 +213,6 @@ jobs:
         env:
           MPLBACKEND: Agg
         run: python examples/run_notebooks.py --timeout 300
-      - name: Execute cross-library comparison notebook
-        run: jupyter execute benchmarks/cross_library/comparison.ipynb --timeout=60
 
   notebook-expressive-non-gp:
     runs-on: ubuntu-latest
