@@ -170,11 +170,7 @@ class StreamingVariationalGP(Model):
         """
         if X.ndim != 2 or not 0 <= time_dim < X.shape[-1]:
             raise ValueError("Expected matrix inputs and a valid time dimension")
-        if (
-            not math.isfinite(previous_as_of)
-            or not math.isfinite(as_of)
-            or as_of <= previous_as_of
-        ):
+        if not math.isfinite(previous_as_of) or not math.isfinite(as_of) or as_of <= previous_as_of:
             raise ValueError("Reference times must be finite and strictly increasing")
         times = X[:, time_dim]
         weights = temporal_forgetting_weights(times, as_of=as_of, half_life=half_life)
