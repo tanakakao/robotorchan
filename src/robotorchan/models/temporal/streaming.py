@@ -118,6 +118,8 @@ class StreamingVariationalGP(Model):
             (Y[:, 0] - self.mean_module(X)) / noise
         )[:, None]
         precision = (precision + precision.T) * 0.5
+        if not torch.isfinite(precision).all() or not torch.isfinite(natural_mean).all():
+            raise RuntimeError("Nonfinite streaming natural parameters")
         torch.linalg.cholesky(precision)
         self.precision.copy_(precision)
         self.natural_mean.copy_(natural_mean)
@@ -132,6 +134,15 @@ class StreamingVariationalGP(Model):
     ) -> GPyTorchPosterior:
         if output_indices not in (None, [0]):
             raise ValueError("Only output index zero is supported")
+        if (
+            X.ndim < 2
+            or not X.shape[-2]
+            or X.shape[-1] != self.inducing_points.shape[-1]
+            or X.dtype != self.inducing_points.dtype
+            or X.device != self.inducing_points.device
+            or not torch.isfinite(X).all()
+        ):
+            raise ValueError("Expected finite (..., q, d) inputs matching the model")
         a = self._features(X)
         chol = torch.linalg.cholesky(self.precision)
         white_mean = torch.cholesky_solve(self.natural_mean, chol)
@@ -139,7 +150,12 @@ class StreamingVariationalGP(Model):
         cov = self.kernel(X).to_dense() - a.transpose(-1, -2) @ a
         cov = cov + a.transpose(-1, -2) @ torch.cholesky_solve(a, chol)
         if isinstance(observation_noise, Tensor):
-            if not torch.isfinite(observation_noise).all() or (observation_noise < 0).any():
+            if (
+                observation_noise.dtype != X.dtype
+                or observation_noise.device != X.device
+                or not torch.isfinite(observation_noise).all()
+                or (observation_noise < 0).any()
+            ):
                 raise ValueError("Prediction noise must be finite and nonnegative")
             noise = torch.broadcast_to(observation_noise, (*X.shape[:-1], 1)).squeeze(-1)
             cov = cov + torch.diag_embed(noise)
