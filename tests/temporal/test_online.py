@@ -5,6 +5,7 @@ from robotorchan.models.standard.single_task import SingleTaskGP
 from robotorchan.models.temporal.online import condition_temporal_gp, continue_temporal_svgp
 from robotorchan.models.temporal.scalable import make_temporal_svgp
 from robotorchan.models.temporal.state_space import StateSpaceMaternGP
+from robotorchan.models.temporal.streaming import StreamingVariationalGP
 from robotorchan.models.temporal.weighted import make_temporal_weighted_gp
 from robotorchan.models.temporal.weighted_variational import (
     WeightedVariationalELBO,
@@ -206,3 +207,49 @@ def test_weighted_svgp_replay(mixed):
     assert torch.isfinite(updated.posterior(x[-2:]).mean).all()
     if mixed:
         torch.testing.assert_close(updated.model.variational_strategy.inducing_points, before)
+
+
+@pytest.mark.parametrize("mixed", [False, True])
+def test_streaming_variational_chunk_equivalence(mixed):
+    torch.manual_seed(21)
+    x = torch.linspace(0, 1, 12, dtype=torch.double).unsqueeze(-1)
+    if mixed:
+        x = torch.cat((x, (torch.arange(len(x)) % 2).to(x).unsqueeze(-1)), dim=-1)
+    y = x[:, :1].sin()
+    model = make_temporal_svgp(
+        x[:6],
+        y[:6],
+        num_inducing=4,
+        cat_dims=[1] if mixed else None,
+        learn_inducing_points=False,
+    )
+    model.fit(epochs=3)
+    sequential = StreamingVariationalGP(model)
+    batch = StreamingVariationalGP(model)
+    sequential.append_observations(x[6:9], y[6:9])
+    sequential.append_observations(x[9:], y[9:])
+    batch.append_observations(x[6:], y[6:])
+    torch.testing.assert_close(sequential.precision, batch.precision)
+    torch.testing.assert_close(sequential.natural_mean, batch.natural_mean)
+    query = x[-4:].reshape(2, 2, -1).clone().requires_grad_()
+    actual, expected = sequential.posterior(query), batch.posterior(query)
+    torch.testing.assert_close(actual.mean, expected.mean)
+    torch.testing.assert_close(actual.mvn.covariance_matrix, expected.mvn.covariance_matrix)
+    actual.mean.sum().backward()
+    assert torch.isfinite(query.grad).all()
+    assert sequential.inducing_points.shape[0] == 4
+
+
+def test_streaming_forgetting_resets_old_information():
+    x = torch.linspace(0, 1, 10, dtype=torch.double).unsqueeze(-1)
+    y = x.sin()
+    model = make_temporal_svgp(x[:5], y[:5], num_inducing=3)
+    model.fit(epochs=3)
+    a, b = StreamingVariationalGP(model), StreamingVariationalGP(model)
+    a.append_observations(x[5:8], y[5:8])
+    a.append_observations(x[8:], y[8:], forgetting=0.0)
+    b.append_observations(x[8:], y[8:], forgetting=0.0)
+    torch.testing.assert_close(a.precision, b.precision)
+    torch.testing.assert_close(a.natural_mean, b.natural_mean)
+    with pytest.raises(ValueError, match="forgetting"):
+        a.append_observations(x[8:], y[8:], forgetting=1.1)
