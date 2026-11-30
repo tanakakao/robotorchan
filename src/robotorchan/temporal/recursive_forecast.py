@@ -45,6 +45,7 @@ def recursive_forecast(
     target_times: Tensor | None = None,
     max_age: float | None = None,
     covariance_layout: str = "point_major",
+    sample_batch_size: int | None = None,
 ) -> ForecastResult:
     """Forecast multivariate NAR trajectories from a fitted GP posterior.
 
@@ -61,6 +62,10 @@ def recursive_forecast(
     have no cross-output covariance. Native multitask Gaussian posteriors
     preserve both. Set covariance_layout to the native posterior ordering
     (point_major or output_major). The fitted model is not updated.
+    sample_batch_size limits simultaneous paths without truncating their
+    dependence. Block Cholesky updates reuse earlier factors; jitter is
+    relative to the current block scale. Model covariance construction
+    still grows with the horizon.
     """
     if (
         history.ndim != 2
@@ -74,6 +79,10 @@ def recursive_forecast(
         raise ValueError("steps must be a positive integer")
     if type(num_samples) is not int or num_samples < 0:
         raise ValueError("num_samples must be a nonnegative integer")
+    if sample_batch_size is not None and (
+        type(sample_batch_size) is not int or sample_batch_size < 1
+    ):
+        raise ValueError("sample_batch_size must be a positive integer")
     if not response_lags or len(set(response_lags)) != len(response_lags):
         raise ValueError("Expected unique nonnegative lags")
     if (history_times is None) != (target_times is None):
@@ -114,10 +123,30 @@ def recursive_forecast(
     m = history.shape[-1]
     if model.num_outputs != m:
         raise ValueError("Model outputs must match history channels")
+    if sample_batch_size is not None and num_samples > sample_batch_size:
+        batches = []
+        for start in range(0, num_samples, sample_batch_size):
+            result = recursive_forecast(
+                model,
+                history,
+                steps=steps,
+                response_lags=response_lags,
+                future_features=future_features,
+                num_samples=min(sample_batch_size, num_samples - start),
+                observation_noise=observation_noise,
+                history_times=history_times,
+                target_times=target_times,
+                max_age=max_age,
+                covariance_layout=covariance_layout,
+            )
+            batches.append(result.samples)
+        paths = torch.cat(batches)
+        return ForecastResult(paths.mean(0), paths.var(0, unbiased=False), paths)
     draws = max(num_samples, 1)
     h = history.expand(draws, -1, -1)
     visited, values, variances = [], [], []
     lags = history.new_tensor(response_lags)
+    factor = None
     for k in range(steps):
         if elapsed:
             known_times = torch.cat((history_times, target_times[:k]))
@@ -145,27 +174,37 @@ def recursive_forecast(
             cov = _point_covariance(joint, k + 1, m, covariance_layout)
             conditional_mean = mean[:, -m:]
             conditional_cov = cov[:, -m:, -m:]
-            if k:
-                old_cov = cov[:, :-m, :-m]
+            if factor is not None:
                 cross = cov[:, :-m, -m:]
-                eye = torch.eye(k * m, dtype=history.dtype, device=history.device)
-                jitter = 1e-8 if history.dtype == torch.double else 1e-5
-                chol = torch.linalg.cholesky(old_cov + jitter * eye)
                 residual = torch.cat(values, dim=-1) - mean[:, :-m]
-                alpha = torch.cholesky_solve(residual.unsqueeze(-1), chol)
-                solved = torch.cholesky_solve(cross, chol)
-                conditional_mean = conditional_mean + (cross.mT @ alpha).squeeze(-1)
-                conditional_cov = conditional_cov - cross.mT @ solved
+                projected = torch.linalg.solve_triangular(factor, cross, upper=False)
+                whitened = torch.linalg.solve_triangular(factor, residual.unsqueeze(-1), upper=False)
+                conditional_mean = conditional_mean + (projected.mT @ whitened).squeeze(-1)
+                conditional_cov = conditional_cov - projected.mT @ projected
             conditional_cov = (conditional_cov + conditional_cov.mT) * 0.5
-            if m == 1:
-                next_y = conditional_mean + conditional_cov[:, 0, :].clamp_min(0).sqrt() * (
-                    torch.randn_like(conditional_mean)
-                )
-            else:
-                eigvals, eigvecs = torch.linalg.eigh(conditional_cov)
-                root = eigvecs * eigvals.clamp_min(0).sqrt().unsqueeze(-2)
-                noise = torch.randn_like(conditional_mean).unsqueeze(-1)
-                next_y = conditional_mean + (root @ noise).squeeze(-1)
+            if not torch.isfinite(conditional_cov).all():
+                raise RuntimeError("Nonfinite recursive conditional covariance")
+            # Stabilize each appended block without recomputing the old factor.
+            # Jitter is numerical regularization, not physical observation noise.
+            scale = cov[:, -m:, -m:].diagonal(dim1=-2, dim2=-1).abs().amax(-1)
+            scale = scale.clamp_min(torch.finfo(history.dtype).tiny)
+            tolerance = 100 * torch.finfo(history.dtype).eps * scale
+            eigenvalues, eigenvectors = torch.linalg.eigh(conditional_cov)
+            if (eigenvalues < -tolerance[:, None] * max(10, k * m)).any():
+                raise RuntimeError("Recursive conditional covariance is not positive semidefinite")
+            root = eigenvectors * eigenvalues.clamp_min(0).sqrt().unsqueeze(-2)
+            noise = torch.randn_like(conditional_mean).unsqueeze(-1)
+            next_y = conditional_mean + (root @ noise).squeeze(-1)
+            if k + 1 < steps:
+                eye = torch.eye(m, dtype=history.dtype, device=history.device)
+                repaired = (eigenvectors * eigenvalues.clamp_min(0).unsqueeze(-2)) @ eigenvectors.mT
+                block = torch.linalg.cholesky(repaired + tolerance[:, None, None] * eye)
+                if factor is None:
+                    factor = block
+                else:
+                    top = torch.cat((factor, factor.new_zeros(draws, k * m, m)), dim=-1)
+                    bottom = torch.cat((projected.mT, block), dim=-1)
+                    factor = torch.cat((top, bottom), dim=-2)
         values.append(next_y)
         h = torch.cat((h, next_y[:, None, :]), dim=-2)
     paths = torch.stack(values, dim=-2)
