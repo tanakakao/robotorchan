@@ -154,3 +154,9 @@ See the [Phase 7 active learning report](phase7-results/README.md) for
 paired label-budget experiments with regression, binary classification,
 multiclass classification, ordinal regression and level-set estimation,
 including batch selection and corrupted training feedback.
+
+## Phase 8 API and workflow comparisons
+
+The [Phase 8 report](phase8-results/README.md) compares public API calls,
+DataFrame workflows, batching, history restoration, external evaluation,
+extensibility and software adoption conditions with executable examples.
