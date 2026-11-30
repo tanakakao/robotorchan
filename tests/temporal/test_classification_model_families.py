@@ -9,11 +9,11 @@ from robotorchan.models.classification import (
     LabelNoiseBinarySingleTaskGPClassifier,
     LabelNoiseMulticlassGPClassifier,
     LabelNoiseOrdinalGPClassifier,
+    MulticlassClassificationEnsemble,
+    MulticlassSingleTaskDeepGPClassifier,
     MultiTaskBinaryGPClassifier,
     MultiTaskMulticlassGPClassifier,
     MultiTaskOrdinalGPClassifier,
-    MulticlassClassificationEnsemble,
-    MulticlassSingleTaskDeepGPClassifier,
     OrdinalSingleTaskDeepGPClassifier,
     PCABinarySingleTaskGPClassifier,
     PCAMulticlassGPClassifier,
@@ -138,7 +138,9 @@ def test_temporal_ensemble_probability_paths():
     t = torch.linspace(0, 1, 15, dtype=torch.double)[:, None]
     y = torch.arange(15) % 3
     models = [
-        RandomForestMulticlassClassifier(t[:12], y[:12], num_classes=3, n_estimators=5, random_state=i)
+        RandomForestMulticlassClassifier(
+            t[:12], y[:12], num_classes=3, n_estimators=5, random_state=i
+        )
         for i in (1, 2)
     ]
     for model in models:
