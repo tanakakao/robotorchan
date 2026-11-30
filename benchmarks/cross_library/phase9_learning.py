@@ -183,7 +183,9 @@ def trial(job):
                 row["stages"].append(
                     dict(
                         evaluations=n,
-                        new_ids=selected if n == SETTINGS[case]["initial"] else selected[-batch:],
+                        new_ids=selected.copy()
+                        if n == SETTINGS[case]["initial"]
+                        else selected[-batch:],
                         metrics=metrics,
                         stage_seconds=perf_counter() - started,
                     )
