@@ -22,6 +22,7 @@ class ClassificationForecastResult:
     probability_samples: Tensor | None = None
     label_samples: Tensor | None = None
     recursive: bool = False
+    scenario_mixture: bool = False
 
     @property
     def predictive_entropy(self) -> Tensor:
@@ -31,15 +32,15 @@ class ClassificationForecastResult:
 
     @property
     def epistemic_variance(self) -> Tensor | None:
-        """Epistemic variance for fixed inputs; undefined for recursive histories."""
-        if self.recursive or self.probability_samples is None:
+        """Epistemic variance for fixed inputs; undefined for uncertain inputs or histories."""
+        if self.recursive or self.scenario_mixture or self.probability_samples is None:
             return None
         return self.probability_samples.var(0, unbiased=False)
 
     @property
     def mutual_information(self) -> Tensor | None:
         """Marginal BALD for fixed inputs; undefined for recursive histories."""
-        if self.recursive or self.probability_samples is None:
+        if self.recursive or self.scenario_mixture or self.probability_samples is None:
             return None
         p = self.probability_samples
         mean = p.mean(0)
