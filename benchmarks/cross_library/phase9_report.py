@@ -18,7 +18,13 @@ from robotorchan.benchmarks.multiseed_statistics import compare_paired_bootstrap
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-TARGET_GAP = {"concrete": 5.0, "energy": 1.0}
+CASE_METRICS = {
+    "concrete": ("28-day concrete strength", "MPa", 5.0),
+    "energy": ("Constrained cooling load", "kWh/m²", 1.0),
+    "slump": ("Concrete strength with slump constraint", "MPa", 3.0),
+    "airfoil": ("Worst sound level across three frequencies", "dB", 2.0),
+    "yacht": ("Yacht resistance at Froude 0.40", "catalog units", 1.0),
+}
 LABELS = {
     "random": "Random",
     "botorch": "BoTorch GP",
@@ -63,7 +69,7 @@ def verify(row, pool, manifest):
         if (
             tuple(point["source_rows"]) != pool.source_rows[i]
             or point["objective"] != pool.objective_sign * values[0].item()
-            or point["heating"] != (values[1].item() if pool.cap is not None else None)
+            or (pool.constraint and point[pool.constraint.name] != values[1].item())
             or point["feasible"] != feasible
             or point["best_feasible"] != (pool.objective_sign * best if best is not None else None)
             or point["policy"] != policy
@@ -143,7 +149,7 @@ def summarize(manifest, rows):
             all_runs = {seed: rows[case, method, seed] for seed in manifest["seeds"]}
             completed = {seed: row for seed, row in all_runs.items() if row["status"] == "ok"}
             finals[method] = {
-                seed: metrics(row, spec, initial, TARGET_GAP[case])
+                seed: metrics(row, spec, initial, CASE_METRICS[case][2])
                 for seed, row in completed.items()
             }
             meta = {"case": case, "method": method}
@@ -215,18 +221,26 @@ def summarize(manifest, rows):
 
 
 def draw(curves, output):
-    fig, axes = plt.subplots(1, 3, figsize=(13, 4.4), layout="constrained")
-    for ax, case, title, unit in zip(
-        axes,
-        ("concrete", "energy"),
-        ("28-day concrete strength", "Constrained cooling load"),
-        ("MPa", "kWh/m²"),
-        strict=False,
-    ):
+    cases = tuple(dict.fromkeys(row["case"] for row in curves))
+    panels = [(case, False) for case in cases]
+    panels.extend((case, True) for case in cases if case in {"energy", "slump"})
+    ncols = min(len(panels), 3 if len(panels) != 4 else 2)
+    nrows = (len(panels) + ncols - 1) // ncols
+    fig, _axes = plt.subplots(
+        nrows, ncols, figsize=(4.5 * ncols, 4.1 * nrows), layout="constrained"
+    )
+    for ax, (case, feasibility) in zip(fig.axes, panels, strict=False):
+        title, unit, _ = CASE_METRICS[case]
         for method, label in LABELS.items():
             group = [r for r in curves if r["case"] == case and r["method"] == method]
-            valid = [r for r in group if r["feasible"]]
-            if valid:
+            if feasibility and any(r["completed"] for r in group):
+                ax.plot(
+                    [r["evaluations"] for r in group],
+                    [100 * r["feasible"] / r["completed"] for r in group],
+                    label=label,
+                    marker=".",
+                )
+            elif not feasibility and (valid := [r for r in group if r["feasible"]]):
                 x = [r["evaluations"] for r in valid]
                 (line,) = ax.plot(x, [r["median"] for r in valid], label=label, marker=".")
                 ax.fill_between(
@@ -236,23 +250,16 @@ def draw(curves, output):
                     color=line.get_color(),
                     alpha=0.1,
                 )
-            if case == "energy" and any(r["completed"] for r in group):
-                axes[2].plot(
-                    [r["evaluations"] for r in group],
-                    [100 * r["feasible"] / r["completed"] for r in group],
-                    label=label,
-                    marker=".",
-                )
-        ax.set(title=title, xlabel="Paid evaluations", ylabel=f"Pool regret ({unit})")
-    axes[2].set(
-        title="Building designs with a feasible incumbent",
-        xlabel="Paid evaluations",
-        ylabel="Completed seeds (%)",
-    )
-    for ax in axes:
+        if feasibility:
+            ax.set(title=f"{case.capitalize()}: feasible incumbent", ylabel="Completed seeds (%)")
+        else:
+            ax.set(title=title, ylabel=f"Pool regret ({unit})")
+        ax.set_xlabel("Paid evaluations")
         ax.grid(alpha=0.2)
         if ax.lines:
             ax.legend(fontsize=8)
+    for ax in fig.axes[len(panels) :]:
+        ax.set_visible(False)
     fig.savefig(output / "learning-curves.png", dpi=145)
     plt.close(fig)
 
