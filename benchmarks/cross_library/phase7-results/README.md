@@ -79,8 +79,9 @@ initial designs because initialization requires every observed class.
 - Confidence intervals resample 10,000 paired seed differences for each
   comparison and metric. Intervals are descriptive and pointwise. Timing
   includes fit and candidate proposal totals separately. Predictive
-  evaluation and oracle scoring are outside proposal timing. Four
-  single-threaded workers shared one CPU host.
+  evaluation and oracle scoring are outside proposal timing. The primary
+  campaign used four workers and the scikit-activeml campaign used two,
+  with one numeric thread per worker on the same CPU host.
 - Calibration tables use ten fixed bins, pooling predictions from
   completed final checkpoints at 20 labels. The reliability curves use
   positive-class probabilities for binary, confidence in the chosen class
@@ -115,7 +116,12 @@ label budget used here.
 Regression variance selection improved mean RMSE over random selection.
 The q=2 variant refitted four fewer times and had slightly higher RMSE
 than q=1 at the same label count. The q=1 95% predictive intervals
-covered 87.6% of held-out responses on average.
+covered 87.6% of held-out responses on average. The mean integrated
+latent variance decreased by 0.0938 with q=1 variance selection and
+0.0667 with random selection. In level-set estimation, the corresponding
+reductions were 0.0124 for pool Straddle and 0.0121 for pool random, and
+0.0114 for continuous Straddle and 0.0119 for continuous random. These
+are reductions in model uncertainty over the common holdout.
 
 For multiclass log loss, both external entropy policies had lower scores
 than the robotorchan entropy policy on this fixture. Within the
@@ -134,6 +140,18 @@ intervals for the entropy-versus-random Brier contrasts included zero,
 while the clean binary scenario favored entropy. Each contrast compares
 policies within its own scenario and initial design.
 
+### Multiclass performance by class
+
+The class-wise tables report precision, recall, F1 and one-vs-rest Brier
+score at 20 paid labels for all six policies. They include the held-out
+class counts and the counts of predictions and correct predictions.
+Precision is zero when the policy makes no predictions for a class.
+The seed-level table comes from refitting on the original initial data
+and queried labels. Each refit checks the stored overall scores before
+reporting class-wise metrics. Among the three q=1 entropy policies, class
+1 had the lowest mean F1 for each library. Its mean F1 was 0.629 for
+robotorchan, 0.650 for scikit-learn and 0.668 for scikit-activeml.
+
 ## Artifacts and reproduction
 
 - [Primary execution manifest](manifest.json) and
@@ -150,6 +168,8 @@ policies within its own scenario and initial design.
 - [Paired differences and uncertainty](paired.csv)
 - [Learning-curve checkpoints and quartiles](curves.csv)
 - [Reliability bin counts and scores](calibration.csv)
+- [Multiclass scores per seed and class](multiclass-per-class.csv)
+  and [class-wise distributions](multiclass-per-class-summary.csv)
 
 ![Active learning curves by label budget](learning-curves.png)
 
@@ -166,6 +186,8 @@ python -m pip install --no-deps --require-hashes \
 python benchmarks/cross_library/phase7.py --specialist --output results/phase7-specialist --workers 2
 python benchmarks/cross_library/phase7_report.py results/phase7 results/phase7-report \
   --specialist results/phase7-specialist
+python benchmarks/cross_library/phase7_multiclass_report.py \
+  results/phase7 results/phase7-multiclass --specialist results/phase7-specialist
 ```
 
 For a fast replay add `--seeds 100 115` to both runner commands.
