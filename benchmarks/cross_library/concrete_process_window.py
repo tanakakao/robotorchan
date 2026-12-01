@@ -8,10 +8,6 @@ import platform
 from importlib.metadata import version
 from pathlib import Path
 
-import matplotlib
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import torch
@@ -163,6 +159,8 @@ def candidate_window(pool, recipes):
 
 
 def draw(window, path):
+    import matplotlib.pyplot as plt
+
     fig, ax = plt.subplots(figsize=(8, 5), layout="constrained")
     scatter = ax.scatter(
         window.Water,
@@ -197,6 +195,9 @@ def draw(window, path):
 
 
 def main():
+    import matplotlib
+
+    matplotlib.use("Agg")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-dir", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)

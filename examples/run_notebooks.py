@@ -82,6 +82,9 @@ DEFAULT_NOTEBOOKS = [
     "superconductor_composition.ipynb",
     "titanium_multiobjective.ipynb",
     "superconductor_high_dimensional.ipynb",
+    "concrete_slump_constrained.ipynb",
+    "concrete_binary_quality.ipynb",
+    "concrete_process_window.ipynb",
 ]
 
 SLOW_NOTEBOOKS = [

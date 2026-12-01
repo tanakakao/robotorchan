@@ -38,3 +38,13 @@ PYTHONPATH=src python benchmarks/cross_library/export_material_case_data.py \
 
 - [Material composition and process benchmark](../phase9-results/materials/README.md)
 - [Descriptor-based exploration benchmark](../phase9-results/learning/README.md)
+
+## Concrete slump test measurements
+
+`slump.csv.gz` preserves the original [Concrete Slump Test data file](https://archive.ics.uci.edu/ml/machine-learning-databases/concrete/slump/slump_test.data).
+The [dataset](https://doi.org/10.24432/C5FG7D) is attributed to I-Cheng Yeh under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The SHA-256 of the decompressed file is
+`78cea9fbb28ad8fc17f389e216e724dc04642c6c363143e67f6bcb97e74525ee`.
+The [manufacturing case studies](../../../examples/notebooks/case_studies/README.md#製造プロセス品質)
+use the 103 measured recipes to study continuous constraints, pass/fail inspection,
+and the slump process window.
