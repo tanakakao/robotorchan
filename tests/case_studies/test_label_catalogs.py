@@ -29,7 +29,9 @@ from examples.notebooks.case_studies._shared.label_data import (  # noqa: E402
 def test_label_pool_and_evaluation_split(case, shape, sizes, classes):
     x, y, pool, test, sha = load_classification_case(BENCH / "data", case)
     report = (
-        "case-studies-results/learning" if case == "steel" else "observational-classification-results"
+        "case-studies-results/learning"
+        if case == "steel"
+        else "observational-classification-results"
     )
     manifest = json.loads((BENCH / report / "manifest.json").read_text(encoding="utf-8"))
     assert sha in manifest["sources"][case]
