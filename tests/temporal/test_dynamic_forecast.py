@@ -11,6 +11,7 @@ from robotorchan.optim.domains.variable_space import MixedVariableSpace
 from robotorchan.optim.dynamic import optimize_acqf_at_time
 from robotorchan.optim.dynamic_loop import run_dynamic_bo
 from robotorchan.optim.forecast_constraints import forecast_candidate_constraints
+from robotorchan.optim.trust_region.turbo import TuRBOState
 
 
 @pytest.fixture
@@ -146,7 +147,8 @@ def test_forecast_constraints_joint_and_pointwise():
 
 
 @pytest.mark.parametrize("method", ["ucb", "ei", "kg"])
-def test_constrained_mixed_forecast_loop(model_data, method):
+@pytest.mark.parametrize("local", [False, True])
+def test_constrained_mixed_forecast_loop(model_data, method, local):
     _, X = model_data
     X = torch.cat((X, X[:, 1:2], (torch.arange(len(X)) % 2).to(X)[:, None]), -1)
     bounds = X.new_tensor([[0, 0, 0, 0], [1, 1, 1, 1]])
@@ -172,6 +174,7 @@ def test_constrained_mixed_forecast_loop(model_data, method):
         contexts=X.new_tensor([[0.3]]),
         variable_space=space,
         constraints=constraints,
+        trust_region=TuRBOState(dim=1, batch_size=2, length=0.4) if local else None,
         q=2,
         num_candidates=64,
         fit_steps=2,
@@ -180,3 +183,7 @@ def test_constrained_mixed_forecast_loop(model_data, method):
     threshold = 0.3 if method == "kg" else 0.4
     assert (result.candidates[..., 1] >= threshold - 1e-6).all()
     assert (result.candidates[..., 3] == result.candidates[..., 3].round()).all()
+    if local:
+        assert result.trust_region_centers.shape == (1, 4)
+        distance = (result.candidates[0, :, 1] - result.trust_region_centers[0, 1]).abs()
+        assert (distance <= 0.2 + 1e-6).all()
