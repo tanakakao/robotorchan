@@ -9,7 +9,7 @@ The execution policy has two complementary workflows.
 
 ## Pull-request tier
 
-The `notebooks` job in `.github/workflows/ci.yml` runs the default notebook manifest on Python
+The `notebooks` job in `.github/workflows/ci.yml` runs the default notebook manifest, including the case studies in Tutorial mode, on Python
 3.11 CPU for every pull request and push to `main`.
 
 This tier is the merge gate for the ordinary executable examples. It uses:
@@ -19,7 +19,9 @@ python examples/run_notebooks.py --timeout 300
 ```
 
 The default set contains the canonical BO / AL cross-layer workflows and should remain deterministic
-and reasonably bounded.
+and reasonably bounded. The parallel `case-studies` job runs the complete case-study set in
+Comparison mode on Python 3.11 CPU. It uses the same validated manifest through
+`python examples/run_notebooks.py --case-studies` with `ROBOTORCHAN_CASE_STUDY_MODE=comparison`.
 
 ## Full-suite tier
 

@@ -13,6 +13,7 @@ import nbformat
 from nbclient import NotebookClient
 
 NOTEBOOK_DIR = Path(__file__).resolve().parent / "notebooks"
+CASE_STUDY_DIR = NOTEBOOK_DIR / "case_studies"
 
 DEFAULT_NOTEBOOKS = [
     "01_single_task_gp.ipynb",
@@ -206,7 +207,13 @@ def main() -> None:
         default=300,
         help="1セルあたりのタイムアウト秒数。既定値は 300 秒です。",
     )
-    parser.add_argument(
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument(
+        "--case-studies",
+        action="store_true",
+        help="実データ応用事例の Notebook をすべて実行します。",
+    )
+    selection.add_argument(
         "--only",
         action="append",
         choices=DEFAULT_NOTEBOOKS + SLOW_NOTEBOOKS + EXCLUDED_NOTEBOOKS,
@@ -223,6 +230,12 @@ def main() -> None:
         notebook_names.extend(EXCLUDED_NOTEBOOKS)
     if args.only:
         notebook_names = list(dict.fromkeys(args.only))
+    if args.case_studies:
+        notebook_names = [
+            name for name, path in paths.items() if path.is_relative_to(CASE_STUDY_DIR)
+        ]
+        if not notebook_names:
+            parser.error("実データ応用事例の Notebook が見つかりません。")
 
     for name in notebook_names:
         execute_notebook(paths[name], timeout=args.timeout)
