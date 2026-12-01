@@ -227,6 +227,9 @@ jobs:
           --only concrete_slump_constrained.ipynb
           --only concrete_binary_quality.ipynb
           --only concrete_process_window.ipynb
+          --only building_energy_optimization.ipynb
+          --only airfoil_noise_optimization.ipynb
+          --only yacht_resistance_optimization.ipynb
       - name: Execute lightweight notebooks
         env:
           MPLBACKEND: Agg

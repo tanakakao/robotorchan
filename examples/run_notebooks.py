@@ -85,6 +85,9 @@ DEFAULT_NOTEBOOKS = [
     "concrete_slump_constrained.ipynb",
     "concrete_binary_quality.ipynb",
     "concrete_process_window.ipynb",
+    "building_energy_optimization.ipynb",
+    "airfoil_noise_optimization.ipynb",
+    "yacht_resistance_optimization.ipynb",
 ]
 
 SLOW_NOTEBOOKS = [
