@@ -11,8 +11,8 @@ from pathlib import Path
 from time import perf_counter
 
 import torch
-from phase6_turbo import fit, sobol
 from threadpoolctl import threadpool_limits
+from turbo_comparison import fit, sobol
 
 from robotorchan.optim.transfer.rgpe_sequential import propose_rgpe_candidate
 from robotorchan.optim.transfer.taf_sequential import propose_taf_candidate

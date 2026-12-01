@@ -21,8 +21,8 @@ from botorch.fit import fit_gpytorch_mll
 from botorch.models import PairwiseGP as BoTorchPairwiseGP
 from botorch.models.pairwise_gp import PairwiseLaplaceMarginalLogLikelihood
 from botorch.optim import optimize_acqf
-from phase6_turbo import fit, sobol
 from threadpoolctl import threadpool_limits
+from turbo_comparison import fit, sobol
 
 from robotorchan.models import PairwiseGP
 from robotorchan.optim.contextual import ContextualOptimizer

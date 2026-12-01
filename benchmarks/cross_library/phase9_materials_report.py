@@ -7,9 +7,9 @@ from pathlib import Path
 
 import matplotlib
 import torch
+from advanced_bo_comparison_report import distribution
 from botorch.utils.multi_objective.pareto import is_non_dominated
 from comparison_summary import write_csv
-from phase6_remaining_report import distribution
 from phase9_materials import indicator, load_catalog, normalized_targets
 
 from robotorchan.benchmarks.multiseed_statistics import compare_paired_bootstrap

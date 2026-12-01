@@ -9,9 +9,9 @@ from pathlib import Path
 
 import matplotlib
 import numpy as np
+from advanced_bo_comparison_report import distribution
 from comparison_summary import write_csv
 from observational_classification import BATCH, INITIAL_PER_CLASS, METHODS, ROUNDS, TASKS, load
-from phase6_remaining_report import distribution
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt

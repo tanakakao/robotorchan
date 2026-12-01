@@ -28,8 +28,8 @@ from botorch.models.transforms.input import InputPerturbation
 from botorch.optim import optimize_acqf
 from botorch.sampling.normal import SobolQMCNormalSampler
 from gpytorch.mlls import ExactMarginalLogLikelihood
-from phase6_turbo import fit, sobol
 from threadpoolctl import threadpool_limits
+from turbo_comparison import fit, sobol
 
 from robotorchan.benchmarks.causal import run_causal_benchmark
 from robotorchan.benchmarks.decoupled import run_decoupled_benchmark

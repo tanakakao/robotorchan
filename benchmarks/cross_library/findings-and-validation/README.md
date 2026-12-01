@@ -30,7 +30,7 @@
 - **Phase 6の選好GPの学習失敗。** Phase 6ではシード115の初期2対比較から、ランダム対を選ぶ方針を含む3経路すべてで初期学習が停止した。同じ初期観測を用いたBoTorchの `PairwiseGP` とLaplace周辺尤度の再実行でも、SciPyが `ABNORMAL` を返し、BoTorchは `ModelFittingError` を報告した。学習上限を20から60に変えた診断でも停止した。追加取得前の共通学習で生じるため、EUBOの候補探索を変えることで解決する根拠は得られなかった。
 - **鋼板の変分GPの警告。** Phase 9のシード100、101について、ランダム取得・エントロピー取得の記録済みラベル順を使って、計4試行・28チェックポイントを再実行した。モデルの構築・学習と予測処理を分けて警告を捕捉したところ、対角ジッターを追加してもCholesky分解ができず固有値分解へ切り替える警告が、構築・学習側で再現した。予測確率は28チェックポイントすべてで有限かつクラス方向の合計が1であり、取得スコアも計算した全チェックポイントで有限だった。この確認は警告の発生箇所を絞り込むもので、警告とスコア差の因果関係は確定していない。
 
-診断ではPython 3.12、CPU・float64、PyTorch 2.15.0+cpu、BoTorch 0.18.1、GPyTorch 1.15.2、SciPy 1.17.0を使用した。鋼板の前処理はscikit-learn 1.8.0を使用した。元の統計結果と依存ロックは各Phaseのマニフェストを参照する。診断で使った観測は、[選好データの生成コード](../phase6_preference_context.py)のシード115と[鋼板の公開試行ログ](../case-studies-results/learning/steel.jsonl)の `new_ids` から取得した。
+診断ではPython 3.12、CPU・float64、PyTorch 2.15.0+cpu、BoTorch 0.18.1、GPyTorch 1.15.2、SciPy 1.17.0を使用した。鋼板の前処理はscikit-learn 1.8.0を使用した。元の統計結果と依存ロックは各Phaseのマニフェストを参照する。診断で使った観測は、[選好データの生成コード](../preference_context_comparison.py)のシード115と[鋼板の公開試行ログ](../case-studies-results/learning/steel.jsonl)の `new_ids` から取得した。
 
 Phase 4のBoFire × Branin–Currinの24件はすべて30分の上限に到達した。唯一の完走記録を用いた比較は1シードの観測として読む。この記録から、タイムアウトの原因やライブラリ全般の速度差までは特定できない。
 
@@ -72,4 +72,4 @@ Phase 4のBoFire × Branin–Currinの24件はすべて30分の上限に到達�
 
 変分GP両方針の指標差は同一シードを組にして10,000回ブートストラップした。3指標の全対比で点ごとの95%区間がゼロを含まなかった。この結果は固定の鋼板データとモデル設定での再実行であり、他のデータでの改善幅は別途検証が必要。
 
-比較環境はPython 3.12、PyTorch 2.15.0+cpu、BoTorch 0.18.1、GPyTorch 1.15.2、SciPy 1.17.0、scikit-learn 1.8.0。選好は[Phase 6のランナー](../phase6_preference_context.py)で再実行する。鋼板は[Phase 9のランナー](../phase9_learning.py)と[試行ログ](../case-studies-results/learning/steel.jsonl)を使用する。固定履歴の診断では各段階の `new_ids` を順に蓄積し、同じラベルとテスト集合をモデル変更前後に使用した。公開済みの比較集計は各マニフェストのコミットに対応する。
+比較環境はPython 3.12、PyTorch 2.15.0+cpu、BoTorch 0.18.1、GPyTorch 1.15.2、SciPy 1.17.0、scikit-learn 1.8.0。選好は[Phase 6のランナー](../preference_context_comparison.py)で再実行する。鋼板は[Phase 9のランナー](../phase9_learning.py)と[試行ログ](../case-studies-results/learning/steel.jsonl)を使用する。固定履歴の診断では各段階の `new_ids` を順に蓄積し、同じラベルとテスト集合をモデル変更前後に使用した。公開済みの比較集計は各マニフェストのコミットに対応する。

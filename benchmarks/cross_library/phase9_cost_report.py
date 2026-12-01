@@ -8,10 +8,10 @@ from pathlib import Path
 
 import matplotlib
 import torch
+from advanced_bo_comparison_report import distribution
 from botorch.utils.multi_objective.hypervolume import Hypervolume
 from botorch.utils.multi_objective.pareto import is_non_dominated
 from comparison_summary import write_csv
-from phase6_remaining_report import distribution
 from phase9_cost import COSTS, FULL_EQUIVALENTS, INITIAL, METHODS, NOISE, actions, initial_ids
 from phase9_materials import SOURCES, load_catalog, normalized_targets
 

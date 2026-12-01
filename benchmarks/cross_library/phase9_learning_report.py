@@ -8,8 +8,8 @@ from pathlib import Path
 import matplotlib
 import numpy as np
 import torch
+from advanced_bo_comparison_report import distribution
 from comparison_summary import write_csv
-from phase6_remaining_report import distribution
 from phase9_learning import METHODS, SETTINGS, design, load
 
 from robotorchan.benchmarks.multiseed_statistics import compare_paired_bootstrap

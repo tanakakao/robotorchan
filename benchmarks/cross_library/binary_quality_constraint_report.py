@@ -11,8 +11,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from advanced_bo_comparison_report import distribution
 from binary_quality_constraint import BUDGET, INITIAL, METHODS, initial_ids
-from phase6_remaining_report import distribution
 from phase9 import load_pool
 
 

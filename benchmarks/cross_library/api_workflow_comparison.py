@@ -48,11 +48,11 @@ from api_workflow_examples import (
 )
 from ax.exceptions.core import AxError
 from botorch.exceptions.errors import BotorchError
-from phase6_multifidelity import FIDELITIES
-from phase6_multifidelity import PROBLEMS as FIDELITY_PROBLEMS
-from phase6_multifidelity import fit as fidelity_fit
-from phase6_multifidelity import initial as fidelity_initial
-from phase6_multifidelity import propose as fidelity_propose
+from multifidelity_comparison import FIDELITIES
+from multifidelity_comparison import PROBLEMS as FIDELITY_PROBLEMS
+from multifidelity_comparison import fit as fidelity_fit
+from multifidelity_comparison import initial as fidelity_initial
+from multifidelity_comparison import propose as fidelity_propose
 from phase7 import design, learner, pick_pool, pick_specialist
 from run import Cell, git_commit, run_cell, trial_rng
 from threadpoolctl import threadpool_limits

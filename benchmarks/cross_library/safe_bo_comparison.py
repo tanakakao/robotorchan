@@ -13,8 +13,8 @@ import torch
 from botorch.acquisition.analytic import PosteriorMean
 from botorch.acquisition.monte_carlo import qSimpleRegret
 from botorch.sampling.normal import SobolQMCNormalSampler
-from phase6_turbo import fit
 from threadpoolctl import threadpool_limits
+from turbo_comparison import fit
 
 from robotorchan.optim import SafeBOWorkflow
 from robotorchan.optim.backends.sampling import sample_candidate_batches
