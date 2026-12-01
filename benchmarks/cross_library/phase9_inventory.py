@@ -170,7 +170,7 @@ def inventory(root):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "results", type=Path, nargs="?", default=Path(__file__).with_name("phase9-results")
+        "results", type=Path, nargs="?", default=Path(__file__).with_name("case-studies-results")
     )
     args = parser.parse_args()
     entries = inventory(args.results)

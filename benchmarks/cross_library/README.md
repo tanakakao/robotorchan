@@ -144,13 +144,13 @@ cell also represents the identical Mode C setting.
 
 ## Phase 5 standalone comparisons
 
-See the [Phase 5 protocol and first campaign](phase5-results/README.md)
+See the [Phase 5 protocol and first campaign](surrogates-and-optimizers-results/README.md)
 for fixed-split surrogate prediction, calibration metrics and fixed-acquisition
 optimizer comparisons.
 
 ## Phase 6 advanced BO comparisons
 
-See the [advanced BO benchmark campaigns](phase6-results/README.md) for
+See the [advanced BO benchmark campaigns](advanced-bo-results/README.md) for
 high-dimensional trust-region BO, budgeted multi-fidelity BO, Safe BO, transfer BO,
 combinatorial BO, preference BO, contextual BO, causal BO, decoupled BO,
 input-robust BO, and lookahead BO. The report maps each planned area to an
@@ -159,7 +159,7 @@ estimates and reproducibility instructions.
 
 ## Phase 7 active learning comparisons
 
-See the [Phase 7 active learning report](phase7-results/README.md) for
+See the [Phase 7 active learning report](active-learning-results/README.md) for
 paired label-budget experiments with regression, binary classification,
 multiclass classification, ordinal regression and level-set estimation,
 including batch selection and corrupted training feedback.
@@ -172,7 +172,7 @@ extensibility and software adoption conditions with executable examples.
 
 ## Phase 9 practical dataset benchmarks
 
-The [Phase 9 report](phase9-results/README.md) covers budgeted candidate
+The [Phase 9 report](case-studies-results/README.md) covers budgeted candidate
 selection and active learning on public engineering and materials datasets.
 The paired offline runs include observed constraints, high-dimensional input,
 and multiclass defect labels, with checksum-verified source data.

@@ -8,11 +8,11 @@
 | --- | --- | --- |
 | [比較範囲・実行基盤](../README.md#scope-and-version-pins) | 固定CPU環境でrobotorchan、BoTorch、Ax、Optuna、BayBE、BoFireを実行。Random、Sobolを基準に使える | 比較の実行可否はバージョンとアダプターに依存する。専門領域や実行環境を分ける必要のあるライブラリについては各試験の実行証拠を参照する |
 | [基本・多目的・制約付きBO](../optimization-results/README.md) | 69設定中68設定に25シード分の記録がある。Braninのmatched比較でrobotorchanとBoTorchの提案1,000点が一致し、MixedのMode Aの比較でも1,200点が一致した | 1,725予定中1,699が成功、2件が記録済み失敗、24件が記録前のタイムアウト。既定設定同士の差にはサロゲート、獲得関数、候補探索の差が含まれる |
-| [モデル・Optimizer単体](../phase5-results/README.md) | ベース実験の800行はすべて成功。Exact GPの回帰指標がBoTorchと一致し、固定獲得関数のOptimizer比較でも座標・スコア・評価回数が50組で一致した | 多クラスのBrier中央値はin-domainでGP 0.440、ランダムフォレスト0.305。手法選択は分類性能、外挿条件、計算資源を含めて行う |
-| [高度なBO](../phase6-results/README.md) | 1,650試行中1,647件が完走。TuRBO-1は指定した2問題でglobal TSより最終リグレットの中央値が小さく、入力摂動を考慮した探索では平均デプロイ時リグレットが改善した | ソースが使える場合でもTransferが有利とは限らない。2ステップ先読みのリグレット差の区間はゼロを含み、提案時間の平均差はLogEIに対し+27.36秒だった |
-| [能動学習](../phase7-results/README.md) | 950試行完走。合成回帰で分散取得はランダム取得よりRMSEが低く、二値分類でもエントロピー取得でBrierが改善した | 多クラスのlog lossではscikit-learnとscikit-activemlが有利な設定がある。連続Straddleの符号誤分類率は比較した条件で連続ランダムより高い。バッチ化の効果は取得方針と予算に依存する |
+| [モデル・Optimizer単体](../surrogates-and-optimizers-results/README.md) | ベース実験の800行はすべて成功。Exact GPの回帰指標がBoTorchと一致し、固定獲得関数のOptimizer比較でも座標・スコア・評価回数が50組で一致した | 多クラスのBrier中央値はin-domainでGP 0.440、ランダムフォレスト0.305。手法選択は分類性能、外挿条件、計算資源を含めて行う |
+| [高度なBO](../advanced-bo-results/README.md) | 1,650試行中1,647件が完走。TuRBO-1は指定した2問題でglobal TSより最終リグレットの中央値が小さく、入力摂動を考慮した探索では平均デプロイ時リグレットが改善した | ソースが使える場合でもTransferが有利とは限らない。2ステップ先読みのリグレット差の区間はゼロを含み、提案時間の平均差はLogEIに対し+27.36秒だった |
+| [能動学習](../active-learning-results/README.md) | 950試行完走。合成回帰で分散取得はランダム取得よりRMSEが低く、二値分類でもエントロピー取得でBrierが改善した | 多クラスのlog lossではscikit-learnとscikit-activemlが有利な設定がある。連続Straddleの符号誤分類率は比較した条件で連続ランダムより高い。バッチ化の効果は取得方針と予算に依存する |
 | [API・実験管理](../api-and-workflows-results/README.md) | Low-level、Factory、Studyから共通問題を実行。BoTorchの獲得関数を使い、Studyから試行ID付きの外部評価や観測履歴の復元が可能 | DataFrameの列選択・型変換や本番の保存先はアプリケーションが管理する。検証した履歴復元で、乱数・モデル・探索戦略を含む再開後の軌道一致は評価していない |
-| [実用問題](../phase9-results/overview.md) | 8つの公開データから10事例、1,125試行が完走。条件を揃えた7事例・175シード組でBoTorchと候補履歴が一致した | 固定カタログ・固定テスト分割での結果。測定費用の一部は仮定値で、実設備や追加製造条件での効果は個別の検証が必要 |
+| [実用問題](../case-studies-results/overview.md) | 8つの公開データから10事例、1,125試行が完走。条件を揃えた7事例・175シード組でBoTorchと候補履歴が一致した | 固定カタログ・固定テスト分割での結果。測定費用の一部は仮定値で、実設備や追加製造条件での効果は個別の検証が必要 |
 
 ## 差が生じた理由と利用時の判断
 
@@ -30,7 +30,7 @@
 - **Phase 6の選好GPの学習失敗。** Phase 6ではシード115の初期2対比較から、ランダム対を選ぶ方針を含む3経路すべてで初期学習が停止した。同じ初期観測を用いたBoTorchの `PairwiseGP` とLaplace周辺尤度の再実行でも、SciPyが `ABNORMAL` を返し、BoTorchは `ModelFittingError` を報告した。学習上限を20から60に変えた診断でも停止した。追加取得前の共通学習で生じるため、EUBOの候補探索を変えることで解決する根拠は得られなかった。
 - **鋼板の変分GPの警告。** Phase 9のシード100、101について、ランダム取得・エントロピー取得の記録済みラベル順を使って、計4試行・28チェックポイントを再実行した。モデルの構築・学習と予測処理を分けて警告を捕捉したところ、対角ジッターを追加してもCholesky分解ができず固有値分解へ切り替える警告が、構築・学習側で再現した。予測確率は28チェックポイントすべてで有限かつクラス方向の合計が1であり、取得スコアも計算した全チェックポイントで有限だった。この確認は警告の発生箇所を絞り込むもので、警告とスコア差の因果関係は確定していない。
 
-診断ではPython 3.12、CPU・float64、PyTorch 2.15.0+cpu、BoTorch 0.18.1、GPyTorch 1.15.2、SciPy 1.17.0を使用した。鋼板の前処理はscikit-learn 1.8.0を使用した。元の統計結果と依存ロックは各Phaseのマニフェストを参照する。診断で使った観測は、[選好データの生成コード](../phase6_preference_context.py)のシード115と[鋼板の公開試行ログ](../phase9-results/learning/steel.jsonl)の `new_ids` から取得した。
+診断ではPython 3.12、CPU・float64、PyTorch 2.15.0+cpu、BoTorch 0.18.1、GPyTorch 1.15.2、SciPy 1.17.0を使用した。鋼板の前処理はscikit-learn 1.8.0を使用した。元の統計結果と依存ロックは各Phaseのマニフェストを参照する。診断で使った観測は、[選好データの生成コード](../phase6_preference_context.py)のシード115と[鋼板の公開試行ログ](../case-studies-results/learning/steel.jsonl)の `new_ids` から取得した。
 
 Phase 4のBoFire × Branin–Currinの24件はすべて30分の上限に到達した。唯一の完走記録を用いた比較は1シードの観測として読む。この記録から、タイムアウトの原因やライブラリ全般の速度差までは特定できない。
 
@@ -72,4 +72,4 @@ Phase 4のBoFire × Branin–Currinの24件はすべて30分の上限に到達�
 
 変分GP両方針の指標差は同一シードを組にして10,000回ブートストラップした。3指標の全対比で点ごとの95%区間がゼロを含まなかった。この結果は固定の鋼板データとモデル設定での再実行であり、他のデータでの改善幅は別途検証が必要。
 
-比較環境はPython 3.12、PyTorch 2.15.0+cpu、BoTorch 0.18.1、GPyTorch 1.15.2、SciPy 1.17.0、scikit-learn 1.8.0。選好は[Phase 6のランナー](../phase6_preference_context.py)で再実行する。鋼板は[Phase 9のランナー](../phase9_learning.py)と[試行ログ](../phase9-results/learning/steel.jsonl)を使用する。固定履歴の診断では各段階の `new_ids` を順に蓄積し、同じラベルとテスト集合をモデル変更前後に使用した。公開済みの比較集計は各マニフェストのコミットに対応する。
+比較環境はPython 3.12、PyTorch 2.15.0+cpu、BoTorch 0.18.1、GPyTorch 1.15.2、SciPy 1.17.0、scikit-learn 1.8.0。選好は[Phase 6のランナー](../phase6_preference_context.py)で再実行する。鋼板は[Phase 9のランナー](../phase9_learning.py)と[試行ログ](../case-studies-results/learning/steel.jsonl)を使用する。固定履歴の診断では各段階の `new_ids` を順に蓄積し、同じラベルとテスト集合をモデル変更前後に使用した。公開済みの比較集計は各マニフェストのコミットに対応する。

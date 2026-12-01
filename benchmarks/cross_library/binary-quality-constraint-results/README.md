@@ -2,7 +2,7 @@
 
 7成分で決まる実測103配合から、施工性の条件を満たし、28日圧縮強度が高い配合を探す。合否はスランプが10～20 cmの範囲に入るかで決める。この範囲はベンチマークの比較条件で、カタログでは24配合が合格し、そのうち最大強度は43.95 MPaだった。二値制約の手法には、配合を評価した時点で圧縮強度と合否だけを返す。
 
-元データは I-Cheng Yeh (2007), *Concrete Slump Test*, UCI Machine Learning Repository。元データをCC BY 4.0に基づいて利用し、スランプから合否を導出した。連続値を使った[先行事例](../phase9-results/extended/README.md)と同じカタログ・閾値を使う。[原データと引用情報](https://doi.org/10.24432/C5FG7D)
+元データは I-Cheng Yeh (2007), *Concrete Slump Test*, UCI Machine Learning Repository。元データをCC BY 4.0に基づいて利用し、スランプから合否を導出した。連続値を使った[先行事例](../case-studies-results/extended/README.md)と同じカタログ・閾値を使う。[原データと引用情報](https://doi.org/10.24432/C5FG7D)
 
 ## 比較方法
 

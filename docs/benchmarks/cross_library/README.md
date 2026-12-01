@@ -20,19 +20,19 @@ robotorchanのBoTorch互換の実行経路を確認し、標準設定を使っ�
 | --- | --- | --- |
 | 基本BOでの一致 | BraninのMode BではrobotorchanとBoTorchの提案1,000点が全25組で一致。MixedのMode Aでも指定した経路の提案1,200点が一致 | [Phase 4](../../../benchmarks/cross_library/optimization-results/README.md) |
 | 比較の完走と品質 | Phase 4の1,725予定件数は、成功1,699、失敗2、結果記録前のタイムアウト24。タイムアウトはBoFireのBranin–Currinの当該設定で発生 | [試行結果の記録](../../../benchmarks/cross_library/optimization-results/trial-outcomes.csv) |
-| モデルと探索の切り分け | 同じExact GPの回帰指標は一致。固定獲得関数の直接BoTorch経路とrobotorchanの探索は、50組で座標・獲得値・評価回数が一致 | [Phase 5](../../../benchmarks/cross_library/phase5-results/README.md) |
-| 高度なBOの費用と報酬 | 入力摂動を考慮した取得でデプロイ時リグレットの平均差は−0.0902。2ステップ先読みとLogEIの最終リグレット差の95%区間はゼロを含み、提案時間の平均差は+27.36秒 | [Phase 6](../../../benchmarks/cross_library/phase6-results/README.md) |
-| 能動学習の指標 | 合成回帰の分散取得と二値分類のエントロピー取得は、それぞれランダムよりRMSEとBrier scoreを改善。多クラスのlog lossは比較した条件でscikit-learnとscikit-activemlが有利 | [Phase 7](../../../benchmarks/cross_library/phase7-results/README.md) |
+| モデルと探索の切り分け | 同じExact GPの回帰指標は一致。固定獲得関数の直接BoTorch経路とrobotorchanの探索は、50組で座標・獲得値・評価回数が一致 | [Phase 5](../../../benchmarks/cross_library/surrogates-and-optimizers-results/README.md) |
+| 高度なBOの費用と報酬 | 入力摂動を考慮した取得でデプロイ時リグレットの平均差は−0.0902。2ステップ先読みとLogEIの最終リグレット差の95%区間はゼロを含み、提案時間の平均差は+27.36秒 | [Phase 6](../../../benchmarks/cross_library/advanced-bo-results/README.md) |
+| 能動学習の指標 | 合成回帰の分散取得と二値分類のエントロピー取得は、それぞれランダムよりRMSEとBrier scoreを改善。多クラスのlog lossは比較した条件でscikit-learnとscikit-activemlが有利 | [Phase 7](../../../benchmarks/cross_library/active-learning-results/README.md) |
 | APIと実験管理 | robotorchanの低層・Factory・Study経路、外部ライブラリの経路を共通シナリオで実行。Studyで試行IDを用いた外部評価と履歴復元を確認 | [Phase 8](../../../benchmarks/cross_library/api-and-workflows-results/README.md) |
-| 実用問題 | 公開データ8件の10事例で1,125試行が完走。7事例の指定したmatched比較で、BoTorchとrobotorchanの候補履歴が全175組で一致 | [Phase 9](../../../benchmarks/cross_library/phase9-results/overview.md) |
+| 実用問題 | 公開データ8件の10事例で1,125試行が完走。7事例の指定したmatched比較で、BoTorchとrobotorchanの候補履歴が全175組で一致 | [Phase 9](../../../benchmarks/cross_library/case-studies-results/overview.md) |
 
 追加評価では、赤ワインの品質を順序分類、精米の品種を二値分類として扱い、各25シードを4条件で比較しました。赤ワインではGPのエントロピー取得でRPSが悪化し、精米ではロジスティック回帰のエントロピー取得でAUROCが向上しました。[公開データによる分類比較](../../../benchmarks/cross_library/observational-classification-results/README.md)
 
 ## 自分の課題で判断するとき
 
 - **モデル・獲得関数を明示したい場合**。BoTorchの事後分布・獲得関数を利用し、robotorchanのFactoryで構成を扱う経路が使えます。表データや試行管理を重視する場合は、Study、BayBE、BoFire、Optuna、Axのデータ形式と保存範囲を比較してください。検証したStudyの履歴復元では、乱数やモデルを含む探索軌道の厳密な復元は評価対象外です。[API比較](../../../benchmarks/cross_library/api-and-workflows-results/README.md)
-- **制約付き探索の場合**。探索中の違反率も確認します。ランダムから実行可能性で重み付けするGP方針に変えたとき、建物設計の暖房上限違反率は63.7%から6.0%に低下し、施工性付き配合のスランプ違反率は81.0%から88.5%に上昇しました。[実用比較](../../../benchmarks/cross_library/phase9-results/overview.md)
-- **ラベル費用や測定費用が重要な場合**。鋼板の変分GPではエントロピー取得でMacro-F1が平均0.081増加し、log lossも平均0.109増加しました。チタン合金では、一括EPIGが確認済みのハイパーボリュームで部分EPIGを上回りました。推薦3条件の事後評価では、部分EPIGと一括EPIGの差の95%区間が両費用比でゼロを含みました。実測値の確認と予測による候補の絞り込みでは、評価指標が異なります。[鋼板](../../../benchmarks/cross_library/phase9-results/learning/README.md) · [チタン合金](../../../benchmarks/cross_library/phase9-results/cost/README.md)
+- **制約付き探索の場合**。探索中の違反率も確認します。ランダムから実行可能性で重み付けするGP方針に変えたとき、建物設計の暖房上限違反率は63.7%から6.0%に低下し、施工性付き配合のスランプ違反率は81.0%から88.5%に上昇しました。[実用比較](../../../benchmarks/cross_library/case-studies-results/overview.md)
+- **ラベル費用や測定費用が重要な場合**。鋼板の変分GPではエントロピー取得でMacro-F1が平均0.081増加し、log lossも平均0.109増加しました。チタン合金では、一括EPIGが確認済みのハイパーボリュームで部分EPIGを上回りました。推薦3条件の事後評価では、部分EPIGと一括EPIGの差の95%区間が両費用比でゼロを含みました。実測値の確認と予測による候補の絞り込みでは、評価指標が異なります。[鋼板](../../../benchmarks/cross_library/case-studies-results/learning/README.md) · [チタン合金](../../../benchmarks/cross_library/case-studies-results/cost/README.md)
 
 ## 結果の適用範囲
 

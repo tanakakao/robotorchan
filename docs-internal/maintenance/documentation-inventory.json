@@ -7113,17 +7113,17 @@
       "reason": "スランプのレベルセット推定、水量変動を考慮した配合候補と再現手順。"
     },
     {
-      "path": "benchmarks/cross_library/phase9-results/cost/README.md",
+      "path": "benchmarks/cross_library/case-studies-results/cost/README.md",
       "category": "Benchmark Report",
       "reason": "Phase 9のチタン合金での測定費用・部分観測の定量比較と再現手順。"
     },
     {
-      "path": "benchmarks/cross_library/phase9-results/learning/README.md",
+      "path": "benchmarks/cross_library/case-studies-results/learning/README.md",
       "category": "Benchmark Report",
       "reason": "Phase 9の鋼板欠陥分類・能動学習と高次元材料探索の比較、出典、再現手順。"
     },
     {
-      "path": "benchmarks/cross_library/phase9-results/materials/README.md",
+      "path": "benchmarks/cross_library/case-studies-results/materials/README.md",
       "category": "Benchmark Report",
       "reason": "Phase 9の材料組成・造形プロセス比較と再現手順。"
     },
@@ -7133,7 +7133,7 @@
       "reason": "合否で観測する施工性制約付きコンクリート配合の比較と再現手順。"
     },
     {
-      "path": "benchmarks/cross_library/phase9-results/extended/README.md",
+      "path": "benchmarks/cross_library/case-studies-results/extended/README.md",
       "category": "Benchmark Report",
       "reason": "Phase 9の追加3事例の実用比較、データ出典、再現手順。"
     },
@@ -7148,12 +7148,12 @@
       "reason": "Phase 10の比較結果の総括、ベンチマーク監査修正、改善優先度。"
     },
     {
-      "path": "benchmarks/cross_library/phase9-results/overview.md",
+      "path": "benchmarks/cross_library/case-studies-results/overview.md",
       "category": "Benchmark Report",
       "reason": "Phase 9の実用10事例を横断する定量比較、適用範囲、完了根拠。"
     },
     {
-      "path": "benchmarks/cross_library/phase9-results/README.md",
+      "path": "benchmarks/cross_library/case-studies-results/README.md",
       "category": "Benchmark Report",
       "reason": "公開データを使ったPhase 9の実用最適化比較と再現手順。"
     },
@@ -7163,17 +7163,17 @@
       "reason": "比較Phase 8の実行可能なAPI・運用・拡張性の比較。"
     },
     {
-      "path": "benchmarks/cross_library/phase7-results/README.md",
+      "path": "benchmarks/cross_library/active-learning-results/README.md",
       "category": "Benchmark Report",
       "reason": "Active learning cross-library protocol, learning curves, calibration and reproducibility instructions."
     },
     {
-      "path": "benchmarks/cross_library/phase6-results/README.md",
+      "path": "benchmarks/cross_library/advanced-bo-results/README.md",
       "category": "Benchmark Report",
       "reason": "Advanced BO cross-library benchmark protocol, results, and reproducibility instructions."
     },
     {
-      "path": "benchmarks/cross_library/phase5-results/README.md",
+      "path": "benchmarks/cross_library/surrogates-and-optimizers-results/README.md",
       "category": "Benchmark Report",
       "reason": "Phase 5 standalone surrogate prediction, calibration, and acquisition optimizer comparisons."
     },
