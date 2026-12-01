@@ -39,8 +39,8 @@ def dynamic_regret(
     ):
         raise ValueError("Expected aligned finite floating-point objective vectors")
     gaps = oracle - outcomes if maximize else outcomes - oracle
-    tolerance = 16 * torch.finfo(outcomes.dtype).eps * (
-        1 + torch.maximum(outcomes.abs(), oracle.abs())
+    tolerance = (
+        16 * torch.finfo(outcomes.dtype).eps * (1 + torch.maximum(outcomes.abs(), oracle.abs()))
     )
     if (gaps < -tolerance).any():
         raise ValueError("Oracle is worse than an evaluated objective")
