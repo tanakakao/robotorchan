@@ -6,59 +6,31 @@
 
 以下は時間を第0列、連続操作を第1列とする最大化問題である。時間は全期間で共通の単位に変換する。各ラウンドで時間を再正規化すると半減期や時間長さ尺度の意味が変わるため避ける。
 
-```python
-import torch
-from robotorchan.optim import run_dynamic_bo
-
-dtype = torch.double
-t = torch.linspace(0, 0.3, 8, dtype=dtype)
-x = torch.linspace(0, 1, 8, dtype=dtype)
-X = torch.stack((t, x), dim=-1)
-bounds = X.new_tensor([[0, 0], [1, 1]])
-
-def objective(X):
-    optimum = 0.5 + 0.35 * torch.sin(6 * X[..., 0])
-    return -(X[..., 1:2] - optimum.unsqueeze(-1)).square()
-
-Y = objective(X)
-times = X.new_tensor([0.4, 0.5, 0.6, 0.7])
-```
+時間列を第0列、操作列を第1列に配置した初期観測8件を用いる。初期時刻は0から0.3、操作範囲は0から1、評価時刻は0.4、0.5、0.6、0.7とする。目的関数は移動する最適操作からの二乗距離の負値。具体的なデータ生成コードは Notebook 81 の冒頭を参照する。
 
 ## 2. 下層 API：モデル、獲得関数、候補提案
 
-```python
-from robotorchan.models.temporal.dynamic import make_dynamic_gp
-from robotorchan.acquisition.dynamic import make_dynamic_acquisition
-from robotorchan.optim import optimize_acqf_at_time
-
-model = make_dynamic_gp(X, Y, decision_time=0.4, time_lengthscale=0.2)
-model.fit(optimizer_kwargs={"options": {"maxiter": 20}})
-model.eval()
-acq = make_dynamic_acquisition(model, method="ucb", beta=2.0)
-candidate, value = optimize_acqf_at_time(
-    acq, bounds, decision_time=0.4, target_time=0.5,
-    optimizer="sobol", raw_samples=64, seed=0,
-)
-print(candidate, value)
-```
+make_dynamic_gp に初期観測と decision_time、time_lengthscale を渡し、fit で学習する。eval に切り替えて make_dynamic_acquisition の method=ucb、beta=2.0 を指定する。optimize_acqf_at_time に decision_time=0.4、target_time=0.5、optimizer=sobol、raw_samples=64 を渡す。実行コードは Notebook 81 の第1節を参照する。
 
 候補は全入力座標を含む。第0列は0.5に固定され、第1列のみ探索される。EI を使う場合は同時刻の reference_X または明示した best_f を指定する。q>1 では共同獲得関数を用いる。TS は select_dynamic_thompson_candidates で有限候補集合から選択する。
 
 ## 3. 逐次ループと遅延
 
-```python
-result = run_dynamic_bo(
-    X, Y, bounds, times, times, objective,
-    available_times=times + 0.15,
-    method="ei", retention="window", window_size=12,
-    q=2, num_candidates=64, fit_steps=10, seed=7,
-)
-print(result.candidates.shape, result.training_counts)
-```
+run_dynamic_bo に初期観測、bounds、意思決定・評価時刻、目的関数コールバックを渡す。例えば available_times を評価時刻+0.15、method=ei、retention=window、window_size=12、q=2 とすると、遅延付きバッチ最適化になる。実行例は Notebook 81 の第3節を参照する。
 
 candidates は (rounds, q, d)、outcomes は (rounds, q, 1) のテンソル。training_counts は各ラウンドでモデルに渡された観測数、actions は保持方針、drift_scores は CUSUM の診断値を表す。available_times は評価時刻以降でなければならない。コールバックはシミュレーション用であり、実機への非同期ジョブ投入は行わない。
 
-## 4. 設定の選び方
+## 4. API配置と設定の選び方
+
+| API | 実装 |
+|---|---|
+| make_dynamic_gp | [dynamic.py](../../src/robotorchan/models/temporal/dynamic.py) |
+| make_dynamic_acquisition | [dynamic.py](../../src/robotorchan/acquisition/dynamic.py) |
+| optimize_acqf_at_time | [dynamic.py](../../src/robotorchan/optim/dynamic.py) |
+| run_dynamic_bo / DynamicBOResult | [dynamic_loop.py](../../src/robotorchan/optim/dynamic_loop.py) |
+| ForecastAwareAcquisition | [forecast.py](../../src/robotorchan/acquisition/forecast.py) |
+| DynamicKnowledgeGradient | [dynamic_lookahead.py](../../src/robotorchan/acquisition/dynamic_lookahead.py) |
+| dynamic_regret | [dynamic_metrics.py](../../src/robotorchan/temporal/dynamic_metrics.py) |
 
 | 引数 | 意味・注意 |
 |---|---|
@@ -80,16 +52,7 @@ candidates は (rounds, q, d)、outcomes は (rounds, q, 1) のテンソル。tr
 
 MixedVariableSpace と CandidateConstraints は既存の最適化契約を利用する。時間と context_indices は固定し、整数・カテゴリは離散候補から選択する。Trust Region の dim は連続操作次元だけを数える。
 
-```python
-from robotorchan.optim import TuRBOState
-
-local = run_dynamic_bo(
-    X, Y, bounds, times, times, objective,
-    method="ucb", q=2,
-    trust_region=TuRBOState(dim=1, batch_size=2, length=0.4),
-)
-print(local.trust_region_lengths, local.trust_region_centers)
-```
+TuRBOState の dim=1、batch_size=2、length=0.4 を指定し、run_dynamic_bo の trust_region に渡す。戻り値の trust_region_lengths と trust_region_centers から領域の推移を確認できる。Notebook 81 の第3節に実行例と可視化がある。
 
 領域の長さは正規化された探索範囲に対する比率。点間制約は Trust Region、TS、EI/KG の参照集合構築では未対応である。実行可能な有限候補が見つからない場合はエラーになるため、候補予算や制約の表現を確認する。
 
