@@ -6,6 +6,7 @@ from robotorchan.acquisition.dynamic_lookahead import DynamicKnowledgeGradient
 from robotorchan.acquisition.forecast import ForecastAwareAcquisition
 from robotorchan.models.temporal.dynamic import make_dynamic_gp
 from robotorchan.optim.dynamic import optimize_acqf_at_time
+from robotorchan.optim.dynamic_loop import run_dynamic_bo
 
 
 @pytest.fixture
@@ -67,3 +68,59 @@ def test_dynamic_kg(model_data, q, maximize):
     assert proposed.shape == (q, 2)
     torch.testing.assert_close(proposed[:, 0], X.new_full((q,), 0.6))
     assert torch.isfinite(utility).all()
+
+
+@pytest.mark.parametrize("method", ["ucb", "ei", "kg"])
+def test_forecast_and_lookahead_loop(model_data, method):
+    _, X = model_data
+    X = torch.cat((X, X[:, 1:2]), dim=-1)
+    times = X.new_tensor([0.6, 0.7])
+    bounds = X.new_tensor([[0, 0, 0], [1, 1, 1]])
+    options = (
+        {
+            "lookahead_times": X.new_tensor([0.8, 0.9]),
+            "lookahead_contexts": X.new_full((2, 1), 0.8),
+            "num_fantasies": 8,
+        }
+        if method == "kg"
+        else {
+            "forecast_scenarios": X.new_tensor([[[0.2], [0.8]], [[0.3], [0.9]]]),
+            "forecast_weights": X.new_tensor([[1, 2], [2, 1]]),
+        }
+    )
+    result = run_dynamic_bo(
+        X,
+        X[:, 1:2],
+        bounds,
+        times,
+        times,
+        lambda x: x[:, 1:2],
+        available_times=X.new_tensor([0.75, 0.8]),
+        context_indices=(2,),
+        contexts=X.new_full((2, 1), 0.5),
+        method=method,
+        q=2,
+        num_candidates=8,
+        fit_steps=2,
+        **options,
+    )
+    assert result.training_counts.tolist() == [len(X), len(X)]
+    torch.testing.assert_close(result.candidates[:, :, 0], times[:, None].expand(-1, 2))
+    torch.testing.assert_close(result.candidates[:, :, 2], X.new_full((2, 2), 0.5))
+
+
+def test_kg_rejects_unavailable_observation(model_data):
+    _, X = model_data
+    times = X.new_tensor([0.6])
+    with pytest.raises(ValueError, match="observation arrival"):
+        run_dynamic_bo(
+            X,
+            X[:, 1:2],
+            X.new_tensor([[0, 0], [1, 1]]),
+            times,
+            times,
+            lambda x: x[:, 1:2],
+            method="kg",
+            available_times=X.new_tensor([0.9]),
+            lookahead_times=X.new_tensor([0.8]),
+        )
