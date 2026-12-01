@@ -168,18 +168,22 @@ def run_dynamic_bo(
     region = trust_region
     if region is not None:
         if region.dim != train_X.shape[-1] - len(excluded) or region.batch_size != q:
-            raise ValueError("Trust region dimension and batch size must match continuous decisions")
+            raise ValueError(
+                "Trust region dimension and batch size must match continuous decisions"
+            )
         if region.restart_triggered:
             raise ValueError("Initial trust region must not require restart")
-        if constraints is not None:
-            if any(
+        if constraints is not None and (
+            any(
                 idx.ndim != 1
                 for idx, _, _ in (
                     *constraints.inequality_constraints,
                     *constraints.equality_constraints,
                 )
-            ) or any(not intra for _, intra in constraints.nonlinear_inequality_constraints):
-                raise ValueError("Dynamic trust region requires pointwise input constraints")
+            )
+            or any(not intra for _, intra in constraints.nonlinear_inequality_constraints)
+        ):
+            raise ValueError("Dynamic trust region requires pointwise input constraints")
     lengths, centers, restarts = [], [], []
     policy = policy or RetrainingPolicy()
     X, Y, A = train_X.clone(), train_Y.clone(), initial_arrivals.clone()
