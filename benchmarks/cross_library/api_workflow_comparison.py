@@ -14,6 +14,7 @@ from pathlib import Path
 from time import perf_counter
 
 import torch
+from active_learning_comparison import design, learner, pick_pool, pick_specialist
 from api_workflow_examples import (
     BOUNDS,
     SEED,
@@ -53,7 +54,6 @@ from multifidelity_comparison import PROBLEMS as FIDELITY_PROBLEMS
 from multifidelity_comparison import fit as fidelity_fit
 from multifidelity_comparison import initial as fidelity_initial
 from multifidelity_comparison import propose as fidelity_propose
-from phase7 import design, learner, pick_pool, pick_specialist
 from run import Cell, git_commit, run_cell, trial_rng
 from threadpoolctl import threadpool_limits
 
@@ -325,7 +325,7 @@ def main():
                 run(scenario, path, partial(adapter_case, scenario, path))
 
     source = Path(__file__).resolve()
-    locks = ("requirements-linux-x86_64-py312.lock", "requirements-phase7-specialist.lock")
+    locks = ("requirements-linux-x86_64-py312.lock", "requirements-active-learning-specialist.lock")
     report = {
         "commit": git_commit(),
         "platform": platform.platform(),

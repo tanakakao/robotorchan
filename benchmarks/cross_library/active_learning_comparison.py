@@ -355,7 +355,7 @@ def main():
         regression_observation_sd=0.1,
     )
     if args.specialist:
-        specialist_lock = source.with_name("requirements-phase7-specialist.lock")
+        specialist_lock = source.with_name("requirements-active-learning-specialist.lock")
         manifest["specialist_lock_sha256"] = hashlib.sha256(
             specialist_lock.read_bytes()
         ).hexdigest()

@@ -25,7 +25,7 @@
 | 制約付きBO | Constrained Annulusの観測制約付き。実行可能性は評価後に判定 | [比較Adapter](../adapters.py) |
 | バッチ候補 | 同じBraninの観測から2点を取得し、2点分の結果を登録 | [比較Adapter](../adapters.py) |
 | Multi-Fidelity BO | BoTorch・robotorchanのGPから、既知コスト付きMFKGで設計と忠実度を選び、評価とコストを記録 | [Phase 6実装](../multifidelity_comparison.py) |
-| 分類能動学習 | robotorchan、scikit-learn、scikit-activemlで二値分類の予測を使って1点選び、ラベルを取得して再学習 | [Phase 7実装](../phase7.py) |
+| 分類能動学習 | robotorchan、scikit-learn、scikit-activemlで二値分類の予測を使って1点選び、ラベルを取得して再学習 | [Phase 7実装](../active_learning_comparison.py) |
 | カスタムモデル | 共通のMatérn 5/2共分散を設定し、BoTorch直接とrobotorchan Callable Factoryで学習 | [直接API例](../api_workflow_examples.py) |
 | カスタム獲得関数 | 公開 `AcquisitionFunction` を継承した事後分散の獲得関数を、両経路で評価して候補を生成 | [直接API例](../api_workflow_examples.py) |
 | 保存・再開 | Studyの履歴、OptunaのSQLite、AxのJSON、BayBEのCampaign JSONを新規オブジェクトに読み込む | [直接API例](../api_workflow_examples.py) |
@@ -199,7 +199,7 @@ Atlas、Google Vizier、Trieste、SMAC3、OpenBoxなどはこのAPI実行表の�
 
 ```sh
 python -m pip install --no-deps --require-hashes \
-  -r benchmarks/cross_library/requirements-phase7-specialist.lock
+  -r benchmarks/cross_library/requirements-active-learning-specialist.lock
 export PYTHONPATH=src
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 python benchmarks/cross_library/api_workflow_comparison.py --output results/phase8-api.json

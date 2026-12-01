@@ -180,13 +180,13 @@ Run from the repository root in the [pinned CPU environment](../README.md#reprod
 ```sh
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 export PYTHONPATH=src
-python benchmarks/cross_library/phase7.py --output results/phase7 --workers 4
+python benchmarks/cross_library/active_learning_comparison.py --output results/phase7 --workers 4
 python -m pip install --no-deps --require-hashes \
-  -r benchmarks/cross_library/requirements-phase7-specialist.lock
-python benchmarks/cross_library/phase7.py --specialist --output results/phase7-specialist --workers 2
-python benchmarks/cross_library/phase7_report.py results/phase7 results/phase7-report \
+  -r benchmarks/cross_library/requirements-active-learning-specialist.lock
+python benchmarks/cross_library/active_learning_comparison.py --specialist --output results/phase7-specialist --workers 2
+python benchmarks/cross_library/active_learning_comparison_report.py results/phase7 results/phase7-report \
   --specialist results/phase7-specialist
-python benchmarks/cross_library/phase7_multiclass_report.py \
+python benchmarks/cross_library/active_learning_multiclass_report.py \
   results/phase7 results/phase7-multiclass --specialist results/phase7-specialist
 ```
 

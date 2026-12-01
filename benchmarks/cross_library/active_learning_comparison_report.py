@@ -9,9 +9,9 @@ from pathlib import Path
 
 import matplotlib
 import torch
+from active_learning_comparison import design, targets
 from advanced_bo_comparison_report import distribution
 from comparison_summary import write_csv
-from phase7 import design, targets
 
 from robotorchan.benchmarks.multiseed_statistics import compare_paired_bootstrap
 
