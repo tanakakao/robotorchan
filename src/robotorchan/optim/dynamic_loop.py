@@ -230,15 +230,19 @@ def run_dynamic_bo(
             raise ValueError("Lookahead contexts must align")
     elif lookahead_times is not None or lookahead_contexts is not None:
         raise ValueError("Lookahead schedule requires KG")
-    if method == "kg" and constraints is not None and (
-        any(
-            idx.ndim != 1
-            for idx, _, _ in (
-                *constraints.inequality_constraints,
-                *constraints.equality_constraints,
+    if (
+        method == "kg"
+        and constraints is not None
+        and (
+            any(
+                idx.ndim != 1
+                for idx, _, _ in (
+                    *constraints.inequality_constraints,
+                    *constraints.equality_constraints,
+                )
             )
+            or any(not intra for _, intra in constraints.nonlinear_inequality_constraints)
         )
-        or any(not intra for _, intra in constraints.nonlinear_inequality_constraints)
     ):
         raise ValueError("KG future reference requires pointwise input constraints")
     cats = list(variable_space.categorical_dims) if variable_space is not None else None
