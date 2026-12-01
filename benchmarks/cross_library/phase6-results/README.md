@@ -404,6 +404,11 @@ All 75 contextual trials completed. The two context-aware implementations
 returned identical decisions and recommendations under the matched settings.
 They reduced both metrics relative to the blind LogEI control on this
 objective, where the context directly determines the optimal decision.
+
+The archived preference campaign used the SciPy default L-BFGS-B line-search
+limit. Current reruns explicitly set `maxls=100` for both implementations.
+Use the campaign's recorded commit when reproducing the archived failure counts.
+See the [follow-up verification](../phase10-results/README.md#改善後の再検証) for the rerun evidence.
 Separate replays of seeds 100, 110, and 115 reproduced all 18 records
 apart from elapsed timings, including the three initial fitting failures.
 
