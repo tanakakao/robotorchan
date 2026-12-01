@@ -5,8 +5,12 @@ from robotorchan.acquisition.dynamic import make_dynamic_acquisition
 from robotorchan.acquisition.dynamic_lookahead import DynamicKnowledgeGradient
 from robotorchan.acquisition.forecast import ForecastAwareAcquisition
 from robotorchan.models.temporal.dynamic import make_dynamic_gp
+from robotorchan.optim.constraints.contracts import CandidateConstraints
+from robotorchan.optim.constraints.evaluation import candidate_is_feasible
+from robotorchan.optim.domains.variable_space import MixedVariableSpace
 from robotorchan.optim.dynamic import optimize_acqf_at_time
 from robotorchan.optim.dynamic_loop import run_dynamic_bo
+from robotorchan.optim.forecast_constraints import forecast_candidate_constraints
 
 
 @pytest.fixture
@@ -124,3 +128,55 @@ def test_kg_rejects_unavailable_observation(model_data):
             available_times=X.new_tensor([0.9]),
             lookahead_times=X.new_tensor([0.8]),
         )
+
+
+def test_forecast_constraints_joint_and_pointwise():
+    X = torch.tensor([[[0.6, 0.5], [0.7, 0.5]]], dtype=torch.double)
+    constraints = CandidateConstraints(
+        inequality_constraints=(
+            (torch.tensor([0, 1]), X.new_tensor([1, -1]), 0.0),
+            (torch.tensor([[0, 0], [1, 1]]), X.new_tensor([1, -1]), 0.0),
+        ),
+        nonlinear_inequality_constraints=((lambda x: x[0] - x[1], True),),
+    )
+    robust = forecast_candidate_constraints(constraints, (1,), X.new_tensor([[0.2], [0.8]]))
+    assert not candidate_is_feasible(X, robust).item()
+    X[..., 0] = 0.9
+    assert candidate_is_feasible(X, robust).item()
+
+
+@pytest.mark.parametrize("method", ["ucb", "ei", "kg"])
+def test_constrained_mixed_forecast_loop(model_data, method):
+    _, X = model_data
+    X = torch.cat((X, X[:, 1:2], (torch.arange(len(X)) % 2).to(X)[:, None]), -1)
+    bounds = X.new_tensor([[0, 0, 0, 0], [1, 1, 1, 1]])
+    space = MixedVariableSpace(bounds, categorical_values={3: (0.0, 1.0)})
+    times = X.new_tensor([0.6])
+    constraints = CandidateConstraints(
+        inequality_constraints=((torch.tensor([1, 2]), X.new_tensor([1, -1]), 0.0),)
+    )
+    options = (
+        {"lookahead_times": X.new_tensor([0.9]), "lookahead_contexts": X.new_tensor([[0.3]])}
+        if method == "kg"
+        else {"forecast_scenarios": X.new_tensor([[[0.2], [0.4]]])}
+    )
+    result = run_dynamic_bo(
+        X,
+        X[:, 1:2],
+        bounds,
+        times,
+        times,
+        lambda x: x[:, 1:2],
+        method=method,
+        context_indices=(2,),
+        contexts=X.new_tensor([[0.3]]),
+        variable_space=space,
+        constraints=constraints,
+        q=2,
+        num_candidates=64,
+        fit_steps=2,
+        **options,
+    )
+    threshold = 0.3 if method == "kg" else 0.4
+    assert (result.candidates[..., 1] >= threshold - 1e-6).all()
+    assert (result.candidates[..., 3] == result.candidates[..., 3].round()).all()
