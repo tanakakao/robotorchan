@@ -7,16 +7,12 @@ from math import isfinite
 from pathlib import Path
 from statistics import mean
 
-import matplotlib
 import torch
 from advanced_bo_comparison_report import distribution
 from comparison_summary import write_csv
 from phase9 import load_pool
 
 from robotorchan.benchmarks.multiseed_statistics import compare_paired_bootstrap
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 
 CASE_METRICS = {
     "concrete": ("28-day concrete strength", "MPa", 5.0),
@@ -221,6 +217,8 @@ def summarize(manifest, rows):
 
 
 def draw(curves, output):
+    import matplotlib.pyplot as plt
+
     cases = tuple(dict.fromkeys(row["case"] for row in curves))
     panels = [(case, False) for case in cases]
     panels.extend((case, True) for case in cases if case in {"energy", "slump"})
@@ -265,6 +263,9 @@ def draw(curves, output):
 
 
 def main():
+    import matplotlib
+
+    matplotlib.use("Agg")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("campaign", type=Path)
     parser.add_argument("output", type=Path)

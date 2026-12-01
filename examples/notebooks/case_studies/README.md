@@ -11,6 +11,14 @@
 | チタン合金の引張強さと表面粗さの両立 | [チタン合金の造形条件](materials/titanium_multiobjective.ipynb) | 独立GP、qLogEHVI、重み付きEI、パレート集合とHypervolume |
 | 81記述子から臨界温度の高い材料を探索 | [高次元材料探索](materials/superconductor_high_dimensional.ipynb) | 全記述子GP、PCA-GP、PLS-GP、予測精度とリグレットの比較 |
 
+## 製造プロセス・品質
+
+| データ・課題 | Notebook | 主な手法と評価 |
+| --- | --- | --- |
+| スランプの仕様範囲内で圧縮強度を最大化 | [連続値の施工性制約](manufacturing/concrete_slump_constrained.ipynb) | 独立GP、制約付きLogEI、合格への到達率と違反率 |
+| 合否が返る検査で合格配合の強度を最大化 | [二値品質制約](manufacturing/concrete_binary_quality.ipynb) | Bernoulli変分GP、Random Forest、合格確率で重み付けしたEI |
+| スランプが仕様内に入る配合を推定 | [プロセスウィンドウ](manufacturing/concrete_process_window.ipynb) | 2境界Straddle、分割外予測、水量変動と確認試験候補 |
+
 ## 実行方法
 
 リポジトリのルートで依存関係を導入し、JupyterLabを起動します。
@@ -23,7 +31,7 @@ python -m jupyterlab
 Notebookのカーネルが同じPython環境を使っていることを確認し、上から順番に実行します。
 コンクリートの原CSVは [CC BY 4.0の同梱データ](../../../benchmarks/cross_library/data/README.md)
 から展開されます。超電導体とチタン合金の事例では、同梱の候補表をSHA-256で照合して読み込みます。
-既定のコンクリート用キャッシュは `~/.cache/robotorchan/case_studies` です。
+圧縮強度・スランプの既定のデータキャッシュは `~/.cache/robotorchan/case_studies` です。
 `ROBOTORCHAN_CASE_STUDY_CACHE` で書き込み可能な別のフォルダを指定できます。
 
 | 実行内容 | 選び方 |
@@ -32,14 +40,14 @@ Notebookのカーネルが同じPython環境を使っていることを確認し
 | Comparison | `python -m pip install scikit-learn` を実行し、Notebookの冒頭で `MODE = "comparison"` を指定 |
 | Published Benchmark | 両モードで実行。保存済みの試行と集計ファイルを読み込み、対応差と95%区間を再計算 |
 
-端末からTutorialを実行確認できます。Comparisonを実行する場合は、実行前に
+端末からTutorialを実行確認できます。次は製造プロセスの3事例を実行する例です。Comparisonを実行する場合は、実行前に
 環境変数 `ROBOTORCHAN_CASE_STUDY_MODE=comparison` を設定します。
 
 ```sh
 python examples/run_notebooks.py \
-  --only superconductor_composition.ipynb \
-  --only titanium_multiobjective.ipynb \
-  --only superconductor_high_dimensional.ipynb
+  --only concrete_slump_constrained.ipynb \
+  --only concrete_binary_quality.ipynb \
+  --only concrete_process_window.ipynb
 ```
 
 - [機能別Notebook一覧](../../README.md)

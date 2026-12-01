@@ -7,14 +7,10 @@ from math import isclose, isfinite
 from pathlib import Path
 from statistics import stdev
 
-import matplotlib
 import torch
 from comparison_summary import write_csv
 
 from robotorchan.benchmarks.multiseed_statistics import compare_paired_bootstrap
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 
 METRICS = {
     "causal": ("simple_regret", "cumulative_cost", "near_optimal", "runtime_seconds"),
@@ -291,6 +287,8 @@ def compare(manifest, rows, output):
         curves,
     )
 
+    import matplotlib.pyplot as plt
+
     figure, axes = plt.subplots(2, 2, figsize=(11, 8), layout="constrained")
     titles = {
         "causal": ("Causal BO", "Intervention evaluations", "Simple regret"),
@@ -322,6 +320,9 @@ def compare(manifest, rows, output):
 
 
 def main():
+    import matplotlib
+
+    matplotlib.use("Agg")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("campaign", type=Path)
     parser.add_argument("output", type=Path)
