@@ -7123,6 +7123,11 @@
       "reason": "Phase 9の材料組成・造形プロセス比較と再現手順。"
     },
     {
+      "path": "benchmarks/cross_library/binary-quality-constraint-results/README.md",
+      "category": "Benchmark Report",
+      "reason": "合否で観測する施工性制約付きコンクリート配合の比較と再現手順。"
+    },
+    {
       "path": "benchmarks/cross_library/phase9-results/extended/README.md",
       "category": "Benchmark Report",
       "reason": "Phase 9の追加3事例の実用比較、データ出典、再現手順。"
