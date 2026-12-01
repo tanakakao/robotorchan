@@ -76,6 +76,7 @@ DEFAULT_NOTEBOOKS = [
     "77_scalable_temporal_gp.ipynb",
     "78_online_temporal_gp.ipynb",
     "79_temporal_forecasting.ipynb",
+    "80_temporal_classification.ipynb",
 ]
 
 SLOW_NOTEBOOKS = [
