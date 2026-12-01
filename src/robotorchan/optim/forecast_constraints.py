@@ -27,14 +27,14 @@ def forecast_candidate_constraints(
         ):
             for indices, coefficients, rhs in source:
                 dims = indices if indices.ndim == 1 else indices[:, 1]
-                keep = dims.new_tensor([int(dim) not in fixed for dim in dims], dtype=None).bool()
+                keep = dims.new_tensor([int(dim) not in fixed for dim in dims]).bool()
                 shift = sum(
                     float(coef) * fixed[int(dim)]
                     for dim, coef in zip(dims, coefficients, strict=True)
                     if int(dim) in fixed
                 )
                 if keep.any():
-                    destination.append((indices[keep], coefficients[keep], rhs - shift))
+                    destination.append((indices[keep], coefficients[keep.to(coefficients.device)], rhs - shift))
                 elif (source is constraints.equality_constraints and abs(rhs - shift) > 1e-6) or (
                     source is constraints.inequality_constraints and rhs - shift > 1e-6
                 ):
