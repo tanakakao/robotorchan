@@ -9,6 +9,7 @@
 | コンクリートの28日圧縮強度を最大化 | [コンクリート配合の最適化](materials/concrete_strength_optimization.ipynb) | SingleTaskGP、LogEI・UCB、有限候補探索、最良観測強度とSimple Regret |
 | 超電導体のY–Ba–Cu–O組成で臨界温度を最大化 | [超電導体の組成探索](materials/superconductor_composition.ipynb) | LogEI、UCB、Thompson sampling、三角図、最良組成への到達 |
 | チタン合金の引張強さと表面粗さの両立 | [チタン合金の造形条件](materials/titanium_multiobjective.ipynb) | 独立GP、qLogEHVI、重み付きEI、パレート集合とHypervolume |
+| チタン合金の造形条件と測定項目を同時に選択 | [チタン合金の部分測定](materials/titanium_decoupled_measurement.ipynb) | 出力別GP、EPIG / 費用、測定マスク、確認済み・推薦HV |
 | 81記述子から臨界温度の高い材料を探索 | [高次元材料探索](materials/superconductor_high_dimensional.ipynb) | 全記述子GP、PCA-GP、PLS-GP、予測精度とリグレットの比較 |
 
 ## 製造プロセス・品質
