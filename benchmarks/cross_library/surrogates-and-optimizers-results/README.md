@@ -115,11 +115,11 @@ Use the environment setup in the [cross-library guide](../README.md), then run
 the following from the repository root.
 
 ```sh
-python benchmarks/cross_library/phase5.py \
+python benchmarks/cross_library/surrogate_comparison.py \
   --seeds $(seq 100 124) --output-dir results/phase5
 python benchmarks/cross_library/phase5_summary.py \
   results/phase5/results.jsonl results/phase5-summary
-python benchmarks/cross_library/phase5_plot.py \
+python benchmarks/cross_library/surrogate_comparison_plot.py \
   results/phase5-summary/paired.csv results/phase5-summary/predictive-comparison.png
 ```
 
@@ -199,11 +199,11 @@ Use the same pinned Linux setup as above.
 
 ```sh
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
-python benchmarks/cross_library/phase5_scaling.py \
+python benchmarks/cross_library/surrogate_scaling.py \
   --seeds $(seq 100 124) --workers 6 --output-dir results/phase5-scaling
-python benchmarks/cross_library/phase5_scaling_report.py \
+python benchmarks/cross_library/surrogate_scaling_report.py \
   results/phase5-scaling results/phase5-scaling-report
-python benchmarks/cross_library/phase5_scaling_plot.py \
+python benchmarks/cross_library/surrogate_scaling_plot.py \
   results/phase5-scaling-report results/phase5-scaling-report/training-size.png
 ```
 
@@ -286,11 +286,11 @@ medians over the same 25 seeds. The paired table reports seedwise differences.
 
 ```sh
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
-python benchmarks/cross_library/phase5_optimizer_domains.py \
+python benchmarks/cross_library/optimizer_domain_comparison.py \
   --seeds $(seq 100 124) --workers 7 --output-dir results/phase5-domains
-python benchmarks/cross_library/phase5_optimizer_report.py \
+python benchmarks/cross_library/optimizer_comparison_report.py \
   results/phase5-domains results/phase5-domains-report
-python benchmarks/cross_library/phase5_optimizer_plot.py \
+python benchmarks/cross_library/optimizer_comparison_plot.py \
   results/phase5-domains-report/summary.csv results/phase5-domains-report/quality-vs-evaluations.png
 ```
 
@@ -343,7 +343,7 @@ and higher error than its in-domain split.
 
 ```sh
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
-python benchmarks/cross_library/phase5_probabilistic.py \
+python benchmarks/cross_library/probabilistic_surrogate_comparison.py \
   --seeds $(seq 100 124) --output-dir results/phase5-probabilistic
 python benchmarks/cross_library/phase5_summary.py \
   results/phase5-probabilistic/results.jsonl results/phase5-probabilistic-report

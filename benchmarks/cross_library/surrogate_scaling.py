@@ -14,7 +14,7 @@ from importlib.metadata import version
 from pathlib import Path
 
 import torch
-from phase5 import SURROGATE_PROFILE, TASKS
+from surrogate_comparison import SURROGATE_PROFILE, TASKS
 from surrogates import evaluate_model, make_data, model_methods
 from threadpoolctl import threadpool_limits
 

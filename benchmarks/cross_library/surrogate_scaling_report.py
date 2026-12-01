@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 import torch
-from phase5 import TASKS
+from surrogate_comparison import TASKS
 from phase5_summary import summarize, write_csv
 from surrogates import model_methods
 
