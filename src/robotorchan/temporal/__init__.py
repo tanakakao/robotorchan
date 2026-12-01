@@ -39,6 +39,8 @@ from robotorchan.temporal.decomposition import (
     additive_component_posterior,
 )
 from robotorchan.temporal.drift import CUSUMState, RetrainingPolicy, predictive_residuals
+from robotorchan.temporal.dynamic_history import DynamicHistory, select_dynamic_history
+from robotorchan.temporal.dynamic_metrics import DynamicRegret, dynamic_regret
 from robotorchan.temporal.elapsed import elapsed_lag_features, forecast_times
 from robotorchan.temporal.elapsed_autoregression import (
     elapsed_autoregressive_features,
@@ -102,6 +104,8 @@ __all__ = [
     "ChangeWindowKernel",
     "ClassificationForecastResult",
     "CorrelatedObservationState",
+    "DynamicHistory",
+    "DynamicRegret",
     "ForecastMetrics",
     "ForecastResult",
     "KalmanResult",
@@ -131,6 +135,7 @@ __all__ = [
     "datetime_seconds",
     "direct_forecast",
     "distributed_lag_features",
+    "dynamic_regret",
     "elapsed_autoregressive_features",
     "elapsed_autoregressive_rows",
     "elapsed_lag_features",
@@ -171,6 +176,7 @@ __all__ = [
     "scenario_forecast",
     "scenario_predictive_moments",
     "score_lag_candidates",
+    "select_dynamic_history",
     "space_time_grid",
     "temporal_forgetting_weights",
     "temporal_replicates",
