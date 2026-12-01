@@ -11,7 +11,8 @@ import torch
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from benchmarks.cross_library.phase9 import SOURCES, build_pool, read_source  # noqa: E402
+from benchmarks.cross_library.real_data_comparison import SOURCES, build_pool, read_source  # noqa: E402
+
 from examples.notebooks.case_studies._shared.replay import (  # noqa: E402
     FiniteReplay,
     best_candidate,
