@@ -65,6 +65,9 @@ scikit-learnの収束警告が出た70試行もログに含めた。
 曲線の帯は、各時点で実行可能解が見つかった試行の25〜75パーセンタイル。
 右下は全完走試行のうち実行可能解を得たシードの割合を示す。
 
+同じ配合カタログで、スランプを合否に変換し、二値分類GPとRandom Forestを比較した。
+[合否だけが返る品質検査での配合探索](../../binary-quality-constraint-results/README.md)
+
 ## 再現
 
 [固定CPU環境](../../README.md#reproduce-the-smoke-run)を準備する。元ファイルは必要に応じて
