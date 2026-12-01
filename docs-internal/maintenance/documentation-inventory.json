@@ -7158,7 +7158,7 @@
       "reason": "公開データを使ったPhase 9の実用最適化比較と再現手順。"
     },
     {
-      "path": "benchmarks/cross_library/phase8-results/README.md",
+      "path": "benchmarks/cross_library/api-and-workflows-results/README.md",
       "category": "Benchmark Report",
       "reason": "比較Phase 8の実行可能なAPI・運用・拡張性の比較。"
     },
