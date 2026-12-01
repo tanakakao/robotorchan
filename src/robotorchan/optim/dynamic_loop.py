@@ -20,6 +20,11 @@ from robotorchan.optim.constraints.evaluation import candidate_is_feasible
 from robotorchan.optim.domains.variable_space import MixedVariableSpace
 from robotorchan.optim.dynamic import optimize_acqf_at_time
 from robotorchan.optim.dynamic_sampling import select_dynamic_thompson_candidates
+from robotorchan.optim.trust_region.dynamic import (
+    dynamic_trust_region_bounds,
+    update_dynamic_trust_region,
+)
+from robotorchan.optim.trust_region.turbo import TuRBOState
 from robotorchan.temporal.drift import CUSUMState, RetrainingPolicy
 
 
@@ -35,6 +40,9 @@ class DynamicBOResult:
     training_counts: Tensor
     drift_scores: Tensor
     actions: tuple[str, ...]
+    trust_region_lengths: Tensor | None = None
+    trust_region_centers: Tensor | None = None
+    trust_region_restarts: Tensor | None = None
 
 
 def run_dynamic_bo(
@@ -64,6 +72,7 @@ def run_dynamic_bo(
     contexts: Tensor | None = None,
     variable_space: MixedVariableSpace | None = None,
     constraints: CandidateConstraints | None = None,
+    trust_region: TuRBOState | None = None,
     num_candidates: int = 64,
     fit_steps: int = 5,
     seed: int = 0,
@@ -78,7 +87,9 @@ def run_dynamic_bo(
     Restart periodically retains evaluations at or after a new boundary.
     If that interval has no resolved data, use the latest resolved batch
     of up to q observations as a cold-start fallback. No real-time scheduler
-    or asynchronous execution is implied.
+    or asynchronous execution is implied. Optional trust-region adaptation uses
+    a target-time posterior-mean center and updates only on resolved batches.
+    Time, context and discrete coordinates retain their global bounds.
     """
     if (
         train_X.ndim != 2
@@ -150,6 +161,26 @@ def run_dynamic_bo(
     if variable_space is not None and not torch.equal(variable_space.bounds, bounds):
         raise ValueError("Variable space bounds must match")
     cats = list(variable_space.categorical_dims) if variable_space is not None else None
+    excluded = set(context_indices) | {time_dim}
+    if variable_space is not None:
+        excluded.update(variable_space.integer_dims)
+        excluded.update(variable_space.categorical_dims)
+    region = trust_region
+    if region is not None:
+        if region.dim != train_X.shape[-1] - len(excluded) or region.batch_size != q:
+            raise ValueError("Trust region dimension and batch size must match continuous decisions")
+        if region.restart_triggered:
+            raise ValueError("Initial trust region must not require restart")
+        if constraints is not None:
+            if any(
+                idx.ndim != 1
+                for idx, _, _ in (
+                    *constraints.inequality_constraints,
+                    *constraints.equality_constraints,
+                )
+            ) or any(not intra for _, intra in constraints.nonlinear_inequality_constraints):
+                raise ValueError("Dynamic trust region requires pointwise input constraints")
+    lengths, centers, restarts = [], [], []
     policy = policy or RetrainingPolicy()
     X, Y, A = train_X.clone(), train_Y.clone(), initial_arrivals.clone()
     pending = []
@@ -163,7 +194,15 @@ def run_dynamic_bo(
             now, at = float(decision), float(target)
             ready = sorted((r for r in pending if r[0] <= now), key=lambda r: r[0])
             pending = [r for r in pending if r[0] > now]
-            for _, residuals in ready:
+            for _, residuals, values, reference, generation in ready:
+                if region is not None and generation == region.restart_count:
+                    region = update_dynamic_trust_region(
+                        region,
+                        values,
+                        reference_value=reference,
+                        maximize=maximize,
+                        restart_length=trust_region.length,
+                    )
                 for residual in residuals.tolist():
                     state, _ = state.update(
                         residual, allowance=allowance, threshold=policy.retrain_threshold
@@ -220,6 +259,40 @@ def run_dynamic_bo(
             ).squeeze(1)
             for dim, value in fixed.items():
                 pool[:, dim] = value
+            search_bounds, search_space = bounds, variable_space
+            reference, generation = None, None
+            if region is not None:
+                feasible = pool
+                if constraints is not None:
+                    feasible = pool[candidate_is_feasible(pool[:, None, :], constraints)]
+                if not len(feasible):
+                    raise ValueError("No feasible trust region center in global candidate pool")
+                with torch.no_grad():
+                    means = model.posterior(feasible).mean.squeeze(-1)
+                    index = means.argmax() if maximize else means.argmin()
+                    center = feasible[index]
+                    reference = float(means[index])
+                generation = region.restart_count
+                search_bounds = dynamic_trust_region_bounds(
+                    center, bounds, length=region.length, fixed_indices=tuple(sorted(excluded))
+                )
+                if variable_space is not None:
+                    search_space = MixedVariableSpace(
+                        search_bounds,
+                        integer_dims=variable_space.integer_dims,
+                        categorical_values=variable_space.categorical_values,
+                    )
+                pool = (
+                    sample_candidate_batches(search_bounds, num_candidates, 1, seed=seed + i)
+                    if search_space is None
+                    else sample_mixed_candidate_batches(search_space, num_candidates, seed=seed + i)
+                ).squeeze(1)
+                for dim, value in fixed.items():
+                    pool[:, dim] = value
+                pool = torch.cat((center.unsqueeze(0), pool))
+                lengths.append(region.length)
+                centers.append(center.detach())
+                restarts.append(generation)
             if method == "ts":
                 candidate = select_dynamic_thompson_candidates(
                     model,
@@ -260,7 +333,7 @@ def run_dynamic_bo(
                 )
                 candidate, _ = optimize_acqf_at_time(
                     acq,
-                    bounds,
+                    search_bounds,
                     decision_time=now,
                     target_time=at,
                     time_dim=time_dim,
@@ -268,7 +341,7 @@ def run_dynamic_bo(
                     context=contexts[i],
                     q=q,
                     optimizer="sobol",
-                    variable_space=variable_space,
+                    variable_space=search_space,
                     constraints=constraints,
                     raw_samples=num_candidates,
                     seed=seed + i,
@@ -287,7 +360,7 @@ def run_dynamic_bo(
                 raise ValueError("Evaluation must return finite aligned (q, 1) outcomes")
             observed = observed.detach()
             residuals = ((observed[:, 0] - mean) / variance.sqrt()).detach()
-            pending.append((float(arrivals[i]), residuals))
+            pending.append((float(arrivals[i]), residuals, observed, reference, generation))
             X = torch.cat((X, candidate.detach()))
             Y = torch.cat((Y, observed))
             A = torch.cat((A, arrivals[i].expand(q)))
@@ -305,4 +378,7 @@ def run_dynamic_bo(
         torch.tensor(counts, device=X.device),
         X.new_tensor(scores),
         tuple(actions),
+        X.new_tensor(lengths) if trust_region is not None else None,
+        torch.stack(centers) if trust_region is not None else None,
+        torch.tensor(restarts, device=X.device) if trust_region is not None else None,
     )
