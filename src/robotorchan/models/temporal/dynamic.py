@@ -1,0 +1,104 @@
+"""Time-varying Gaussian regression for dynamic optimization."""
+
+import math
+
+import torch
+from gpytorch.kernels import MaternKernel, ScaleKernel
+from torch import Tensor
+
+from robotorchan.models.standard.single_task import MixedSingleTaskGP, SingleTaskGP
+from robotorchan.models.temporal.weighted import make_temporal_weighted_gp
+from robotorchan.temporal.dynamic_history import select_dynamic_history
+from robotorchan.temporal.kernels import make_temporal_kernel
+
+
+def make_dynamic_gp(
+    train_X: Tensor,
+    train_Y: Tensor,
+    *,
+    decision_time: float,
+    time_dim: int = 0,
+    available_times: Tensor | None = None,
+    train_Yvar: Tensor | None = None,
+    time_lengthscale: float = 0.2,
+    max_count: int | None = None,
+    max_age: float | None = None,
+    restart_time: float | None = None,
+    half_life: float | None = None,
+    cat_dims: list[int] | None = None,
+) -> SingleTaskGP | MixedSingleTaskGP:
+    """Construct an unfitted scalar GP on available history only.
+
+    Continuous inputs use a spatial Matern-5/2 times temporal exponential
+    kernel. The latter is the continuous-time stationary OU covariance.
+    Its lengthscale is initialized, not fixed. Mixed inputs retain the
+    native mixed kernel; they do not claim the separable OU covariance.
+    Discounting requires physical, known Gaussian observation variances.
+    No future outcome is read, and fit remains the caller's responsibility.
+    """
+    if (
+        train_X.ndim != 2
+        or train_X.shape[-1] < 2
+        or not train_X.is_floating_point()
+        or type(time_dim) is not int
+        or not 0 <= time_dim < train_X.shape[-1]
+        or train_Y.shape != (len(train_X), 1)
+        or train_Y.dtype != train_X.dtype
+        or train_Y.device != train_X.device
+    ):
+        raise ValueError("Expected aligned scalar regression data and valid time column")
+    if not math.isfinite(time_lengthscale) or time_lengthscale <= 0:
+        raise ValueError("time_lengthscale must be positive and finite")
+    if train_Yvar is not None and (
+        train_Yvar.shape != train_Y.shape
+        or train_Yvar.dtype != train_X.dtype
+        or train_Yvar.device != train_X.device
+    ):
+        raise ValueError("Observation variance must align with outcomes")
+    if half_life is not None and train_Yvar is None:
+        raise ValueError("Discounting requires known physical observation variances")
+    d = train_X.shape[-1]
+    cats = list(cat_dims or [])
+    if any(type(i) is not int or not -d <= i < d for i in cats):
+        raise ValueError("Invalid categorical dimension")
+    cats = [i % d for i in cats]
+    if len(set(cats)) != len(cats) or time_dim in cats:
+        raise ValueError("Time must be continuous and categorical dimensions unique")
+    history = select_dynamic_history(
+        train_X[:, time_dim],
+        decision_time=decision_time,
+        available_times=available_times,
+        max_count=max_count,
+        max_age=max_age,
+        restart_time=restart_time,
+        half_life=half_life,
+    )
+    rows = history.indices
+    X, Y = train_X[rows], train_Y[rows]
+    Yvar = None if train_Yvar is None else train_Yvar[rows]
+    if not torch.isfinite(X).all() or not torch.isfinite(Y).all():
+        raise ValueError("Retained inputs and outcomes must be finite")
+    if Yvar is not None and (not torch.isfinite(Yvar).all() or (Yvar <= 0).any()):
+        raise ValueError("Retained physical observation variance must be positive and finite")
+    covariance = None
+    if not cats:
+        dims = tuple(i for i in range(d) if i != time_dim)
+        spatial = ScaleKernel(MaternKernel(nu=2.5, active_dims=dims, ard_num_dims=len(dims)))
+        temporal = make_temporal_kernel(
+            "exponential", time_dim=time_dim, lengthscale=time_lengthscale
+        ).base_kernel
+        covariance = (spatial * temporal).to(X)
+    if half_life is not None:
+        return make_temporal_weighted_gp(
+            X,
+            Y,
+            Yvar,
+            as_of=decision_time,
+            half_life=half_life,
+            time_dim=time_dim,
+            covar_module=covariance,
+            cat_dims=cats,
+        )
+    if cats:
+        return MixedSingleTaskGP(X, Y, cat_dims=cats, train_Yvar=Yvar)
+    return SingleTaskGP(X, Y, train_Yvar=Yvar, covar_module=covariance)
