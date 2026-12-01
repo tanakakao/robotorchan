@@ -5,10 +5,6 @@ import hashlib
 import json
 from pathlib import Path
 
-import matplotlib
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from binary_quality_constraint import BUDGET, INITIAL, METHODS, initial_ids
@@ -148,6 +144,8 @@ def summarize(records, optimum):
 
 
 def draw(curves, path):
+    import matplotlib.pyplot as plt
+
     labels = {
         "found_feasible": "Trials with a passing recipe",
         "violation_rate": "Failure rate after initial design",
@@ -175,6 +173,9 @@ def draw(curves, path):
 
 
 def main():
+    import matplotlib
+
+    matplotlib.use("Agg")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("campaign", type=Path)
     parser.add_argument("output", type=Path)
