@@ -95,7 +95,7 @@ benchmark contracts. Statistical performance evaluation is covered in Phase 4.
 
 ## Phase 4 quantitative protocol
 
-See the [Phase 4 results](phase4-results/README.md) for the campaign report,
+See the [Phase 4 results](optimization-results/README.md) for the campaign report,
 summary tables, learning curves and exact run configuration.
 
 The [Phase 4 configuration](phase4.json) lists 69 cells runnable with the

@@ -43,7 +43,7 @@ python benchmarks/cross_library/analyze.py results/cross-library-branin/results.
 
 | 対象 / Scope | 再実行先 / Instructions | 確認対象 / What to check |
 | --- | --- | --- |
-| 基本・多目的・制約付きBO / Standard BO | [Phase 4](../../../benchmarks/cross_library/phase4-results/README.md) | `manifest.json`、Mode A/B/C、試行結果とタイムアウト / trial outcomes and timeouts |
+| 基本・多目的・制約付きBO / Standard BO | [Phase 4](../../../benchmarks/cross_library/optimization-results/README.md) | `manifest.json`、Mode A/B/C、試行結果とタイムアウト / trial outcomes and timeouts |
 | モデル・Optimizer / Standalone model and optimizer | [Phase 5](../../../benchmarks/cross_library/phase5-results/README.md) | 学習とテストの分割、固定獲得関数、評価回数 / splits, fixed acquisitions, evaluation counts |
 | 高度なBO / Advanced BO | [Phase 6](../../../benchmarks/cross_library/phase6-results/README.md) | キャンペーン別の環境、費用・制約・探索条件 / environment and policy-specific budgets |
 | 能動学習 / Active learning | [Phase 7](../../../benchmarks/cross_library/phase7-results/README.md#artifacts-and-reproduction) | ラベル予算、評価集合、分類指標、専門ライブラリ用ロック / label budgets, test sets, specialist lock |

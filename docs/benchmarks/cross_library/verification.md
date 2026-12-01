@@ -4,7 +4,7 @@
 
 | 確認対象 | 結果と範囲 |
 | --- | --- |
-| Phase 4の試行結果 | 69設定・1,725予定試行のうち、成功1,699、記録済み失敗2、結果記録前のタイムアウト24。指標がある試行数と完走率の分母は[試行台帳](../../../benchmarks/cross_library/phase4-results/trial-outcomes.csv)と集計表で確認できる |
+| Phase 4の試行結果 | 69設定・1,725予定試行のうち、成功1,699、記録済み失敗2、結果記録前のタイムアウト24。指標がある試行数と完走率の分母は[試行台帳](../../../benchmarks/cross_library/optimization-results/trial-outcomes.csv)と集計表で確認できる |
 | 小規模なオンライン再実行 | Branin Mode BをBoTorch・robotorchan、シード100・101で実行。4試行が完走し、両シードの候補履歴とリグレット曲線が手法間で一致 |
 | 実用比較の再集計 | 元データ8ファイルのSHA-256をマニフェストと照合。[事例台帳](../../../benchmarks/cross_library/phase9-results/case-inventory.csv)は10事例・11設定、1,125完走、失敗0、警告付き243 |
 | Notebook | 80本のスキーマと実行区分を確認。移動した[ベンチマークNotebook](../../../examples/notebooks/benchmarks/README.md)8本は各ファイルのあるディレクトリから全コードセルを実行。通常のJupyterカーネルによる検査はCIの実行区分に従う |

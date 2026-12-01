@@ -7,7 +7,7 @@
 | 評価範囲 | 確認できたこと | 結論が適用される範囲 |
 | --- | --- | --- |
 | [比較範囲・実行基盤](../README.md#scope-and-version-pins) | 固定CPU環境でrobotorchan、BoTorch、Ax、Optuna、BayBE、BoFireを実行。Random、Sobolを基準に使える | 比較の実行可否はバージョンとアダプターに依存する。専門領域や実行環境を分ける必要のあるライブラリについては各試験の実行証拠を参照する |
-| [基本・多目的・制約付きBO](../phase4-results/README.md) | 69設定中68設定に25シード分の記録がある。Braninのmatched比較でrobotorchanとBoTorchの提案1,000点が一致し、MixedのMode Aの比較でも1,200点が一致した | 1,725予定中1,699が成功、2件が記録済み失敗、24件が記録前のタイムアウト。既定設定同士の差にはサロゲート、獲得関数、候補探索の差が含まれる |
+| [基本・多目的・制約付きBO](../optimization-results/README.md) | 69設定中68設定に25シード分の記録がある。Braninのmatched比較でrobotorchanとBoTorchの提案1,000点が一致し、MixedのMode Aの比較でも1,200点が一致した | 1,725予定中1,699が成功、2件が記録済み失敗、24件が記録前のタイムアウト。既定設定同士の差にはサロゲート、獲得関数、候補探索の差が含まれる |
 | [モデル・Optimizer単体](../phase5-results/README.md) | ベース実験の800行はすべて成功。Exact GPの回帰指標がBoTorchと一致し、固定獲得関数のOptimizer比較でも座標・スコア・評価回数が50組で一致した | 多クラスのBrier中央値はin-domainでGP 0.440、ランダムフォレスト0.305。手法選択は分類性能、外挿条件、計算資源を含めて行う |
 | [高度なBO](../phase6-results/README.md) | 1,650試行中1,647件が完走。TuRBO-1は指定した2問題でglobal TSより最終リグレットの中央値が小さく、入力摂動を考慮した探索では平均デプロイ時リグレットが改善した | ソースが使える場合でもTransferが有利とは限らない。2ステップ先読みのリグレット差の区間はゼロを含み、提案時間の平均差はLogEIに対し+27.36秒だった |
 | [能動学習](../phase7-results/README.md) | 950試行完走。合成回帰で分散取得はランダム取得よりRMSEが低く、二値分類でもエントロピー取得でBrierが改善した | 多クラスのlog lossではscikit-learnとscikit-activemlが有利な設定がある。連続Straddleの符号誤分類率は比較した条件で連続ランダムより高い。バッチ化の効果は取得方針と予算に依存する |

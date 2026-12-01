@@ -18,8 +18,8 @@ robotorchanのBoTorch互換の実行経路を確認し、標準設定を使っ�
 
 | 観点 | 測定結果 | 根拠 |
 | --- | --- | --- |
-| 基本BOでの一致 | BraninのMode BではrobotorchanとBoTorchの提案1,000点が全25組で一致。MixedのMode Aでも指定した経路の提案1,200点が一致 | [Phase 4](../../../benchmarks/cross_library/phase4-results/README.md) |
-| 比較の完走と品質 | Phase 4の1,725予定件数は、成功1,699、失敗2、結果記録前のタイムアウト24。タイムアウトはBoFireのBranin–Currinの当該設定で発生 | [試行結果の記録](../../../benchmarks/cross_library/phase4-results/trial-outcomes.csv) |
+| 基本BOでの一致 | BraninのMode BではrobotorchanとBoTorchの提案1,000点が全25組で一致。MixedのMode Aでも指定した経路の提案1,200点が一致 | [Phase 4](../../../benchmarks/cross_library/optimization-results/README.md) |
+| 比較の完走と品質 | Phase 4の1,725予定件数は、成功1,699、失敗2、結果記録前のタイムアウト24。タイムアウトはBoFireのBranin–Currinの当該設定で発生 | [試行結果の記録](../../../benchmarks/cross_library/optimization-results/trial-outcomes.csv) |
 | モデルと探索の切り分け | 同じExact GPの回帰指標は一致。固定獲得関数の直接BoTorch経路とrobotorchanの探索は、50組で座標・獲得値・評価回数が一致 | [Phase 5](../../../benchmarks/cross_library/phase5-results/README.md) |
 | 高度なBOの費用と報酬 | 入力摂動を考慮した取得でデプロイ時リグレットの平均差は−0.0902。2ステップ先読みとLogEIの最終リグレット差の95%区間はゼロを含み、提案時間の平均差は+27.36秒 | [Phase 6](../../../benchmarks/cross_library/phase6-results/README.md) |
 | 能動学習の指標 | 合成回帰の分散取得と二値分類のエントロピー取得は、それぞれランダムよりRMSEとBrier scoreを改善。多クラスのlog lossは比較した条件でscikit-learnとscikit-activemlが有利 | [Phase 7](../../../benchmarks/cross_library/phase7-results/README.md) |

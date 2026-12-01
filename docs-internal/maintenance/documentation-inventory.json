@@ -7103,7 +7103,7 @@
       "reason": "Run instructions, dependency pins, and result contract for the cross-library benchmark."
     },
     {
-      "path": "benchmarks/cross_library/phase4-results/README.md",
+      "path": "benchmarks/cross_library/optimization-results/README.md",
       "category": "Benchmark Report",
       "reason": "Phase 4 cross-library results, learning curves, and reproducibility metadata."
     },
