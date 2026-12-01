@@ -1,0 +1,308 @@
+"""Sequential dynamic BO with explicit evaluation and label-availability clocks."""
+
+import math
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from typing import Literal
+
+import torch
+from botorch.sampling.normal import SobolQMCNormalSampler
+from torch import Tensor
+
+from robotorchan.acquisition.dynamic import make_dynamic_acquisition
+from robotorchan.models.temporal.dynamic import make_dynamic_gp
+from robotorchan.optim.backends.sampling import (
+    sample_candidate_batches,
+    sample_mixed_candidate_batches,
+)
+from robotorchan.optim.constraints.contracts import CandidateConstraints
+from robotorchan.optim.constraints.evaluation import candidate_is_feasible
+from robotorchan.optim.domains.variable_space import MixedVariableSpace
+from robotorchan.optim.dynamic import optimize_acqf_at_time
+from robotorchan.optim.dynamic_sampling import select_dynamic_thompson_candidates
+from robotorchan.temporal.drift import CUSUMState, RetrainingPolicy
+
+
+@dataclass(frozen=True)
+class DynamicBOResult:
+    """Proposed and evaluated batches; diagnostics reflect information at decision time."""
+
+    candidates: Tensor
+    outcomes: Tensor
+    decision_times: Tensor
+    target_times: Tensor
+    available_times: Tensor
+    training_counts: Tensor
+    drift_scores: Tensor
+    actions: tuple[str, ...]
+
+
+def run_dynamic_bo(
+    train_X: Tensor,
+    train_Y: Tensor,
+    bounds: Tensor,
+    decision_times: Tensor,
+    target_times: Tensor,
+    evaluate: Callable[[Tensor], Tensor],
+    *,
+    available_times: Tensor | None = None,
+    initial_available_times: Tensor | None = None,
+    time_dim: int = 0,
+    q: int = 1,
+    method: Literal["ucb", "ei", "ts"] = "ucb",
+    retention: Literal["full", "window", "discount", "restart", "adaptive"] = "full",
+    window_size: int = 20,
+    half_life: float = 0.2,
+    restart_interval: int = 5,
+    noise_variance: float = 0.01,
+    time_lengthscale: float = 0.2,
+    beta: float = 2.0,
+    maximize: bool = True,
+    policy: RetrainingPolicy | None = None,
+    allowance: float = 0.5,
+    context_indices: Sequence[int] = (),
+    contexts: Tensor | None = None,
+    variable_space: MixedVariableSpace | None = None,
+    constraints: CandidateConstraints | None = None,
+    num_candidates: int = 64,
+    fit_steps: int = 5,
+    seed: int = 0,
+) -> DynamicBOResult:
+    """Run a simulation with known schedules and a black-box evaluation callback.
+
+    Outcomes are generated at proposal time for simulation convenience but
+    cannot enter training or drift diagnostics before their availability.
+    Each round reconstructs and fits a GP; adaptive actions change retention,
+    not the number of hyperparameter fits. CUSUM uses the physical observation
+    noise and the predictive moments saved when a candidate was proposed.
+    Restart periodically retains evaluations at or after a new boundary.
+    If that interval has no resolved data, use the latest resolved batch
+    of up to q observations as a cold-start fallback. No real-time scheduler
+    or asynchronous execution is implied.
+    """
+    if (
+        train_X.ndim != 2
+        or not len(train_X)
+        or train_Y.shape != (len(train_X), 1)
+        or bounds.shape != (2, train_X.shape[-1])
+        or not train_X.is_floating_point()
+        or not 0 <= time_dim < train_X.shape[-1]
+        or decision_times.ndim != 1
+        or not len(decision_times)
+        or target_times.shape != decision_times.shape
+    ):
+        raise ValueError("Invalid initial data, bounds or schedule shapes")
+    tensors = (train_Y, bounds, decision_times, target_times)
+    if any(t.dtype != train_X.dtype or t.device != train_X.device for t in tensors):
+        raise ValueError("Data, bounds and schedule must share dtype and device")
+    if not all(torch.isfinite(t).all() for t in (train_X, *tensors)):
+        raise ValueError("Data, bounds and schedule must be finite")
+    if (bounds[0] >= bounds[1]).any() or (decision_times.diff() <= 0).any():
+        raise ValueError("Bounds must increase and decisions must be strictly chronological")
+    if (target_times < decision_times).any():
+        raise ValueError("Target times cannot precede decisions")
+    if ((train_X < bounds[0]) | (train_X > bounds[1])).any():
+        raise ValueError("Initial inputs must lie within bounds")
+    arrivals = target_times if available_times is None else available_times
+    initial_arrivals = (
+        train_X[:, time_dim] if initial_available_times is None else initial_available_times
+    )
+    for a, t in ((arrivals, target_times), (initial_arrivals, train_X[:, time_dim])):
+        if (
+            a.shape != t.shape
+            or a.dtype != t.dtype
+            or a.device != t.device
+            or not torch.isfinite(a).all()
+            or (a < t).any()
+        ):
+            raise ValueError("Availability must align and not precede evaluation")
+    if (train_X[:, time_dim] > decision_times[0]).any():
+        raise ValueError("Initial archive cannot contain future evaluation times")
+    if not (initial_arrivals <= decision_times[0]).any():
+        raise ValueError("At least one initial observation must be available")
+    if method not in ("ucb", "ei", "ts") or retention not in (
+        "full",
+        "window",
+        "discount",
+        "restart",
+        "adaptive",
+    ):
+        raise ValueError("Unknown acquisition or retention")
+    if min(q, window_size, restart_interval, fit_steps) < 1 or num_candidates < q:
+        raise ValueError("Invalid batch, retention or fitting budget")
+    if not math.isfinite(noise_variance) or noise_variance <= 0:
+        raise ValueError("Physical observation variance must be positive and finite")
+    if not math.isfinite(allowance) or allowance < 0:
+        raise ValueError("Allowance must be finite and nonnegative")
+    if time_dim in context_indices or len(set(context_indices)) != len(context_indices):
+        raise ValueError("Time and context must be distinct")
+    if any(i < 0 or i >= train_X.shape[-1] for i in context_indices):
+        raise ValueError("Invalid context coordinates")
+    if contexts is None:
+        contexts = train_X.new_empty(len(decision_times), 0)
+    if (
+        contexts.shape != (len(decision_times), len(context_indices))
+        or contexts.dtype != train_X.dtype
+        or contexts.device != train_X.device
+        or not torch.isfinite(contexts).all()
+    ):
+        raise ValueError("Context schedule must align")
+    if variable_space is not None and not torch.equal(variable_space.bounds, bounds):
+        raise ValueError("Variable space bounds must match")
+    cats = list(variable_space.categorical_dims) if variable_space is not None else None
+    policy = policy or RetrainingPolicy()
+    X, Y, A = train_X.clone(), train_Y.clone(), initial_arrivals.clone()
+    pending = []
+    state = CUSUMState()
+    since_reset = 0
+    restart_time = None
+    candidates, outcomes, counts, scores, actions = [], [], [], [], []
+    with torch.random.fork_rng(devices=[X.device.index or 0] if X.is_cuda else []):
+        torch.manual_seed(seed)
+        for i, (decision, target) in enumerate(zip(decision_times, target_times, strict=True)):
+            now, at = float(decision), float(target)
+            ready = sorted((r for r in pending if r[0] <= now), key=lambda r: r[0])
+            pending = [r for r in pending if r[0] > now]
+            for _, residuals in ready:
+                for residual in residuals.tolist():
+                    state, _ = state.update(
+                        residual, allowance=allowance, threshold=policy.retrain_threshold
+                    )
+                    since_reset += 1
+            score = max(state.positive, state.negative)
+            action = retention
+            opts = {}
+            if retention == "adaptive":
+                action = policy.decide(score, observations_since_fit=since_reset)
+                if action in ("window_refit", "forget"):
+                    opts["max_count"] = window_size
+                if action == "forget":
+                    opts["half_life"] = half_life
+            elif retention == "window":
+                opts["max_count"] = window_size
+            elif retention == "discount":
+                opts["half_life"] = half_life
+            elif retention == "restart":
+                if i and i % restart_interval == 0:
+                    restart_time = now
+                if restart_time is not None:
+                    eligible = (A <= now) & (X[:, time_dim] >= restart_time)
+                    if eligible.any():
+                        opts["restart_time"] = restart_time
+                    else:
+                        opts["max_count"] = q
+                        action = "restart_fallback"
+            model = make_dynamic_gp(
+                X,
+                Y,
+                decision_time=now,
+                time_dim=time_dim,
+                available_times=A,
+                train_Yvar=torch.full_like(Y, noise_variance),
+                time_lengthscale=time_lengthscale,
+                cat_dims=cats,
+                **opts,
+            )
+            model.fit(optimizer_kwargs={"options": {"maxiter": fit_steps}})
+            model.eval()
+            if retention == "adaptive" and action in ("window_refit", "full_refit"):
+                state, since_reset = CUSUMState(), 0
+            fixed = {time_dim: at, **dict(zip(context_indices, contexts[i].tolist(), strict=True))}
+            for dim, value in fixed.items():
+                if not float(bounds[0, dim]) <= value <= float(bounds[1, dim]):
+                    raise ValueError("Scheduled time or context is outside bounds")
+            if variable_space is not None:
+                variable_space.validate_fixed_features(fixed)
+            pool = (
+                sample_candidate_batches(bounds, num_candidates, 1, seed=seed + i)
+                if variable_space is None
+                else sample_mixed_candidate_batches(variable_space, num_candidates, seed=seed + i)
+            ).squeeze(1)
+            for dim, value in fixed.items():
+                pool[:, dim] = value
+            if method == "ts":
+                candidate = select_dynamic_thompson_candidates(
+                    model,
+                    pool,
+                    decision_time=now,
+                    target_time=at,
+                    time_dim=time_dim,
+                    q=q,
+                    maximize=maximize,
+                    constraints=constraints,
+                )
+            else:
+                acq_options = {}
+                if method == "ei":
+                    # Pointwise feasible reference; inter-point constraints
+                    # cannot define a scalar incumbent without another policy.
+                    if constraints is not None:
+                        if any(
+                            idx.ndim != 1
+                            for idx, _, _ in (
+                                *constraints.inequality_constraints,
+                                *constraints.equality_constraints,
+                            )
+                        ) or any(
+                            not intra for _, intra in constraints.nonlinear_inequality_constraints
+                        ):
+                            raise ValueError("EI reference requires pointwise input constraints")
+                        pool = pool[candidate_is_feasible(pool[:, None, :], constraints)]
+                    acq_options["reference_X"] = pool
+                acq = make_dynamic_acquisition(
+                    model,
+                    method=method,
+                    q=q,
+                    beta=beta,
+                    maximize=maximize,
+                    sampler=SobolQMCNormalSampler(torch.Size([32]), seed=seed + i),
+                    **acq_options,
+                )
+                candidate, _ = optimize_acqf_at_time(
+                    acq,
+                    bounds,
+                    decision_time=now,
+                    target_time=at,
+                    time_dim=time_dim,
+                    context_indices=context_indices,
+                    context=contexts[i],
+                    q=q,
+                    optimizer="sobol",
+                    variable_space=variable_space,
+                    constraints=constraints,
+                    raw_samples=num_candidates,
+                    seed=seed + i,
+                )
+            with torch.no_grad():
+                posterior = model.posterior(candidate)
+                mean = posterior.mean[:, 0]
+                variance = posterior.variance[:, 0] + noise_variance
+            observed = evaluate(candidate.detach().clone())
+            if (
+                observed.shape != (q, 1)
+                or observed.dtype != X.dtype
+                or observed.device != X.device
+                or not torch.isfinite(observed).all()
+            ):
+                raise ValueError("Evaluation must return finite aligned (q, 1) outcomes")
+            observed = observed.detach()
+            residuals = ((observed[:, 0] - mean) / variance.sqrt()).detach()
+            pending.append((float(arrivals[i]), residuals))
+            X = torch.cat((X, candidate.detach()))
+            Y = torch.cat((Y, observed))
+            A = torch.cat((A, arrivals[i].expand(q)))
+            candidates.append(candidate.detach())
+            outcomes.append(observed)
+            counts.append(len(model.raw_train_X))
+            scores.append(score)
+            actions.append(action)
+    return DynamicBOResult(
+        torch.stack(candidates),
+        torch.stack(outcomes),
+        decision_times.clone(),
+        target_times.clone(),
+        arrivals.clone(),
+        torch.tensor(counts, device=X.device),
+        X.new_tensor(scores),
+        tuple(actions),
+    )
