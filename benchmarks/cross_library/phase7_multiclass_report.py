@@ -8,7 +8,7 @@ from math import isclose
 from pathlib import Path
 
 import torch
-from phase5_summary import write_csv
+from comparison_summary import write_csv
 from phase6_remaining_report import distribution
 from phase7 import classification_metrics, design, learner
 from phase7_report import combine

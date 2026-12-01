@@ -9,7 +9,7 @@ from statistics import mean
 
 import matplotlib
 import torch
-from phase5_summary import write_csv
+from comparison_summary import write_csv
 from phase6_remaining_report import distribution
 from phase9 import load_pool
 

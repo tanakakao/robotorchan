@@ -8,7 +8,7 @@ from pathlib import Path
 import matplotlib
 import torch
 from botorch.utils.multi_objective.pareto import is_non_dominated
-from phase5_summary import write_csv
+from comparison_summary import write_csv
 from phase6_remaining_report import distribution
 from phase9_materials import indicator, load_catalog, normalized_targets
 

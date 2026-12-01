@@ -9,7 +9,7 @@ from statistics import stdev
 
 import matplotlib
 import torch
-from phase5_summary import write_csv
+from comparison_summary import write_csv
 
 from robotorchan.benchmarks.multiseed_statistics import compare_paired_bootstrap
 

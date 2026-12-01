@@ -117,7 +117,7 @@ the following from the repository root.
 ```sh
 python benchmarks/cross_library/surrogate_comparison.py \
   --seeds $(seq 100 124) --output-dir results/phase5
-python benchmarks/cross_library/phase5_summary.py \
+python benchmarks/cross_library/comparison_summary.py \
   results/phase5/results.jsonl results/phase5-summary
 python benchmarks/cross_library/surrogate_comparison_plot.py \
   results/phase5-summary/paired.csv results/phase5-summary/predictive-comparison.png
@@ -345,6 +345,6 @@ and higher error than its in-domain split.
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 python benchmarks/cross_library/probabilistic_surrogate_comparison.py \
   --seeds $(seq 100 124) --output-dir results/phase5-probabilistic
-python benchmarks/cross_library/phase5_summary.py \
+python benchmarks/cross_library/comparison_summary.py \
   results/phase5-probabilistic/results.jsonl results/phase5-probabilistic-report
 ```

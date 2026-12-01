@@ -6,7 +6,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 import torch
-from phase5_summary import summarize, write_csv
+from comparison_summary import summarize, write_csv
 
 
 def report(campaign, target):
