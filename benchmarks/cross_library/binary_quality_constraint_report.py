@@ -15,7 +15,11 @@ from real_data_comparison import load_pool
 def load(campaign, data_dir):
     manifest = json.loads((campaign / "manifest.json").read_text())
     runner = Path(__file__).with_name("binary_quality_constraint.py")
-    if manifest["runner_sha256"] != hashlib.sha256(runner.read_bytes()).hexdigest():
+    runner_bytes = runner.read_bytes()
+    # Preserve verification of archives created before the import-only rename.
+    legacy_bytes = runner_bytes.replace(b"from real_data_comparison import ", b"from phase9 import ")
+    valid_hashes = {hashlib.sha256(data).hexdigest() for data in (runner_bytes, legacy_bytes)}
+    if manifest["runner_sha256"] not in valid_hashes:
         raise ValueError("Runner hash differs from the manifest.")
     seeds = manifest["seeds"]
     if (manifest["initial"], manifest["budget"], tuple(manifest["methods"])) != (

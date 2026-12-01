@@ -19,6 +19,14 @@
 | 合否が返る検査で合格配合の強度を最大化 | [二値品質制約](manufacturing/concrete_binary_quality.ipynb) | Bernoulli変分GP、Random Forest、合格確率で重み付けしたEI |
 | スランプが仕様内に入る配合を推定 | [プロセスウィンドウ](manufacturing/concrete_process_window.ipynb) | 2境界Straddle、分割外予測、水量変動と確認試験候補 |
 
+## 工学設計
+
+| データ・課題 | Notebook | 主な手法と評価 |
+| --- | --- | --- |
+| 暖房負荷の上限を満たす設計の冷房負荷を最小化 | [建物の冷暖房負荷](engineering/building_energy_optimization.ipynb) | Ecotect、独立GP、制約付きLogEI、実行可能解への到達率 |
+| 風洞試験の指定3周波数の最大音圧レベルを最小化 | [翼の騒音低減](engineering/airfoil_noise_optimization.ipynb) | 最大値による目的の集約、LogEI、音圧の周波数別表示 |
+| フルード数0.40で残余抵抗を最小化 | [ヨット船型の残余抵抗](engineering/yacht_resistance_optimization.ipynb) | 有限候補のLogEI、設計変数への投影、最良観測船型の速度特性 |
+
 ## 実行方法
 
 リポジトリのルートで依存関係を導入し、JupyterLabを起動します。
@@ -29,9 +37,9 @@ python -m jupyterlab
 ```
 
 Notebookのカーネルが同じPython環境を使っていることを確認し、上から順番に実行します。
-コンクリートの原CSVは [CC BY 4.0の同梱データ](../../../benchmarks/cross_library/data/README.md)
+コンクリートと工学設計の原データは [CC BY 4.0の同梱データ](../../../benchmarks/cross_library/data/README.md)
 から展開されます。超電導体とチタン合金の事例では、同梱の候補表をSHA-256で照合して読み込みます。
-圧縮強度・スランプの既定のデータキャッシュは `~/.cache/robotorchan/case_studies` です。
+既定のデータキャッシュは `~/.cache/robotorchan/case_studies` です。
 `ROBOTORCHAN_CASE_STUDY_CACHE` で書き込み可能な別のフォルダを指定できます。
 
 | 実行内容 | 選び方 |
@@ -40,14 +48,14 @@ Notebookのカーネルが同じPython環境を使っていることを確認し
 | Comparison | `python -m pip install scikit-learn` を実行し、Notebookの冒頭で `MODE = "comparison"` を指定 |
 | Published Benchmark | 両モードで実行。保存済みの試行と集計ファイルを読み込み、対応差と95%区間を再計算 |
 
-端末からTutorialを実行確認できます。次は製造プロセスの3事例を実行する例です。Comparisonを実行する場合は、実行前に
+端末からTutorialを実行確認できます。次は工学設計の3事例を実行する例です。Comparisonを実行する場合は、実行前に
 環境変数 `ROBOTORCHAN_CASE_STUDY_MODE=comparison` を設定します。
 
 ```sh
 python examples/run_notebooks.py \
-  --only concrete_slump_constrained.ipynb \
-  --only concrete_binary_quality.ipynb \
-  --only concrete_process_window.ipynb
+  --only building_energy_optimization.ipynb \
+  --only airfoil_noise_optimization.ipynb \
+  --only yacht_resistance_optimization.ipynb
 ```
 
 - [機能別Notebook一覧](../../README.md)
