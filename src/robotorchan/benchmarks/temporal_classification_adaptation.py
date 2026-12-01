@@ -48,9 +48,7 @@ def run_classification_adaptation_benchmark(
         raise ValueError("Unknown scenario or classification kind")
     if not 6 <= initial_size < n - 2 or fit_steps < 1 or window_size < 2:
         raise ValueError("Invalid adaptation benchmark settings")
-    t, y, available = classification_benchmark_data(
-        scenario=scenario, kind=kind, seed=seed, n=n
-    )
+    t, y, available = classification_benchmark_data(scenario=scenario, kind=kind, seed=seed, n=n)
     c = 2 if kind == "binary" else 3
     ordinal = kind == "ordinal"
     cls = {
@@ -136,7 +134,9 @@ def run_classification_adaptation_benchmark(
         max_count=8,
         max_iter=15,
     )
-    metrics = evaluate_classification_forecast(calibrated.probabilities, raw.targets, ordinal=ordinal)
+    metrics = evaluate_classification_forecast(
+        calibrated.probabilities, raw.targets, ordinal=ordinal
+    )
     after = RollingClassificationResult(raw.origins, raw.targets, calibrated.probabilities, metrics)
     for name, result in (("uncalibrated", raw), ("temperature", after)):
         row = classification_benchmark_summary(result, name)
