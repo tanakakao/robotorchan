@@ -5,7 +5,7 @@ import math
 import torch
 from torch import Tensor
 
-from robotorchan.models.classification.binary.non_gp import RandomForestBinaryClassifier
+from robotorchan.models.classification.binary.non_gp.sklearn import RandomForestBinaryClassifier
 from robotorchan.models.classification.binary.standard.single_task import (
     BinarySingleTaskGPClassifier,
 )
