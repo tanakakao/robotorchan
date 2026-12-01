@@ -69,20 +69,29 @@ def load(case, folder):
     if not path.exists():
         folder.mkdir(parents=True, exist_ok=True)
         path.write_bytes(raw)
-    with ZipFile(path) as archive:
-        if case == "steel":
-            with archive.open("Faults.NNA") as stream:
-                data = np.loadtxt(stream)
-            classes = data[:, 27:]
-            if (
-                data.shape != (1941, 34)
-                or not np.isin(classes, [0, 1]).all()
-                or not (classes.sum(axis=1) == 1).all()
-            ):
-                raise ValueError("Steel records must have exactly one of seven labels.")
-            return torch.from_numpy(data[:, :27].copy()), torch.from_numpy(classes.argmax(axis=1))
-        with archive.open("train.csv") as stream:
-            data = pd.read_csv(stream)
+    if case == "steel":
+        with ZipFile(path) as archive, archive.open("Faults.NNA") as stream:
+            data = np.loadtxt(stream)
+        classes = data[:, 27:]
+        if (
+            data.shape != (1941, 34)
+            or not np.isin(classes, [0, 1]).all()
+            or not (classes.sum(axis=1) == 1).all()
+        ):
+            raise ValueError("Steel records must have exactly one of seven labels.")
+        return torch.from_numpy(data[:, :27].copy()), torch.from_numpy(classes.argmax(axis=1))
+    table = descriptor_table(path)
+    values = table.drop(columns="critical_temp").to_numpy()
+    span = np.ptp(values, axis=0)
+    x = (values - values.min(axis=0)) / np.where(span == 0, 1, span)
+    y = table[["critical_temp"]].to_numpy(copy=True)
+    return torch.from_numpy(x), torch.from_numpy(y)
+
+
+def descriptor_table(path):
+    """Return the published 512-candidate table in its original feature units."""
+    with ZipFile(path) as archive, archive.open("train.csv") as stream:
+        data = pd.read_csv(stream)
     features = list(data.drop(columns="critical_temp"))
     if data.shape != (21263, 82) or not np.isfinite(data.to_numpy()).all():
         raise ValueError("Unexpected superconductor descriptor records.")
@@ -90,12 +99,7 @@ def load(case, folder):
     indices = np.random.default_rng(DESIGN_SEED).choice(
         len(grouped), size=CATALOG_SIZE, replace=False
     )
-    table = grouped.iloc[np.sort(indices)]
-    values = table[features].to_numpy()
-    span = np.ptp(values, axis=0)
-    x = (values - values.min(axis=0)) / np.where(span == 0, 1, span)
-    y = table[["critical_temp"]].to_numpy(copy=True)
-    return torch.from_numpy(x), torch.from_numpy(y)
+    return grouped.iloc[np.sort(indices)]
 
 
 def design(case, x, y, seed):

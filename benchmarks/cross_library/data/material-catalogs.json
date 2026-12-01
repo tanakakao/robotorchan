@@ -1,0 +1,36 @@
+{
+  "supercon": {
+    "file": "supercon-catalog.csv.gz",
+    "csv_sha256": "11a105eae32f1ca5d9201ad9a3c5b4a43343a4547cd809ea87f5544f27eb9584",
+    "source_url": "https://archive.ics.uci.edu/static/public/464/superconductivty+data.zip",
+    "source_sha256": "87f4490d73390ff94ee01dbf0d7d32abc80b22f2c803d471765cfc46a9f6371e",
+    "source_rows": 720,
+    "candidates": 182,
+    "outcomes": [
+      "critical_temp"
+    ]
+  },
+  "titanium": {
+    "file": "titanium-catalog.csv.gz",
+    "csv_sha256": "df63cf96d7287a5b6acd977c3faec1eefabebc102d8731fac653e44e084dd431",
+    "source_url": "https://zenodo.org/records/6587905/files/Ti-6Al-4V%20PSP%20feature%20table.xlsx?download=1",
+    "source_sha256": "82d1ce6965246604eba5a7fa7314b7b4a8957863db1e7284ad5558e6d4ac8af9",
+    "source_rows": 42,
+    "candidates": 35,
+    "outcomes": [
+      "tensile_strength_MPa",
+      "mean_roughness_um"
+    ]
+  },
+  "descriptors": {
+    "file": "descriptors-catalog.csv.gz",
+    "csv_sha256": "91db239d4b1d5cbb10d3c105c8379c23b9278102d79da9d8b1ffa3893a9e2d08",
+    "source_url": "https://archive.ics.uci.edu/static/public/464/superconductivty+data.zip",
+    "source_sha256": "87f4490d73390ff94ee01dbf0d7d32abc80b22f2c803d471765cfc46a9f6371e",
+    "source_rows": 21263,
+    "candidates": 512,
+    "outcomes": [
+      "critical_temp"
+    ]
+  }
+}
