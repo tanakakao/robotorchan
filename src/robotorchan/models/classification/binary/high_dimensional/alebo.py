@@ -37,7 +37,7 @@ class ALEBOBinarySingleTaskGPClassifier(BinarySingleTaskGPClassifier):
                 ard_num_dims=train_X.shape[-1],
                 projection=projection,
             )
-        )
+        ).to(train_X)
         super().__init__(
             train_X=train_X,
             train_Y=train_Y,
