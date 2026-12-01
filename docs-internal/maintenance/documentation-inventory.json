@@ -7143,7 +7143,7 @@
       "reason": "赤ワインと精米の公開データによる少数ラベル分類比較、出典、再現手順。"
     },
     {
-      "path": "benchmarks/cross_library/phase10-results/README.md",
+      "path": "benchmarks/cross_library/findings-and-validation/README.md",
       "category": "Benchmark Report",
       "reason": "Phase 10の比較結果の総括、ベンチマーク監査修正、改善優先度。"
     },
