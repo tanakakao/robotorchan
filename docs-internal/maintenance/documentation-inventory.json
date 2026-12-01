@@ -7566,6 +7566,16 @@
       "path": "docs/guide/temporal_classification.md",
       "category": "Guide",
       "reason": "Temporal classification API contracts and usage guidance"
+    },
+    {
+      "path": "examples/notebooks/case_studies/README.md",
+      "category": "Notebook Guide",
+      "reason": "Real-data case study index, setup, and execution modes."
+    },
+    {
+      "path": "benchmarks/cross_library/data/README.md",
+      "category": "Benchmark Guide",
+      "reason": "Provenance, license, and integrity check for the offline concrete data snapshot."
     }
   ],
   "status": "Documentation restructuring complete; local validation passed. Remote CI has not been run.",

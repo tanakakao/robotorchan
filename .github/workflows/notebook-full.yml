@@ -22,7 +22,7 @@ jobs:
       - name: Install CPU PyTorch
         run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4"
       - name: Install notebook dependencies
-        run: python -m pip install -e ".[examples,fully-bayesian,ngboost]"
+        run: python -m pip install -e ".[examples,dataframe,fully-bayesian,ngboost]"
       - name: Execute full notebook suite
         env:
           MPLBACKEND: Agg
