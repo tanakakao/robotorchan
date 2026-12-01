@@ -34,7 +34,9 @@ def forecast_candidate_constraints(
                     if int(dim) in fixed
                 )
                 if keep.any():
-                    destination.append((indices[keep], coefficients[keep.to(coefficients.device)], rhs - shift))
+                    destination.append(
+                        (indices[keep], coefficients[keep.to(coefficients.device)], rhs - shift)
+                    )
                 elif (source is constraints.equality_constraints and abs(rhs - shift) > 1e-6) or (
                     source is constraints.inequality_constraints and rhs - shift > 1e-6
                 ):
