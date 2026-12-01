@@ -14,14 +14,6 @@ from pathlib import Path
 from time import perf_counter
 
 import torch
-from ax.exceptions.core import AxError
-from botorch.exceptions.errors import BotorchError
-from phase6_multifidelity import FIDELITIES
-from phase6_multifidelity import PROBLEMS as FIDELITY_PROBLEMS
-from phase6_multifidelity import fit as fidelity_fit
-from phase6_multifidelity import initial as fidelity_initial
-from phase6_multifidelity import propose as fidelity_propose
-from phase7 import design, learner, pick_pool, pick_specialist
 from api_workflow_examples import (
     BOUNDS,
     SEED,
@@ -54,6 +46,14 @@ from api_workflow_examples import (
     study_from_data,
     study_workflow,
 )
+from ax.exceptions.core import AxError
+from botorch.exceptions.errors import BotorchError
+from phase6_multifidelity import FIDELITIES
+from phase6_multifidelity import PROBLEMS as FIDELITY_PROBLEMS
+from phase6_multifidelity import fit as fidelity_fit
+from phase6_multifidelity import initial as fidelity_initial
+from phase6_multifidelity import propose as fidelity_propose
+from phase7 import design, learner, pick_pool, pick_specialist
 from run import Cell, git_commit, run_cell, trial_rng
 from threadpoolctl import threadpool_limits
 
