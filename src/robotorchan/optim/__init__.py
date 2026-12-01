@@ -32,6 +32,8 @@ from robotorchan.optim.decoupled import optimize_acqf_decoupled
 from robotorchan.optim.dispatch import OptimizerName, optimize_acqf
 from robotorchan.optim.domains import MixedVariableSpace, hamming_distance, hamming_neighbors
 from robotorchan.optim.dynamic import optimize_acqf_at_time
+from robotorchan.optim.dynamic_loop import DynamicBOResult, run_dynamic_bo
+from robotorchan.optim.dynamic_sampling import select_dynamic_thompson_candidates
 from robotorchan.optim.embedding import (
     ALEBOStrategy,
     BAxUSState,
@@ -107,6 +109,7 @@ __all__ = [
     "ConstraintHandlingCapabilities",
     "ContextualOptimizer",
     "DiscreteTrustRegionState",
+    "DynamicBOResult",
     "DiscreteTrustRegionStrategy",
     "HammingLocalSearchStrategy",
     "HeSBOStrategy",
@@ -154,6 +157,8 @@ __all__ = [
     "restart_turbo_state",
     "run_bocs_sequential",
     "run_combo_sequential",
+    "run_dynamic_bo",
+    "select_dynamic_thompson_candidates",
     "turbo_dimension_weights_from_model",
     "turbo_mixed_trust_region_bounds",
     "turbo_multifidelity_trust_region_bounds",
