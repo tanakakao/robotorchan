@@ -22,6 +22,7 @@ from robotorchan.optim.constraints.evaluation import candidate_is_feasible
 from robotorchan.optim.domains.variable_space import MixedVariableSpace
 from robotorchan.optim.dynamic import optimize_acqf_at_time
 from robotorchan.optim.dynamic_sampling import select_dynamic_thompson_candidates
+from robotorchan.optim.forecast_constraints import forecast_candidate_constraints
 from robotorchan.optim.trust_region.dynamic import (
     dynamic_trust_region_bounds,
     update_dynamic_trust_region,
@@ -171,11 +172,7 @@ def run_dynamic_bo(
     if variable_space is not None and not torch.equal(variable_space.bounds, bounds):
         raise ValueError("Variable space bounds must match")
     if forecast_scenarios is not None:
-        if (
-            method not in ("ucb", "ei")
-            or not context_indices
-            or trust_region is not None
-        ):
+        if method not in ("ucb", "ei") or not context_indices or trust_region is not None:
             raise ValueError("Forecast requires UCB/EI, context and no trust region")
         if (
             forecast_scenarios.ndim != 3
@@ -349,8 +346,6 @@ def run_dynamic_bo(
                 pool[:, dim] = value
             round_constraints = constraints
             if forecast_scenarios is not None and constraints is not None:
-                from robotorchan.optim.forecast_constraints import forecast_candidate_constraints
-
                 round_constraints = forecast_candidate_constraints(
                     constraints, tuple(context_indices), forecast_scenarios[i]
                 )
