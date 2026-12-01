@@ -7,14 +7,10 @@ from collections import Counter
 from math import isfinite
 from pathlib import Path
 
-import matplotlib
 import numpy as np
 from advanced_bo_comparison_report import distribution
 from comparison_summary import write_csv
 from observational_classification import BATCH, INITIAL_PER_CLASS, METHODS, ROUNDS, TASKS, load
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 
 METRICS = {
     "wine": ("ranked_probability_score", "ordinal_mae", "log_loss"),
@@ -146,6 +142,8 @@ def summarize(seeds, trials):
 
 
 def draw(curves, path):
+    import matplotlib.pyplot as plt
+
     fig, axes = plt.subplots(2, 2, figsize=(10, 7), layout="constrained")
     panels = (
         ("wine", "ranked_probability_score", "Wine / ranked probability score"),
@@ -170,6 +168,9 @@ def draw(curves, path):
 
 
 def main():
+    import matplotlib
+
+    matplotlib.use("Agg")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("campaign", type=Path)
     parser.add_argument("output", type=Path)

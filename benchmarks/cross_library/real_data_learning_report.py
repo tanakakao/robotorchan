@@ -5,7 +5,6 @@ import json
 from math import isclose, isfinite
 from pathlib import Path
 
-import matplotlib
 import numpy as np
 import torch
 from advanced_bo_comparison_report import distribution
@@ -13,9 +12,6 @@ from comparison_summary import write_csv
 from real_data_learning_comparison import METHODS, SETTINGS, design, load
 
 from robotorchan.benchmarks.multiseed_statistics import compare_paired_bootstrap
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 
 METRICS = {
     "steel": ("macro_f1", "balanced_accuracy", "accuracy", "log_loss", "brier", "ece"),
@@ -159,6 +155,8 @@ def aggregate(case, seeds, results):
 
 
 def plot(curves, output):
+    import matplotlib.pyplot as plt
+
     fig, axes = plt.subplots(1, 3, figsize=(12.4, 4), layout="constrained")
     panels = (
         ("steel", "macro_f1", "Steel faults / macro F1", "Acquired labels"),
@@ -185,6 +183,9 @@ def plot(curves, output):
 
 
 def main():
+    import matplotlib
+
+    matplotlib.use("Agg")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("campaign", type=Path)
     parser.add_argument("output", type=Path)

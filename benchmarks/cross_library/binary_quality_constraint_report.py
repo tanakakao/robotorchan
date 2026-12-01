@@ -17,7 +17,9 @@ def load(campaign, data_dir):
     runner = Path(__file__).with_name("binary_quality_constraint.py")
     runner_bytes = runner.read_bytes()
     # Preserve verification of archives created before the import-only rename.
-    legacy_bytes = runner_bytes.replace(b"from real_data_comparison import ", b"from phase9 import ")
+    legacy_bytes = runner_bytes.replace(
+        b"from real_data_comparison import ", b"from phase9 import "
+    )
     valid_hashes = {hashlib.sha256(data).hexdigest() for data in (runner_bytes, legacy_bytes)}
     if manifest["runner_sha256"] not in valid_hashes:
         raise ValueError("Runner hash differs from the manifest.")

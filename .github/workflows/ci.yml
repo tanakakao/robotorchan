@@ -230,6 +230,9 @@ jobs:
           --only building_energy_optimization.ipynb
           --only airfoil_noise_optimization.ipynb
           --only yacht_resistance_optimization.ipynb
+          --only steel_defect_multiclass.ipynb
+          --only wine_quality_ordinal.ipynb
+          --only rice_variety_binary.ipynb
       - name: Execute lightweight notebooks
         env:
           MPLBACKEND: Agg
