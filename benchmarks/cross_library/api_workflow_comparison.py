@@ -22,7 +22,7 @@ from phase6_multifidelity import fit as fidelity_fit
 from phase6_multifidelity import initial as fidelity_initial
 from phase6_multifidelity import propose as fidelity_propose
 from phase7 import design, learner, pick_pool, pick_specialist
-from phase8_examples import (
+from api_workflow_examples import (
     BOUNDS,
     SEED,
     TRAIN_X,
