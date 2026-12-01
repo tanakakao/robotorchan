@@ -31,7 +31,6 @@ from botorch.utils.multi_objective.box_decompositions.non_dominated import (
 )
 from botorch.utils.multi_objective.hypervolume import Hypervolume
 from gpytorch.mlls import ExactMarginalLogLikelihood
-from openpyxl import load_workbook
 from run import git_commit
 from threadpoolctl import threadpool_limits
 
@@ -104,6 +103,8 @@ def supercon_data(path):
 
 
 def titanium_data(path):
+    from openpyxl import load_workbook
+
     workbook = load_workbook(path, read_only=True, data_only=True)
     try:
         sheet = workbook["PSP linkage"]

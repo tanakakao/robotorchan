@@ -6,7 +6,6 @@ from collections import defaultdict
 from math import isclose
 from pathlib import Path
 
-import matplotlib
 import torch
 from botorch.utils.multi_objective.hypervolume import Hypervolume
 from botorch.utils.multi_objective.pareto import is_non_dominated
@@ -17,9 +16,6 @@ from phase9_materials import SOURCES, load_catalog, normalized_targets
 
 from robotorchan.benchmarks.multiseed_statistics import compare_paired_bootstrap
 from robotorchan.workflow.cost_budget import CostBudget
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 
 CONTRASTS = (
     ("partial_epig", "coupled_epig"),
@@ -178,6 +174,8 @@ def aggregate(records, seeds):
 
 
 def plot(curves, output):
+    import matplotlib.pyplot as plt
+
     fig, axes = plt.subplots(1, 2, figsize=(10, 4), layout="constrained")
     for ax, scenario in zip(axes, COSTS, strict=True):
         for method in METHODS:
@@ -203,14 +201,9 @@ def plot(curves, output):
     plt.close(fig)
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("campaign", type=Path)
-    parser.add_argument("output", type=Path)
-    parser.add_argument("--data-dir", type=Path, required=True)
-    args = parser.parse_args()
-    manifest = json.loads((args.campaign / "manifest.json").read_text())
-    catalog = load_catalog("titanium", args.data_dir)
+def read_results(campaign, catalog):
+    """Validate a saved campaign and recompute its tables against a measured catalog."""
+    manifest = json.loads((campaign / "manifest.json").read_text(encoding="utf-8"))
     schema = dict(
         source=list(SOURCES["titanium"]),
         candidates=len(catalog.features),
@@ -234,7 +227,7 @@ def main():
     }
     records = {}
     y = normalized_targets("titanium", catalog.observed)
-    with (args.campaign / "trials.jsonl").open() as stream:
+    with (campaign / "trials.jsonl").open(encoding="utf-8") as stream:
         for line in stream:
             row = json.loads(line)
             key = row["scenario"], row["method"], row["seed"]
@@ -243,7 +236,20 @@ def main():
             records[key] = verify(row, catalog, y)
     if expected != records.keys():
         raise ValueError("Missing trials.")
-    summary, curves, pairs = aggregate(records, seeds)
+    return aggregate(records, seeds)
+
+
+def main():
+    import matplotlib
+
+    matplotlib.use("Agg")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("campaign", type=Path)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--data-dir", type=Path, required=True)
+    args = parser.parse_args()
+    catalog = load_catalog("titanium", args.data_dir)
+    summary, curves, pairs = read_results(args.campaign, catalog)
     args.output.mkdir(parents=True, exist_ok=False)
     for name, rows in (("summary", summary), ("curves", curves), ("paired", pairs)):
         if rows:

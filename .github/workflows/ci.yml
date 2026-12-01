@@ -233,6 +233,7 @@ jobs:
           --only steel_defect_multiclass.ipynb
           --only wine_quality_ordinal.ipynb
           --only rice_variety_binary.ipynb
+          --only titanium_decoupled_measurement.ipynb
       - name: Execute lightweight notebooks
         env:
           MPLBACKEND: Agg

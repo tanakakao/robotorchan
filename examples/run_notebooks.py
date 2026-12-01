@@ -91,6 +91,7 @@ DEFAULT_NOTEBOOKS = [
     "steel_defect_multiclass.ipynb",
     "wine_quality_ordinal.ipynb",
     "rice_variety_binary.ipynb",
+    "titanium_decoupled_measurement.ipynb",
 ]
 
 SLOW_NOTEBOOKS = [
