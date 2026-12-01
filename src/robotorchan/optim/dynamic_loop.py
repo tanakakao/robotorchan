@@ -10,6 +10,8 @@ from botorch.sampling.normal import SobolQMCNormalSampler
 from torch import Tensor
 
 from robotorchan.acquisition.dynamic import make_dynamic_acquisition
+from robotorchan.acquisition.dynamic_lookahead import DynamicKnowledgeGradient
+from robotorchan.acquisition.forecast import ForecastAwareAcquisition
 from robotorchan.models.temporal.dynamic import make_dynamic_gp
 from robotorchan.optim.backends.sampling import (
     sample_candidate_batches,
@@ -57,7 +59,7 @@ def run_dynamic_bo(
     initial_available_times: Tensor | None = None,
     time_dim: int = 0,
     q: int = 1,
-    method: Literal["ucb", "ei", "ts"] = "ucb",
+    method: Literal["ucb", "ei", "ts", "kg"] = "ucb",
     retention: Literal["full", "window", "discount", "restart", "adaptive"] = "full",
     window_size: int = 20,
     half_life: float = 0.2,
@@ -73,6 +75,11 @@ def run_dynamic_bo(
     variable_space: MixedVariableSpace | None = None,
     constraints: CandidateConstraints | None = None,
     trust_region: TuRBOState | None = None,
+    forecast_scenarios: Tensor | None = None,
+    forecast_weights: Tensor | None = None,
+    lookahead_times: Tensor | None = None,
+    lookahead_contexts: Tensor | None = None,
+    num_fantasies: int = 32,
     num_candidates: int = 64,
     fit_steps: int = 5,
     seed: int = 0,
@@ -90,6 +97,9 @@ def run_dynamic_bo(
     or asynchronous execution is implied. Optional trust-region adaptation uses
     a target-time posterior-mean center and updates only on resolved batches.
     Time, context and discrete coordinates retain their global bounds.
+    Forecast scenarios affect proposal utility only; contexts specify realized
+    evaluation inputs in this simulation. KG uses a finite future reference
+    set and requires observation arrival no later than its lookahead time.
     """
     if (
         train_X.ndim != 2
@@ -131,7 +141,7 @@ def run_dynamic_bo(
         raise ValueError("Initial archive cannot contain future evaluation times")
     if not (initial_arrivals <= decision_times[0]).any():
         raise ValueError("At least one initial observation must be available")
-    if method not in ("ucb", "ei", "ts") or retention not in (
+    if method not in ("ucb", "ei", "ts", "kg") or retention not in (
         "full",
         "window",
         "discount",
@@ -160,6 +170,70 @@ def run_dynamic_bo(
         raise ValueError("Context schedule must align")
     if variable_space is not None and not torch.equal(variable_space.bounds, bounds):
         raise ValueError("Variable space bounds must match")
+    if forecast_scenarios is not None:
+        if (
+            method not in ("ucb", "ei")
+            or not context_indices
+            or constraints is not None
+            or trust_region is not None
+        ):
+            raise ValueError("Forecast requires UCB/EI, context and no constraints or trust region")
+        if (
+            forecast_scenarios.ndim != 3
+            or forecast_scenarios.shape[0] != len(decision_times)
+            or forecast_scenarios.shape[2] != len(context_indices)
+            or not forecast_scenarios.shape[1]
+            or forecast_scenarios.dtype != train_X.dtype
+            or forecast_scenarios.device != train_X.device
+            or not torch.isfinite(forecast_scenarios).all()
+        ):
+            raise ValueError("Forecast scenarios must align with rounds and context")
+        for scenario in forecast_scenarios.flatten(0, 1):
+            for dim, value in zip(context_indices, scenario.tolist(), strict=True):
+                if not float(bounds[0, dim]) <= value <= float(bounds[1, dim]):
+                    raise ValueError("Forecast context outside bounds")
+            if variable_space is not None:
+                variable_space.validate_fixed_features(
+                    dict(zip(context_indices, scenario.tolist(), strict=True))
+                )
+        if forecast_weights is not None and (
+            forecast_weights.shape != forecast_scenarios.shape[:2]
+            or forecast_weights.dtype != train_X.dtype
+            or forecast_weights.device != train_X.device
+            or not torch.isfinite(forecast_weights).all()
+            or (forecast_weights < 0).any()
+            or not (forecast_weights > 0).any(dim=1).all()
+        ):
+            raise ValueError("Forecast weights must align and have positive mass per round")
+    elif forecast_weights is not None:
+        raise ValueError("Forecast weights require scenarios")
+    if method == "kg":
+        if (
+            lookahead_times is None
+            or lookahead_times.shape != decision_times.shape
+            or lookahead_times.dtype != train_X.dtype
+            or lookahead_times.device != train_X.device
+            or not torch.isfinite(lookahead_times).all()
+            or (lookahead_times < arrivals).any()
+            or (lookahead_times <= target_times).any()
+            or (lookahead_times > bounds[1, time_dim]).any()
+        ):
+            raise ValueError("Lookahead times must follow evaluation and allow observation arrival")
+        if constraints is not None or trust_region is not None:
+            raise ValueError("KG loop currently requires unconstrained global search")
+        if lookahead_contexts is None:
+            if context_indices:
+                raise ValueError("KG requires explicit future contexts")
+            lookahead_contexts = train_X.new_empty(len(decision_times), 0)
+        if (
+            lookahead_contexts.shape != contexts.shape
+            or lookahead_contexts.dtype != train_X.dtype
+            or lookahead_contexts.device != train_X.device
+            or not torch.isfinite(lookahead_contexts).all()
+        ):
+            raise ValueError("Lookahead contexts must align")
+    elif lookahead_times is not None or lookahead_contexts is not None:
+        raise ValueError("Lookahead schedule requires KG")
     cats = list(variable_space.categorical_dims) if variable_space is not None else None
     excluded = set(context_indices) | {time_dim}
     if variable_space is not None:
@@ -326,15 +400,44 @@ def run_dynamic_bo(
                             raise ValueError("EI reference requires pointwise input constraints")
                         pool = pool[candidate_is_feasible(pool[:, None, :], constraints)]
                     acq_options["reference_X"] = pool
-                acq = make_dynamic_acquisition(
-                    model,
-                    method=method,
-                    q=q,
-                    beta=beta,
-                    maximize=maximize,
-                    sampler=SobolQMCNormalSampler(torch.Size([32]), seed=seed + i),
-                    **acq_options,
-                )
+                if method == "kg":
+                    future = pool.clone()
+                    future_fixed = {
+                        time_dim: float(lookahead_times[i]),
+                        **dict(zip(context_indices, lookahead_contexts[i].tolist(), strict=True)),
+                    }
+                    for dim, value in future_fixed.items():
+                        if not float(bounds[0, dim]) <= value <= float(bounds[1, dim]):
+                            raise ValueError("Lookahead context outside bounds")
+                        future[:, dim] = value
+                    if variable_space is not None:
+                        variable_space.validate_fixed_features(future_fixed)
+                    acq = DynamicKnowledgeGradient(
+                        model,
+                        future,
+                        observation_variance=noise_variance,
+                        num_fantasies=num_fantasies,
+                        maximize=maximize,
+                        seed=seed + i,
+                    )
+                else:
+                    acq = make_dynamic_acquisition(
+                        model,
+                        method=method,
+                        q=q,
+                        beta=beta,
+                        maximize=maximize,
+                        sampler=SobolQMCNormalSampler(torch.Size([32]), seed=seed + i),
+                        **acq_options,
+                    )
+                    if forecast_scenarios is not None:
+                        acq = ForecastAwareAcquisition(
+                            acq,
+                            tuple(context_indices),
+                            forecast_scenarios[i],
+                            weights=None if forecast_weights is None else forecast_weights[i],
+                            log_utility=method == "ei",
+                        )
                 candidate, _ = optimize_acqf_at_time(
                     acq,
                     search_bounds,
