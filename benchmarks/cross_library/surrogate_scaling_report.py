@@ -5,8 +5,8 @@ import json
 from pathlib import Path
 
 import torch
-from surrogate_comparison import TASKS
 from phase5_summary import summarize, write_csv
+from surrogate_comparison import TASKS
 from surrogates import model_methods
 
 from robotorchan.benchmarks.multiseed_statistics import compare_paired_bootstrap
