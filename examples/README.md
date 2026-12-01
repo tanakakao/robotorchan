@@ -353,3 +353,4 @@ Accuracy・NLL・Brier score・ordinal MAEをCSVへ記録します。
 [79. 時系列の確率的予測](notebooks/79_temporal_forecasting.ipynb)：Direct・Recursive・Joint・Scenario、多変量LMC、不規則時刻・Mixed、状態空間・Streaming、CRPS・Energy Score、Rolling-origin比較、長期予測の時間計測。
 
 [80. 時系列分類](notebooks/80_temporal_classification.ipynb)：二値・多クラス・順序、再帰・シナリオ・MultiTask、高度なモデル、校正・ドリフト、BO/AL候補提案と比較Benchmark。
+- [81: Dynamic Bayesian Optimization](notebooks/81_dynamic_bo.ipynb)

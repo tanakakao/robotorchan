@@ -7576,6 +7576,16 @@
       "path": "docs/guide/temporal_classification.md",
       "category": "Guide",
       "reason": "Temporal classification API contracts and usage guidance"
+    },
+    {
+      "path": "docs/theory/dynamic_bo.md",
+      "category": "Theory",
+      "reason": "Mathematical foundations of time-varying Bayesian optimization."
+    },
+    {
+      "path": "docs/guide/dynamic_bo.md",
+      "category": "Guide",
+      "reason": "Dynamic BO API contracts, model selection and evaluation guidance."
     }
   ],
   "status": "Documentation restructuring complete; local validation passed. Remote CI has not been run.",
