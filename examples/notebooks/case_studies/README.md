@@ -38,36 +38,73 @@
 
 各事例でRandomと予測Entropyを実行します。Margin、BALD、Probability Varianceによる候補提案も確認できます。
 
+## 手法から探す
+
+| やりたいこと | Notebook |
+| --- | --- |
+| 少ない測定で単一の物性・性能を最適化する | [コンクリート強度](materials/concrete_strength_optimization.ipynb)、[超電導体組成](materials/superconductor_composition.ipynb)、[翼の騒音](engineering/airfoil_noise_optimization.ipynb)、[ヨットの残余抵抗](engineering/yacht_resistance_optimization.ipynb) |
+| 複数の目的からトレードオフを選ぶ | [チタン合金の多目的最適化](materials/titanium_multiobjective.ipynb) |
+| 一部の物性を選んで測定し、測定費用を配分する | [チタン合金の部分測定](materials/titanium_decoupled_measurement.ipynb) |
+| 多数の特徴量をGPや次元削減で扱う | [高次元材料探索](materials/superconductor_high_dimensional.ipynb) |
+| 測定値による制約を守りながら探索する | [連続値の施工性制約](manufacturing/concrete_slump_constrained.ipynb)、[建物の冷暖房負荷](engineering/building_energy_optimization.ipynb) |
+| 合否ラベルによる制約を守りながら探索する | [二値品質制約](manufacturing/concrete_binary_quality.ipynb) |
+| 仕様内領域と確認試験候補を求める | [プロセスウィンドウ](manufacturing/concrete_process_window.ipynb) |
+| 次にラベルを付ける候補を選ぶ | [精米の二値分類](active_learning/rice_variety_binary.ipynb)、[鋼板欠陥の多クラス分類](active_learning/steel_defect_multiclass.ipynb)、[赤ワインの順序回帰](active_learning/wine_quality_ordinal.ipynb) |
+
 ## 実行方法
 
-リポジトリのルートで依存関係を導入し、JupyterLabを起動します。
+リポジトリのルートで依存関係を導入します。
 
 ```sh
-python -m pip install -e ".[examples,dataframe]"
-python -m jupyterlab
+python -m pip install -e ".[examples,dataframe]" scikit-learn
 ```
 
-Notebookのカーネルが同じPython環境を使っていることを確認し、上から順番に実行します。
-コンクリートと工学設計の原データは [CC BY 4.0の同梱データ](../../../benchmarks/cross_library/data/README.md)
-から展開されます。超電導体とチタン合金は同梱の候補表を、分類・能動学習は同梱の原ZIPをSHA-256で照合して読み込みます。
-既定のデータキャッシュは `~/.cache/robotorchan/case_studies` です。
-`ROBOTORCHAN_CASE_STUDY_CACHE` で書き込み可能な別のフォルダを指定できます。
+JupyterLabで読む場合は同じ環境から `python -m jupyterlab` を起動し、先頭からセルを実行します。
+端末からは、次のコマンドで全14事例をTutorialモードで実行できます。
 
-| 実行内容 | 選び方 |
+```sh
+python examples/run_notebooks.py --case-studies
+```
+
+個別の事例は `--only` で指定できます。複数の事例を選ぶときは `--only` を繰り返します。
+
+```sh
+python examples/run_notebooks.py --only titanium_decoupled_measurement.ipynb
+```
+
+| 実行内容 | 選び方と評価範囲 |
 | --- | --- |
-| Tutorial | 既定で実行。1シードで観測、モデル更新、候補提案、Randomとの比較まで確認 |
-| Comparison | `python -m pip install scikit-learn` を実行し、Notebookの冒頭で `MODE = "comparison"` を指定 |
-| Published Benchmark | 両モードで実行。保存済みの試行と集計ファイルを読み込み、対応差と95%区間を再計算 |
+| Tutorial | 既定。1シードで初期観測、モデル更新、候補提案、Randomを含む短い逐次比較を実行 |
+| Comparison | 起動前に環境変数 `ROBOTORCHAN_CASE_STUDY_MODE` を `comparison` に設定。同じ初期観測と予算で複数の手法を少数シードで比較 |
+| Published Benchmark | 両モードで実行。保存済みの試行や集計を検証し、公開ベンチマークの性能と対応差の区間を確認。各Notebookに統計量の集計元と算出方法を記載 |
 
-端末からTutorialを実行確認できます。次は分類・能動学習の3事例を実行する例です。Comparisonを実行する場合は、実行前に
-環境変数 `ROBOTORCHAN_CASE_STUDY_MODE=comparison` を設定します。
+Comparisonの実行例です。設定後にJupyterLabを起動する場合は、同じ端末から起動します。
 
 ```sh
-python examples/run_notebooks.py \
-  --only steel_defect_multiclass.ipynb \
-  --only wine_quality_ordinal.ipynb \
-  --only rice_variety_binary.ipynb
+ROBOTORCHAN_CASE_STUDY_MODE=comparison python examples/run_notebooks.py --case-studies
 ```
 
+```powershell
+$env:ROBOTORCHAN_CASE_STUDY_MODE = "comparison"
+python examples/run_notebooks.py --case-studies
+Remove-Item Env:ROBOTORCHAN_CASE_STUDY_MODE
+```
+
+## データと比較結果
+
+全事例でチェックアウトに同梱されたデータを利用できます。Notebookの冒頭で出典、ライセンス、SHA-256、実行条件を確認できます。
+コンクリートと工学設計は検証済みの原データから候補表を作ります。建物の冷暖房負荷はEcotectによるシミュレーション値です。
+超電導体とチタン合金は元データの出典を記録した候補表を、分類・能動学習は原ZIPを使います。
+既定のデータキャッシュは `~/.cache/robotorchan/case_studies` です。
+`ROBOTORCHAN_CASE_STUDY_CACHE` で書き込み先を指定できます。
+
+候補の選択には、取得済みの観測値やラベルで学習したモデルを使います。選んだ候補を評価すると、その目的値やラベルが学習データに加わります。
+既知の全体最良値は探索のリグレットを計算するための基準です。分類の固定評価集合は予測性能を測るために使います。
+Notebookで新たに回した少数シードの比較と、公開ベンチマークの保存済み結果は各事例で別に表示します。
+
+- [データの出典と配布条件](../../../benchmarks/cross_library/data/README.md)
+- [主要10事例の実行予算と結果](../../../benchmarks/cross_library/phase9-results/README.md)
+- [二値品質制約の評価](../../../benchmarks/cross_library/binary-quality-constraint-results/README.md)
+- [スランプのプロセスウィンドウの評価](../../../benchmarks/cross_library/concrete-process-window-results/README.md)
+- [赤ワイン・精米の能動学習の評価](../../../benchmarks/cross_library/observational-classification-results/README.md)
 - [機能別Notebook一覧](../../README.md)
-- [実データベンチマークの測定条件と結果](../../../benchmarks/cross_library/phase9-results/README.md)
