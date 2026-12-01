@@ -74,8 +74,16 @@ class PairwiseGP(RawDataMixin, ModelTrainingMixin, BoTorchPairwiseGP):
         return self._get_raw_tensor("comparisons")
 
     def fit(self, *, optimizer_kwargs: dict[str, Any] | None = None) -> None:
-        """Fit the pairwise Laplace MLL with BoTorch's native optimizer."""
-        fit_gpytorch_mll(self.make_mll(), optimizer_kwargs=optimizer_kwargs)
+        """Fit the pairwise Laplace MLL with BoTorch's native optimizer.
+
+        Allow up to 100 line-search steps per L-BFGS-B iteration by default.
+        Pass ``options={"maxls": ...}`` in ``optimizer_kwargs`` to set a different limit.
+        """
+        kwargs = dict(optimizer_kwargs or {})
+        method = kwargs.get("method", "L-BFGS-B")
+        if isinstance(method, str) and method.lower() == "l-bfgs-b":
+            kwargs["options"] = {"maxls": 100, **(kwargs.get("options") or {})}
+        fit_gpytorch_mll(self.make_mll(), optimizer_kwargs=kwargs)
 
     def make_mll(self) -> PairwiseLaplaceMarginalLogLikelihood:
         """Construct the Laplace-approximated marginal log likelihood."""

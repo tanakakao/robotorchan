@@ -161,10 +161,7 @@ class LabelNoiseMulticlassGPClassifier(MulticlassSingleTaskGPClassifier):
         for _ in range(epochs):
             for batch_X, batch_Y in loader:
                 optimizer.zero_grad()
-                latent_samples = torch.stack(
-                    [gp.model(batch_X).rsample() for gp in self.class_models],
-                    dim=-1,
-                )
+                latent_samples = self._sample_training_latents(batch_X)
                 observed = latent_samples.softmax(dim=-1) @ self.transition_matrix
                 selected = observed.gather(-1, batch_Y.long().reshape(-1, 1))
                 log_likelihood = selected.clamp_min(torch.finfo(selected.dtype).tiny).log().mean()

@@ -92,6 +92,15 @@ class MulticlassSingleTaskGPClassifier(ClassificationModelMixin, SingleTaskVaria
             "the inherited single-model VariationalELBO is not applicable."
         )
 
+    def _sample_training_latents(self, X: Tensor) -> Tensor:
+        """Draw one marginal latent value per observation and independent class."""
+        samples = []
+        for gp in self.class_models:
+            marginal = gp.model(X)
+            mean = marginal.mean
+            samples.append(mean + marginal.variance.sqrt() * torch.randn_like(mean))
+        return torch.stack(samples, dim=-1)
+
     def _log_kernel_prior(self) -> Tensor:
         """Optional covariance prior term for the class-wise variational objective."""
         return self.raw_train_X.new_zeros(())
@@ -122,9 +131,9 @@ class MulticlassSingleTaskGPClassifier(ClassificationModelMixin, SingleTaskVaria
         for _ in range(epochs):
             for batch_X, batch_Y in loader:
                 optimizer.zero_grad()
-                samples = torch.stack(
-                    [gp.model(batch_X).rsample() for gp in self.class_models], dim=-1
-                )
+                # The expected log likelihood sums pointwise terms. Training only
+                # needs marginals; joint posterior sampling is used at prediction time.
+                samples = self._sample_training_latents(batch_X)
                 log_probs = samples.log_softmax(dim=-1)
                 log_likelihood = log_probs.gather(-1, batch_Y.long().reshape(-1, 1)).mean()
                 kl = sum(

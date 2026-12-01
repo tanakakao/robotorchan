@@ -38,7 +38,7 @@ METHODS = {
 }
 INITIAL, STEPS, GRID_POINTS = 4, 6, 257
 SEARCH = {"num_restarts": 3, "raw_samples": 32, "options": {"maxiter": 40}}
-PREF_FIT = {"options": {"maxiter": 20}}
+PREF_FIT = {"options": {"maxiter": 20, "maxls": 100}}
 
 
 def signature(*tensors):
