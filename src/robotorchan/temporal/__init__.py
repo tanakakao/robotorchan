@@ -6,6 +6,10 @@ from robotorchan.temporal.autoregression import (
     autoregressive_rows,
 )
 from robotorchan.temporal.axis import TimeAxis, datetime_seconds
+from robotorchan.temporal.classification_calibration import (
+    TemporalCalibrationResult,
+    rolling_temperature_calibration,
+)
 from robotorchan.temporal.classification_forecast import (
     ClassificationForecastResult,
     classification_forecast,
@@ -15,6 +19,10 @@ from robotorchan.temporal.classification_metrics import (
     evaluate_classification_forecast,
 )
 from robotorchan.temporal.classification_multitask import multitask_classification_forecast
+from robotorchan.temporal.classification_online import (
+    OnlineClassificationResult,
+    prequential_classification,
+)
 from robotorchan.temporal.classification_recursive import recursive_classification_forecast
 from robotorchan.temporal.classification_scenarios import (
     recursive_scenario_classification_forecast,
@@ -99,12 +107,14 @@ __all__ = [
     "KalmanResult",
     "LinearStateSpace",
     "MultiRegimeKernel",
+    "OnlineClassificationResult",
     "ParticleFilterResult",
     "RetrainingPolicy",
     "RobustKalmanResult",
     "RollingClassificationResult",
     "RollingForecastResult",
     "SpaceTimeGrid",
+    "TemporalCalibrationResult",
     "TemporalClassificationMetrics",
     "TemporalReplicateData",
     "TemporalTaskData",
@@ -145,6 +155,7 @@ __all__ = [
     "observed_rows",
     "predicted_replicate_variance",
     "predictive_residuals",
+    "prequential_classification",
     "recursive_classification_forecast",
     "recursive_forecast",
     "recursive_scenario_classification_forecast",
@@ -155,6 +166,7 @@ __all__ = [
     "rolling_forecast_backtest",
     "rolling_mean_shift",
     "rolling_origin_splits",
+    "rolling_temperature_calibration",
     "scenario_classification_forecast",
     "scenario_forecast",
     "scenario_predictive_moments",
