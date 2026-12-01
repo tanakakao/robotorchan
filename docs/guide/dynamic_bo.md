@@ -77,3 +77,31 @@ method="kg" とし、lookahead_times に将来判断時刻、lookahead_contexts 
 - 数値不安定：重複点、ノイズ分散、入力スケールを確認する。
 
 獲得関数は専用サブモジュールから公開する。汎用 Acquisition Factory / Study との統合はこの API の利用に必須ではない。
+
+## 9. 再現可能な性能比較
+
+[Dynamic BO benchmark](../../src/robotorchan/benchmarks/dynamic_bo.py) の run_dynamic_benchmark は、periodic、drift、jump の合成目的関数を対象とする。static、full、window、discount、restart、adaptive、ei、ts、trust を比較する。全方式は同じ初期観測、評価時刻、評価回数、観測ノイズ乱数、候補数、fit 最大反復数を共有する。ただし静的モデルと時変モデルのカーネルや候補生成の次元は異なり、同一の候補集合や計算時間を保証しない。
+
+| 設定 | 解釈 |
+|---|---|
+| delay | 評価から観測到着までの時間。静的 GP も未到着観測を除外する |
+| speed | 周期周波数、ドリフト傾き、急変時刻を変える係数 |
+| noise | 観測ノイズ標準偏差。モデルに渡す分散は0.01を下限とする |
+| rounds | q=1 の評価回数 |
+| seed | 初期操作、観測ノイズ、候補生成の乱数 |
+| methods | 比較対象の部分集合 |
+
+summarize_dynamic_benchmark は条件ごとに seed 間の平均と標本標準偏差を返す。n=1 の標準偏差は None とする。異なる条件を混ぜず、重複 seed を拒否する。Regret は同時刻の解析的 oracle（目的値0）と潜在真値との差であり、観測ノイズを直接加えない。Tracking error は操作座標の平均絶対距離。感度分析では他の設定を固定して一因子ずつ変更する。Notebook 81 の第8節は遅延の小規模な比較であり、十分な seed 数による統計的優位性の主張ではない。
+
+## 10. 手法選択の仮説と検証
+
+| 状況 | 比較候補 | 確認する診断 |
+|---|---|---|
+| 緩やかな変化 | full / discount | 時間尺度と追跡誤差 |
+| 急変 | window / restart / adaptive | 変化後の regret、履歴不足 |
+| 高い観測ノイズ | full / discount | 短い window による推定不安定性 |
+| 局所的な操作変更 | trust | 領域長、再起動、中心の追跡 |
+| 外生条件の予測が利用可能 | Forecast UCB / EI | シナリオ重み、実行可能性 |
+| 将来判断に情報を活用 | KG | 観測到着、参照集合、計算予算 |
+
+この表は理論的な選択仮説であり、測定済みの性能順位ではない。Forecast と KG は外生条件・将来判断の情報契約が異なるため、現在の9手法の比較に無条件で混ぜない。Notebook 81 の第6・7節では Mixed TS の実行可能性と Forecast/KG の獲得関数の形状を確認する。
