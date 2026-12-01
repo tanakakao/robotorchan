@@ -1,0 +1,39 @@
+# 実データ応用事例
+
+公開データを使って、問題の定式化からモデル学習、次の評価候補の提案、逐次探索、結果の解釈までを実行します。
+
+## 材料開発
+
+| データ・課題 | Notebook | 主な手法と評価 |
+| --- | --- | --- |
+| コンクリートの28日圧縮強度を最大化 | [コンクリート配合の最適化](materials/concrete_strength_optimization.ipynb) | SingleTaskGP、LogEI・UCB、有限候補探索、最良観測強度とSimple Regret |
+
+## 実行方法
+
+リポジトリのルートで依存関係を導入し、JupyterLabを起動します。
+
+```sh
+python -m pip install -e ".[examples,dataframe]"
+python -m jupyterlab
+```
+
+Notebookのカーネルが同じPython環境を使っていることを確認し、上から順番に実行します。
+コンクリートの原CSVは [CC BY 4.0の同梱データ](../../../benchmarks/cross_library/data/README.md)
+から展開されます。既定のキャッシュは `~/.cache/robotorchan/case_studies` です。
+`ROBOTORCHAN_CASE_STUDY_CACHE` で書き込み可能な別のフォルダを指定できます。
+
+| 実行内容 | 選び方 |
+| --- | --- |
+| Tutorial | 既定で実行。1シードで観測、モデル更新、候補提案、Randomとの比較まで確認 |
+| Comparison | `python -m pip install scikit-learn` を実行し、Notebookの冒頭で `MODE = "comparison"` を指定 |
+| Published Benchmark | 両モードで実行。保存済みの試行と集計ファイルを読み込み、対応差と95%区間を再計算 |
+
+端末からTutorialを実行確認できます。Comparisonを実行する場合は、実行前に
+環境変数 `ROBOTORCHAN_CASE_STUDY_MODE=comparison` を設定します。
+
+```sh
+python examples/run_notebooks.py --only concrete_strength_optimization.ipynb
+```
+
+- [機能別Notebook一覧](../../README.md)
+- [実データベンチマークの測定条件と結果](../../../benchmarks/cross_library/phase9-results/README.md)

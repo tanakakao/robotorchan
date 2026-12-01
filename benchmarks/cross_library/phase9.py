@@ -1,6 +1,7 @@
 """Replay budgeted Bayesian optimization on fixed public experimental design pools."""
 
 import argparse
+import gzip
 import hashlib
 import json
 import multiprocessing as mp
@@ -9,7 +10,9 @@ import warnings
 from contextlib import ExitStack
 from dataclasses import dataclass
 from importlib.metadata import version
+from io import BytesIO
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from time import perf_counter
 from urllib.request import urlopen
 
@@ -26,11 +29,7 @@ from botorch.fit import fit_gpytorch_mll
 from botorch.models import ModelListGP
 from botorch.models import SingleTaskGP as BoTorchGP
 from gpytorch.mlls import ExactMarginalLogLikelihood
-from run import git_commit
 from scipy.special import log_ndtr, ndtr
-from sklearn.gaussian_process import GaussianProcessRegressor
-from sklearn.gaussian_process.kernels import ConstantKernel, Matern, WhiteKernel
-from threadpoolctl import threadpool_limits
 
 from robotorchan.models import SingleTaskGP
 
@@ -93,29 +92,49 @@ class Pool:
         return feasible if lower is None else feasible & (values[..., 1] >= lower)
 
 
-def read_source(name, folder):
+def read_source(name, folder, *, snapshot=None):
+    """Read a checksum-pinned source from the cache, a gzip snapshot, or its original URL."""
     url, digest = SOURCES[name]
     path = folder / f"{name}.csv"
-    if path.exists():
+    cached = path.exists()
+    if cached:
         contents = path.read_bytes()
+        origin = path
+    elif snapshot is not None:
+        contents = gzip.decompress(snapshot.read_bytes())
+        origin = snapshot
     else:
         with urlopen(url, timeout=30) as response:
             contents = response.read(1_000_000)
+        origin = url
     if hashlib.sha256(contents).hexdigest() != digest:
-        raise ValueError(f"Source checksum mismatch for {path}.")
-    if not path.exists():
+        raise ValueError(f"Source checksum mismatch for {origin}.")
+    if not cached:
         path.parent.mkdir(parents=True, exist_ok=True)
-        with path.open("xb") as stream:
-            stream.write(contents)
-    table = pd.read_csv(path, sep=r"\s+", header=None) if name == "yacht" else pd.read_csv(path)
+        with NamedTemporaryFile(dir=folder, delete=False) as stream:
+            temporary = Path(stream.name)
+            try:
+                stream.write(contents)
+                stream.close()
+                temporary.replace(path)
+            finally:
+                temporary.unlink(missing_ok=True)
+    with BytesIO(contents) as source:
+        table = (
+            pd.read_csv(source, sep=r"\s+", header=None) if name == "yacht" else pd.read_csv(source)
+        )
     if not np.isfinite(table.to_numpy(dtype=np.float64)).all():
         raise ValueError(f"Nonfinite input in {path}.")
     return table
 
 
 def load_pool(name, folder):
-    table = read_source(name, folder)
-    table["source_row"] = np.arange(1, len(table) + 1)
+    return build_pool(name, read_source(name, folder))
+
+
+def build_pool(name, table):
+    """Apply the benchmark's filtering, aggregation, and input normalization."""
+    table = table.assign(source_row=np.arange(1, len(table) + 1))
     if name == "concrete":
         columns = list(table.columns[:7])
         eligible = table.loc[table["Age"] == 28]
@@ -196,6 +215,9 @@ def botorch_scores(method, train_x, train_y, candidates, constraint, best):
 
 
 def sklearn_prediction(train_x, train_y, candidates, seed):
+    from sklearn.gaussian_process import GaussianProcessRegressor
+    from sklearn.gaussian_process.kernels import ConstantKernel, Matern, WhiteKernel
+
     kernel = ConstantKernel() * Matern(length_scale=0.4, nu=2.5) + WhiteKernel(0.05)
     model = GaussianProcessRegressor(kernel=kernel, normalize_y=True, random_state=seed)
     model.fit(train_x.numpy(), train_y.numpy())
@@ -224,6 +246,8 @@ def sklearn_scores(train_x, train_y, candidates, constraint, best, seed):
 
 
 def trial(job):
+    from threadpoolctl import threadpool_limits
+
     case, method, seed, folder, n_initial, budget = job
     torch.set_num_threads(1)
     pool = load_pool(case, folder)
@@ -295,6 +319,8 @@ def trial(job):
 
 
 def main():
+    from run import git_commit
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--data-dir", required=True, type=Path)
