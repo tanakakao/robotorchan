@@ -174,10 +174,9 @@ def run_dynamic_bo(
         if (
             method not in ("ucb", "ei")
             or not context_indices
-            or constraints is not None
             or trust_region is not None
         ):
-            raise ValueError("Forecast requires UCB/EI, context and no constraints or trust region")
+            raise ValueError("Forecast requires UCB/EI, context and no trust region")
         if (
             forecast_scenarios.ndim != 3
             or forecast_scenarios.shape[0] != len(decision_times)
@@ -219,8 +218,8 @@ def run_dynamic_bo(
             or (lookahead_times > bounds[1, time_dim]).any()
         ):
             raise ValueError("Lookahead times must follow evaluation and allow observation arrival")
-        if constraints is not None or trust_region is not None:
-            raise ValueError("KG loop currently requires unconstrained global search")
+        if trust_region is not None:
+            raise ValueError("KG loop currently requires global search")
         if lookahead_contexts is None:
             if context_indices:
                 raise ValueError("KG requires explicit future contexts")
@@ -234,6 +233,17 @@ def run_dynamic_bo(
             raise ValueError("Lookahead contexts must align")
     elif lookahead_times is not None or lookahead_contexts is not None:
         raise ValueError("Lookahead schedule requires KG")
+    if method == "kg" and constraints is not None and (
+        any(
+            idx.ndim != 1
+            for idx, _, _ in (
+                *constraints.inequality_constraints,
+                *constraints.equality_constraints,
+            )
+        )
+        or any(not intra for _, intra in constraints.nonlinear_inequality_constraints)
+    ):
+        raise ValueError("KG future reference requires pointwise input constraints")
     cats = list(variable_space.categorical_dims) if variable_space is not None else None
     excluded = set(context_indices) | {time_dim}
     if variable_space is not None:
@@ -337,6 +347,13 @@ def run_dynamic_bo(
             ).squeeze(1)
             for dim, value in fixed.items():
                 pool[:, dim] = value
+            round_constraints = constraints
+            if forecast_scenarios is not None and constraints is not None:
+                from robotorchan.optim.forecast_constraints import forecast_candidate_constraints
+
+                round_constraints = forecast_candidate_constraints(
+                    constraints, tuple(context_indices), forecast_scenarios[i]
+                )
             search_bounds, search_space = bounds, variable_space
             reference, generation = None, None
             if region is not None:
@@ -398,7 +415,7 @@ def run_dynamic_bo(
                             not intra for _, intra in constraints.nonlinear_inequality_constraints
                         ):
                             raise ValueError("EI reference requires pointwise input constraints")
-                        pool = pool[candidate_is_feasible(pool[:, None, :], constraints)]
+                        pool = pool[candidate_is_feasible(pool[:, None, :], round_constraints)]
                     acq_options["reference_X"] = pool
                 if method == "kg":
                     future = pool.clone()
@@ -412,6 +429,10 @@ def run_dynamic_bo(
                         future[:, dim] = value
                     if variable_space is not None:
                         variable_space.validate_fixed_features(future_fixed)
+                    if constraints is not None:
+                        future = future[candidate_is_feasible(future[:, None, :], constraints)]
+                    if not len(future):
+                        raise ValueError("No feasible KG future reference in candidate pool")
                     acq = DynamicKnowledgeGradient(
                         model,
                         future,
@@ -449,7 +470,7 @@ def run_dynamic_bo(
                     q=q,
                     optimizer="sobol",
                     variable_space=search_space,
-                    constraints=constraints,
+                    constraints=round_constraints,
                     raw_samples=num_candidates,
                     seed=seed + i,
                 )
