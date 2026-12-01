@@ -70,9 +70,10 @@ def make_dynamic_acquisition(
             raise ValueError("EI requires exactly one threshold or reference set")
         if reference_X is not None:
             best_f = dynamic_reference_value(model, reference_X, maximize=maximize)
-        if torch.as_tensor(best_f).numel() != 1 or not torch.isfinite(
-            torch.as_tensor(best_f)
-        ).all():
+        if (
+            torch.as_tensor(best_f).numel() != 1
+            or not torch.isfinite(torch.as_tensor(best_f)).all()
+        ):
             raise ValueError("EI threshold must be a finite scalar")
         if q == 1:
             return LogExpectedImprovement(model, best_f=best_f, maximize=maximize)
