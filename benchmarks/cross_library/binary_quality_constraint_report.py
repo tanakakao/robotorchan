@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 from advanced_bo_comparison_report import distribution
 from binary_quality_constraint import BUDGET, INITIAL, METHODS, initial_ids
-from phase9 import load_pool
+from real_data_comparison import load_pool
 
 
 def load(campaign, data_dir):

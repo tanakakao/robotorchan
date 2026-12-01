@@ -13,7 +13,7 @@ import numpy as np
 import torch
 from botorch.acquisition.analytic import LogExpectedImprovement
 from botorch.exceptions.errors import ModelFittingError
-from phase9 import MAXITER, SOURCES, botorch_scores, load_pool
+from real_data_comparison import MAXITER, SOURCES, botorch_scores, load_pool
 from run import git_commit
 from surrogates import fit_classification_gp
 from threadpoolctl import threadpool_limits

@@ -58,9 +58,9 @@ UCI Superconductivty Dataの `train.csv` には21,263件と81記述子がある�
 ```sh
 export PYTHONPATH=src
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
-python benchmarks/cross_library/phase9_learning.py \
+python benchmarks/cross_library/real_data_learning_comparison.py \
   --data-dir results/phase9-learning-data --output results/phase9-learning --workers 6
-python benchmarks/cross_library/phase9_learning_report.py \
+python benchmarks/cross_library/real_data_learning_report.py \
   results/phase9-learning results/phase9-learning-report --data-dir results/phase9-learning-data
 ```
 

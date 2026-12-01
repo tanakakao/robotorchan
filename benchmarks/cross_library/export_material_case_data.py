@@ -7,8 +7,8 @@ import json
 from pathlib import Path
 
 import pandas as pd
-from phase9_learning import descriptor_table
-from phase9_materials import ELEMENTS, SOURCES, source_file, supercon_data, titanium_data
+from materials_comparison import ELEMENTS, SOURCES, source_file, supercon_data, titanium_data
+from real_data_learning_comparison import descriptor_table
 
 
 def measured_table(data, inputs, outcomes):

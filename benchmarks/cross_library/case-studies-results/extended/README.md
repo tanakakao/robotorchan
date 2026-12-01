@@ -76,10 +76,10 @@ UCIから取得し、SHA-256で照合する。再現する場合はリポジト�
 ```sh
 export PYTHONPATH=src
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
-python benchmarks/cross_library/phase9.py \
+python benchmarks/cross_library/real_data_comparison.py \
   --cases slump airfoil yacht --initial 4 --budget 12 \
   --data-dir results/phase9-data --output results/phase9-extended
-python benchmarks/cross_library/phase9_report.py \
+python benchmarks/cross_library/real_data_comparison_report.py \
   results/phase9-extended results/phase9-extended-report --data-dir results/phase9-data
 ```
 

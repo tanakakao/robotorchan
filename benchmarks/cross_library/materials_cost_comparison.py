@@ -12,7 +12,7 @@ import torch
 from botorch.exceptions.errors import ModelFittingError
 from botorch.models import ModelListGP
 from botorch.utils.multi_objective.hypervolume import Hypervolume
-from phase9_materials import SOURCES, fit, load_catalog, normalized_targets
+from materials_comparison import SOURCES, fit, load_catalog, normalized_targets
 from run import git_commit
 from threadpoolctl import threadpool_limits
 

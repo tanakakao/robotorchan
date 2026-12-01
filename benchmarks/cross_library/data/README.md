@@ -31,7 +31,7 @@ To rebuild the snapshots from the original data using the benchmark extraction c
 [published CPU environment](../README.md#reproduce-the-smoke-run) and run from the checkout root.
 
 ```sh
-python -m pip install --no-deps --require-hashes -r benchmarks/cross_library/requirements-phase9-materials.lock
+python -m pip install --no-deps --require-hashes -r benchmarks/cross_library/requirements-materials.lock
 PYTHONPATH=src python benchmarks/cross_library/export_material_case_data.py \
   --data-dir results/material-source-data --output results/material-catalogs
 ```

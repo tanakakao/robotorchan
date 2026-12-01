@@ -53,12 +53,12 @@
 
 ```sh
 python -m pip install --no-deps --require-hashes \
-  -r benchmarks/cross_library/requirements-phase9-materials.lock
+  -r benchmarks/cross_library/requirements-materials.lock
 export PYTHONPATH=src
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
-python benchmarks/cross_library/phase9_cost.py \
+python benchmarks/cross_library/materials_cost_comparison.py \
   --data-dir results/phase9-materials-data --output results/phase9-cost
-python benchmarks/cross_library/phase9_cost_report.py results/phase9-cost \
+python benchmarks/cross_library/materials_cost_report.py results/phase9-cost \
   results/phase9-cost-report --data-dir results/phase9-materials-data
 ```
 

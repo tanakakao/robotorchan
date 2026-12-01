@@ -56,7 +56,7 @@ Exact GPと獲得関数を揃えたBoTorchとrobotorchanは、比較した7事�
 台帳はPython標準ライブラリだけで再生成できる。マニフェスト、全試行ログ、各集計表の完走数を照合する。個別の観測値と元データの照合や集計の再計算には、各レポートの検証コマンドを使う。
 
 ```sh
-python benchmarks/cross_library/phase9_inventory.py
+python benchmarks/cross_library/case_study_inventory.py
 ```
 
 Phase 9の完了条件である「複数の実用問題を合成ベンチマークとは異なる観点で評価できていること」は満たした。材料配合、機械設計、欠陥のラベル費用、測定項目別の予算を扱い、各事例で意味のある指標と適用範囲を提示した。
