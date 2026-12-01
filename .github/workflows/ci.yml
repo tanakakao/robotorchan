@@ -213,6 +213,16 @@ jobs:
         env:
           MPLBACKEND: Agg
         run: python examples/run_notebooks.py --timeout 300
+      - name: Install comparison baseline
+        run: python -m pip install scikit-learn
+      - name: Execute concrete case study comparison
+        env:
+          MPLBACKEND: Agg
+          ROBOTORCHAN_CASE_STUDY_MODE: comparison
+          OMP_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+        run: python examples/run_notebooks.py --only concrete_strength_optimization.ipynb
 
   notebook-expressive-non-gp:
     runs-on: ubuntu-latest

@@ -78,6 +78,7 @@ DEFAULT_NOTEBOOKS = [
     "79_temporal_forecasting.ipynb",
     "80_temporal_classification.ipynb",
     "cross_library_comparison.ipynb",
+    "concrete_strength_optimization.ipynb",
 ]
 
 SLOW_NOTEBOOKS = [

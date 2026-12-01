@@ -7093,6 +7093,11 @@
       "reason": "Benchmark notebook index and execution commands."
     },
     {
+      "path": "examples/notebooks/case_studies/README.md",
+      "category": "Notebook Guide",
+      "reason": "Real-data case study index, setup, and execution modes."
+    },
+    {
       "path": "docs/benchmarks/cross_library/reproduction.md",
       "category": "Benchmark Guide",
       "reason": "Comparison notebook, matched campaign, and archived artifacts reproduction instructions."
@@ -7101,6 +7106,11 @@
       "path": "benchmarks/cross_library/README.md",
       "category": "Benchmark Guide",
       "reason": "Run instructions, dependency pins, and result contract for the cross-library benchmark."
+    },
+    {
+      "path": "benchmarks/cross_library/data/README.md",
+      "category": "Benchmark Guide",
+      "reason": "Provenance, license, and integrity check for the offline concrete data snapshot."
     },
     {
       "path": "benchmarks/cross_library/phase4-results/README.md",
