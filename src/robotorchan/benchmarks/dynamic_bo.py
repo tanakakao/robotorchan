@@ -152,7 +152,16 @@ def run_dynamic_benchmark(
 def summarize_dynamic_benchmark(rows):
     """Aggregate seeds without mixing experimental conditions."""
     groups = {}
-    keys = ("method", "scenario", "delay", "speed", "noise", "rounds", "num_candidates", "fit_steps")
+    keys = (
+        "method",
+        "scenario",
+        "delay",
+        "speed",
+        "noise",
+        "rounds",
+        "num_candidates",
+        "fit_steps",
+    )
     for row in rows:
         groups.setdefault(tuple(row[key] for key in keys), []).append(row)
     summaries = []
