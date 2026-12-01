@@ -1,5 +1,7 @@
 # スランプのプロセスウィンドウを推定する
 
+[実行Notebook](../../../examples/notebooks/case_studies/manufacturing/concrete_process_window.ipynb)で、仕様内確率の計算、追加測定の提案、確認試験候補の選定を試せます。
+
 配合を選んで強度を最大化する事例に対し、この事例では**どの配合が施工性の仕様に入るか**を推定する。既存の[施工性付き配合探索](../case-studies-results/extended/README.md)と同じ実測103配合を使う。入力は7成分、応答はスランプ（cm）。仕様は10～20 cm（両端を含む）とし、28日圧縮強度は今回の判定条件に含めない。
 
 データは I-Cheng Yeh (2007), *Concrete Slump Test*, UCI Machine Learning Repository、CC BY 4.0。仕様内だった観測は103件中24件。[データと引用情報](https://doi.org/10.24432/C5FG7D)

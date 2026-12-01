@@ -208,36 +208,32 @@ jobs:
       - name: Install CPU PyTorch
         run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4"
       - name: Install notebook dependencies
-        run: python -m pip install -e ".[examples,dataframe]"
-      - name: Install comparison baseline
-        run: python -m pip install scikit-learn
-      - name: Execute case study comparisons
+        run: python -m pip install -e ".[examples,dataframe]" scikit-learn
+      - name: Execute lightweight notebooks
+        env:
+          MPLBACKEND: Agg
+        run: python examples/run_notebooks.py --timeout 300
+
+  case-studies:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Install CPU PyTorch
+        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4"
+      - name: Install case study dependencies
+        run: python -m pip install -e ".[examples,dataframe]" scikit-learn
+      - name: Execute all case study comparisons
         env:
           MPLBACKEND: Agg
           ROBOTORCHAN_CASE_STUDY_MODE: comparison
           OMP_NUM_THREADS: "1"
           OPENBLAS_NUM_THREADS: "1"
           MKL_NUM_THREADS: "1"
-        run: >-
-          python examples/run_notebooks.py
-          --only concrete_strength_optimization.ipynb
-          --only superconductor_composition.ipynb
-          --only titanium_multiobjective.ipynb
-          --only superconductor_high_dimensional.ipynb
-          --only concrete_slump_constrained.ipynb
-          --only concrete_binary_quality.ipynb
-          --only concrete_process_window.ipynb
-          --only building_energy_optimization.ipynb
-          --only airfoil_noise_optimization.ipynb
-          --only yacht_resistance_optimization.ipynb
-          --only steel_defect_multiclass.ipynb
-          --only wine_quality_ordinal.ipynb
-          --only rice_variety_binary.ipynb
-          --only titanium_decoupled_measurement.ipynb
-      - name: Execute lightweight notebooks
-        env:
-          MPLBACKEND: Agg
-        run: python examples/run_notebooks.py --timeout 300
+        run: python examples/run_notebooks.py --case-studies
 
   notebook-expressive-non-gp:
     runs-on: ubuntu-latest

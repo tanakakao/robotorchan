@@ -1,5 +1,7 @@
 # 赤ワインの品質と精米の品種を少数ラベルで学ぶ
 
+[赤ワインの順序回帰](../../../examples/notebooks/case_studies/active_learning/wine_quality_ordinal.ipynb)と[精米の二値分類](../../../examples/notebooks/case_studies/active_learning/rice_variety_binary.ipynb)のNotebookで、次に取得するラベルを選べます。
+
 公開データの測定済みサンプルを使い、評価用データを固定した上で、候補プールからどのサンプルのラベルを取得するかを比較した。GPとロジスティック回帰について、ランダム取得と予測エントロピーによる取得を同じ初期ラベルから実行した。
 
 | 事例 | 入力と予測対象 | 候補プール / 評価の件数 | 初期 → 最終ラベル数 |

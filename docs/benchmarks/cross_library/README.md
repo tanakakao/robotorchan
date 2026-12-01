@@ -1,6 +1,6 @@
 # ベイズ最適化・能動学習のライブラリ比較
 
-[English report](report_en.md) · [再現手順](reproduction.md) · [実行可能Notebook](../../../examples/notebooks/benchmarks/cross_library_comparison.ipynb) · [最終検証](verification.md)
+[English report](report_en.md) · [再現手順](reproduction.md) · [実行可能Notebook](../../../examples/notebooks/benchmarks/cross_library_comparison.ipynb) · [最終検証](verification.md) · [実データ応用事例](../../../examples/notebooks/case_studies/README.md)
 
 robotorchanのBoTorch互換の実行経路を確認し、標準設定を使った他ライブラリとの比較、モデルとOptimizer単体、能動学習、公開データでの実用評価を行いました。主な比較対象はBoTorch、Ax、Optuna、BayBE、BoFireです。分類にはscikit-learnやscikit-activemlも含めています。問題と手法の組み合わせは各実験のマニフェストに記録しています。
 

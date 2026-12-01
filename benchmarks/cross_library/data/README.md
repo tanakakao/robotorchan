@@ -21,7 +21,7 @@ They preserve the candidate order and outcomes used in the published benchmark.
 
 The two superconductor catalogs are derived from Kam Hamidieh's
 [Superconductivty Data](https://doi.org/10.24432/C53P47). The titanium catalog is derived from
-[the Ti-6Al-4V dataset](https://doi.org/10.5281/zenodo.6587905) by Qixiang Luo, Yunhao Lu,
+[the Ti-6Al-4V dataset](https://doi.org/10.5281/zenodo.6587905) by Qixiang Luo, Yin Lu,
 Timothy W. Simpson, and Allison M. Beese. The datasets are attributed to their creators under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 [The catalog manifest](material-catalogs.json) records the source URL and file checksum, plus the
