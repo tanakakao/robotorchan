@@ -186,7 +186,7 @@ def run_dynamic_bo(
                 if i and i % restart_interval == 0:
                     restart_time = now
                 if restart_time is not None:
-                    eligible = (A <= now) & (X[:, time_dim] >= restart_time)
+                    eligible = (now >= A) & (X[:, time_dim] >= restart_time)
                     if eligible.any():
                         opts["restart_time"] = restart_time
                     else:
