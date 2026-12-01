@@ -19,6 +19,7 @@
 | スランプの仕様範囲内で圧縮強度を最大化 | [連続値の施工性制約](manufacturing/concrete_slump_constrained.ipynb) | 独立GP、制約付きLogEI、合格への到達率と違反率 |
 | 合否が返る検査で合格配合の強度を最大化 | [二値品質制約](manufacturing/concrete_binary_quality.ipynb) | Bernoulli変分GP、Random Forest、合格確率で重み付けしたEI |
 | スランプが仕様内に入る配合を推定 | [プロセスウィンドウ](manufacturing/concrete_process_window.ipynb) | 2境界Straddle、分割外予測、水量変動と確認試験候補 |
+| 9つの近赤外帯域から水分推定に使う3帯域を選ぶ | [近赤外帯域の選択](manufacturing/corn_nir_band_selection.ipynb) | 組み合わせBO、COMBOグラフGP、固定分割のCV RMSE |
 
 ## 工学設計
 
@@ -27,16 +28,18 @@
 | 暖房負荷の上限を満たす設計の冷房負荷を最小化 | [建物の冷暖房負荷](engineering/building_energy_optimization.ipynb) | Ecotect、独立GP、制約付きLogEI、実行可能解への到達率 |
 | 風洞試験の指定3周波数の最大音圧レベルを最小化 | [翼の騒音低減](engineering/airfoil_noise_optimization.ipynb) | 最大値による目的の集約、LogEI、音圧の周波数別表示 |
 | フルード数0.40で残余抵抗を最小化 | [ヨット船型の残余抵抗](engineering/yacht_resistance_optimization.ipynb) | 有限候補のLogEI、設計変数への投影、最良観測船型の速度特性 |
+| 速度がばらつくときの最大抵抗を最小化 | [船型のロバスト最適化](engineering/yacht_speed_robust_optimization.ipynb) | InputPerturbation、WorstCase、3速度での実測リグレット |
 
-## 分類・能動学習
+## 能動学習
 
 | データ・課題 | Notebook | 主な手法と評価 |
 | --- | --- | --- |
 | 27特徴量から鋼板の7種類の表面欠陥を学ぶ | [鋼板欠陥の多クラス分類](active_learning/steel_defect_multiclass.ipynb) | 多クラス変分GP、Macro-F1・Log loss |
 | 理化学測定値から赤ワイン品質の3段階を学ぶ | [赤ワインの順序回帰](active_learning/wine_quality_ordinal.ipynb) | 順序GP、Ranked Probability Score・順序MAE |
 | 粒形状から精米の2品種を学ぶ | [精米の二値分類](active_learning/rice_variety_binary.ipynb) | Bernoulli変分GP、AUROC・Brierスコア |
+| 近赤外スペクトルから次に参照水分を測る試料を選ぶ | [水分測定の回帰能動学習](active_learning/corn_nir_moisture_active_learning.ipynb) | 141波長のPCA、事後標準偏差、RMSE・MAE |
 
-各事例でRandomと予測Entropyを実行します。Margin、BALD、Probability Varianceによる候補提案も確認できます。
+分類の3事例ではRandomと予測Entropyを実行します。Margin、BALD、Probability Varianceによる候補提案も確認できます。
 
 ## 手法から探す
 
@@ -50,6 +53,9 @@
 | 合否ラベルによる制約を守りながら探索する | [二値品質制約](manufacturing/concrete_binary_quality.ipynb) |
 | 仕様内領域と確認試験候補を求める | [プロセスウィンドウ](manufacturing/concrete_process_window.ipynb) |
 | 次にラベルを付ける候補を選ぶ | [精米の二値分類](active_learning/rice_variety_binary.ipynb)、[鋼板欠陥の多クラス分類](active_learning/steel_defect_multiclass.ipynb)、[赤ワインの順序回帰](active_learning/wine_quality_ordinal.ipynb) |
+| 制限付きの二値組み合わせを探索する | [近赤外帯域の選択](manufacturing/corn_nir_band_selection.ipynb) |
+| 設定した入力値がずれた場合の性能を重視する | [船型のロバスト最適化](engineering/yacht_speed_robust_optimization.ipynb) |
+| スペクトルから次に測る連続量のラベルを選ぶ | [水分測定の回帰能動学習](active_learning/corn_nir_moisture_active_learning.ipynb) |
 
 ## 実行方法
 
@@ -60,7 +66,7 @@ python -m pip install -e ".[examples,dataframe]" scikit-learn
 ```
 
 JupyterLabで読む場合は同じ環境から `python -m jupyterlab` を起動し、先頭からセルを実行します。
-端末からは、次のコマンドで全14事例をTutorialモードで実行できます。
+端末からは、次のコマンドで全17事例をTutorialモードで実行できます。
 
 ```sh
 python examples/run_notebooks.py --case-studies
@@ -76,7 +82,7 @@ python examples/run_notebooks.py --only titanium_decoupled_measurement.ipynb
 | --- | --- |
 | Tutorial | 既定。1シードで初期観測、モデル更新、候補提案、Randomを含む短い逐次比較を実行 |
 | Comparison | 起動前に環境変数 `ROBOTORCHAN_CASE_STUDY_MODE` を `comparison` に設定。同じ初期観測と予算で複数の手法を少数シードで比較 |
-| Published Benchmark | 両モードで実行。保存済みの試行や集計を検証し、公開ベンチマークの性能と対応差の区間を確認。各Notebookに統計量の集計元と算出方法を記載 |
+| Published Benchmark | 対応する公開結果がある事例で実行。保存済みの試行や集計を検証し、性能と対応差の区間を確認 |
 
 Comparisonの実行例です。設定後にJupyterLabを起動する場合は、同じ端末から起動します。
 
@@ -95,12 +101,13 @@ Remove-Item Env:ROBOTORCHAN_CASE_STUDY_MODE
 全事例でチェックアウトに同梱されたデータを利用できます。Notebookの冒頭で出典、ライセンス、SHA-256、実行条件を確認できます。
 コンクリートと工学設計は検証済みの原データから候補表を作ります。建物の冷暖房負荷はEcotectによるシミュレーション値です。
 超電導体とチタン合金は元データの出典を記録した候補表を、分類・能動学習は原ZIPを使います。
+近赤外スペクトルは、参照水分値を含むトウモロコシの原CSVを同梱しています。
 既定のデータキャッシュは `~/.cache/robotorchan/case_studies` です。
 `ROBOTORCHAN_CASE_STUDY_CACHE` で書き込み先を指定できます。
 
 候補の選択には、取得済みの観測値やラベルで学習したモデルを使います。選んだ候補を評価すると、その目的値やラベルが学習データに加わります。
 既知の全体最良値は探索のリグレットを計算するための基準です。分類の固定評価集合は予測性能を測るために使います。
-Notebookで新たに回した少数シードの比較と、公開ベンチマークの保存済み結果は各事例で別に表示します。
+Notebookで新たに回した少数シードの比較と、公開ベンチマークの保存済み結果は対応する事例で別に表示します。帯域選択、水分の回帰能動学習、船型のロバスト最適化はNotebook内で手法を比較します。
 
 - [データの出典と配布条件](../../../benchmarks/cross_library/data/README.md)
 - [主要10事例の実行予算と結果](../../../benchmarks/cross_library/phase9-results/README.md)

@@ -77,3 +77,15 @@ The datasets are distributed under [CC BY 4.0](https://creativecommons.org/licen
 | `steel.zip` | [Steel Plates Faults](https://doi.org/10.24432/C5J88N), Massimo Buscema, Stefano Terzi, and William Tastle | `cb8eb9859198b63f053e443513036b401746fa517ef58bd17c846c6741c93919` |
 | `wine.zip` | [Wine Quality](https://doi.org/10.24432/C56S3T), Paulo Cortez, António Cerdeira, Fernando Almeida, Telmo Matos, and José Reis | `3ed56667f4b828242bd732d7d1dd7f2861e54432239d7fa63877014cbb0304d4` |
 | `rice.zip` | [Rice (Cammeo and Osmancik)](https://doi.org/10.24432/C5MW4Z), Ilkay Cinar and Murat Koklu | `fe94e42046b829de21b92b0ffb6a22774fde021328cae799faa802a14e8dbed9` |
+
+## Corn near-infrared spectra
+
+`corn-perten.csv.gz` contains the unchanged `Corn_sensAIfood_Perten.csv` member of
+[sensAIfood (IG19145), *Cereal NIR data and reference protein and moisture (Perten set)*, Version 1](https://doi.org/10.5281/zenodo.15838136).
+The dataset was curated by Dário Passos and the Perten data were contributed by Martin Lagerholm.
+The source is distributed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The source ZIP has MD5 `d7666419f0de9385b1fe1da517c2d478`. The SHA-256 of the uncompressed
+CSV is `967428a8f062e6e90294101af44e3b74ce8a242f1c6a9149f2896f88fcaec0e9`.
+The [band-selection case study](../../../examples/notebooks/case_studies/manufacturing/corn_nir_band_selection.ipynb)
+and [regression active-learning case study](../../../examples/notebooks/case_studies/active_learning/corn_nir_moisture_active_learning.ipynb)
+use the 141 spectral measurements and reference moisture from the same 150 samples.

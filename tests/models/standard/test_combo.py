@@ -16,10 +16,11 @@ def test_binary_diffusion_kernel_is_symmetric_and_positive_definite():
     assert torch.all(torch.linalg.eigvalsh(covariance) > 0)
 
 
-def test_combo_surrogate_posterior_and_botorch_acquisition():
+def test_combo_surrogate_fit_posterior_and_botorch_acquisition():
     X = torch.tensor([[0.0, 0.0], [0.0, 1.0], [1.0, 0.0], [1.0, 1.0]], dtype=torch.double)
     Y = X.sum(dim=-1, keepdim=True)
     model = COMBOSurrogate(X, Y)
+    model.fit(optimizer_kwargs={"options": {"maxiter": 10}})
     model.eval()
     posterior = model.posterior(X.unsqueeze(0))
     assert posterior.mean.shape == (1, 4, 1)
