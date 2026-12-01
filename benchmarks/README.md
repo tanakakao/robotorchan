@@ -104,3 +104,7 @@ covers executable examples by topic.
 ## 時系列予測
 
 `python benchmarks/temporal_forecast.py --seeds 0,1,2 --horizons 5 --n 60 --initial-size 30` でPersistence・Direct・Recursive Mean・Recursive Pathwise・Jointを比較します。定常・非定常・不規則系列の共通起点で再学習し、ホライズン別RMSE・MAE・Gaussian NLPD・CRPS・被覆率・区間幅とEnergy ScoreをJSONL出力します。PersistenceのNLPDと平均代入のEnergy Scoreは比較対象外です。[Notebook 79](../examples/notebooks/79_temporal_forecasting.ipynb)に可視化・長期予測時間の計測例があります。
+
+## 時系列分類
+
+`python benchmarks/temporal_classification.py --seeds 0,1,2` で6予測方式を共通起点で比較します。`python benchmarks/temporal_classification_adaptation.py --seeds 0,1,2` で固定モデル・全履歴再学習・Window・Adaptiveと、同一予測の校正前後を比較します。二値・多クラス・順序、定常・非定常・不規則・遅延の系列を使用し、JSONLで指標と再学習回数を出力します。予測比較と適応比較の起点は同一ではないため、別の実験として解釈してください。[Theory](../docs/theory/temporal_classification.md)・[Guide](../docs/guide/temporal_classification.md)・[Notebook 80](../examples/notebooks/80_temporal_classification.ipynb)を参照してください。

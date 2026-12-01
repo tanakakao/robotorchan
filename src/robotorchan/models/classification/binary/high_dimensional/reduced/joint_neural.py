@@ -90,6 +90,40 @@ class JointEncoderBinaryGPClassifier(BinarySingleTaskGPClassifier):
         """Evaluate the latent GP posterior after neural feature extraction."""
         return super().posterior(self.encode(X), **kwargs)
 
+    def fit(
+        self,
+        *,
+        epochs: int = 60,
+        lr: float = 0.03,
+        batch_size: int | None = None,
+    ) -> None:
+        """Jointly optimize the encoder and variational GP on raw minibatches."""
+        if epochs <= 0 or lr <= 0:
+            raise ValueError("epochs and lr must be positive.")
+        n = self.raw_train_X.shape[-2]
+        batch_size = n if batch_size is None else batch_size
+        if batch_size <= 0:
+            raise ValueError("batch_size must be positive.")
+        loader = torch.utils.data.DataLoader(
+            torch.utils.data.TensorDataset(self.raw_train_X, self.raw_train_Y),
+            batch_size=batch_size,
+            shuffle=True,
+        )
+        self.train()
+        self.likelihood.train()
+        optimizer = torch.optim.Adam(self.parameters(), lr=lr)
+        mll = self.make_mll(num_data=n)
+        for _ in range(epochs):
+            for X, Y in loader:
+                optimizer.zero_grad()
+                features = self.encode(X)
+                output = self.model(features)
+                loss = -mll(output, Y.to(features).reshape(-1))
+                loss.backward()
+                optimizer.step()
+        self.eval()
+        self.likelihood.eval()
+
     def training_loss(self) -> Tensor:
         """Return negative variational ELBO for joint encoder-GP optimization."""
         self.train()

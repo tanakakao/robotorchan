@@ -99,6 +99,10 @@ class SingleTaskVariationalGP(
         """Return ``None`` because the upstream constructor has no train_Yvar."""
         return None
 
+    def _variational_training_data(self) -> tuple[Tensor, Tensor | None]:
+        """Return inputs in the model's training representation and aligned targets."""
+        return self.raw_train_X, self.raw_train_Y
+
     def fit(
         self,
         *,
@@ -111,19 +115,19 @@ class SingleTaskVariationalGP(
         The full observation count is retained in the ELBO even when using
         minibatches. This is distinct from exact-GP MLL optimization.
         """
-        train_Y = self.raw_train_Y
+        train_X, train_Y = self._variational_training_data()
         if train_Y is None:
             raise ValueError("fit() requires train_Y at construction.")
         if epochs <= 0 or lr <= 0:
             raise ValueError("epochs and lr must be positive.")
-        n = self.raw_train_X.shape[-2]
+        n = train_X.shape[-2]
         if batch_size is None:
             batch_size = n
         if batch_size <= 0:
             raise ValueError("batch_size must be positive.")
 
         loader = torch.utils.data.DataLoader(
-            torch.utils.data.TensorDataset(self.raw_train_X, train_Y),
+            torch.utils.data.TensorDataset(train_X, train_Y),
             batch_size=batch_size,
             shuffle=True,
         )

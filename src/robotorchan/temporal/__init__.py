@@ -6,6 +6,32 @@ from robotorchan.temporal.autoregression import (
     autoregressive_rows,
 )
 from robotorchan.temporal.axis import TimeAxis, datetime_seconds
+from robotorchan.temporal.classification_calibration import (
+    TemporalCalibrationResult,
+    rolling_temperature_calibration,
+)
+from robotorchan.temporal.classification_forecast import (
+    ClassificationForecastResult,
+    classification_forecast,
+)
+from robotorchan.temporal.classification_metrics import (
+    TemporalClassificationMetrics,
+    evaluate_classification_forecast,
+)
+from robotorchan.temporal.classification_multitask import multitask_classification_forecast
+from robotorchan.temporal.classification_online import (
+    OnlineClassificationResult,
+    prequential_classification,
+)
+from robotorchan.temporal.classification_recursive import recursive_classification_forecast
+from robotorchan.temporal.classification_scenarios import (
+    recursive_scenario_classification_forecast,
+    scenario_classification_forecast,
+)
+from robotorchan.temporal.classification_validation import (
+    RollingClassificationResult,
+    rolling_classification_backtest,
+)
 from robotorchan.temporal.coregionalization import make_lmc_kernel
 from robotorchan.temporal.dataframe import dataframe_to_tensors
 from robotorchan.temporal.decomposition import (
@@ -74,17 +100,22 @@ __all__ = [
     "CUSUMState",
     "ChangePointKernel",
     "ChangeWindowKernel",
+    "ClassificationForecastResult",
     "CorrelatedObservationState",
     "ForecastMetrics",
     "ForecastResult",
     "KalmanResult",
     "LinearStateSpace",
     "MultiRegimeKernel",
+    "OnlineClassificationResult",
     "ParticleFilterResult",
     "RetrainingPolicy",
     "RobustKalmanResult",
+    "RollingClassificationResult",
     "RollingForecastResult",
     "SpaceTimeGrid",
+    "TemporalCalibrationResult",
+    "TemporalClassificationMetrics",
     "TemporalReplicateData",
     "TemporalTaskData",
     "TimeAxis",
@@ -93,6 +124,7 @@ __all__ = [
     "autoregressive_features",
     "autoregressive_rows",
     "bootstrap_particle_filter",
+    "classification_forecast",
     "coregionalized_state_space",
     "correlated_observation_state",
     "dataframe_to_tensors",
@@ -103,6 +135,7 @@ __all__ = [
     "elapsed_autoregressive_rows",
     "elapsed_lag_features",
     "elapsed_mean_shift",
+    "evaluate_classification_forecast",
     "evaluate_forecast",
     "filter_correlated_observations",
     "forecast_times",
@@ -114,6 +147,7 @@ __all__ = [
     "make_spatiotemporal_kernel",
     "make_temporal_kernel",
     "matern_state_space",
+    "multitask_classification_forecast",
     "multivariate_future_moments",
     "multivariate_kalman_filter",
     "multivariate_smoothed_moments",
@@ -121,13 +155,19 @@ __all__ = [
     "observed_rows",
     "predicted_replicate_variance",
     "predictive_residuals",
+    "prequential_classification",
+    "recursive_classification_forecast",
     "recursive_forecast",
+    "recursive_scenario_classification_forecast",
     "recursive_scenario_forecast",
     "replicate_log_variance_data",
     "robust_kalman_filter",
+    "rolling_classification_backtest",
     "rolling_forecast_backtest",
     "rolling_mean_shift",
     "rolling_origin_splits",
+    "rolling_temperature_calibration",
+    "scenario_classification_forecast",
     "scenario_forecast",
     "scenario_predictive_moments",
     "score_lag_candidates",

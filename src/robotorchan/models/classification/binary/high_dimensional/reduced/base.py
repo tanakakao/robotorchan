@@ -30,12 +30,16 @@ class ReducedBinarySingleTaskGPClassifier(BinarySingleTaskGPClassifier):
         if input_reducer.is_fitted:
             reduced_train_X = input_reducer.transform(train_X)
         else:
-            reduced_train_X = input_reducer.fit_transform(train_X, train_Y)
+            reduced_train_X = input_reducer.fit_transform(train_X, train_Y.to(train_X))
         original_input_dim = train_X.shape[-1]
         super().__init__(train_X=reduced_train_X, train_Y=train_Y)
         self.input_reducer = input_reducer
         self._original_input_dim_value = original_input_dim
         self._store_raw_tensor("train_X", raw_train_X)
+
+    def _variational_training_data(self) -> tuple[Tensor, Tensor]:
+        X, Y = super()._variational_training_data()
+        return self.input_reducer.transform(X), Y
 
     @property
     def original_input_dim(self) -> int:

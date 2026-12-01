@@ -114,6 +114,15 @@ class KroneckerMultiTaskBinaryGPClassifier(MultiTaskBinaryGPClassifier):
         self._store_raw_tensor("train_Y", raw_train_Y)
         self.block_input_dim = train_X.shape[-1]
 
+    def _variational_training_data(self) -> tuple[Tensor, Tensor]:
+        X, Y = super()._variational_training_data()
+        return self._expand_block_X(X).reshape(-1, self.block_input_dim + 1), Y.flatten()
+
+    def make_mll(self, num_data: int | None = None):
+        if num_data is None:
+            num_data = self.raw_train_Y.numel()
+        return super().make_mll(num_data=num_data)
+
     def _expand_block_X(self, X: Tensor) -> Tensor:
         """Expand shared task inputs to the internal long-format representation."""
         if X.shape[-1] != self.block_input_dim:
