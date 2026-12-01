@@ -172,8 +172,8 @@ def run_dynamic_bo(
     if variable_space is not None and not torch.equal(variable_space.bounds, bounds):
         raise ValueError("Variable space bounds must match")
     if forecast_scenarios is not None:
-        if method not in ("ucb", "ei") or not context_indices or trust_region is not None:
-            raise ValueError("Forecast requires UCB/EI, context and no trust region")
+        if method not in ("ucb", "ei") or not context_indices:
+            raise ValueError("Forecast requires UCB/EI and context")
         if (
             forecast_scenarios.ndim != 3
             or forecast_scenarios.shape[0] != len(decision_times)
@@ -215,8 +215,6 @@ def run_dynamic_bo(
             or (lookahead_times > bounds[1, time_dim]).any()
         ):
             raise ValueError("Lookahead times must follow evaluation and allow observation arrival")
-        if trust_region is not None:
-            raise ValueError("KG loop currently requires global search")
         if lookahead_contexts is None:
             if context_indices:
                 raise ValueError("KG requires explicit future contexts")
@@ -353,17 +351,32 @@ def run_dynamic_bo(
                 round_constraints = forecast_candidate_constraints(
                     constraints, tuple(context_indices), forecast_scenarios[i]
                 )
+            global_pool = pool
             search_bounds, search_space = bounds, variable_space
             reference, generation = None, None
             if region is not None:
                 feasible = pool
-                if constraints is not None:
-                    feasible = pool[candidate_is_feasible(pool[:, None, :], constraints)]
+                if round_constraints is not None:
+                    feasible = pool[candidate_is_feasible(pool[:, None, :], round_constraints)]
                 if not len(feasible):
                     raise ValueError("No feasible trust region center in global candidate pool")
                 with torch.no_grad():
                     means = model.posterior(feasible).mean.squeeze(-1)
-                    index = means.argmax() if maximize else means.argmin()
+                    ranking = means
+                    if forecast_scenarios is not None:
+                        scenario_means = []
+                        for scenario in forecast_scenarios[i]:
+                            inputs = feasible.clone()
+                            inputs[:, list(context_indices)] = scenario
+                            scenario_means.append(model.posterior(inputs).mean.squeeze(-1))
+                        weights = (
+                            torch.ones_like(forecast_scenarios[i, :, 0])
+                            if forecast_weights is None
+                            else forecast_weights[i]
+                        )
+                        weights = weights / weights.max()
+                        ranking = torch.stack(scenario_means, dim=-1) @ (weights / weights.sum())
+                    index = ranking.argmax() if maximize else ranking.argmin()
                     center = feasible[index]
                     reference = float(means[index])
                 generation = region.restart_count
@@ -417,7 +430,7 @@ def run_dynamic_bo(
                         pool = pool[candidate_is_feasible(pool[:, None, :], round_constraints)]
                     acq_options["reference_X"] = pool
                 if method == "kg":
-                    future = pool.clone()
+                    future = global_pool.clone()
                     future_fixed = {
                         time_dim: float(lookahead_times[i]),
                         **dict(zip(context_indices, lookahead_contexts[i].tolist(), strict=True)),
