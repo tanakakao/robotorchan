@@ -7,3 +7,34 @@ The SHA-256 of the uncompressed CSV is
 `8d4b15b6fc68cd932d745cbd663d5ceae66dd54422e99c1e4865f2936ab7e2af`.
 The compressed copy lets the [concrete case study](../../../examples/notebooks/case_studies/materials/concrete_strength_optimization.ipynb)
 use the published dataset without a network connection.
+
+## Material case study catalogs
+
+The following compressed CSVs support the material notebooks without a network connection.
+They preserve the candidate order and outcomes used in the published benchmark.
+
+| Snapshot | Data and changes |
+| --- | --- |
+| `supercon-catalog.csv.gz` | 182 Y–Ba–Cu–O compositions. Filtered to four elements, converted to atomic fractions, and averaged critical temperatures for matching compositions. |
+| `titanium-catalog.csv.gz` | 35 Ti-6Al-4V settings. Selected rows with both ultimate tensile strength and mean XCT surface roughness. Retained laser power, scan speed, and original Excel row number. |
+| `descriptors-catalog.csv.gz` | 512 sets of 81 descriptors in their original units. Averaged measurements for identical descriptors and selected the published sample of candidates. |
+
+The two superconductor catalogs are derived from Kam Hamidieh's
+[Superconductivty Data](https://doi.org/10.24432/C53P47). The titanium catalog is derived from
+[the Ti-6Al-4V dataset](https://doi.org/10.5281/zenodo.6587905) by Qixiang Luo, Yunhao Lu,
+Timothy W. Simpson, and Allison M. Beese. The datasets are attributed to their creators under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+[The catalog manifest](material-catalogs.json) records the source URL and file checksum, plus the
+SHA-256 of each uncompressed CSV.
+
+To rebuild the snapshots from the original data using the benchmark extraction code, use the
+[published CPU environment](../README.md#reproduce-the-smoke-run) and run from the checkout root.
+
+```sh
+python -m pip install --no-deps --require-hashes -r benchmarks/cross_library/requirements-phase9-materials.lock
+PYTHONPATH=src python benchmarks/cross_library/export_material_case_data.py \
+  --data-dir results/material-source-data --output results/material-catalogs
+```
+
+- [Material composition and process benchmark](../phase9-results/materials/README.md)
+- [Descriptor-based exploration benchmark](../phase9-results/learning/README.md)

@@ -79,6 +79,9 @@ DEFAULT_NOTEBOOKS = [
     "80_temporal_classification.ipynb",
     "cross_library_comparison.ipynb",
     "concrete_strength_optimization.ipynb",
+    "superconductor_composition.ipynb",
+    "titanium_multiobjective.ipynb",
+    "superconductor_high_dimensional.ipynb",
 ]
 
 SLOW_NOTEBOOKS = [

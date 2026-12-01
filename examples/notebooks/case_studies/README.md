@@ -7,6 +7,9 @@
 | データ・課題 | Notebook | 主な手法と評価 |
 | --- | --- | --- |
 | コンクリートの28日圧縮強度を最大化 | [コンクリート配合の最適化](materials/concrete_strength_optimization.ipynb) | SingleTaskGP、LogEI・UCB、有限候補探索、最良観測強度とSimple Regret |
+| 超電導体のY–Ba–Cu–O組成で臨界温度を最大化 | [超電導体の組成探索](materials/superconductor_composition.ipynb) | LogEI、UCB、Thompson sampling、三角図、最良組成への到達 |
+| チタン合金の引張強さと表面粗さの両立 | [チタン合金の造形条件](materials/titanium_multiobjective.ipynb) | 独立GP、qLogEHVI、重み付きEI、パレート集合とHypervolume |
+| 81記述子から臨界温度の高い材料を探索 | [高次元材料探索](materials/superconductor_high_dimensional.ipynb) | 全記述子GP、PCA-GP、PLS-GP、予測精度とリグレットの比較 |
 
 ## 実行方法
 
@@ -19,7 +22,8 @@ python -m jupyterlab
 
 Notebookのカーネルが同じPython環境を使っていることを確認し、上から順番に実行します。
 コンクリートの原CSVは [CC BY 4.0の同梱データ](../../../benchmarks/cross_library/data/README.md)
-から展開されます。既定のキャッシュは `~/.cache/robotorchan/case_studies` です。
+から展開されます。超電導体とチタン合金の事例では、同梱の候補表をSHA-256で照合して読み込みます。
+既定のコンクリート用キャッシュは `~/.cache/robotorchan/case_studies` です。
 `ROBOTORCHAN_CASE_STUDY_CACHE` で書き込み可能な別のフォルダを指定できます。
 
 | 実行内容 | 選び方 |
@@ -32,7 +36,10 @@ Notebookのカーネルが同じPython環境を使っていることを確認し
 環境変数 `ROBOTORCHAN_CASE_STUDY_MODE=comparison` を設定します。
 
 ```sh
-python examples/run_notebooks.py --only concrete_strength_optimization.ipynb
+python examples/run_notebooks.py \
+  --only superconductor_composition.ipynb \
+  --only titanium_multiobjective.ipynb \
+  --only superconductor_high_dimensional.ipynb
 ```
 
 - [機能別Notebook一覧](../../README.md)

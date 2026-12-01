@@ -209,20 +209,25 @@ jobs:
         run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4"
       - name: Install notebook dependencies
         run: python -m pip install -e ".[examples,dataframe]"
-      - name: Execute lightweight notebooks
-        env:
-          MPLBACKEND: Agg
-        run: python examples/run_notebooks.py --timeout 300
       - name: Install comparison baseline
         run: python -m pip install scikit-learn
-      - name: Execute concrete case study comparison
+      - name: Execute material case study comparisons
         env:
           MPLBACKEND: Agg
           ROBOTORCHAN_CASE_STUDY_MODE: comparison
           OMP_NUM_THREADS: "1"
           OPENBLAS_NUM_THREADS: "1"
           MKL_NUM_THREADS: "1"
-        run: python examples/run_notebooks.py --only concrete_strength_optimization.ipynb
+        run: >-
+          python examples/run_notebooks.py
+          --only concrete_strength_optimization.ipynb
+          --only superconductor_composition.ipynb
+          --only titanium_multiobjective.ipynb
+          --only superconductor_high_dimensional.ipynb
+      - name: Execute lightweight notebooks
+        env:
+          MPLBACKEND: Agg
+        run: python examples/run_notebooks.py --timeout 300
 
   notebook-expressive-non-gp:
     runs-on: ubuntu-latest
