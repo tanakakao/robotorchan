@@ -62,11 +62,14 @@ from robotorchan.acquisition.decoupled import (
     qDecoupledKnowledgeGradient,
     qDecoupledParticleKnowledgeGradient,
 )
+from robotorchan.acquisition.dynamic import make_dynamic_acquisition
+from robotorchan.acquisition.dynamic_lookahead import DynamicKnowledgeGradient
 from robotorchan.acquisition.factory import (
     create_acquisition,
     get_acquisition_class,
     list_acquisitions,
 )
+from robotorchan.acquisition.forecast import ForecastAwareAcquisition
 from robotorchan.acquisition.non_gp import make_non_gp_acquisition, validate_non_gp_acquisition
 from robotorchan.acquisition.registry import get_acquisition_registry_entry
 from robotorchan.acquisition.sampling import select_thompson_candidates
@@ -79,7 +82,9 @@ __all__ = [
     "AcquisitionRegistryEntry",
     "BoTorchMultiObjectiveBridge",
     "BoTorchObjectiveBridge",
+    "DynamicKnowledgeGradient",
     "ExpectedPredictiveInformationGain",
+    "ForecastAwareAcquisition",
     "FeasibilityBinding",
     "LatentStraddle",
     "MarginUncertainty",
@@ -102,6 +107,7 @@ __all__ = [
     "make_continuous_constrained_qnei_acquisition",
     "make_continuous_constraint_bridge",
     "make_deterministic_pof_acquisition",
+    "make_dynamic_acquisition",
     "make_mixed_constrained_qei_acquisition",
     "make_multiple_learned_constrained_qnei_acquisition",
     "make_non_gp_acquisition",
