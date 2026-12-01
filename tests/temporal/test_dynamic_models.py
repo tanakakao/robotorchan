@@ -7,7 +7,9 @@ from robotorchan.models.temporal.dynamic import make_dynamic_gp
 from robotorchan.optim.constraints.contracts import CandidateConstraints
 from robotorchan.optim.domains.variable_space import MixedVariableSpace
 from robotorchan.optim.dynamic import optimize_acqf_at_time
+from robotorchan.optim.dynamic_loop import run_dynamic_bo
 from robotorchan.optim.dynamic_sampling import select_dynamic_thompson_candidates
+from robotorchan.optim.trust_region.turbo import TuRBOState
 
 
 @pytest.mark.parametrize("mixed", [False, True])
@@ -126,3 +128,44 @@ def test_dynamic_thompson_pool(mixed, maximize):
         assert set(chosen[:, 2].tolist()).issubset(space.categorical_values[2])
     with pytest.raises(ValueError, match="requested target time"):
         select_dynamic_thompson_candidates(model, pool, decision_time=0.6, target_time=0.9)
+
+
+@pytest.mark.parametrize("method", ["ucb", "ei", "ts"])
+@pytest.mark.parametrize("mixed", [False, True])
+def test_dynamic_loop_trust_region_delayed_restart(method, mixed):
+    t = torch.linspace(0, 0.3, 8, dtype=torch.double)
+    X = torch.stack((t, t, torch.full_like(t, 0.4)), -1)
+    if mixed:
+        X = torch.cat((X, (torch.arange(len(t)) % 2).to(t)[:, None]), -1)
+    bounds = X.new_tensor([[0, 0, 0, 0], [1, 1, 1, 1]] if mixed else [[0, 0, 0], [1, 1, 1]])
+    space = MixedVariableSpace(bounds, categorical_values={3: (0.0, 1.0)}) if mixed else None
+    times = X.new_tensor([0.4, 0.5, 0.6, 0.7])
+    result = run_dynamic_bo(
+        X,
+        X[:, 1:2],
+        bounds,
+        times,
+        times,
+        lambda x: x.new_full((len(x), 1), -100.0),
+        available_times=X.new_tensor([0.6, 0.6, 0.8, 0.9]),
+        context_indices=(2,),
+        contexts=X.new_full((4, 1), 0.4),
+        variable_space=space,
+        q=2,
+        method=method,
+        trust_region=TuRBOState(
+            dim=1, batch_size=2, length=0.2, length_min=0.15, failure_tolerance=1
+        ),
+        fit_steps=2,
+        num_candidates=16,
+        seed=14,
+    )
+    torch.testing.assert_close(result.trust_region_lengths, X.new_full((4,), 0.2))
+    assert result.trust_region_restarts.tolist() == [0, 0, 1, 1]
+    assert result.training_counts.tolist() == [8, 8, 12, 12]
+    torch.testing.assert_close(result.candidates[:, :, 0], times[:, None].expand(-1, 2))
+    torch.testing.assert_close(result.candidates[:, :, 2], X.new_full((4, 2), 0.4))
+    distance = (result.candidates[:, :, 1] - result.trust_region_centers[:, None, 1]).abs()
+    assert (distance <= 0.1 + 1e-8).all()
+    if mixed:
+        assert (result.candidates[:, :, 3] == result.candidates[:, :, 3].round()).all()
