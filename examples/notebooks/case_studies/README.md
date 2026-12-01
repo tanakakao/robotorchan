@@ -43,4 +43,4 @@ python examples/run_notebooks.py \
 ```
 
 - [機能別Notebook一覧](../../README.md)
-- [実データベンチマークの測定条件と結果](../../../benchmarks/cross_library/phase9-results/README.md)
+- [実データベンチマークの測定条件と結果](../../../benchmarks/cross_library/case-studies-results/README.md)

@@ -36,5 +36,5 @@ PYTHONPATH=src python benchmarks/cross_library/export_material_case_data.py \
   --data-dir results/material-source-data --output results/material-catalogs
 ```
 
-- [Material composition and process benchmark](../phase9-results/materials/README.md)
-- [Descriptor-based exploration benchmark](../phase9-results/learning/README.md)
+- [Material composition and process benchmark](../case-studies-results/materials/README.md)
+- [Descriptor-based exploration benchmark](../case-studies-results/learning/README.md)
