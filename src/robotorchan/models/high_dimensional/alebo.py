@@ -33,7 +33,9 @@ class MahalanobisRBFKernel(Kernel):
         self.ard_num_dims = ard_num_dims
         self.register_buffer("projection", projection, persistent=False)
         rows, cols = torch.triu_indices(ard_num_dims, ard_num_dims)
-        initial = torch.zeros(rows.numel())
+        # A zero factor makes the metric constant with zero first derivatives.
+        # Start from the identity when no embedding geometry is supplied.
+        initial = (rows == cols).to(torch.get_default_dtype())
         if projection is not None:
             if projection.ndim != 2 or projection.shape[0] != ard_num_dims:
                 raise ValueError("projection must have shape [ard_num_dims, input_dim].")
