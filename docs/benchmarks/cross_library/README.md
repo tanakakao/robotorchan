@@ -26,6 +26,8 @@ robotorchanのBoTorch互換の実行経路を確認し、標準設定を使っ�
 | APIと実験管理 | robotorchanの低層・Factory・Study経路、外部ライブラリの経路を共通シナリオで実行。Studyで試行IDを用いた外部評価と履歴復元を確認 | [Phase 8](../../../benchmarks/cross_library/phase8-results/README.md) |
 | 実用問題 | 公開データ8件の10事例で1,125試行が完走。7事例の指定したmatched比較で、BoTorchとrobotorchanの候補履歴が全175組で一致 | [Phase 9](../../../benchmarks/cross_library/phase9-results/overview.md) |
 
+追加評価では、赤ワインの品質を順序分類、精米の品種を二値分類として扱い、各25シードを4条件で比較しました。赤ワインではGPのエントロピー取得でRPSが悪化し、精米ではロジスティック回帰のエントロピー取得でAUROCが向上しました。[公開データによる分類比較](../../../benchmarks/cross_library/observational-classification-results/README.md)
+
 ## 自分の課題で判断するとき
 
 - **モデル・獲得関数を明示したい場合**。BoTorchの事後分布・獲得関数を利用し、robotorchanのFactoryで構成を扱う経路が使えます。表データや試行管理を重視する場合は、Study、BayBE、BoFire、Optuna、Axのデータ形式と保存範囲を比較してください。検証したStudyの履歴復元では、乱数やモデルを含む探索軌道の厳密な復元は評価対象外です。[API比較](../../../benchmarks/cross_library/phase8-results/README.md)

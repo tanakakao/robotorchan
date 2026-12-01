@@ -26,6 +26,8 @@ These benchmarks evaluate robotorchan's BoTorch-compatible execution paths, docu
 | What workflow operations were exercised? | The examples ran low-level, Factory, and Study paths, along with external library paths. They demonstrated trial ID exchange with an external evaluator and rebuilding a Study from its history | [Phase 8](../../../benchmarks/cross_library/phase8-results/README.md) |
 | What was tested on public data? | Ten cases from eight public datasets produced 1,125 completed trials. The designated matched BoTorch and robotorchan configurations generated identical trajectories in all 175 seed pairs across seven cases | [Phase 9](../../../benchmarks/cross_library/phase9-results/overview.md) |
 
+Two follow-up cases evaluated ordinal red wine quality and binary rice variety classification with small label budgets, completing 200 runs. Entropy acquisition increased the ranked probability score for the ordinal GP on wine and increased AUROC for logistic regression on rice. [Observational classification cases](../../../benchmarks/cross_library/observational-classification-results/README.md)
+
 ## Implications for library and policy selection
 
 - **Model and acquisition control.** The robotorchan Factory path allows users to work with explicit components, including BoTorch posteriors and acquisitions. For tabular input, external experiment tracking, or persistence, compare the data formats and storage contracts of Study, BayBE, BoFire, Optuna, and Ax. The tested Study restoration path restores trial history. Exact continuation of model and random state was outside the test. [API evidence](../../../benchmarks/cross_library/phase8-results/README.md)
