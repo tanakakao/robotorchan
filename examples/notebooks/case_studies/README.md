@@ -27,6 +27,16 @@
 | 風洞試験の指定3周波数の最大音圧レベルを最小化 | [翼の騒音低減](engineering/airfoil_noise_optimization.ipynb) | 最大値による目的の集約、LogEI、音圧の周波数別表示 |
 | フルード数0.40で残余抵抗を最小化 | [ヨット船型の残余抵抗](engineering/yacht_resistance_optimization.ipynb) | 有限候補のLogEI、設計変数への投影、最良観測船型の速度特性 |
 
+## 分類・能動学習
+
+| データ・課題 | Notebook | 主な手法と評価 |
+| --- | --- | --- |
+| 27特徴量から鋼板の7種類の表面欠陥を学ぶ | [鋼板欠陥の多クラス分類](active_learning/steel_defect_multiclass.ipynb) | 多クラス変分GP、Macro-F1・Log loss |
+| 理化学測定値から赤ワイン品質の3段階を学ぶ | [赤ワインの順序回帰](active_learning/wine_quality_ordinal.ipynb) | 順序GP、Ranked Probability Score・順序MAE |
+| 粒形状から精米の2品種を学ぶ | [精米の二値分類](active_learning/rice_variety_binary.ipynb) | Bernoulli変分GP、AUROC・Brierスコア |
+
+各事例でRandomと予測Entropyを実行します。Margin、BALD、Probability Varianceによる候補提案も確認できます。
+
 ## 実行方法
 
 リポジトリのルートで依存関係を導入し、JupyterLabを起動します。
@@ -38,7 +48,7 @@ python -m jupyterlab
 
 Notebookのカーネルが同じPython環境を使っていることを確認し、上から順番に実行します。
 コンクリートと工学設計の原データは [CC BY 4.0の同梱データ](../../../benchmarks/cross_library/data/README.md)
-から展開されます。超電導体とチタン合金の事例では、同梱の候補表をSHA-256で照合して読み込みます。
+から展開されます。超電導体とチタン合金は同梱の候補表を、分類・能動学習は同梱の原ZIPをSHA-256で照合して読み込みます。
 既定のデータキャッシュは `~/.cache/robotorchan/case_studies` です。
 `ROBOTORCHAN_CASE_STUDY_CACHE` で書き込み可能な別のフォルダを指定できます。
 
@@ -48,14 +58,14 @@ Notebookのカーネルが同じPython環境を使っていることを確認し
 | Comparison | `python -m pip install scikit-learn` を実行し、Notebookの冒頭で `MODE = "comparison"` を指定 |
 | Published Benchmark | 両モードで実行。保存済みの試行と集計ファイルを読み込み、対応差と95%区間を再計算 |
 
-端末からTutorialを実行確認できます。次は工学設計の3事例を実行する例です。Comparisonを実行する場合は、実行前に
+端末からTutorialを実行確認できます。次は分類・能動学習の3事例を実行する例です。Comparisonを実行する場合は、実行前に
 環境変数 `ROBOTORCHAN_CASE_STUDY_MODE=comparison` を設定します。
 
 ```sh
 python examples/run_notebooks.py \
-  --only building_energy_optimization.ipynb \
-  --only airfoil_noise_optimization.ipynb \
-  --only yacht_resistance_optimization.ipynb
+  --only steel_defect_multiclass.ipynb \
+  --only wine_quality_ordinal.ipynb \
+  --only rice_variety_binary.ipynb
 ```
 
 - [機能別Notebook一覧](../../README.md)

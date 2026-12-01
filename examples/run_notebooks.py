@@ -88,6 +88,9 @@ DEFAULT_NOTEBOOKS = [
     "building_energy_optimization.ipynb",
     "airfoil_noise_optimization.ipynb",
     "yacht_resistance_optimization.ipynb",
+    "steel_defect_multiclass.ipynb",
+    "wine_quality_ordinal.ipynb",
+    "rice_variety_binary.ipynb",
 ]
 
 SLOW_NOTEBOOKS = [

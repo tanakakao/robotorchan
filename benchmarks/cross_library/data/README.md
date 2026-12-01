@@ -64,3 +64,16 @@ under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 The yacht source is a whitespace-delimited table. It uses the same cache
 filename convention as the other benchmark inputs.
+
+## Classification and active learning source data
+
+The original UCI archives below are included for offline execution and checked
+against the same SHA-256 values as the published benchmarks. The included archive
+files are unmodified. For Wine Quality, the notebook reads the red wine table.
+The datasets are distributed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+| Snapshot | Source | SHA-256 |
+| --- | --- | --- |
+| `steel.zip` | [Steel Plates Faults](https://doi.org/10.24432/C5J88N), Massimo Buscema, Stefano Terzi, and William Tastle | `cb8eb9859198b63f053e443513036b401746fa517ef58bd17c846c6741c93919` |
+| `wine.zip` | [Wine Quality](https://doi.org/10.24432/C56S3T), Paulo Cortez, António Cerdeira, Fernando Almeida, Telmo Matos, and José Reis | `3ed56667f4b828242bd732d7d1dd7f2861e54432239d7fa63877014cbb0304d4` |
+| `rice.zip` | [Rice (Cammeo and Osmancik)](https://doi.org/10.24432/C5MW4Z), Ilkay Cinar and Murat Koklu | `fe94e42046b829de21b92b0ffb6a22774fde021328cae799faa802a14e8dbed9` |
