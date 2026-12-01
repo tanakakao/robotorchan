@@ -7108,6 +7108,11 @@
       "reason": "Phase 4 cross-library results, learning curves, and reproducibility metadata."
     },
     {
+      "path": "benchmarks/cross_library/concrete-process-window-results/README.md",
+      "category": "Benchmark Report",
+      "reason": "スランプのレベルセット推定、水量変動を考慮した配合候補と再現手順。"
+    },
+    {
       "path": "benchmarks/cross_library/phase9-results/cost/README.md",
       "category": "Benchmark Report",
       "reason": "Phase 9のチタン合金での測定費用・部分観測の定量比較と再現手順。"

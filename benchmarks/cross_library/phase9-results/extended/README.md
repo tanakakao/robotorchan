@@ -87,6 +87,8 @@ python benchmarks/cross_library/phase9_report.py \
 - 試行ログ [スランプ制約付き配合](slump.jsonl)、[翼の騒音](airfoil.jsonl)、[船体抵抗](yacht.jsonl)
 - [最終評価](summary.csv)、[対応付き差分](paired.csv)、[予算別の推移](curves.csv)
 
+同じ配合カタログを使った[スランプのプロセスウィンドウ推定](../../concrete-process-window-results/README.md)では、上下限の境界を学び、水量変動を含む確認試験候補を絞り込む。
+
 ## データ出典
 
 データは原著者に帰属する。[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)の公開データを
