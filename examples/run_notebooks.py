@@ -77,6 +77,7 @@ DEFAULT_NOTEBOOKS = [
     "78_online_temporal_gp.ipynb",
     "79_temporal_forecasting.ipynb",
     "80_temporal_classification.ipynb",
+    "81_dynamic_bo.ipynb",
     "cross_library_comparison.ipynb",
 ]
 
