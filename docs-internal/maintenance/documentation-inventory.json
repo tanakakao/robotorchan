@@ -7481,6 +7481,16 @@
       "path": "docs/guide/temporal_forecasting.md",
       "category": "Guide",
       "reason": "Forecast adapter contracts, scenarios, model selection and rolling-origin evaluation."
+    },
+    {
+      "path": "docs/theory/temporal_classification.md",
+      "category": "Theory",
+      "reason": "Temporal categorical prediction, calibration and decision theory"
+    },
+    {
+      "path": "docs/guide/temporal_classification.md",
+      "category": "Guide",
+      "reason": "Temporal classification API contracts and usage guidance"
     }
   ],
   "status": "Documentation restructuring complete; local validation passed. Remote CI has not been run.",
