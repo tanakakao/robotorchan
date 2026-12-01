@@ -379,4 +379,4 @@ context / task を multi-output として扱い、context 特徴量や embedding
 20. [Neural Reduction GP](../examples/notebooks/19_neural_reduction_gp.ipynb)
 21. [Reduced MultiTask GP](../examples/notebooks/20_reduced_multitask_gp.ipynb)
 22. [Mixed Reduced GP](../examples/notebooks/21_mixed_reduced_gp.ipynb)
-23. [High-dimensional BO benchmark](../examples/notebooks/54_high_dimensional_bo_benchmark.ipynb)
+23. [High-dimensional BO benchmark](../examples/notebooks/benchmarks/54_high_dimensional_bo_benchmark.ipynb)

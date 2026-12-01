@@ -4,6 +4,15 @@ Phase 3 establishes an executable CPU comparison for robotorchan, BoTorch, Ax,
 Optuna, BayBE and BoFire. It also provides Random and Sobol baselines.
 Comparisons use the existing benchmark problems, trajectory format and metrics.
 
+## Repository layout
+
+| Location | Contents |
+| --- | --- |
+| [Public comparison reports](../../docs/benchmarks/cross_library/README.md) | Japanese and English reports, reproduction instructions, and verification record |
+| [Benchmark notebooks](../../examples/notebooks/benchmarks/README.md) | Executable examples and a cross-library notebook that reads archived results |
+| `benchmarks/cross_library/` | Runners, adapters, configurations, lockfiles, and analysis code |
+| `benchmarks/cross_library/phase*-results/` | Archived manifests, execution records, summaries, and figures grouped by campaign |
+
 ## Reproduce the smoke run
 
 From the repository root on Linux x86_64, create a separate CPython 3.12 environment.
@@ -160,3 +169,24 @@ including batch selection and corrupted training feedback.
 The [Phase 8 report](phase8-results/README.md) compares public API calls,
 DataFrame workflows, batching, history restoration, external evaluation,
 extensibility and software adoption conditions with executable examples.
+
+## Phase 9 practical dataset benchmarks
+
+The [Phase 9 report](phase9-results/README.md) covers budgeted candidate
+selection and active learning on public engineering and materials datasets.
+The paired offline runs include observed constraints, high-dimensional input,
+and multiclass defect labels, with checksum-verified source data.
+
+## Phase 10 cross-campaign analysis
+
+The [Phase 10 report](phase10-results/README.md) synthesizes the campaign
+evidence, defines the limits of matched comparisons, documents the artifact
+audit fix, and prioritizes follow-up work.
+
+## Phase 11 reports and notebook
+
+Read the [Japanese report](../../docs/benchmarks/cross_library/README.md) or
+[English report](../../docs/benchmarks/cross_library/report_en.md). The
+[reproduction guide](../../docs/benchmarks/cross_library/reproduction.md) links
+the archived evidence, a [comparison notebook](../../examples/notebooks/benchmarks/cross_library_comparison.ipynb), and a
+two-seed matched campaign.

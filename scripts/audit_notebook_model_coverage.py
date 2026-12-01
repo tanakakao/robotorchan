@@ -57,7 +57,7 @@ def public_models() -> list[str]:
 
 def notebook_cells() -> dict[str, list[dict]]:
     result = {}
-    for path in sorted(NOTEBOOK_DIR.glob("*.ipynb")):
+    for path in sorted(NOTEBOOK_DIR.rglob("*.ipynb")):
         data = json.loads(path.read_text(encoding="utf-8"))
         result[path.name] = data.get("cells", [])
     return result

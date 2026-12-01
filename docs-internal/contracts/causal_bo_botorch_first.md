@@ -169,7 +169,7 @@ variance = samples.var(0, unbiased=False)
 - [理論28章](../../docs/theory/28_causal_bayesian_optimization.md)：truncated factorization、親条件付きGP、root分布、GP-SCMの介入サンプリング、MC-EI、観測と実介入のbest_f区別、識別可能性と数値的な制限を初心者にも追える数式とともに説明
 - [Guide 28章](../../docs/guide/28_causal_bayesian_optimization.md)：入力形状、データ行の選別、モデル別fit/posterior、単発提案、Studyによる再学習、MCの限界を公開APIベースで説明
 - [Notebook 58](../../examples/notebooks/58_causal_bayesian_optimization.ipynb)：従来集合別GPを残し、GP-SCMの条件付きGP、do分布の分位点、MC-EI、単発候補提案、Ask-and-Tell再学習を追加。グラフあり
-- [Notebook 59](../../examples/notebooks/59_causal_bo_benchmark.ipynb)：既存3方式の実測比較にGP-SCMを任意追加し、同一初期介入、cost軸・regret軸を明示
+- [Notebook 59](../../examples/notebooks/benchmarks/59_causal_bo_benchmark.ipynb)：既存3方式の実測比較にGP-SCMを任意追加し、同一初期介入、cost軸・regret軸を明示
 - [Benchmark](../../src/robotorchan/benchmarks/causal.py)：既定の3手法`METHODS`は変更せず、`methods`指定で`gp_scm`を任意追加。全方式同じ初期**実介入**データ、GP-SCMだけへの追加観測はなし
 - [CLI](../../benchmarks/causal_bo.py)：`--include-gp-scm`、`--mc-samples`、`--mc-seed`を指定でき、実行条件をsummary JSONに保存
 - [対象テスト](../../tests/benchmarks/test_causal_bo.py)：既定方式の互換性、共通初期履歴と追加方式、MC引数の検証

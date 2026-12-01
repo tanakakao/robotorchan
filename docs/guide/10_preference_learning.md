@@ -80,6 +80,12 @@ wrapperの`make_mll()`が作るのは、
 
 wrapperの`fit()`は、この目的を`fit_gpytorch_mll()`へ渡します。最適化器の選択は上流のfittingに委譲し、wrapperに独自のパラメータ更新則はありません。
 
+既定のL-BFGS-Bでは、1反復あたりの直線探索上限 `maxls` を100に設定します。反復数の上限 `maxiter` は別に指定できます。
+
+設定を明示する実行例は[Notebook 24](../../examples/notebooks/24_pairwise_gp.ipynb)を参照してください。
+
+`maxls` を明示した場合はその値を使い、他のSciPyソルバーにはこの設定を追加しません。`ABNORMAL` を伴う学習失敗では直線探索が原因の一つになり得ます。上限を広げた場合にも失敗するデータでは、入力スケール、比較の重複、学習条件を確認します。
+
 ## 予測と近似上の制限
 
 評価モードの`forward()`は、訓練側のMAP utilityとHessianを再利用します。予測平均は、

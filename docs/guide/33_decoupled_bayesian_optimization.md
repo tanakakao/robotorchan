@@ -89,4 +89,4 @@ pending対応はnative HVKG系とGaussian EPIGなどの明示的に対応した�
 
 ## 10. 共通評価予算による比較
 
-[Notebook 69](../../examples/notebooks/69_decoupled_bo_benchmark.ipynb) では既存のベンチマーク関数を用いて、問題ごとにCoupledとDecoupledを比較します。累積費用で整列した軌跡とpaired bootstrapによる差の区間を可視化します。少数seedの実行例から一般的な性能優位性は結論づけられません。
+[Notebook 69](../../examples/notebooks/benchmarks/69_decoupled_bo_benchmark.ipynb) では既存のベンチマーク関数を用いて、問題ごとにCoupledとDecoupledを比較します。累積費用で整列した軌跡とpaired bootstrapによる差の区間を可視化します。少数seedの実行例から一般的な性能優位性は結論づけられません。

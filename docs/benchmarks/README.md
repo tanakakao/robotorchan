@@ -4,6 +4,10 @@ robotorchan のモデル・探索戦略を、再現可能な条件で比較す�
 
 初めて利用する場合は [Benchmark Quickstart](quickstart.md) から、実行・保存・実測レポートの再生成・結果解釈まで順に確認できます。
 
+## Cross-library comparison results
+
+[日本語レポート](cross_library/README.md)・[English report](cross_library/report_en.md)・[再現手順 / Reproduction](cross_library/reproduction.md)
+
 ## Comparative optimization benchmark navigation
 
 比較実験を再現・解釈する際は、次の順に確認してください。
@@ -68,7 +72,7 @@ robotorchan のモデル・探索戦略を、再現可能な条件で比較す�
 因果介入の意味とベンチマークの読み方は
 [理論28章](../theory/28_causal_bayesian_optimization.md)、
 [実装ガイド28章](../guide/28_causal_bayesian_optimization.md)、
-[比較Notebook 59](../../examples/notebooks/59_causal_bo_benchmark.ipynb)を参照してください。
+[比較Notebook 59](../../examples/notebooks/benchmarks/59_causal_bo_benchmark.ipynb)を参照してください。
 Notebookは既存の比較ランナーを呼び出し、実測結果の意味を説明する役割です。
 
 
@@ -158,7 +162,7 @@ trajectories = run_causal_benchmark(
 acquisition. The benchmark script records the selected methods, seeds and
 GP-SCM configuration in its summary JSON. The resulting curves are actual
 evaluations when run; this documentation does not supply fabricated
-performance numbers. For the tutorial and plots, see [Notebook 59](../../examples/notebooks/59_causal_bo_benchmark.ipynb).
+performance numbers. For the tutorial and plots, see [Notebook 59](../../examples/notebooks/benchmarks/59_causal_bo_benchmark.ipynb).
 
 Run manually (the full multi-seed performance experiment is **not**
 executed as part of CI):

@@ -88,7 +88,7 @@ addopts = "-ra --strict-markers"
 [tool.ruff]
 target-version = "py311"
 line-length = 100
-extend-exclude = ["examples/notebooks/*.ipynb"]
+extend-exclude = ["examples/notebooks/[0-9]*.ipynb", "examples/notebooks/benchmarks/[0-9]*.ipynb"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]

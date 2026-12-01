@@ -86,7 +86,7 @@ def main() -> None:
         default=ROOT / "notebook-pipeline-evidence.csv",
     )
     args = parser.parse_args()
-    rows = [audit(path) for path in sorted(NOTEBOOK_DIR.glob("*.ipynb"))]
+    rows = [audit(path) for path in sorted(NOTEBOOK_DIR.rglob("*.ipynb"))]
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with args.output.open("w", encoding="utf-8", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=FIELDS)

@@ -7073,6 +7073,31 @@
   ],
   "generated_documents": [
     {
+      "path": "docs/benchmarks/cross_library/README.md",
+      "category": "Benchmark Report",
+      "reason": "Phase 11 Japanese public cross-library report and results index."
+    },
+    {
+      "path": "docs/benchmarks/cross_library/report_en.md",
+      "category": "Benchmark Report",
+      "reason": "Phase 11 English public cross-library report with matching evidence."
+    },
+    {
+      "path": "docs/benchmarks/cross_library/verification.md",
+      "category": "Benchmark Report",
+      "reason": "Phase 12 final verification and release evidence for the cross-library benchmarks."
+    },
+    {
+      "path": "examples/notebooks/benchmarks/README.md",
+      "category": "Notebook Guide",
+      "reason": "Benchmark notebook index and execution commands."
+    },
+    {
+      "path": "docs/benchmarks/cross_library/reproduction.md",
+      "category": "Benchmark Guide",
+      "reason": "Comparison notebook, matched campaign, and archived artifacts reproduction instructions."
+    },
+    {
       "path": "benchmarks/cross_library/README.md",
       "category": "Benchmark Guide",
       "reason": "Run instructions, dependency pins, and result contract for the cross-library benchmark."
@@ -7081,6 +7106,41 @@
       "path": "benchmarks/cross_library/phase4-results/README.md",
       "category": "Benchmark Report",
       "reason": "Phase 4 cross-library results, learning curves, and reproducibility metadata."
+    },
+    {
+      "path": "benchmarks/cross_library/phase9-results/cost/README.md",
+      "category": "Benchmark Report",
+      "reason": "Phase 9のチタン合金での測定費用・部分観測の定量比較と再現手順。"
+    },
+    {
+      "path": "benchmarks/cross_library/phase9-results/learning/README.md",
+      "category": "Benchmark Report",
+      "reason": "Phase 9の鋼板欠陥分類・能動学習と高次元材料探索の比較、出典、再現手順。"
+    },
+    {
+      "path": "benchmarks/cross_library/phase9-results/materials/README.md",
+      "category": "Benchmark Report",
+      "reason": "Phase 9の材料組成・造形プロセス比較と再現手順。"
+    },
+    {
+      "path": "benchmarks/cross_library/phase9-results/extended/README.md",
+      "category": "Benchmark Report",
+      "reason": "Phase 9の追加3事例の実用比較、データ出典、再現手順。"
+    },
+    {
+      "path": "benchmarks/cross_library/phase10-results/README.md",
+      "category": "Benchmark Report",
+      "reason": "Phase 10の比較結果の総括、ベンチマーク監査修正、改善優先度。"
+    },
+    {
+      "path": "benchmarks/cross_library/phase9-results/overview.md",
+      "category": "Benchmark Report",
+      "reason": "Phase 9の実用10事例を横断する定量比較、適用範囲、完了根拠。"
+    },
+    {
+      "path": "benchmarks/cross_library/phase9-results/README.md",
+      "category": "Benchmark Report",
+      "reason": "公開データを使ったPhase 9の実用最適化比較と再現手順。"
     },
     {
       "path": "benchmarks/cross_library/phase8-results/README.md",
