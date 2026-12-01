@@ -87,9 +87,11 @@ def run_dynamic_benchmark(
                         optimizer_kwargs={"options": {"maxiter": fit_steps}},
                     )
                     model.eval()
-                    pool = torch.quasirandom.SobolEngine(
-                        1, scramble=True, seed=seed + i
-                    ).draw(num_candidates).to(X)
+                    pool = (
+                        torch.quasirandom.SobolEngine(1, scramble=True, seed=seed + i)
+                        .draw(num_candidates)
+                        .to(X)
+                    )
                     with torch.no_grad():
                         p = model.posterior(pool)
                         score = p.mean + 2**0.5 * p.variance.sqrt()
