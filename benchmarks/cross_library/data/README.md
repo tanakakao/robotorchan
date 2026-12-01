@@ -48,3 +48,19 @@ The [dataset](https://doi.org/10.24432/C5FG7D) is attributed to I-Cheng Yeh unde
 The [manufacturing case studies](../../../examples/notebooks/case_studies/README.md#製造プロセス品質)
 use the 103 measured recipes to study continuous constraints, pass/fail inspection,
 and the slump process window.
+
+## Engineering case study source data
+
+These compressed files preserve the original UCI data used by the engineering
+notebooks. Each uncompressed snapshot is checked with the SHA-256 declared in the
+benchmark runner before it is parsed. The datasets are attributed to the creators
+under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+| Snapshot | Source | SHA-256 of uncompressed data |
+| --- | --- | --- |
+| `energy.csv.gz` | [Energy Efficiency](https://doi.org/10.24432/C51307), Athanasios Tsanas and Angeliki Xifara | `db44dbe453acd464b5cf65be2fb01a28aa9c5b2630300e65fbe28cde35f5d96f` |
+| `airfoil.csv.gz` | [Airfoil Self-Noise](https://doi.org/10.24432/C5VW2C), Thomas Brooks, D. Pope, and Michael Marcolini | `0beffa51c5b1493960d046c7d512a67d06a7884df6db599408087ee2fc2fc18a` |
+| `yacht.csv.gz` | [Yacht Hydrodynamics](https://doi.org/10.24432/C5XG7R), J. Gerritsma, R. Onnink, and A. Versluis | `00dfecc0fc01ddd4c90b558a3ac11b246df8ebcfea130724223475a9a67f0ea1` |
+
+The yacht source is a whitespace-delimited table. It uses the same cache
+filename convention as the other benchmark inputs.
