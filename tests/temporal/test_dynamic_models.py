@@ -99,9 +99,7 @@ def test_dynamic_thompson_pool(mixed, maximize):
     X = torch.stack((t, torch.rand_like(t)), -1)
     if mixed:
         X = torch.cat((X, (torch.arange(len(X)) % 2).to(t)[:, None]), -1)
-    model = make_dynamic_gp(
-        X, X[:, 1:2], decision_time=0.6, cat_dims=[2] if mixed else None
-    ).eval()
+    model = make_dynamic_gp(X, X[:, 1:2], decision_time=0.6, cat_dims=[2] if mixed else None).eval()
     pool = X.clone()
     pool[:, 0] = 0.8
     pool[:, 1] = torch.linspace(0, 1, len(pool), dtype=X.dtype)
