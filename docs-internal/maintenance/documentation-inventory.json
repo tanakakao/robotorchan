@@ -7073,151 +7073,6 @@
   ],
   "generated_documents": [
     {
-      "path": "docs/benchmarks/cross_library/README.md",
-      "category": "Benchmark Report",
-      "reason": "Phase 11 Japanese public cross-library report and results index."
-    },
-    {
-      "path": "docs/benchmarks/cross_library/report_en.md",
-      "category": "Benchmark Report",
-      "reason": "Phase 11 English public cross-library report with matching evidence."
-    },
-    {
-      "path": "docs/benchmarks/cross_library/verification.md",
-      "category": "Benchmark Report",
-      "reason": "Phase 12 final verification and release evidence for the cross-library benchmarks."
-    },
-    {
-      "path": "examples/notebooks/benchmarks/README.md",
-      "category": "Notebook Guide",
-      "reason": "Benchmark notebook index and execution commands."
-    },
-    {
-      "path": "examples/notebooks/case_studies/README.md",
-      "category": "Notebook Guide",
-      "reason": "Real-data case study index, setup, and execution modes."
-    },
-    {
-      "path": "docs/benchmarks/cross_library/reproduction.md",
-      "category": "Benchmark Guide",
-      "reason": "Comparison notebook, matched campaign, and archived artifacts reproduction instructions."
-    },
-    {
-      "path": "benchmarks/cross_library/README.md",
-      "category": "Benchmark Guide",
-      "reason": "Run instructions, dependency pins, and result contract for the cross-library benchmark."
-    },
-    {
-      "path": "benchmarks/cross_library/data/README.md",
-      "category": "Benchmark Guide",
-      "reason": "Provenance, license, and integrity check for the offline concrete data snapshot."
-    },
-    {
-      "path": "benchmarks/cross_library/optimization-results/README.md",
-      "category": "Benchmark Report",
-      "reason": "Phase 4 cross-library results, learning curves, and reproducibility metadata."
-    },
-    {
-      "path": "benchmarks/cross_library/concrete-process-window-results/README.md",
-      "category": "Benchmark Report",
-      "reason": "スランプのレベルセット推定、水量変動を考慮した配合候補と再現手順。"
-    },
-    {
-      "path": "benchmarks/cross_library/case-studies-results/cost/README.md",
-      "category": "Benchmark Report",
-      "reason": "Phase 9のチタン合金での測定費用・部分観測の定量比較と再現手順。"
-    },
-    {
-      "path": "benchmarks/cross_library/case-studies-results/learning/README.md",
-      "category": "Benchmark Report",
-      "reason": "Phase 9の鋼板欠陥分類・能動学習と高次元材料探索の比較、出典、再現手順。"
-    },
-    {
-      "path": "benchmarks/cross_library/case-studies-results/materials/README.md",
-      "category": "Benchmark Report",
-      "reason": "Phase 9の材料組成・造形プロセス比較と再現手順。"
-    },
-    {
-      "path": "benchmarks/cross_library/binary-quality-constraint-results/README.md",
-      "category": "Benchmark Report",
-      "reason": "合否で観測する施工性制約付きコンクリート配合の比較と再現手順。"
-    },
-    {
-      "path": "benchmarks/cross_library/case-studies-results/extended/README.md",
-      "category": "Benchmark Report",
-      "reason": "Phase 9の追加3事例の実用比較、データ出典、再現手順。"
-    },
-    {
-      "path": "benchmarks/cross_library/observational-classification-results/README.md",
-      "category": "Benchmark Report",
-      "reason": "赤ワインと精米の公開データによる少数ラベル分類比較、出典、再現手順。"
-    },
-    {
-      "path": "benchmarks/cross_library/findings-and-validation/README.md",
-      "category": "Benchmark Report",
-      "reason": "Phase 10の比較結果の総括、ベンチマーク監査修正、改善優先度。"
-    },
-    {
-      "path": "benchmarks/cross_library/case-studies-results/overview.md",
-      "category": "Benchmark Report",
-      "reason": "Phase 9の実用10事例を横断する定量比較、適用範囲、完了根拠。"
-    },
-    {
-      "path": "benchmarks/cross_library/case-studies-results/README.md",
-      "category": "Benchmark Report",
-      "reason": "公開データを使ったPhase 9の実用最適化比較と再現手順。"
-    },
-    {
-      "path": "benchmarks/cross_library/api-and-workflows-results/README.md",
-      "category": "Benchmark Report",
-      "reason": "比較Phase 8の実行可能なAPI・運用・拡張性の比較。"
-    },
-    {
-      "path": "benchmarks/cross_library/active-learning-results/README.md",
-      "category": "Benchmark Report",
-      "reason": "Active learning cross-library protocol, learning curves, calibration and reproducibility instructions."
-    },
-    {
-      "path": "benchmarks/cross_library/advanced-bo-results/README.md",
-      "category": "Benchmark Report",
-      "reason": "Advanced BO cross-library benchmark protocol, results, and reproducibility instructions."
-    },
-    {
-      "path": "benchmarks/cross_library/surrogates-and-optimizers-results/README.md",
-      "category": "Benchmark Report",
-      "reason": "Phase 5 standalone surrogate prediction, calibration, and acquisition optimizer comparisons."
-    },
-    {
-      "path": "docs/theory/29_contextual_bayesian_optimization.md",
-      "category": "Theory",
-      "reason": "Phase 8 contextual Bayesian optimization mathematical foundations."
-    },
-    {
-      "path": "docs/guide/29_contextual_bayesian_optimization.md",
-      "category": "Guide",
-      "reason": "Phase 8 contextual BO implementation mapping and usage boundaries."
-    },
-    {
-      "path": "benchmarks/CONTEXTUAL_POLICY.md",
-      "category": "Benchmarks",
-      "reason": "Phase 7 synthetic contextual-policy evaluation baseline, scope, and reproducibility instructions."
-    },
-    {
-      "path": "docs/theory/27_combinatorial_bayesian_optimization.md",
-      "category": "Theory",
-      "reason": "Phase 10 combinatorial BO mathematical background."
-    },
-    {
-      "path": "docs/guide/27_combinatorial_bayesian_optimization.md",
-      "category": "Guide",
-      "reason": "Phase 10 combinatorial BO implementation mapping."
-    },
-    {
-      "path": "examples/combinatorial_bo_benchmark.md",
-      "category": "Engineering",
-      "reason": "Phase 9 combinatorial benchmark methodology and limitations."
-    },
-    {
       "path": ".github/project-records/benchmarks/probability-objective-e2e.md",
       "category": "Project Record",
       "reason": "責務別の入口または理論と実装を接続する学習文書。"
@@ -7226,6 +7081,11 @@
       "path": ".github/project-records/benchmarks/README.md",
       "category": "Project Record",
       "reason": "責務別の入口または理論と実装を接続する学習文書。"
+    },
+    {
+      "path": ".github/project-records/combinatorial-bo/phase11-completion-assessment.md",
+      "category": "Project Record",
+      "reason": "Phase 11 completion decision, implementation matrix and outstanding Phase 9 benchmark scope."
     },
     {
       "path": ".github/project-records/documentation/README.md",
@@ -7253,6 +7113,101 @@
       "reason": "責務別の入口または理論と実装を接続する学習文書。"
     },
     {
+      "path": "benchmarks/CONTEXTUAL_POLICY.md",
+      "category": "Benchmarks",
+      "reason": "Phase 7 synthetic contextual-policy evaluation baseline, scope, and reproducibility instructions."
+    },
+    {
+      "path": "benchmarks/cross_library/active-learning-results/README.md",
+      "category": "Benchmark Report",
+      "reason": "Active learning cross-library protocol, learning curves, calibration and reproducibility instructions."
+    },
+    {
+      "path": "benchmarks/cross_library/advanced-bo-results/README.md",
+      "category": "Benchmark Report",
+      "reason": "Advanced BO cross-library benchmark protocol, results, and reproducibility instructions."
+    },
+    {
+      "path": "benchmarks/cross_library/api-and-workflows-results/README.md",
+      "category": "Benchmark Report",
+      "reason": "比較Phase 8の実行可能なAPI・運用・拡張性の比較。"
+    },
+    {
+      "path": "benchmarks/cross_library/binary-quality-constraint-results/README.md",
+      "category": "Benchmark Report",
+      "reason": "合否で観測する施工性制約付きコンクリート配合の比較と再現手順。"
+    },
+    {
+      "path": "benchmarks/cross_library/case-studies-results/cost/README.md",
+      "category": "Benchmark Report",
+      "reason": "Phase 9のチタン合金での測定費用・部分観測の定量比較と再現手順。"
+    },
+    {
+      "path": "benchmarks/cross_library/case-studies-results/extended/README.md",
+      "category": "Benchmark Report",
+      "reason": "Phase 9の追加3事例の実用比較、データ出典、再現手順。"
+    },
+    {
+      "path": "benchmarks/cross_library/case-studies-results/learning/README.md",
+      "category": "Benchmark Report",
+      "reason": "Phase 9の鋼板欠陥分類・能動学習と高次元材料探索の比較、出典、再現手順。"
+    },
+    {
+      "path": "benchmarks/cross_library/case-studies-results/materials/README.md",
+      "category": "Benchmark Report",
+      "reason": "Phase 9の材料組成・造形プロセス比較と再現手順。"
+    },
+    {
+      "path": "benchmarks/cross_library/case-studies-results/overview.md",
+      "category": "Benchmark Report",
+      "reason": "Phase 9の実用10事例を横断する定量比較、適用範囲、完了根拠。"
+    },
+    {
+      "path": "benchmarks/cross_library/case-studies-results/README.md",
+      "category": "Benchmark Report",
+      "reason": "公開データを使ったPhase 9の実用最適化比較と再現手順。"
+    },
+    {
+      "path": "benchmarks/cross_library/concrete-process-window-results/README.md",
+      "category": "Benchmark Report",
+      "reason": "スランプのレベルセット推定、水量変動を考慮した配合候補と再現手順。"
+    },
+    {
+      "path": "benchmarks/cross_library/data/README.md",
+      "category": "Benchmark Guide",
+      "reason": "Provenance, license, and integrity check for the offline concrete data snapshot."
+    },
+    {
+      "path": "benchmarks/cross_library/findings-and-validation/README.md",
+      "category": "Benchmark Report",
+      "reason": "Phase 10の比較結果の総括、ベンチマーク監査修正、改善優先度。"
+    },
+    {
+      "path": "benchmarks/cross_library/observational-classification-results/README.md",
+      "category": "Benchmark Report",
+      "reason": "赤ワインと精米の公開データによる少数ラベル分類比較、出典、再現手順。"
+    },
+    {
+      "path": "benchmarks/cross_library/optimization-results/README.md",
+      "category": "Benchmark Report",
+      "reason": "Phase 4 cross-library results, learning curves, and reproducibility metadata."
+    },
+    {
+      "path": "benchmarks/cross_library/README.md",
+      "category": "Benchmark Guide",
+      "reason": "Run instructions, dependency pins, and result contract for the cross-library benchmark."
+    },
+    {
+      "path": "benchmarks/cross_library/surrogates-and-optimizers-results/README.md",
+      "category": "Benchmark Report",
+      "reason": "Phase 5 standalone surrogate prediction, calibration, and acquisition optimizer comparisons."
+    },
+    {
+      "path": "benchmarks/notebooks/README.md",
+      "category": "Notebook Guide",
+      "reason": "Benchmark notebook index and execution commands."
+    },
+    {
       "path": "docs-internal/architecture/optimization/README.md",
       "category": "Engineering",
       "reason": "責務別の入口または理論と実装を接続する学習文書。"
@@ -7263,9 +7218,94 @@
       "reason": "責務別の入口または理論と実装を接続する学習文書。"
     },
     {
+      "path": "docs-internal/architecture/temporal-extension.md",
+      "category": "Design",
+      "reason": "Temporal Gaussian process and dynamic Bayesian optimization architecture contract and phased implementation gates."
+    },
+    {
+      "path": "docs-internal/audits/scientific-validity-phase2.md",
+      "category": "Verification",
+      "reason": "Phase 2 scientific validity audit evidence, scoped findings, limitations, and exit criteria for GP models."
+    },
+    {
+      "path": "docs-internal/audits/scientific-validity-phase3.md",
+      "category": "Verification",
+      "reason": "Phase 3 acquisition mathematics audit evidence, scoped limitations, and exit decision."
+    },
+    {
+      "path": "docs-internal/audits/scientific-validity-phase4.md",
+      "category": "Verification",
+      "reason": "Phase 4 optimizer and candidate-constraint audit evidence, scoped limitations, and exit decision."
+    },
+    {
+      "path": "docs-internal/audits/scientific-validity-phase5-active-learning-eligibility.md",
+      "category": "Verification",
+      "reason": "Phase 5 active-learning empirical capability audit, leakage/fairness gates, and minimal adaptive study design."
+    },
+    {
+      "path": "docs-internal/audits/scientific-validity-phase5-al-reuse.md",
+      "category": "Verification",
+      "reason": "Phase 5 existing adaptive kernel-entropy and GP classification example reuse, with fair binary GP experiment boundaries."
+    },
+    {
+      "path": "docs-internal/audits/scientific-validity-phase5-all-strategy-pairing.md",
+      "category": "Verification",
+      "reason": "Phase 5 direct archived all-strategy initial pairing, budget checks, and artifact SHA-256 provenance."
+    },
+    {
+      "path": "docs-internal/audits/scientific-validity-phase5-gp-al-epoch-sensitivity-results.md",
+      "category": "Verification",
+      "reason": "Phase 5 paired ten-seed binary GP active-learning fit-epoch sensitivity results, Actions provenance, and bounded interpretation."
+    },
+    {
+      "path": "docs-internal/audits/scientific-validity-phase5-gp-al-full-results.md",
+      "category": "Verification",
+      "reason": "Phase 5 real ten-seed binary GP active-learning evidence, paired performance interpretation, raw Actions provenance, and limitations."
+    },
+    {
+      "path": "docs-internal/audits/scientific-validity-phase5-gp-al-multiseed.md",
+      "category": "Verification",
+      "reason": "Phase 5 binary GP active-learning multi-seed evidence protocol, provenance and limitations."
+    },
+    {
+      "path": "docs-internal/audits/scientific-validity-phase5-inventory.md",
+      "category": "Verification",
+      "reason": "Phase 5 empirical reliability evidence inventory, reuse plan, provenance limitations, and execution gates."
+    },
+    {
+      "path": "docs-internal/audits/scientific-validity-phase5-pairing.md",
+      "category": "Verification",
+      "reason": "Phase 5 archived trajectory comparison of q=1 and q=3 initial designs and objective values."
+    },
+    {
+      "path": "docs-internal/audits/scientific-validity-phase5-provenance.md",
+      "category": "Verification",
+      "reason": "Phase 5 four-cell artifact metadata and original experiment source comparison, with outstanding pairing checks."
+    },
+    {
+      "path": "docs-internal/audits/scientific-validity-phase6.md",
+      "category": "Verification",
+      "reason": "Phase 6 scientific-validity audit synthesis of existing numerical references, reproducibility, paired benchmarks, and limitations."
+    },
+    {
+      "path": "docs-internal/audits/scientific-validity-phase7.md",
+      "category": "Verification",
+      "reason": "Phase 7 scientific-validity audit closure: merged defect fixes, regression evidence, CI outcomes, and residual scope limits."
+    },
+    {
+      "path": "docs-internal/audits/scientific-validity-phase8-final.md",
+      "category": "Verification",
+      "reason": "Phase 8 final scientific-validity audit: scoped evidence, conditional release-quality decision, limitations and closure."
+    },
+    {
       "path": "docs-internal/contracts/benchmarks/README.md",
       "category": "Engineering",
       "reason": "責務別の入口または理論と実装を接続する学習文書。"
+    },
+    {
+      "path": "docs-internal/contracts/optimization/decoupled-bo.md",
+      "category": "Design",
+      "reason": "Decoupled Bayesian optimization partial observation and masked fantasy design contract."
     },
     {
       "path": "docs-internal/contracts/optimization/README.md",
@@ -7293,14 +7333,29 @@
       "reason": "Notebook候補提案の網羅性と実行証拠を追跡する開発用監査文書。"
     },
     {
+      "path": "docs-internal/maintenance/notebook-renumbering-2026-11.md",
+      "category": "Maintenance",
+      "reason": "Notebookの概念的学習順への再採番に伴う旧・新ファイル名の対応表を保全する。"
+    },
+    {
       "path": "docs-internal/maintenance/README.md",
       "category": "Engineering",
       "reason": "責務別の入口または理論と実装を接続する学習文書。"
     },
     {
+      "path": "docs-internal/q-batch-phase1-inventory.md",
+      "category": "Engineering",
+      "reason": "Static q-batch acquisition and optimizer inventory with explicit verification limits."
+    },
+    {
       "path": "docs-internal/README.md",
       "category": "Engineering",
       "reason": "責務別の入口または理論と実装を接続する学習文書。"
+    },
+    {
+      "path": "docs-internal/verification/benchmarks/phase3-four-cell-evidence.md",
+      "category": "Verification",
+      "reason": "Four measured 10-seed benchmark cohorts, original experiment provenance, exploratory q comparisons and reproducibility instructions."
     },
     {
       "path": "docs-internal/verification/benchmarks/README.md",
@@ -7318,6 +7373,31 @@
       "reason": "責務別の入口または理論と実装を接続する学習文書。"
     },
     {
+      "path": "docs/benchmarks/cross_library/README.md",
+      "category": "Benchmark Report",
+      "reason": "Phase 11 Japanese public cross-library report and results index."
+    },
+    {
+      "path": "docs/benchmarks/cross_library/report_en.md",
+      "category": "Benchmark Report",
+      "reason": "Phase 11 English public cross-library report with matching evidence."
+    },
+    {
+      "path": "docs/benchmarks/cross_library/reproduction.md",
+      "category": "Benchmark Guide",
+      "reason": "Comparison notebook, matched campaign, and archived artifacts reproduction instructions."
+    },
+    {
+      "path": "docs/benchmarks/cross_library/verification.md",
+      "category": "Benchmark Report",
+      "reason": "Phase 12 final verification and release evidence for the cross-library benchmarks."
+    },
+    {
+      "path": "docs/benchmarks/quickstart.md",
+      "category": "Benchmarks",
+      "reason": "Phase 5 public quickstart for benchmark execution, saved empirical report reproduction, interpretation, and provenance."
+    },
+    {
       "path": "docs/development/acquisition-optimizer-compatibility-handoff.md",
       "category": "Engineering",
       "reason": "Acquisition-optimizer compatibility audit handoff and scoped verification workflow."
@@ -7328,89 +7408,14 @@
       "reason": "責務別の入口または理論と実装を接続する学習文書。"
     },
     {
-      "path": "docs/guide/acquisition/README.md",
-      "category": "Guide",
-      "reason": "責務別の入口または理論と実装を接続する学習文書。"
-    },
-    {
-      "path": "docs/guide/optimization/README.md",
-      "category": "Guide",
-      "reason": "責務別の入口または理論と実装を接続する学習文書。"
-    },
-    {
-      "path": "docs-internal/q-batch-phase1-inventory.md",
-      "category": "Engineering",
-      "reason": "Static q-batch acquisition and optimizer inventory with explicit verification limits."
-    },
-    {
-      "path": "docs/optimization/constraint-support-matrix.md",
-      "category": "Guide",
-      "reason": "Optimizer別の候補制約対応状況を一覧化した利用者向け参照表。"
-    },
-    {
-      "path": "docs/optimization/turbo-m.md",
-      "category": "Guide",
-      "reason": "TuRBO-m公開API、Notebook導線、制限事項をまとめた利用者向け文書。"
-    },
-    {
-      "path": "docs/optimization/cost-budget.md",
-      "category": "Guide",
-      "reason": "Evaluation-cost budget accounting API and workflow integration guidance."
-    },
-    {
-      "path": "docs/optimization/safe_bayesian_optimization.md",
-      "category": "Guide",
-      "reason": "Safe BO公開APIと理論の対応、制限事項、Notebook導線を説明する日本語ガイド。"
-    },
-    {
-      "path": "docs/theory/25_safe_bayesian_optimization.md",
-      "category": "Theory",
-      "reason": "Safe BOの安全集合、信頼区間、初期安全点、保証の仮定を説明する純理論章。"
-    },
-    {
       "path": "docs/guide/26_transfer_bayesian_optimization.md",
       "category": "Guide",
       "reason": "Transfer BOの理論とRGPE・TAF実装の対応を説明する日本語技術ガイド。"
     },
     {
-      "path": "docs/theory/26_transfer_bayesian_optimization.md",
-      "category": "Theory",
-      "reason": "Transfer BO、RGPE、TAF、負の転移を説明する日本語理論章。"
-    },
-    {
-      "path": ".github/project-records/combinatorial-bo/phase11-completion-assessment.md",
-      "category": "Project Record",
-      "reason": "Phase 11 completion decision, implementation matrix and outstanding Phase 9 benchmark scope."
-    },
-    {
-      "path": "docs/models/binary_classification_extension_matrix.md",
-      "category": "Models",
-      "reason": "Phase 10 binary classification extension support matrix and evidence-based completion status."
-    },
-    {
-      "path": "docs/models/multiclass-active-learning.md",
-      "category": "Models",
-      "reason": "Multiclass active-learning acquisition compatibility and tested mixed-variable constraint integration."
-    },
-    {
-      "path": "docs-internal/maintenance/notebook-renumbering-2026-11.md",
-      "category": "Maintenance",
-      "reason": "Notebookの概念的学習順への再採番に伴う旧・新ファイル名の対応表を保全する。"
-    },
-    {
-      "path": "docs-internal/verification/benchmarks/phase3-four-cell-evidence.md",
-      "category": "Verification",
-      "reason": "Four measured 10-seed benchmark cohorts, original experiment provenance, exploratory q comparisons and reproducibility instructions."
-    },
-    {
-      "path": "docs/benchmarks/quickstart.md",
-      "category": "Benchmarks",
-      "reason": "Phase 5 public quickstart for benchmark execution, saved empirical report reproduction, interpretation, and provenance."
-    },
-    {
-      "path": "docs/theory/28_causal_bayesian_optimization.md",
-      "category": "Theory",
-      "reason": "Known-DAG causal BO mathematical foundations, do-operator, intervention GP and cost-aware EI."
+      "path": "docs/guide/27_combinatorial_bayesian_optimization.md",
+      "category": "Guide",
+      "reason": "Phase 10 combinatorial BO implementation mapping."
     },
     {
       "path": "docs/guide/28_causal_bayesian_optimization.md",
@@ -7418,99 +7423,9 @@
       "reason": "Causal BO theory-to-implementation mapping and public API constraints."
     },
     {
-      "path": "docs-internal/audits/scientific-validity-phase2.md",
-      "category": "Verification",
-      "reason": "Phase 2 scientific validity audit evidence, scoped findings, limitations, and exit criteria for GP models."
-    },
-    {
-      "path": "docs-internal/audits/scientific-validity-phase3.md",
-      "category": "Verification",
-      "reason": "Phase 3 acquisition mathematics audit evidence, scoped limitations, and exit decision."
-    },
-    {
-      "path": "docs-internal/audits/scientific-validity-phase4.md",
-      "category": "Verification",
-      "reason": "Phase 4 optimizer and candidate-constraint audit evidence, scoped limitations, and exit decision."
-    },
-    {
-      "path": "docs-internal/audits/scientific-validity-phase5-inventory.md",
-      "category": "Verification",
-      "reason": "Phase 5 empirical reliability evidence inventory, reuse plan, provenance limitations, and execution gates."
-    },
-    {
-      "path": "docs-internal/audits/scientific-validity-phase5-provenance.md",
-      "category": "Verification",
-      "reason": "Phase 5 four-cell artifact metadata and original experiment source comparison, with outstanding pairing checks."
-    },
-    {
-      "path": "docs-internal/audits/scientific-validity-phase5-pairing.md",
-      "category": "Verification",
-      "reason": "Phase 5 archived trajectory comparison of q=1 and q=3 initial designs and objective values."
-    },
-    {
-      "path": "docs-internal/audits/scientific-validity-phase5-all-strategy-pairing.md",
-      "category": "Verification",
-      "reason": "Phase 5 direct archived all-strategy initial pairing, budget checks, and artifact SHA-256 provenance."
-    },
-    {
-      "path": "docs-internal/audits/scientific-validity-phase5-active-learning-eligibility.md",
-      "category": "Verification",
-      "reason": "Phase 5 active-learning empirical capability audit, leakage/fairness gates, and minimal adaptive study design."
-    },
-    {
-      "path": "docs-internal/audits/scientific-validity-phase5-al-reuse.md",
-      "category": "Verification",
-      "reason": "Phase 5 existing adaptive kernel-entropy and GP classification example reuse, with fair binary GP experiment boundaries."
-    },
-    {
-      "path": "docs-internal/audits/scientific-validity-phase5-gp-al-multiseed.md",
-      "category": "Verification",
-      "reason": "Phase 5 binary GP active-learning multi-seed evidence protocol, provenance and limitations."
-    },
-    {
-      "path": "docs-internal/audits/scientific-validity-phase5-gp-al-full-results.md",
-      "category": "Verification",
-      "reason": "Phase 5 real ten-seed binary GP active-learning evidence, paired performance interpretation, raw Actions provenance, and limitations."
-    },
-    {
-      "path": "docs-internal/audits/scientific-validity-phase5-gp-al-epoch-sensitivity-results.md",
-      "category": "Verification",
-      "reason": "Phase 5 paired ten-seed binary GP active-learning fit-epoch sensitivity results, Actions provenance, and bounded interpretation."
-    },
-    {
-      "path": "docs-internal/audits/scientific-validity-phase6.md",
-      "category": "Verification",
-      "reason": "Phase 6 scientific-validity audit synthesis of existing numerical references, reproducibility, paired benchmarks, and limitations."
-    },
-    {
-      "path": "docs-internal/audits/scientific-validity-phase7.md",
-      "category": "Verification",
-      "reason": "Phase 7 scientific-validity audit closure: merged defect fixes, regression evidence, CI outcomes, and residual scope limits."
-    },
-    {
-      "path": "docs-internal/audits/scientific-validity-phase8-final.md",
-      "category": "Verification",
-      "reason": "Phase 8 final scientific-validity audit: scoped evidence, conditional release-quality decision, limitations and closure."
-    },
-    {
-      "path": "docs/theory/32_heterogeneous_classification_constraints.md",
-      "category": "Theory",
-      "reason": "Mathematical formulation and limitations of classification feasibility weighting."
-    },
-    {
-      "path": "docs/guide/32_heterogeneous_classification_constraints.md",
+      "path": "docs/guide/29_contextual_bayesian_optimization.md",
       "category": "Guide",
-      "reason": "Implementation mapping for heterogeneous classification-constrained acquisition."
-    },
-    {
-      "path": "docs/theory/30_multiclass_classification.md",
-      "category": "Theory",
-      "reason": "Independent multiclass GP classification mathematical theory extracted from chapter 24."
-    },
-    {
-      "path": "docs/theory/31_ordinal_classification.md",
-      "category": "Theory",
-      "reason": "Independent ordered-probit / ordinal GP classification mathematical theory extracted from chapter 24."
+      "reason": "Phase 8 contextual BO implementation mapping and usage boundaries."
     },
     {
       "path": "docs/guide/30_multiclass_classification.md",
@@ -7523,19 +7438,9 @@
       "reason": "Ordinal GP classification implementation guide separated from chapter 24."
     },
     {
-      "path": "docs/unified_factory_design.md",
-      "category": "Design",
-      "reason": "Unified Factory and Capability-based Workflow API design contract and phased implementation gates."
-    },
-    {
-      "path": "docs-internal/contracts/optimization/decoupled-bo.md",
-      "category": "Design",
-      "reason": "Decoupled Bayesian optimization partial observation and masked fantasy design contract."
-    },
-    {
-      "path": "docs/theory/33_decoupled_bayesian_optimization.md",
-      "category": "Theory",
-      "reason": "Mathematical foundations of decoupled Bayesian optimization and partial observations."
+      "path": "docs/guide/32_heterogeneous_classification_constraints.md",
+      "category": "Guide",
+      "reason": "Implementation mapping for heterogeneous classification-constrained acquisition."
     },
     {
       "path": "docs/guide/33_decoupled_bayesian_optimization.md",
@@ -7543,34 +7448,19 @@
       "reason": "Implementation guide for decoupled Bayesian optimization."
     },
     {
-      "path": "docs-internal/architecture/temporal-extension.md",
-      "category": "Design",
-      "reason": "Temporal Gaussian process and dynamic Bayesian optimization architecture contract and phased implementation gates."
-    },
-    {
-      "path": "docs/theory/temporal_online_gp.md",
-      "category": "Theory",
-      "reason": "Mathematical foundations of online Gaussian processes, weighted likelihoods, streaming variational inference and drift adaptation."
-    },
-    {
-      "path": "docs/guide/temporal_online_gp.md",
+      "path": "docs/guide/acquisition/README.md",
       "category": "Guide",
-      "reason": "Model selection, public API contracts, prequential evaluation and adaptive online GP usage."
+      "reason": "責務別の入口または理論と実装を接続する学習文書。"
     },
     {
-      "path": "docs/theory/temporal_forecasting.md",
-      "category": "Theory",
-      "reason": "Probabilistic multi-horizon forecasting, pathwise conditioning and proper scoring rules."
-    },
-    {
-      "path": "docs/guide/temporal_forecasting.md",
+      "path": "docs/guide/dynamic_bo.md",
       "category": "Guide",
-      "reason": "Forecast adapter contracts, scenarios, model selection and rolling-origin evaluation."
+      "reason": "Dynamic BO API contracts, model selection and evaluation guidance."
     },
     {
-      "path": "docs/theory/temporal_classification.md",
-      "category": "Theory",
-      "reason": "Temporal categorical prediction, calibration and decision theory"
+      "path": "docs/guide/optimization/README.md",
+      "category": "Guide",
+      "reason": "責務別の入口または理論と実装を接続する学習文書。"
     },
     {
       "path": "docs/guide/temporal_classification.md",
@@ -7578,14 +7468,129 @@
       "reason": "Temporal classification API contracts and usage guidance"
     },
     {
+      "path": "docs/guide/temporal_forecasting.md",
+      "category": "Guide",
+      "reason": "Forecast adapter contracts, scenarios, model selection and rolling-origin evaluation."
+    },
+    {
+      "path": "docs/guide/temporal_online_gp.md",
+      "category": "Guide",
+      "reason": "Model selection, public API contracts, prequential evaluation and adaptive online GP usage."
+    },
+    {
+      "path": "docs/models/binary_classification_extension_matrix.md",
+      "category": "Models",
+      "reason": "Phase 10 binary classification extension support matrix and evidence-based completion status."
+    },
+    {
+      "path": "docs/models/multiclass-active-learning.md",
+      "category": "Models",
+      "reason": "Multiclass active-learning acquisition compatibility and tested mixed-variable constraint integration."
+    },
+    {
+      "path": "docs/optimization/constraint-support-matrix.md",
+      "category": "Guide",
+      "reason": "Optimizer別の候補制約対応状況を一覧化した利用者向け参照表。"
+    },
+    {
+      "path": "docs/optimization/cost-budget.md",
+      "category": "Guide",
+      "reason": "Evaluation-cost budget accounting API and workflow integration guidance."
+    },
+    {
+      "path": "docs/optimization/safe_bayesian_optimization.md",
+      "category": "Guide",
+      "reason": "Safe BO公開APIと理論の対応、制限事項、Notebook導線を説明する日本語ガイド。"
+    },
+    {
+      "path": "docs/optimization/turbo-m.md",
+      "category": "Guide",
+      "reason": "TuRBO-m公開API、Notebook導線、制限事項をまとめた利用者向け文書。"
+    },
+    {
+      "path": "docs/theory/25_safe_bayesian_optimization.md",
+      "category": "Theory",
+      "reason": "Safe BOの安全集合、信頼区間、初期安全点、保証の仮定を説明する純理論章。"
+    },
+    {
+      "path": "docs/theory/26_transfer_bayesian_optimization.md",
+      "category": "Theory",
+      "reason": "Transfer BO、RGPE、TAF、負の転移を説明する日本語理論章。"
+    },
+    {
+      "path": "docs/theory/27_combinatorial_bayesian_optimization.md",
+      "category": "Theory",
+      "reason": "Phase 10 combinatorial BO mathematical background."
+    },
+    {
+      "path": "docs/theory/28_causal_bayesian_optimization.md",
+      "category": "Theory",
+      "reason": "Known-DAG causal BO mathematical foundations, do-operator, intervention GP and cost-aware EI."
+    },
+    {
+      "path": "docs/theory/29_contextual_bayesian_optimization.md",
+      "category": "Theory",
+      "reason": "Phase 8 contextual Bayesian optimization mathematical foundations."
+    },
+    {
+      "path": "docs/theory/30_multiclass_classification.md",
+      "category": "Theory",
+      "reason": "Independent multiclass GP classification mathematical theory extracted from chapter 24."
+    },
+    {
+      "path": "docs/theory/31_ordinal_classification.md",
+      "category": "Theory",
+      "reason": "Independent ordered-probit / ordinal GP classification mathematical theory extracted from chapter 24."
+    },
+    {
+      "path": "docs/theory/32_heterogeneous_classification_constraints.md",
+      "category": "Theory",
+      "reason": "Mathematical formulation and limitations of classification feasibility weighting."
+    },
+    {
+      "path": "docs/theory/33_decoupled_bayesian_optimization.md",
+      "category": "Theory",
+      "reason": "Mathematical foundations of decoupled Bayesian optimization and partial observations."
+    },
+    {
       "path": "docs/theory/dynamic_bo.md",
       "category": "Theory",
       "reason": "Mathematical foundations of time-varying Bayesian optimization."
     },
     {
-      "path": "docs/guide/dynamic_bo.md",
-      "category": "Guide",
-      "reason": "Dynamic BO API contracts, model selection and evaluation guidance."
+      "path": "docs/theory/temporal_classification.md",
+      "category": "Theory",
+      "reason": "Temporal categorical prediction, calibration and decision theory"
+    },
+    {
+      "path": "docs/theory/temporal_forecasting.md",
+      "category": "Theory",
+      "reason": "Probabilistic multi-horizon forecasting, pathwise conditioning and proper scoring rules."
+    },
+    {
+      "path": "docs/theory/temporal_online_gp.md",
+      "category": "Theory",
+      "reason": "Mathematical foundations of online Gaussian processes, weighted likelihoods, streaming variational inference and drift adaptation."
+    },
+    {
+      "path": "docs/unified_factory_design.md",
+      "category": "Design",
+      "reason": "Unified Factory and Capability-based Workflow API design contract and phased implementation gates."
+    },
+    {
+      "path": "examples/combinatorial_bo_benchmark.md",
+      "category": "Engineering",
+      "reason": "Phase 9 combinatorial benchmark methodology and limitations."
+    },
+    {
+      "path": "examples/notebooks/benchmarks/README.md",
+      "category": "Notebook Guide",
+      "reason": "Benchmark notebook index and execution commands."
+    },
+    {
+      "path": "examples/notebooks/case_studies/README.md",
+      "category": "Notebook Guide",
+      "reason": "Real-data case study index, setup, and execution modes."
     }
   ],
   "status": "Documentation restructuring complete; local validation passed. Remote CI has not been run.",

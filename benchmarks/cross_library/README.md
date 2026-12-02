@@ -192,5 +192,5 @@ audit fix, and prioritizes follow-up work.
 Read the [Japanese report](../../docs/benchmarks/cross_library/README.md) or
 [English report](../../docs/benchmarks/cross_library/report_en.md). The
 [reproduction guide](../../docs/benchmarks/cross_library/reproduction.md) links
-the archived evidence, a [comparison notebook](../../examples/notebooks/benchmarks/cross_library_comparison.ipynb), and a
+the archived evidence, a [comparison notebook](../notebooks/cross_library_comparison.ipynb), and a
 two-seed matched campaign.
