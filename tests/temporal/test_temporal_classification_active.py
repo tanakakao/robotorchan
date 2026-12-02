@@ -28,7 +28,9 @@ from robotorchan.optim.dynamic import optimize_acqf_at_time
 def test_temporal_classification_candidates(cls, classes, q):
     t = torch.linspace(0, 0.4, 9, dtype=torch.double)
     X = torch.stack((t, torch.linspace(0, 1, len(t), dtype=t.dtype)), -1)
-    Y = (torch.arange(len(t)) % classes).to(X)[:, None]
+    Y = (torch.arange(len(t), device=X.device) % classes)[:, None]
+    if classes == 2:
+        Y = Y.to(X)
     kwargs = {"num_classes": classes} if classes > 2 else {}
     model = cls(X, Y, inducing_points=X[::2].clone(), **kwargs)
     model.fit(epochs=2)
@@ -37,9 +39,7 @@ def test_temporal_classification_candidates(cls, classes, q):
     if classes == 2:
         methods.append("straddle")
     for method in methods:
-        acq = make_temporal_classification_acquisition(
-            model, method=method, q=q, num_samples=8
-        )
+        acq = make_temporal_classification_acquisition(model, method=method, q=q, num_samples=8)
         candidate, value = optimize_acqf_at_time(
             acq,
             X.new_tensor([[0, 0], [1, 1]]),
