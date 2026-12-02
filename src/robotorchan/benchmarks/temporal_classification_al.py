@@ -58,9 +58,7 @@ def run_temporal_classification_al_benchmark(
     times = torch.linspace(0.35, 0.75, rounds, dtype=t.dtype)
     arrivals = times + delay
     bounds = X.new_tensor([[0, 0], [1.5, 1]])
-    future = torch.cartesian_prod(
-        X.new_tensor([1.3, 1.4]), torch.linspace(0, 1, 21, dtype=t.dtype)
-    )
+    future = torch.cartesian_prod(X.new_tensor([1.3, 1.4]), torch.linspace(0, 1, 21, dtype=t.dtype))
 
     def truth(z):
         score = z[:, 1] - 0.2 * z[:, 0]
