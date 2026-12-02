@@ -101,7 +101,24 @@ def optimize_acqf_torch(
     if fixed_features:
         columns = sorted(fixed_features)
         free = [i for i in range(bounds.shape[-1]) if i not in fixed_features]
+        if any(i < 0 or i >= bounds.shape[-1] for i in columns):
+            raise ValueError("Fixed feature index is out of range.")
         fixed_values = [torch.as_tensor(fixed_features[i]).to(bounds) for i in columns]
+        for column, fixed_value in zip(columns, fixed_values, strict=True):
+            if fixed_value.numel() != 1 and fixed_value.shape != (q,):
+                raise ValueError("Fixed feature values must be scalar or have shape (q,).")
+            if not torch.isfinite(fixed_value).all() or (
+                (fixed_value < bounds[0, column]) | (fixed_value > bounds[1, column])
+            ).any():
+                raise ValueError("Fixed feature values must be finite and within bounds.")
+        fixed_values = [v.reshape(()) if v.numel() == 1 else v for v in fixed_values]
+        if not free:
+            candidate = torch.stack([v.expand(q) for v in fixed_values], dim=-1)
+            violation = candidate_constraint_violation(candidate, candidate_constraints)
+            if constraint_mode == "strict" and bool((violation > 0).any()):
+                raise ValueError("PyTorch optimizer found no feasible candidate.")
+            with torch.no_grad():
+                return candidate, acq_function(candidate)
         fixed_wrapper = FixedFeatureAcquisitionFunction(
             acq_function=search_function,
             d=bounds.shape[-1],
