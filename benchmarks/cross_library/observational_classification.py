@@ -2,10 +2,12 @@
 
 from case_studies.observational_classification import (
     BATCH,
+    EPOCHS,
     INITIAL_PER_CLASS,
     METHODS,
     ROUNDS,
     SOURCES,
+    SPLIT_SEED,
     TASKS,
     UCI,
     classification_metrics,
@@ -18,10 +20,12 @@ from case_studies.observational_classification import (
 
 __all__ = [
     "BATCH",
+    "EPOCHS",
     "INITIAL_PER_CLASS",
     "METHODS",
     "ROUNDS",
     "SOURCES",
+    "SPLIT_SEED",
     "TASKS",
     "UCI",
     "classification_metrics",
