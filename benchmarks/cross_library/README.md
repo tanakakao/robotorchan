@@ -10,15 +10,16 @@ Comparisons use the existing benchmark problems, trajectory format and metrics.
 | --- | --- |
 | [Public comparison reports](../../docs/benchmarks/cross_library/README.md) | Japanese and English reports, reproduction instructions, and verification record |
 | [Benchmark notebooks](../notebooks/README.md) | Executable examples and a cross-library notebook that reads archived results |
-| `benchmarks/cross_library/` | Runners, adapters, configurations, lockfiles, and analysis code |
-| `benchmarks/cross_library/surrogates/` | Surrogate-model comparison, probabilistic prediction, scaling runners and plots |
-| `benchmarks/cross_library/acquisition_optimizers/` | Acquisition-optimizer domain comparison runner and plots |
+| `benchmarks/cross_library/` | Compatibility entry points, configurations and lockfiles |
+| `benchmarks/cross_library/optimization/` | Optimization runner, campaign launcher, adapters and statistical analysis |
+| `benchmarks/cross_library/surrogates/` | Surrogate-model comparison, probabilistic prediction, scaling runners, reports and plots |
+| `benchmarks/cross_library/acquisition_optimizers/` | Acquisition-optimizer domain comparison runner, reports and plots |
 | `benchmarks/cross_library/workflows/` | Public API comparison probes and examples |
 | `benchmarks/cross_library/common/` | Shared surrogate and optimizer statistical summaries |
-| `benchmarks/cross_library/case_studies/` | Real-data, materials, cost-aware, binary quality and process-window runners and coverage inventory |
-| `benchmarks/cross_library/active_learning/` | Active learning comparison runner |
-| `benchmarks/cross_library/advanced_bo/` | Advanced BO comparison implementations (TuRBO, Safe BO, multi-fidelity, transfer, combinatorial, preference/contextual, causal, decoupled, robust and lookahead) |
-| `benchmarks/cross_library/*_plot.py` and migrated runner entry points | Backward-compatible CLI and Python import entry points |
+| `benchmarks/cross_library/case_studies/` | Real-data, materials, cost-aware, binary quality and process-window runners, reports and coverage inventory |
+| `benchmarks/cross_library/active_learning/` | Active learning comparison runners and reports |
+| `benchmarks/cross_library/advanced_bo/` | Advanced BO comparison runners and reports (TuRBO, Safe BO, multi-fidelity, transfer, combinatorial, preference/contextual, causal, decoupled, robust and lookahead) |
+| Migrated runner, report and plot entry points | Backward-compatible CLI and Python import entry points |
 | `benchmarks/cross_library/*-results/` | Archived manifests, execution records, summaries, and figures grouped by campaign |
 
 ## Reproduce the smoke run
