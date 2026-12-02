@@ -9,9 +9,12 @@ Comparisons use the existing benchmark problems, trajectory format and metrics.
 | Location | Contents |
 | --- | --- |
 | [Public comparison reports](../../docs/benchmarks/cross_library/README.md) | Japanese and English reports, reproduction instructions, and verification record |
-| [Benchmark notebooks](../../examples/notebooks/benchmarks/README.md) | Executable examples and a cross-library notebook that reads archived results |
+| [Benchmark notebooks](../notebooks/README.md) | Executable examples and a cross-library notebook that reads archived results |
 | `benchmarks/cross_library/` | Runners, adapters, configurations, lockfiles, and analysis code |
-| `benchmarks/cross_library/phase*-results/` | Archived manifests, execution records, summaries, and figures grouped by campaign |
+| `benchmarks/cross_library/surrogates/` | Surrogate-model comparison and scaling plot implementations |
+| `benchmarks/cross_library/acquisition_optimizers/` | Acquisition-optimizer comparison plot implementation |
+| `benchmarks/cross_library/*_plot.py` | Backward-compatible CLI and Python import entry points |
+| `benchmarks/cross_library/*-results/` | Archived manifests, execution records, summaries, and figures grouped by campaign |
 
 ## Reproduce the smoke run
 
