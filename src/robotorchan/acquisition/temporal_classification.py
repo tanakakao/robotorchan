@@ -129,7 +129,7 @@ class TemporalClassificationInformationGain(AcquisitionFunction):
         q = X.shape[-2]
         c = self.num_classes
         if c**q > 256 or X.shape[-1] != self.reference_X.shape[-1]:
-            raise ValueError("Expected matching input dimensions and num_classes**(q + pending) <= 256")
+            raise ValueError("Expected matching dimensions and at most 256 joint label states")
         reference = self.reference_X.to(X).expand(*X.shape[:-2], -1, -1)
         samples = self.model.sample_class_probabilities(
             torch.cat((X, reference), dim=-2), sample_shape=torch.Size([self.num_samples])
