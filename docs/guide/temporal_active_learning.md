@@ -1,0 +1,89 @@
+# Temporal Active Learning 実装ガイド
+
+対応する[理論](../theory/temporal_active_learning.md)では、将来予測領域の情報量と未到着観測の条件付けを導出する。
+
+## 1. 構成と担当範囲
+
+| 目的 | クラス・関数 | 担当 |
+| --- | --- | --- |
+| 回帰の将来分散削減 | TemporalIntegratedVarianceReduction | Implemented |
+| 結合ガウス情報量 | TemporalInformationGain | Implemented |
+| 候補自身の情報量 | TemporalUncertainty | Implemented |
+| 境界重み付き分散削減 | TemporalLevelSetReduction | Extended |
+| 未到着観測への条件付け | TemporalConditionalVarianceReduction / TemporalConditionalInformationGain / TemporalConditionalLevelSetReduction | Extended |
+| 分類の通常AL | make_temporal_classification_acquisition | Delegated |
+| 分類の将来ラベル情報量 | TemporalClassificationInformationGain | Implemented |
+| 費用・遅延 | TemporalCostAwareAcquisition | Extended |
+| 逐次観測 | run_temporal_al | Implemented |
+
+回帰系は[temporal_active.py](../../src/robotorchan/acquisition/temporal_active.py)、
+分類系は[temporal_classification.py](../../src/robotorchan/acquisition/temporal_classification.py)、
+費用は[temporal_cost.py](../../src/robotorchan/acquisition/temporal_cost.py)を参照する。
+
+## 2. Tensor契約とモデル選択
+
+候補は t-batch × q × d、参照点は m × d、未到着入力は p × d。
+時刻・操作変数・コンテキストを同じ列順で保持する。回帰系は単一出力ガウス事後分布と結合共分散を必要とする。
+単に平均と分散を返すモデルでは候補と参照の相関を計算できない。
+分類系は num_classes と sample_class_probabilities を使用し、サンプル × t-batch × 点数 × クラス数を要求する。
+二値ラベルは浮動小数、マルチクラス・順序ラベルは整数の既存モデル契約に従う。
+
+## 3. 回帰の内部計算
+
+TemporalIntegratedVarianceReduction.forward は候補と参照を結合して posterior を一度取得する。
+候補共分散に観測ノイズを加え、Cholesky分解と三角行列求解から参照点の分散削減を求める。
+逆行列を直接構成せず、候補間の相関を保持する。
+TemporalInformationGain は参照共分散にも正則化を加え、条件付き候補共分散と元の候補共分散の対数行列式差を計算する。
+TemporalUncertainty は参照集合を必要としない。
+TemporalLevelSetReduction は構築時の超過確率から境界重みを作り、IVRの計算を再利用する。
+
+条件付きクラスの forward は未到着入力を候補に連結し、結合効用から未到着入力単独の効用を引く。
+set_X_pending により入力集合を更新・解除できる。境界重みは現在の事後分布で固定される。
+観測分散は標準偏差ではなく分散を指定する。
+
+## 4. 分類の内部計算
+
+make_temporal_classification_acquisition は既存の entropy、margin、BALD、probability variance、straddle の実装を選択する。
+TemporalClassificationInformationGain.forward は未到着入力・候補・参照を一括してサンプリングし、
+候補ラベル列の全組合せの確率と参照ラベル確率の積をサンプル平均する。
+_label_information は結合確率と周辺確率の積から相互情報量を計算する。
+未到着ラベルの周辺化は同じ結合確率から行うため、別々のMonte Carlo推定値を引く方式ではない。
+列挙は256状態までに制限される。例えば3クラスでは候補と未到着点の合計が5点までである。
+通常の分類獲得関数と将来予測を対象にするEPIGは目的に応じて選択する。
+確率サンプルは確率的なので、勾配ベース最適化の安定性は別途検証が必要である。
+
+## 5. 費用と予測シナリオ
+
+TemporalCostAwareAcquisition は基礎獲得関数の非負効用を受け取り、
+候補ごとの正の費用と非負遅延からバッチ費用・最大遅延を計算する。
+費用関数と遅延関数は候補の最後の特徴次元を除いた形状を返す。
+予測シナリオとの合成は既存の ForecastAwareAcquisition を利用できる。
+費用がシナリオ依存ならラッパーの順序により評価対象が変わる。
+
+## 6. 逐次観測ループ
+
+[run_temporal_al](../../src/robotorchan/optim/temporal_active.py) は
+意思決定時刻、対象時刻、到着時刻の配列を受け取る。
+各反復で到着済みの行だけを選び、到着順に並べ、select_training と window_size を適用する。
+fit_model コールバックがモデルを構築・学習し、make_acquisition が現在のモデルと未到着入力から獲得関数を構築する。
+候補生成は既存の時刻固定Optimizerに委譲し、MixedVariableSpace と CandidateConstraints を利用する。
+時刻とコンテキストは最適化対象ではなく固定特徴として扱う。
+evaluate はシミュレーション上の結果を生成するが、到着時刻までは学習に公開しない。
+結果には候補・観測値・各時刻・学習件数・獲得値・保持行番号が記録される。
+実験装置への非同期ジョブ投入や永続的な実験管理はこのループの責務ではない。
+
+## 7. 保持方針
+
+[TemporalDriftRetention](../../src/robotorchan/temporal/active_retention.py) は隣接窓の標準化平均差で保持範囲を切り替える。
+分類ではクラス確率やone-hot特徴による分布比較が適切である。
+保持方針はステートレスであり、過去データを恒久的に破棄する再開始境界ではない。
+サンプリング方針の変化による見かけのドリフトにも注意する。
+
+## 8. 適用と検証の境界
+
+回帰の条件付き情報量は独立同分散の観測ノイズを仮定する。
+分類のEPIGは有限サンプル近似であり、参照ラベル全体の結合情報量ではない。
+境界推定は固定境界重みを用いる代理基準である。
+Mixed・制約・qバッチの対応はOptimizer固有の能力に従う。
+Random、Sobol、DEの回帰統合、およびRandom、SobolのMixed分類統合は
+[テスト群](../../tests/temporal)で検証する。全モデルと全Optimizerの直積を保証するものではない。
