@@ -1,0 +1,3 @@
+# Install after the cross-library CPU lock. Optional Phase 7 comparison only.
+makefun==1.16.0 --hash=sha256:43baa4c3e7ae2b17de9ceac20b669e9a67ceeadff31581007cca20a07bbe42c4
+scikit-activeml==1.0.1 --hash=sha256:e55e6259251a894053559df04b5756d9336eb0966b066db0e9590e70770b9d6c
