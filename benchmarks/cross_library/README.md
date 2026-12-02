@@ -13,6 +13,7 @@ Comparisons use the existing benchmark problems, trajectory format and metrics.
 | `benchmarks/cross_library/` | Runners, adapters, configurations, lockfiles, and analysis code |
 | `benchmarks/cross_library/surrogates/` | Surrogate-model comparison and scaling plot implementations |
 | `benchmarks/cross_library/acquisition_optimizers/` | Acquisition-optimizer comparison plot implementation |
+| `benchmarks/cross_library/advanced_bo/` | TuRBO and Safe BO comparison implementations |
 | `benchmarks/cross_library/*_plot.py` | Backward-compatible CLI and Python import entry points |
 | `benchmarks/cross_library/*-results/` | Archived manifests, execution records, summaries, and figures grouped by campaign |
 
@@ -159,6 +160,12 @@ combinatorial BO, preference BO, contextual BO, causal BO, decoupled BO,
 input-robust BO, and lookahead BO. The report maps each planned area to an
 executed comparison or a theoretical reference and includes seed-paired
 estimates and reproducibility instructions.
+
+The TuRBO and Safe BO runners retain their original CLI paths (`turbo_comparison.py`
+and `safe_bo_comparison.py`). Their implementations live in `advanced_bo/`.
+From `benchmarks/cross_library`, the equivalent module entry points are
+`python -m advanced_bo.turbo_comparison --help` and
+`python -m advanced_bo.safe_bo_comparison --help`.
 
 ## Phase 7 active learning comparisons
 
