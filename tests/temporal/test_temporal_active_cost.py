@@ -10,9 +10,7 @@ from robotorchan.optim.dynamic import optimize_acqf_at_time
 
 @pytest.mark.parametrize("q", [1, 2])
 def test_forecast_cost_delay(q):
-    X = torch.tensor(
-        [[0.0, 0.0, 0.2], [0.2, 0.5, 0.4], [0.4, 1.0, 0.6]], dtype=torch.double
-    )
+    X = torch.tensor([[0.0, 0.0, 0.2], [0.2, 0.5, 0.4], [0.4, 1.0, 0.6]], dtype=torch.double)
     model = make_dynamic_gp(X, X[:, 1:2], decision_time=0.4).eval()
     future = X.new_tensor([[0.8, 0.3, 0.4], [0.9, 0.7, 0.6]])
     base = TemporalIntegratedVarianceReduction(model, future, observation_variance=0.01)
@@ -26,18 +24,18 @@ def test_forecast_cost_delay(q):
     def delay(z):
         return 0.1 + z[..., 1]
 
-    adjusted = TemporalCostAwareAcquisition(
-        forecast, cost=cost, delay=delay, discount_rate=2.0
-    )
+    adjusted = TemporalCostAwareAcquisition(forecast, cost=cost, delay=delay, discount_rate=2.0)
     candidate = X[:q].clone()
     candidate[:, 0] = 0.5
     candidate = candidate.unsqueeze(0)
     first, second = candidate.clone(), candidate.clone()
     first[..., 2] = 0.2
     second[..., 2] = 0.8
-    expected = (0.25 * base(first) + 0.75 * base(second)) * (
-        -2 * delay(candidate).amax(-1)
-    ).exp() / cost(candidate).sum(-1)
+    expected = (
+        (0.25 * base(first) + 0.75 * base(second))
+        * (-2 * delay(candidate).amax(-1)).exp()
+        / cost(candidate).sum(-1)
+    )
     torch.testing.assert_close(adjusted(candidate), expected)
     proposed, value = optimize_acqf_at_time(
         adjusted,
