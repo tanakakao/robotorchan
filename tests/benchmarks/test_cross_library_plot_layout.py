@@ -28,6 +28,6 @@ def test_plot_implementations_and_legacy_entry_points() -> None:
             and node.module == f"{directory}.{filename.removesuffix('.py')}"
             for node in legacy_ast.body
         )
-        assert any(
-            isinstance(node, ast.If) for node in legacy_ast.body
-        ), "Legacy CLI entry point must remain executable"
+        assert any(isinstance(node, ast.If) for node in legacy_ast.body), (
+            "Legacy CLI entry point must remain executable"
+        )
