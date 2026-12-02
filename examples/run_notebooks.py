@@ -96,6 +96,9 @@ DEFAULT_NOTEBOOKS = [
     "wine_quality_ordinal.ipynb",
     "rice_variety_binary.ipynb",
     "titanium_decoupled_measurement.ipynb",
+    "yacht_speed_robust_optimization.ipynb",
+    "corn_nir_moisture_active_learning.ipynb",
+    "corn_nir_band_selection.ipynb",
 ]
 
 SLOW_NOTEBOOKS = [

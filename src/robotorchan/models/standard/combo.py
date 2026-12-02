@@ -49,8 +49,10 @@ class COMBOSurrogate(SingleTaskGP):
     """BoTorch-compatible GP with a binary graph-diffusion kernel.
 
     Supports standard SingleTaskGP fit, posterior, and acquisition APIs.
-    Phase 7 is restricted to binary inputs and single-output regression.
+    Supports binary inputs and single-output regression.
     """
+
+    supports_fit = True
 
     def __init__(
         self,
