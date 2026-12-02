@@ -145,7 +145,7 @@ def run_temporal_al(
         model.eval()
         acquisition = make_acquisition(model, float(clock), float(target_times[i]), pending)
         options = {"raw_samples": num_candidates, **(optimizer_kwargs or {})}
-        if optimizer == "sobol":
+        if optimizer in {"random", "sobol", "de", "cmaes", "ga", "pso", "hybrid"}:
             options.setdefault("seed", seed + i)
         candidate, value = optimize_acqf_at_time(
             acquisition,
