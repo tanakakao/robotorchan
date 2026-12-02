@@ -11,6 +11,7 @@ from typing import Any, Literal
 
 import torch
 from botorch.acquisition.acquisition import AcquisitionFunction
+from botorch.acquisition.fixed_feature import FixedFeatureAcquisitionFunction
 from botorch.generation.gen import gen_candidates_torch
 from botorch.optim import optimize_acqf as botorch_optimize_acqf
 from torch import Tensor
@@ -92,17 +93,42 @@ def optimize_acqf_torch(
         )
         else acq_function
     )
+    # Reduce fixed coordinates explicitly before invoking the torch generator.
+    # Its internal fixed-feature path may clamp reduced candidates with full bounds.
+    search_bounds = bounds
+    initial_conditions = batch_initial_conditions
+    fixed_wrapper = None
+    if fixed_features:
+        columns = sorted(fixed_features)
+        free = [i for i in range(bounds.shape[-1]) if i not in fixed_features]
+        fixed_values = [torch.as_tensor(fixed_features[i]).to(bounds) for i in columns]
+        fixed_wrapper = FixedFeatureAcquisitionFunction(
+            acq_function=search_function,
+            d=bounds.shape[-1],
+            columns=columns,
+            values=fixed_values,
+        )
+        search_function = fixed_wrapper
+        search_bounds = bounds[:, free]
+        if initial_conditions is not None:
+            initial_conditions = initial_conditions[..., free]
     candidate, value = botorch_optimize_acqf(
         acq_function=search_function,
-        bounds=bounds,
+        bounds=search_bounds,
         q=q,
         num_restarts=num_restarts,
         raw_samples=raw_samples,
         options=None if options is None else dict(options),
-        fixed_features=fixed_features,
-        batch_initial_conditions=batch_initial_conditions,
+        batch_initial_conditions=initial_conditions,
         gen_candidates=gen_candidates,
     )
+    if fixed_wrapper is not None:
+        # Restore full coordinates without relying on private wrapper methods.
+        full = bounds.new_empty((*candidate.shape[:-1], bounds.shape[-1]))
+        full[..., free] = candidate
+        for column, fixed_value in zip(columns, fixed_values, strict=True):
+            full[..., column] = fixed_value
+        candidate = full
     if (
         candidate_constraints.inequality_constraints
         or candidate_constraints.equality_constraints
