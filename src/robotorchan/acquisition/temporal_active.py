@@ -52,6 +52,11 @@ class TemporalIntegratedVarianceReduction(AcquisitionFunction):
         self.register_buffer("weights", (weights / weights.sum()).detach().clone())
         self.register_buffer("noise", reference_X.new_tensor(observation_variance))
 
+    def set_X_pending(self, X_pending: Tensor | None = None) -> None:
+        if X_pending is not None and X_pending.numel():
+            raise NotImplementedError("Use a pending-conditioned temporal acquisition instead.")
+        super().set_X_pending(None)
+
     @t_batch_mode_transform()
     def forward(self, X: Tensor) -> Tensor:
         if X.shape[-1] != self.reference_X.shape[-1]:
