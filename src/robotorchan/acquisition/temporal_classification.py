@@ -5,7 +5,7 @@ from typing import Literal
 from botorch.acquisition.acquisition import AcquisitionFunction
 from botorch.models.model import Model
 
-from robotorchan.acquisition.active_learning import (
+from robotorchan.acquisition.active_learning.classification import (
     BALD,
     LatentStraddle,
     MarginUncertainty,
