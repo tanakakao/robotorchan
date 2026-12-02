@@ -124,3 +124,19 @@ def test_temporal_uncertainty_and_level_set(q):
         )
         torch.testing.assert_close(proposed[:, 0], X.new_full((q,), 0.5))
         assert torch.isfinite(value).all()
+
+
+def test_unconditional_temporal_acquisitions_reject_pending():
+    X = torch.tensor([[0.0, 0.0], [0.2, 0.5], [0.4, 1.0]], dtype=torch.double)
+    model = make_dynamic_gp(X, X[:, 1:2], decision_time=0.4).eval()
+    reference = X.new_tensor([[0.8, 0.3], [0.9, 0.7]])
+    acquisitions = (
+        TemporalIntegratedVarianceReduction(model, reference, observation_variance=0.01),
+        TemporalInformationGain(model, reference, observation_variance=0.01),
+        TemporalLevelSetReduction(model, reference, threshold=0.5, observation_variance=0.01),
+    )
+    for acquisition in acquisitions:
+        with pytest.raises(NotImplementedError, match="pending-conditioned"):
+            acquisition.set_X_pending(X[:1])
+        acquisition.set_X_pending(None)
+        assert torch.isfinite(acquisition(X[:1])).all()
