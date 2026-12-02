@@ -1,6 +1,7 @@
 # Temporal Active Learning 実装ガイド
 
 対応する[理論](../theory/temporal_active_learning.md)では、将来予測領域の情報量と未到着観測の条件付けを導出する。
+実行例と可視化は[Notebook 82](../../examples/notebooks/82_temporal_active_learning.ipynb)を参照する。
 
 ## 1. 構成と担当範囲
 
