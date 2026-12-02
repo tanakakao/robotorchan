@@ -1,8 +1,8 @@
-"""Compatibility entry point; implementation lives in surrogates/surrogate_comparison_plot.py."""
+"""Compatibility entry point for the surrogates plotting implementation."""
 
-from surrogates.surrogate_comparison_plot import TASK_METRICS, METHOD_LABELS, main, plot
+from surrogates.surrogate_comparison_plot import METHOD_LABELS, TASK_METRICS, main, plot
 
-__all__ = ["TASK_METRICS","METHOD_LABELS","main","plot"]
+__all__ = ["METHOD_LABELS", "TASK_METRICS", "main", "plot"]
 
 
 if __name__ == "__main__":
