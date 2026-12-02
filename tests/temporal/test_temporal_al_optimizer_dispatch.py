@@ -19,8 +19,8 @@ from robotorchan.optim.dynamic import optimize_acqf_at_time
             "hybrid",
             {
                 "optimizer_options": {
-                    "global_optimizer": "sobol",
-                    "global_options": {"num_samples": 16},
+                    "global_optimizer": "pso",
+                    "global_options": {"swarm_size": 12, "iterations": 2},
                     "local_options": {"maxiter": 5},
                 }
             },
