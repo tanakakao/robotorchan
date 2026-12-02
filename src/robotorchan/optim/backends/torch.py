@@ -107,9 +107,10 @@ def optimize_acqf_torch(
         for column, fixed_value in zip(columns, fixed_values, strict=True):
             if fixed_value.numel() != 1 and fixed_value.shape != (q,):
                 raise ValueError("Fixed feature values must be scalar or have shape (q,).")
-            if not torch.isfinite(fixed_value).all() or (
-                (fixed_value < bounds[0, column]) | (fixed_value > bounds[1, column])
-            ).any():
+            if (
+                not torch.isfinite(fixed_value).all()
+                or ((fixed_value < bounds[0, column]) | (fixed_value > bounds[1, column])).any()
+            ):
                 raise ValueError("Fixed feature values must be finite and within bounds.")
         fixed_values = [v.reshape(()) if v.numel() == 1 else v for v in fixed_values]
         if not free:
@@ -123,7 +124,7 @@ def optimize_acqf_torch(
             acq_function=search_function,
             d=bounds.shape[-1],
             columns=columns,
-            values=fixed_values,
+            values=torch.stack([v.expand(q) for v in fixed_values], dim=-1),
         )
         search_function = fixed_wrapper
         search_bounds = bounds[:, free]
