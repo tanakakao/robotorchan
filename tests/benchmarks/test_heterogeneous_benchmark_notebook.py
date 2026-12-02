@@ -4,10 +4,7 @@ import json
 from pathlib import Path
 
 NOTEBOOK = (
-    Path(__file__).resolve().parents[2]
-    / "benchmarks"
-    / "notebooks"
-    / "heterogeneous_bo.ipynb"
+    Path(__file__).resolve().parents[2] / "benchmarks" / "notebooks" / "heterogeneous_bo.ipynb"
 )
 
 
