@@ -31,7 +31,7 @@ LABELS = {
 
 def read_trials(campaign, data_dir):
     manifest = json.loads((campaign / "manifest.json").read_text())
-    runner = Path(__file__).resolve().parents[1] / "observational_classification.py"
+    runner = Path(__file__).with_name("observational_classification.py")
     if hashlib.sha256(runner.read_bytes()).hexdigest() != manifest["runner_sha256"]:
         raise ValueError("Runner and manifest hashes differ.")
     seeds = manifest["seeds"]
