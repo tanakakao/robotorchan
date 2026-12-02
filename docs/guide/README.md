@@ -328,3 +328,4 @@ TheoryとGuideは主要章の章番号とファイル名を対応させていま
 
 [時系列分類の実装ガイド](temporal_classification.md)：分類確率・再帰・MultiTask・校正・適応的再学習・BO/AL。対応する[理論](../theory/temporal_classification.md)と[Notebook 80](../../examples/notebooks/80_temporal_classification.ipynb)を参照してください。
 - [Dynamic Bayesian Optimization](dynamic_bo.md)
+- [Temporal Active Learning](temporal_active_learning.md)
