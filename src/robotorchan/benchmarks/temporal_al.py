@@ -89,7 +89,7 @@ def run_temporal_al_benchmark(
                 model.fit(optimizer_kwargs={"options": {"maxiter": fit_steps}})
                 return model.eval()
 
-            def acquisition(model, clock, target, pending):
+            def acquisition(model, clock, target, pending, name=name):
                 if name == "random":
                     return RandomUtility(model)
                 if name == "uncertainty":
