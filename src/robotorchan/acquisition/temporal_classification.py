@@ -119,9 +119,8 @@ class TemporalClassificationInformationGain(AcquisitionFunction):
             raise ValueError("Probability samples must preserve joint input and class dimensions")
         candidate = samples[..., :q, :]
         target = samples[..., q:, :]
-        labels = torch.cartesian_prod(*[torch.arange(c, device=X.device) for _ in range(q)]).reshape(
-            -1, q
-        )
+        class_indices = torch.arange(c, device=X.device)
+        labels = torch.cartesian_prod(*[class_indices for _ in range(q)]).reshape(-1, q)
         index = labels.reshape(*((1,) * (candidate.ndim - 2)), -1, q, 1)
         selected = (
             candidate.unsqueeze(-3)
