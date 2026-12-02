@@ -1,7 +1,10 @@
 import pytest
 import torch
 
-from robotorchan.acquisition.temporal_active import TemporalIntegratedVarianceReduction
+from robotorchan.acquisition.temporal_active import (
+    TemporalConditionalVarianceReduction,
+    TemporalIntegratedVarianceReduction,
+)
 from robotorchan.acquisition.temporal_classification import make_temporal_classification_acquisition
 from robotorchan.models.classification.binary.standard.single_task import (
     BinarySingleTaskGPClassifier,
@@ -99,6 +102,10 @@ def test_mixed_constrained_window():
     def acquisition(model, clock, target, pending):
         return TemporalIntegratedVarianceReduction(model, X, observation_variance=0.01)
 
+    def retain(x, y, arrivals, clock):
+        assert (arrivals <= clock).all()
+        return x[:, 0] >= clock - 0.5
+
     result = run_temporal_al(
         X,
         X[:, 1:2],
@@ -112,10 +119,34 @@ def test_mixed_constrained_window():
         evaluate=lambda z: z[:, 1:2],
         q=2,
         window_size=3,
+        select_training=retain,
+        optimizer="sobol",
+        optimizer_kwargs={"raw_samples": 32},
         variable_space=space,
         constraints=constraints,
         num_candidates=32,
     )
     assert result.training_counts.tolist() == [3, 3]
+    assert result.retained_indices[0].tolist() == [1, 2, 3]
+    assert result.retained_indices[1].tolist() == [3, 4, 5]
     assert (result.candidates[..., 1] >= 0.4 - 1e-6).all()
     assert ((result.candidates[..., 2] == 0) | (result.candidates[..., 2] == 1)).all()
+
+
+@pytest.mark.parametrize("q", [1, 2])
+def test_pending_variance_reduction(q):
+    X = torch.tensor([[0.0, 0.1], [0.2, 0.5], [0.4, 0.9]], dtype=torch.double)
+    model = make_dynamic_gp(X, X[:, 1:2], decision_time=0.4).eval()
+    reference = X.new_tensor([[0.8, 0.2], [0.9, 0.7]])
+    pending = X.new_tensor([[0.6, 0.2]])
+    candidate = X.new_tensor([[0.6, 0.2], [0.6, 0.7]])[:q].unsqueeze(0)
+    base = TemporalIntegratedVarianceReduction(model, reference, observation_variance=0.01)
+    conditional = TemporalConditionalVarianceReduction(
+        model, reference, observation_variance=0.01, X_pending=pending
+    )
+    joint = torch.cat((pending.unsqueeze(0), candidate), dim=-2)
+    expected = base(joint) - base(pending.unsqueeze(0))
+    torch.testing.assert_close(conditional(candidate), expected)
+    assert (conditional(candidate) <= base(candidate) + 1e-10).all()
+    conditional.set_X_pending(None)
+    torch.testing.assert_close(conditional(candidate), base(candidate))
