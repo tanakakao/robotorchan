@@ -70,6 +70,24 @@ def test_temporal_classification_candidates(cls, classes, q):
     torch.testing.assert_close(candidate[:, 0], X.new_full((q,), 0.6))
     assert torch.isfinite(value).all()
     assert (value >= 0).all()
+    information.set_X_pending(X[-1:])
+    pending_candidate, pending_value = optimize_acqf_at_time(
+        information,
+        X.new_tensor([[0, 0], [1, 1]]),
+        decision_time=0.4,
+        target_time=0.6,
+        q=q,
+        optimizer="sobol",
+        raw_samples=8,
+        seed=7,
+    )
+    assert pending_candidate.shape == (q, 2)
+    assert torch.isfinite(pending_value).all()
+    assert (pending_value >= 0).all()
+    information.set_X_pending(X)
+    with pytest.raises(ValueError, match="256"):
+        information(candidate)
+    information.set_X_pending(None)
     if classes > 2:
         with pytest.raises(ValueError, match="binary"):
             make_temporal_classification_acquisition(model, method="straddle", q=q)
