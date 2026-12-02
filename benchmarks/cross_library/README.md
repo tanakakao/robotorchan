@@ -13,6 +13,9 @@ Comparisons use the existing benchmark problems, trajectory format and metrics.
 | `benchmarks/cross_library/` | Runners, adapters, configurations, lockfiles, and analysis code |
 | `benchmarks/cross_library/surrogates/` | Surrogate-model comparison, probabilistic prediction, scaling runners and plots |
 | `benchmarks/cross_library/acquisition_optimizers/` | Acquisition-optimizer domain comparison runner and plots |
+| `benchmarks/cross_library/workflows/` | Public API comparison probes and examples |
+| `benchmarks/cross_library/common/` | Shared surrogate and optimizer statistical summaries |
+| `benchmarks/cross_library/case_studies/` | Archived case-study coverage inventory |
 | `benchmarks/cross_library/active_learning/` | Active learning comparison runner |
 | `benchmarks/cross_library/advanced_bo/` | Advanced BO comparison implementations (TuRBO, Safe BO, multi-fidelity, transfer, combinatorial, preference/contextual, causal, decoupled, robust and lookahead) |
 | `benchmarks/cross_library/*_plot.py` and migrated runner entry points | Backward-compatible CLI and Python import entry points |
