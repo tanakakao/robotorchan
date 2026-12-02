@@ -65,6 +65,7 @@ class TemporalClassificationInformationGain(AcquisitionFunction):
     Joint probability samples must preserve dependence across all input rows.
     Conditional labels are independent given the sampled probabilities.
     Reference labels are evaluated marginally, not as one joint label vector.
+    Pending labels are marginalized using the same joint probability samples.
     """
 
     def __init__(
@@ -74,6 +75,7 @@ class TemporalClassificationInformationGain(AcquisitionFunction):
         *,
         num_samples: int = 128,
         weights: Tensor | None = None,
+        X_pending: Tensor | None = None,
     ) -> None:
         super().__init__(model=model)
         classes = getattr(model, "num_classes", 0)
@@ -104,13 +106,30 @@ class TemporalClassificationInformationGain(AcquisitionFunction):
         self.register_buffer("weights", (weights / weights.sum()).detach().clone())
         self.num_samples = num_samples
         self.num_classes = classes
+        self.register_buffer("X_pending", None)
+        self.set_X_pending(X_pending)
+
+    def set_X_pending(self, X_pending: Tensor | None = None) -> None:
+        if X_pending is not None:
+            if (
+                X_pending.ndim != 2
+                or X_pending.shape[-1] != self.reference_X.shape[-1]
+                or not torch.isfinite(X_pending).all()
+            ):
+                raise ValueError("Expected finite pending rows aligned with reference")
+            X_pending = X_pending.detach().clone()
+        self.X_pending = X_pending
 
     @t_batch_mode_transform()
     def forward(self, X: Tensor) -> Tensor:
+        n_pending = 0 if self.X_pending is None else len(self.X_pending)
+        if n_pending:
+            pending = self.X_pending.to(X).expand(*X.shape[:-2], -1, -1)
+            X = torch.cat((pending, X), dim=-2)
         q = X.shape[-2]
         c = self.num_classes
         if c**q > 256 or X.shape[-1] != self.reference_X.shape[-1]:
-            raise ValueError("Expected matching input dimensions and num_classes**q <= 256")
+            raise ValueError("Expected matching input dimensions and num_classes**(q + pending) <= 256")
         reference = self.reference_X.to(X).expand(*X.shape[:-2], -1, -1)
         samples = self.model.sample_class_probabilities(
             torch.cat((X, reference), dim=-2), sample_shape=torch.Size([self.num_samples])
@@ -130,8 +149,16 @@ class TemporalClassificationInformationGain(AcquisitionFunction):
         )
         batch_prob = selected.prod(dim=-1)
         joint = torch.einsum("s...l,s...rc->...lrc", batch_prob, target) / self.num_samples
-        independent = batch_prob.mean(0)[..., :, None, None] * target.mean(0).unsqueeze(-3)
+        marginal = self._label_information(joint)
+        if n_pending:
+            grouped = joint.unflatten(-3, (c**n_pending, c ** (q - n_pending)))
+            marginal = marginal - self._label_information(grouped.sum(dim=-3))
+        marginal = marginal.clamp_min(0)
+        return (marginal * self.weights.to(X)).sum(-1)
+
+    @staticmethod
+    def _label_information(joint: Tensor) -> Tensor:
+        independent = joint.sum(-1, keepdim=True) * joint.sum(-3, keepdim=True)
         tiny = torch.finfo(joint.dtype).tiny
         information = joint * (joint.clamp_min(tiny).log() - independent.clamp_min(tiny).log())
-        marginal = information.sum(dim=(-3, -1)).clamp_min(0)
-        return (marginal * self.weights.to(X)).sum(-1)
+        return information.sum(dim=(-3, -1))
