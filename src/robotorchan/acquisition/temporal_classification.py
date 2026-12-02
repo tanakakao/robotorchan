@@ -3,7 +3,6 @@
 from typing import Literal
 
 import torch
-
 from botorch.acquisition.acquisition import AcquisitionFunction
 from botorch.models.model import Model
 from botorch.utils.transforms import t_batch_mode_transform
@@ -120,9 +119,9 @@ class TemporalClassificationInformationGain(AcquisitionFunction):
             raise ValueError("Probability samples must preserve joint input and class dimensions")
         candidate = samples[..., :q, :]
         target = samples[..., q:, :]
-        labels = torch.cartesian_prod(
-            *[torch.arange(c, device=X.device) for _ in range(q)]
-        ).reshape(-1, q)
+        labels = torch.cartesian_prod(*[torch.arange(c, device=X.device) for _ in range(q)]).reshape(
+            -1, q
+        )
         index = labels.reshape(*((1,) * (candidate.ndim - 2)), -1, q, 1)
         selected = (
             candidate.unsqueeze(-3)
