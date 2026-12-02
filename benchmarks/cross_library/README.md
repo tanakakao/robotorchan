@@ -22,6 +22,10 @@ Comparisons use the existing benchmark problems, trajectory format and metrics.
 | Migrated runner, report and plot entry points | Backward-compatible CLI and Python import entry points |
 | `benchmarks/cross_library/*-results/` | Archived manifests, execution records, summaries, and figures grouped by campaign |
 
+The canonical experiment configurations are in `optimization/`, the result schema in
+`common/`, and dependency locks in `requirements/`. Original paths remain available
+for archived reproduction commands during the migration.
+
 ## Reproduce the smoke run
 
 From the repository root on Linux x86_64, create a separate CPython 3.12 environment.
@@ -29,7 +33,7 @@ From the repository root on Linux x86_64, create a separate CPython 3.12 environ
 ```sh
 python3.12 -m venv .venv-benchmark
 . .venv-benchmark/bin/activate
-python -m pip install --require-hashes -r benchmarks/cross_library/requirements-linux-x86_64-py312.lock
+python -m pip install --require-hashes -r benchmarks/cross_library/requirements/requirements-linux-x86_64-py312.lock
 python -m pip install --no-deps -e .
 python -m pip check
 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
@@ -76,7 +80,7 @@ directions are retained in logged observations. Regret and hypervolume are
 evaluated on the truth trajectory. Empty feasible history yields null regret
 and zero hypervolume when defined.
 
-JSONL output uses [schema version 1](result.schema.json). Every record contains the cell, seed,
+JSONL output uses [schema version 1](common/result.schema.json). Every record contains the cell, seed,
 distribution version, commit, environment, algorithm, batch method, initial
 data and ID, evaluation count and cost, observations, metrics, timing, status
 and error. The nested `trajectory` reuses
@@ -107,7 +111,7 @@ benchmark contracts. Statistical performance evaluation is covered in Phase 4.
 See the [Phase 4 results](optimization-results/README.md) for the campaign report,
 summary tables, learning curves and exact run configuration.
 
-The [Phase 4 configuration](phase4.json) lists 69 cells runnable with the
+The [Phase 4 configuration](optimization/phase4.json) lists 69 cells runnable with the
 Phase 3 adapters. Use the same lock and record separate campaigns for pilot
 seeds 10–19 and final seeds 100–124. The process launcher retains an exit
 record and worker log for every cell and seed. Start with a subset of cells
