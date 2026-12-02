@@ -203,3 +203,77 @@ class TemporalConditionalVarianceReduction(TemporalIntegratedVarianceReduction):
         pending = self.X_pending.to(X).expand(*X.shape[:-2], -1, -1)
         joint = torch.cat((pending, X), dim=-2)
         return (super().forward(joint) - super().forward(pending)).clamp_min(0)
+
+
+class TemporalConditionalInformationGain(TemporalInformationGain):
+    """Joint Gaussian reference information conditional on pending noisy observations."""
+
+    def __init__(
+        self,
+        model: Model,
+        reference_X: Tensor,
+        *,
+        observation_variance: float,
+        reference_jitter: float = 1e-6,
+        X_pending: Tensor | None = None,
+    ) -> None:
+        super().__init__(
+            model,
+            reference_X,
+            observation_variance=observation_variance,
+            reference_jitter=reference_jitter,
+        )
+        self.register_buffer("X_pending", None)
+        self.set_X_pending(X_pending)
+
+    def set_X_pending(self, X_pending: Tensor | None = None) -> None:
+        if X_pending is not None:
+            if (
+                X_pending.ndim != 2
+                or X_pending.shape[-1] != self.reference_X.shape[-1]
+                or not torch.isfinite(X_pending).all()
+            ):
+                raise ValueError("Expected finite pending rows aligned with reference")
+            X_pending = X_pending.detach().clone()
+        self.X_pending = X_pending
+
+    @t_batch_mode_transform()
+    def forward(self, X: Tensor) -> Tensor:
+        if self.X_pending is None or not len(self.X_pending):
+            return super().forward(X)
+        pending = self.X_pending.to(X).expand(*X.shape[:-2], -1, -1)
+        joint = torch.cat((pending, X), dim=-2)
+        return (super().forward(joint) - super().forward(pending)).clamp_min(0)
+
+
+class TemporalConditionalLevelSetReduction(TemporalConditionalVarianceReduction):
+    """Pending-conditioned variance reduction with fixed current boundary weights.
+
+    The boundary weights are computed before pending outcomes arrive. This is
+    not an expectation over future boundary locations.
+    """
+
+    def __init__(
+        self,
+        model: Model,
+        reference_X: Tensor,
+        *,
+        threshold: float,
+        observation_variance: float,
+        weights: Tensor | None = None,
+        X_pending: Tensor | None = None,
+    ) -> None:
+        boundary = TemporalLevelSetReduction(
+            model,
+            reference_X,
+            threshold=threshold,
+            observation_variance=observation_variance,
+            weights=weights,
+        )
+        super().__init__(
+            model,
+            reference_X,
+            observation_variance=observation_variance,
+            weights=boundary.weights,
+            X_pending=X_pending,
+        )
