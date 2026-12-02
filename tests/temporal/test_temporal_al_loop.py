@@ -78,7 +78,8 @@ def test_delayed_temporal_al(family, q):
     assert result.candidates.shape == (3, q, 2)
     assert result.outcomes.dtype == Y.dtype
     assert torch.isfinite(result.acquisition_values).all()
-    torch.testing.assert_close(result.candidates[..., 0], result.target_times[:, None].expand(-1, q))
+    expected_times = result.target_times[:, None].expand(-1, q)
+    torch.testing.assert_close(result.candidates[..., 0], expected_times)
 
 
 def test_mixed_constrained_window():
