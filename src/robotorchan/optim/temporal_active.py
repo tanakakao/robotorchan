@@ -2,6 +2,7 @@
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Any
 
 import torch
 from botorch.acquisition.acquisition import AcquisitionFunction
@@ -9,6 +10,7 @@ from botorch.models.model import Model
 from torch import Tensor
 
 from robotorchan.optim.constraints.contracts import CandidateConstraints
+from robotorchan.optim.dispatch import OptimizerName
 from robotorchan.optim.domains.variable_space import MixedVariableSpace
 from robotorchan.optim.dynamic import optimize_acqf_at_time
 
@@ -22,6 +24,7 @@ class TemporalALResult:
     available_times: Tensor
     training_counts: Tensor
     acquisition_values: Tensor
+    retained_indices: tuple[Tensor, ...]
 
 
 def run_temporal_al(
@@ -45,12 +48,17 @@ def run_temporal_al(
     constraints: CandidateConstraints | None = None,
     num_candidates: int = 64,
     seed: int = 0,
+    optimizer: OptimizerName = "sobol",
+    optimizer_kwargs: dict[str, Any] | None = None,
+    select_training: Callable[[Tensor, Tensor, Tensor, float], Tensor] | None = None,
 ) -> TemporalALResult:
     """Simulate sequential learning with delayed labels and pluggable fitted models.
 
     The acquisition callback receives model, decision time, target time and
     pending input rows (never their labels). The fit callback receives only
     arrived observations, optionally restricted to the latest arrival window.
+    An optional retention callback receives arrived rows, labels, arrival times
+    and clock, and returns a boolean mask before the arrival window is applied.
     Evaluation is simulated at proposal time; labels remain hidden until arrival.
     """
     if (
@@ -115,16 +123,30 @@ def run_temporal_al(
         raise ValueError("Variable space bounds must match bounds")
 
     X, Y, arrivals = train_X.clone(), train_Y.clone(), initial_available_times.clone()
-    candidates, outcomes, counts, values = [], [], [], []
+    candidates, outcomes, counts, values, retained = [], [], [], [], []
     for i, clock in enumerate(decision_times):
         ready = torch.where(arrivals <= clock)[0]
         ready = ready[torch.argsort(arrivals[ready], stable=True)]
+        if select_training is not None:
+            mask = select_training(X[ready], Y[ready], arrivals[ready], float(clock))
+            if (
+                mask.shape != ready.shape
+                or mask.dtype != torch.bool
+                or mask.device != ready.device
+                or not mask.any()
+            ):
+                raise ValueError("Retention callback must select nonempty arrived rows")
+            ready = ready[mask]
         if window_size is not None:
             ready = ready[-window_size:]
+        retained.append(ready.clone())
         pending = X[arrivals > clock].detach().clone()
         model = fit_model(X[ready], Y[ready], float(clock))
         model.eval()
         acquisition = make_acquisition(model, float(clock), float(target_times[i]), pending)
+        options = {"raw_samples": num_candidates, **(optimizer_kwargs or {})}
+        if optimizer == "sobol":
+            options.setdefault("seed", seed + i)
         candidate, value = optimize_acqf_at_time(
             acquisition,
             bounds,
@@ -134,11 +156,10 @@ def run_temporal_al(
             context_indices=context_indices,
             context=contexts[i],
             q=q,
-            optimizer="sobol",
+            optimizer=optimizer,
             variable_space=variable_space,
             constraints=constraints,
-            raw_samples=num_candidates,
-            seed=seed + i,
+            **options,
         )
         candidate = candidate.detach()
         observed = evaluate(candidate.clone())
@@ -165,4 +186,5 @@ def run_temporal_al(
         available_times=available_times.clone(),
         training_counts=torch.tensor(counts, device=train_X.device),
         acquisition_values=torch.stack(values),
+        retained_indices=tuple(retained),
     )
