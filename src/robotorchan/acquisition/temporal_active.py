@@ -67,3 +67,101 @@ class TemporalIntegratedVarianceReduction(AcquisitionFunction):
         solved = torch.linalg.solve_triangular(factor, cross, upper=False)
         reduction = solved.square().sum(dim=-2)
         return (reduction * self.weights.to(X)).sum(dim=-1)
+
+
+class TemporalInformationGain(TemporalIntegratedVarianceReduction):
+    """Mutual information between noisy candidate observations and latent reference.
+
+    Reference jitter defines a regularized reference random vector, allowing
+    duplicate reference rows. This is joint Gaussian MI, not marginal entropy.
+    """
+
+    def __init__(
+        self,
+        model: Model,
+        reference_X: Tensor,
+        *,
+        observation_variance: float,
+        reference_jitter: float = 1e-6,
+    ) -> None:
+        super().__init__(model, reference_X, observation_variance=observation_variance)
+        if not math.isfinite(reference_jitter) or reference_jitter <= 0:
+            raise ValueError("Reference jitter must be positive and finite")
+        self.register_buffer("reference_jitter", reference_X.new_tensor(reference_jitter))
+
+    @t_batch_mode_transform()
+    def forward(self, X: Tensor) -> Tensor:
+        if X.shape[-1] != self.reference_X.shape[-1]:
+            raise ValueError("Candidate and reference dimensions must agree")
+        q = X.shape[-2]
+        reference = self.reference_X.to(X).expand(*X.shape[:-2], -1, -1)
+        cov = self.model.posterior(torch.cat((X, reference), dim=-2)).mvn.covariance_matrix
+        eye = torch.eye(q, dtype=X.dtype, device=X.device)
+        ref_eye = torch.eye(reference.shape[-2], dtype=X.dtype, device=X.device)
+        observed = cov[..., :q, :q] + self.noise.to(X) * eye
+        ref_cov = cov[..., q:, q:] + self.reference_jitter.to(X) * ref_eye
+        factor = torch.linalg.cholesky(ref_cov)
+        solved = torch.linalg.solve_triangular(factor, cov[..., q:, :q], upper=False)
+        conditional = observed - solved.transpose(-1, -2) @ solved
+        before = torch.linalg.cholesky(observed)
+        after = torch.linalg.cholesky(conditional)
+        return (
+            before.diagonal(dim1=-2, dim2=-1).log().sum(-1)
+            - after.diagonal(dim1=-2, dim2=-1).log().sum(-1)
+        ).clamp_min(0)
+
+
+class TemporalUncertainty(AcquisitionFunction):
+    """Joint noisy observation information about the candidate latent values."""
+
+    def __init__(self, model: Model, *, observation_variance: float) -> None:
+        super().__init__(model=model)
+        if (
+            model.num_outputs != 1
+            or not math.isfinite(observation_variance)
+            or observation_variance <= 0
+        ):
+            raise ValueError("Expected scalar model and positive finite noise")
+        self.observation_variance = observation_variance
+
+    @t_batch_mode_transform()
+    def forward(self, X: Tensor) -> Tensor:
+        covariance = self.model.posterior(X).mvn.covariance_matrix
+        eye = torch.eye(X.shape[-2], dtype=X.dtype, device=X.device)
+        factor = torch.linalg.cholesky(eye + covariance / self.observation_variance)
+        return factor.diagonal(dim1=-2, dim2=-1).log().sum(-1)
+
+
+class TemporalLevelSetReduction(TemporalIntegratedVarianceReduction):
+    """Boundary-weighted variance reduction using current reference posterior.
+
+    Weights are proportional to p(1-p), where p is the posterior probability
+    of exceeding the threshold. This is a local proxy, not exact expected
+    reduction of classification error or excursion-set entropy.
+    """
+
+    def __init__(
+        self,
+        model: Model,
+        reference_X: Tensor,
+        *,
+        threshold: float,
+        observation_variance: float,
+        weights: Tensor | None = None,
+    ) -> None:
+        if not math.isfinite(threshold):
+            raise ValueError("Threshold must be finite")
+        super().__init__(
+            model, reference_X, observation_variance=observation_variance, weights=weights
+        )
+        with torch.no_grad():
+            posterior = model.posterior(reference_X)
+            mean = posterior.mean.squeeze(-1)
+            sd = posterior.variance.squeeze(-1).clamp_min(torch.finfo(mean.dtype).tiny).sqrt()
+            z = (mean - threshold) / sd
+            # log Phi(z) + log Phi(-z) avoids cancellation in either tail.
+            log_weight = torch.special.log_ndtr(z) + torch.special.log_ndtr(-z)
+            log_weight = log_weight + self.weights.log()
+            if not torch.isfinite(log_weight).any():
+                raise ValueError("No numerically resolvable boundary in reference domain")
+            self.weights.copy_(torch.softmax(log_weight, dim=-1))
