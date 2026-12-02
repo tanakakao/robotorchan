@@ -14,7 +14,7 @@ from real_data_comparison import load_pool
 
 def load(campaign, data_dir):
     manifest = json.loads((campaign / "manifest.json").read_text())
-    runner = Path(__file__).with_name("binary_quality_constraint.py")
+    runner = Path(__file__).parent / "case_studies" / "binary_quality_constraint.py"
     runner_bytes = runner.read_bytes()
     # Preserve verification of archives created before the import-only rename.
     legacy_bytes = runner_bytes.replace(
