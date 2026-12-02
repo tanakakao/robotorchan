@@ -93,7 +93,8 @@ def test_mixed_context_pending_optimizer(optimizer, q):
     )
     assert pending_counts == [0, q]
     assert result.training_counts.tolist() == [3, 3]
-    torch.testing.assert_close(result.candidates[..., 0], result.target_times[:, None].expand(-1, q))
+    expected_times = result.target_times[:, None].expand(-1, q)
+    torch.testing.assert_close(result.candidates[..., 0], expected_times)
     expected_context = X.new_tensor([[0.25], [0.75]]).expand(-1, q)
     torch.testing.assert_close(result.candidates[..., 3], expected_context)
     assert (result.candidates[..., 1] >= 0.2 - 1e-6).all()
