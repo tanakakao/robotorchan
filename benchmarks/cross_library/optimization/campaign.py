@@ -69,7 +69,7 @@ def execute(directory: Path, cell: Cell, seed: int, timeout: int, index: int) ->
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", type=Path, default=ROOT / "phase4.json")
+    parser.add_argument("--config", type=Path, default=ROOT / "optimization" / "phase4.json")
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--seeds", nargs="+", type=int, required=True)
     parser.add_argument("--workers", type=int, default=4)
