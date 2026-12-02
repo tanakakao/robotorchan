@@ -58,9 +58,7 @@ def run_temporal_al_sweep(
         raise ValueError("Invalid temporal AL sweep settings")
     rows = []
     for budget, delay, seed in product(budgets, delays, seeds):
-        results = RUNNERS[task](
-            rounds=budget // q, q=q, delay=delay, seed=seed, **benchmark_kwargs
-        )
+        results = RUNNERS[task](rounds=budget // q, q=q, delay=delay, seed=seed, **benchmark_kwargs)
         for row in results:
             rows.append(
                 {
