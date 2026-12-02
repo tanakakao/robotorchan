@@ -165,3 +165,41 @@ class TemporalLevelSetReduction(TemporalIntegratedVarianceReduction):
             if not torch.isfinite(log_weight).any():
                 raise ValueError("No numerically resolvable boundary in reference domain")
             self.weights.copy_(torch.softmax(log_weight, dim=-1))
+
+
+class TemporalConditionalVarianceReduction(TemporalIntegratedVarianceReduction):
+    """Additional reference variance reduction conditional on pending observations."""
+
+    def __init__(
+        self,
+        model: Model,
+        reference_X: Tensor,
+        *,
+        observation_variance: float,
+        weights: Tensor | None = None,
+        X_pending: Tensor | None = None,
+    ) -> None:
+        super().__init__(
+            model, reference_X, observation_variance=observation_variance, weights=weights
+        )
+        self.register_buffer("X_pending", None)
+        self.set_X_pending(X_pending)
+
+    def set_X_pending(self, X_pending: Tensor | None = None) -> None:
+        if X_pending is not None:
+            if (
+                X_pending.ndim != 2
+                or X_pending.shape[-1] != self.reference_X.shape[-1]
+                or not torch.isfinite(X_pending).all()
+            ):
+                raise ValueError("Expected finite pending rows aligned with reference")
+            X_pending = X_pending.detach().clone()
+        self.X_pending = X_pending
+
+    @t_batch_mode_transform()
+    def forward(self, X: Tensor) -> Tensor:
+        if self.X_pending is None or not len(self.X_pending):
+            return super().forward(X)
+        pending = self.X_pending.to(X).expand(*X.shape[:-2], -1, -1)
+        joint = torch.cat((pending, X), dim=-2)
+        return (super().forward(joint) - super().forward(pending)).clamp_min(0)
