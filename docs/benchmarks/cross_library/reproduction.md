@@ -10,10 +10,10 @@
 
 ```sh
 python -m pip install nbclient nbformat ipykernel pandas matplotlib
-jupyter execute examples/notebooks/benchmarks/cross_library_comparison.ipynb --timeout=60
+jupyter execute benchmarks/notebooks/cross_library_comparison.ipynb --timeout=60
 ```
 
-JupyterLabで開く場合は[比較Notebook](../../../examples/notebooks/benchmarks/cross_library_comparison.ipynb)を上から実行します。Braninの曲線、能動学習の対応区間、鋼板の平均差、チタン合金の費用別曲線を生成します。鋼板の平均差と比較組数は試行ログから再集計し、保存値と照合します。95%区間は保存済み集計を使用します。
+JupyterLabで開く場合は[比較Notebook](../../../benchmarks/notebooks/cross_library_comparison.ipynb)を上から実行します。Braninの曲線、能動学習の対応区間、鋼板の平均差、チタン合金の費用別曲線を生成します。鋼板の平均差と比較組数は試行ログから再集計し、保存値と照合します。95%区間は保存済み集計を使用します。
 
 The notebook also regenerates the practical-case inventory and compares it with the archived CSV. Run the following standalone check with Python alone.
 

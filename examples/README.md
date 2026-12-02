@@ -206,11 +206,11 @@ Notebook は標準 GP から Robust / Noise / Input uncertainty / Nonstationary�
 
 | Notebook | 主なモデル | 状態 |
 |---|---|---|
-| [`54_high_dimensional_bo_benchmark.ipynb`](notebooks/benchmarks/54_high_dimensional_bo_benchmark.ipynb) | 高次元BO benchmark | 利用可能 / benchmark解説 |
-| [`55_heterogeneous_bo_benchmark.ipynb`](notebooks/benchmarks/55_heterogeneous_bo_benchmark.ipynb) | Heterogeneous BO benchmark | 利用可能 |
-| [`56_turbo_multi_benchmark.ipynb`](notebooks/benchmarks/56_turbo_multi_benchmark.ipynb) | TuRBO-m benchmark | 利用可能 |
-| [`57_safe_bo_benchmark.ipynb`](notebooks/benchmarks/57_safe_bo_benchmark.ipynb) | Safe BO benchmark | 利用可能 |
-| [`59_causal_bo_benchmark.ipynb`](notebooks/benchmarks/59_causal_bo_benchmark.ipynb) | Causal BO / 固定集合GP-BO / Randomの比較 | 利用可能 / 手動実行 |
+| [`high_dimensional_bo.ipynb`](../benchmarks/notebooks/high_dimensional_bo.ipynb) | 高次元BO benchmark | 利用可能 / benchmark解説 |
+| [`heterogeneous_bo.ipynb`](../benchmarks/notebooks/heterogeneous_bo.ipynb) | Heterogeneous BO benchmark | 利用可能 |
+| [`turbo_multi.ipynb`](../benchmarks/notebooks/turbo_multi.ipynb) | TuRBO-m benchmark | 利用可能 |
+| [`safe_bo.ipynb`](../benchmarks/notebooks/safe_bo.ipynb) | Safe BO benchmark | 利用可能 |
+| [`causal_bo.ipynb`](../benchmarks/notebooks/causal_bo.ipynb) | Causal BO / 固定集合GP-BO / Randomの比較 | 利用可能 / 手動実行 |
 
 
 ## Benchmark
@@ -316,7 +316,7 @@ Accuracy・NLL・Brier score・ordinal MAEをCSVへ記録します。
 
 [`63_capability_recommendation.ipynb`](notebooks/63_capability_recommendation.ipynb)：問題要件・適合判定・推薦構成から候補提案まで。
 
-[`64_unified_study_benchmark.ipynb`](notebooks/benchmarks/64_unified_study_benchmark.ipynb)：個別FactoryのBOループ、Study、Ask-and-Tell、履歴再開、Mixed制約、Benchmark比較。
+[`unified_study.ipynb`](../benchmarks/notebooks/unified_study.ipynb)：個別FactoryのBOループ、Study、Ask-and-Tell、履歴再開、Mixed制約、Benchmark比較。
 
 ### Decoupled Bayesian Optimization
 
@@ -328,7 +328,7 @@ Accuracy・NLL・Brier score・ordinal MAEをCSVへ記録します。
 
 [68. Decoupled BO：Study・非同期評価](notebooks/68_decoupled_study_async.ipynb)：推薦、部分tell、pending、retry、予算、履歴再開。
 
-[69. Decoupled BO：共通評価予算によるベンチマーク](notebooks/benchmarks/69_decoupled_bo_benchmark.ipynb)：多目的、制約、Mixed、忠実度、異種出力、paired bootstrap。
+[69. Decoupled BO：共通評価予算によるベンチマーク](../benchmarks/notebooks/decoupled_bo.ipynb)：多目的、制約、Mixed、忠実度、異種出力、paired bootstrap。
 
 ### 時系列Gaussian Process
 

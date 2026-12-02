@@ -14,6 +14,8 @@ from nbclient import NotebookClient
 
 NOTEBOOK_DIR = Path(__file__).resolve().parent / "notebooks"
 CASE_STUDY_DIR = NOTEBOOK_DIR / "case_studies"
+BENCHMARK_NOTEBOOK_DIR = NOTEBOOK_DIR.parents[1] / "benchmarks" / "notebooks"
+RETIRED_NOTEBOOK_NUMBERS = {54, 55, 56, 57, 59, 64, 69}
 
 DEFAULT_NOTEBOOKS = [
     "01_single_task_gp.ipynb",
@@ -61,12 +63,12 @@ DEFAULT_NOTEBOOKS = [
     "61_heterogeneous_classification_constraints.ipynb",
     "62_unified_factories.ipynb",
     "63_capability_recommendation.ipynb",
-    "64_unified_study_benchmark.ipynb",
+    "unified_study.ipynb",
     "65_decoupled_bo_basics.ipynb",
     "66_decoupled_cost_mixed_multifidelity.ipynb",
     "67_decoupled_heterogeneous_classification.ipynb",
     "68_decoupled_study_async.ipynb",
-    "69_decoupled_bo_benchmark.ipynb",
+    "decoupled_bo.ipynb",
     "70_temporal_gp.ipynb",
     "71_additive_temporal_gp.ipynb",
     "72_temporal_regimes.ipynb",
@@ -112,11 +114,11 @@ EXCLUDED_NOTEBOOKS = [
     "51_safe_bo_mixed_q_batch.ipynb",
     "52_transfer_bayesian_optimization.ipynb",
     "53_combinatorial_bayesian_optimization.ipynb",
-    "54_high_dimensional_bo_benchmark.ipynb",
-    "55_heterogeneous_bo_benchmark.ipynb",
-    "56_turbo_multi_benchmark.ipynb",
-    "57_safe_bo_benchmark.ipynb",
-    "59_causal_bo_benchmark.ipynb",
+    "high_dimensional_bo.ipynb",
+    "heterogeneous_bo.ipynb",
+    "turbo_multi.ipynb",
+    "safe_bo.ipynb",
+    "causal_bo.ipynb",
     "60_contextual_bayesian_optimization.ipynb",
 ]
 
@@ -124,13 +126,17 @@ EXCLUDED_NOTEBOOKS = [
 def validate_notebook_manifest() -> dict[str, Path]:
     """実行区分が正しいNotebookのファイル名とパスを返す。"""
     paths = {}
-    for path in sorted(NOTEBOOK_DIR.rglob("*.ipynb")):
+    for path in sorted([*NOTEBOOK_DIR.rglob("*.ipynb"), *BENCHMARK_NOTEBOOK_DIR.rglob("*.ipynb")]):
         if path.name in paths:
             raise ValueError(f"Notebook のファイル名が重複しています: {paths[path.name]}, {path}")
         paths[path.name] = path
     discovered = set(paths)
     prefixes = [name.split("_", 1)[0] for name in discovered if name.split("_", 1)[0].isdecimal()]
-    expected = [f"{number:02d}" for number in range(1, len(prefixes) + 1)]
+    expected = [
+        f"{number:02d}"
+        for number in range(1, len(prefixes) + len(RETIRED_NOTEBOOK_NUMBERS) + 1)
+        if number not in RETIRED_NOTEBOOK_NUMBERS
+    ]
     if sorted(prefixes) != expected:
         raise ValueError("Notebook の番号は 01 から重複・欠番なく連続させてください。")
     groups = {

@@ -89,6 +89,6 @@ pending対応はnative HVKG系とGaussian EPIGなどの明示的に対応した�
 
 ## 10. 共通評価予算による比較
 
-[Notebook 69](../../examples/notebooks/benchmarks/69_decoupled_bo_benchmark.ipynb) では既存のベンチマーク関数を用いて、問題ごとにCoupledとDecoupledを比較します。累積費用で整列した軌跡とpaired bootstrapによる差の区間を可視化します。少数seedの実行例から一般的な性能優位性は結論づけられません。
+[Notebook 69](../../benchmarks/notebooks/decoupled_bo.ipynb) では既存のベンチマーク関数を用いて、問題ごとにCoupledとDecoupledを比較します。累積費用で整列した軌跡とpaired bootstrapによる差の区間を可視化します。少数seedの実行例から一般的な性能優位性は結論づけられません。
 
 [チタン合金の部分測定](../../examples/notebooks/case_studies/materials/titanium_decoupled_measurement.ipynb)では、実測35条件上で測定マスクを選び、費用比1:1と3:1における確認済みHVと追加試験への推薦を比較します。

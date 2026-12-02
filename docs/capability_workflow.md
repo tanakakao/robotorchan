@@ -351,7 +351,7 @@ Factoryの識別子は位置引数で渡します。モデル固有の引数は�
 
 - [62: 個別Factory](../examples/notebooks/62_unified_factories.ipynb)
 - [63: Capability・Recommendation](../examples/notebooks/63_capability_recommendation.ipynb)
-- [64: Study・Ask-and-Tell・Benchmark](../examples/notebooks/benchmarks/64_unified_study_benchmark.ipynb)
+- [64: Study・Ask-and-Tell・Benchmark](../benchmarks/notebooks/unified_study.ipynb)
 
 Notebook 64のDataFrame出力には `dataframe` extraが必要です。
 `pip install -e ".[examples,dataframe]"` で実行環境を準備できます。

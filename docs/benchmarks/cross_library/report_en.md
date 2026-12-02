@@ -1,6 +1,6 @@
 # Cross-library benchmarks for Bayesian optimization and active learning
 
-[日本語レポート](README.md) · [Reproduction guide](reproduction.md) · [Executable notebook](../../../examples/notebooks/benchmarks/cross_library_comparison.ipynb) · [Final verification](verification.md)
+[日本語レポート](README.md) · [Reproduction guide](reproduction.md) · [Executable notebook](../../../benchmarks/notebooks/cross_library_comparison.ipynb) · [Final verification](verification.md)
 
 These benchmarks evaluate robotorchan's BoTorch-compatible execution paths, documented library configurations, standalone surrogates and acquisition optimizers, active learning, and practical tasks built from public data. The core BO comparisons cover BoTorch, Ax, Optuna, BayBE, and BoFire. Selected classification comparisons include scikit-learn and scikit-activeml. The campaign manifests record the exact combinations of methods and problems.
 

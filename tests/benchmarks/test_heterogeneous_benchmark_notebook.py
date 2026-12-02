@@ -5,10 +5,9 @@ from pathlib import Path
 
 NOTEBOOK = (
     Path(__file__).resolve().parents[2]
-    / "examples"
-    / "notebooks"
     / "benchmarks"
-    / "55_heterogeneous_bo_benchmark.ipynb"
+    / "notebooks"
+    / "heterogeneous_bo.ipynb"
 )
 
 

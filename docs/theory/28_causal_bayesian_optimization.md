@@ -10,7 +10,7 @@
 2. DAG・構造方程式・`do`演算子を使って「介入後に何が変わるか」を説明できる。
 3. 介入集合別GPとGP-SCMの違い、MC期待改善量、Studyによる次の実験選択を説明できる。
 
-関数と実装上の対応は[実装ガイド](../guide/28_causal_bayesian_optimization.md)、実際に提案から実験登録まで試す手順は[Notebook 58](../../examples/notebooks/58_causal_bayesian_optimization.ipynb)、比較結果の読み方は[Notebook 59](../../examples/notebooks/benchmarks/59_causal_bo_benchmark.ipynb)に分けています。
+関数と実装上の対応は[実装ガイド](../guide/28_causal_bayesian_optimization.md)、実際に提案から実験登録まで試す手順は[Notebook 58](../../examples/notebooks/58_causal_bayesian_optimization.ipynb)、比較結果の読み方は[Notebook 59](../../benchmarks/notebooks/causal_bo.ipynb)に分けています。
 
 ## 1. まず「観測」と「介入」を区別する
 
@@ -531,7 +531,7 @@ $$
 
 既存ベンチマークは試行回数を揃えますが、**同一の総費用上限まで探索を続ける等コスト実験ではありません**。また、1つの合成SCMや少数シードだけで、CBOが一般のGP-BOより優れていると主張することはできません。
 
-比較ランナーと解釈の注意は[Benchmark資料](../benchmarks/README.md)、グラフの再現例は[Notebook 59](../../examples/notebooks/benchmarks/59_causal_bo_benchmark.ipynb)を参照してください。Notebook 59は手動実行対象であり、CIのスキーマ検証だけで実測結果が確認されたことにはなりません。
+比較ランナーと解釈の注意は[Benchmark資料](../benchmarks/README.md)、グラフの再現例は[Notebook 59](../../benchmarks/notebooks/causal_bo.ipynb)を参照してください。Notebook 59は手動実行対象であり、CIのスキーマ検証だけで実測結果が確認されたことにはなりません。
 
 
 ## 9. GP-SCM：1つの因果モデルの中で複数のGPを使う
@@ -927,4 +927,4 @@ GP回帰と因果的な介入伝播をどこで分けて考えるべきかも明
 - [第4章：Acquisition Function](04_acquisition_function.md)
 - [Causal BO実装ガイド](../guide/28_causal_bayesian_optimization.md)
 - [Notebook 58：介入候補の提案とAsk-and-Tell](../../examples/notebooks/58_causal_bayesian_optimization.ipynb)
-- [Notebook 59：Benchmark比較](../../examples/notebooks/benchmarks/59_causal_bo_benchmark.ipynb)
+- [Notebook 59：Benchmark比較](../../benchmarks/notebooks/causal_bo.ipynb)
