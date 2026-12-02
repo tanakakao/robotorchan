@@ -379,7 +379,7 @@ def summary_row(record: dict) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--config", type=Path, default=Path(__file__).resolve().parents[1] / "smoke.json"
+        "--config", type=Path, default=Path(__file__).with_name("smoke.json")
     )
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--summary", type=Path, help="Optional one-row-per-run CSV.")
