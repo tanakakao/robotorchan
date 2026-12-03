@@ -7588,9 +7588,24 @@
       "reason": "Benchmark notebook index and execution commands."
     },
     {
-      "path": "examples/notebooks/case_studies/README.md",
+            "path": "examples/notebooks/case_studies/README.md",
       "category": "Notebook Guide",
       "reason": "Real-data case study index, setup, and execution modes."
+    },
+    {
+      "path": "docs/guide/dynamic_bo.md",
+      "category": "Guide",
+      "reason": "Dynamic BO API contracts, model selection and evaluation guidance."
+    },
+    {
+      "path": "docs/theory/temporal_active_learning.md",
+      "category": "Theory",
+      "reason": "Temporal active learning, delayed observations and predictive information."
+    },
+    {
+      "path": "docs/guide/temporal_active_learning.md",
+      "category": "Guide",
+      "reason": "Temporal active learning, delayed observations and predictive information."
     }
   ],
   "status": "Documentation restructuring complete; local validation passed. Remote CI has not been run.",
