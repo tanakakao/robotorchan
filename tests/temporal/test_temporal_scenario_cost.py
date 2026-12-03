@@ -14,9 +14,7 @@ def test_joint_scenario_cost_quantile():
     mask = torch.tensor([[True, False], [False, True]])
 
     def scenarios(candidate, paid):
-        values = candidate.new_tensor(
-            [[[1, 0], [0, 3]], [[3, 0], [0, 1]], [[2, 0], [0, 2]]]
-        )
+        values = candidate.new_tensor([[[1, 0], [0, 3]], [[3, 0], [0, 1]], [[2, 0], [0, 2]]])
         values = values.masked_fill(~paid, torch.nan)
         return values[:, None].expand(-1, len(candidate), -1, -1)
 
@@ -76,9 +74,7 @@ def test_scenario_budget_and_expected_cost_ranking(optimizer):
     torch.testing.assert_close(design[:, 2], X.new_tensor([0.5]))
     estimate = cost(design.unsqueeze(0), mask)
     torch.testing.assert_close(reservation, estimate.reservation.reshape(()))
-    torch.testing.assert_close(
-        score, (acq(design.unsqueeze(0)) / estimate.expected).reshape(())
-    )
+    torch.testing.assert_close(score, (acq(design.unsqueeze(0)) / estimate.expected).reshape(()))
     assert reservation.item() <= budget.remaining
     assert reservation.item() > estimate.expected.item()
     assert budget.spent == 0 and budget.reserved == 1
