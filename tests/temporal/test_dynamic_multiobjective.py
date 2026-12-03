@@ -1,5 +1,6 @@
 import pytest
 import torch
+
 from robotorchan.acquisition.temporal_multiobjective import make_temporal_logehvi
 from robotorchan.models.temporal.multiobjective import (
     make_dynamic_model_list,
@@ -33,13 +34,20 @@ def test_dynamic_constrained_multiobjective_loop(q):
         assert len(pending) == (q if 0.4 < clock < 0.7 else 0)
         reference_X = X.new_tensor([[target, 0.1], [target, 0.4], [target, 0.6]])
         return make_temporal_logehvi(
-            model, reference_X, X.new_tensor([-1.0, -1.0]),
-            target_time=target, objective_indices=[0, 1], constraint_indices=[2],
-            mc_samples=16, seed=1,
+            model,
+            reference_X,
+            X.new_tensor([-1.0, -1.0]),
+            target_time=target,
+            objective_indices=[0, 1],
+            constraint_indices=[2],
+            mc_samples=16,
+            seed=1,
         )
 
     result = run_temporal_al(
-        X, Y, bounds,
+        X,
+        Y,
+        bounds,
         decision_times=X.new_tensor([0.3, 0.5, 0.8]),
         target_times=X.new_tensor([0.4, 0.6, 0.9]),
         available_times=X.new_tensor([0.7, 0.75, 1.0]),
@@ -80,6 +88,9 @@ def test_reference_time_mismatch_rejected():
     model = make_dynamic_model_list(X, X.clone(), decision_time=0.2).eval()
     with pytest.raises(ValueError, match="target time"):
         make_temporal_logehvi(
-            model, X, X.new_tensor([-1, -1]), target_time=0.5,
+            model,
+            X,
+            X.new_tensor([-1, -1]),
+            target_time=0.5,
             objective_indices=[0, 1],
         )
