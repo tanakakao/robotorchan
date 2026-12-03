@@ -16,19 +16,19 @@ See [the canonical section](../results/optimization/README.md#mode-a-results-by-
 
 #### branin_currin, q=1
 
-See [the canonical section](../results/optimization/README.md#branincurrin-q1).
+See [the canonical section](../results/optimization/README.md#branin_currin-q1).
 
 #### c2_dtlz2, q=1
 
-See [the canonical section](../results/optimization/README.md#c2dtlz2-q1).
+See [the canonical section](../results/optimization/README.md#c2_dtlz2-q1).
 
 #### categorical_switch, q=1
 
-See [the canonical section](../results/optimization/README.md#categoricalswitch-q1).
+See [the canonical section](../results/optimization/README.md#categorical_switch-q1).
 
 #### constrained_annulus, q=1
 
-See [the canonical section](../results/optimization/README.md#constrainedannulus-q1).
+See [the canonical section](../results/optimization/README.md#constrained_annulus-q1).
 
 #### hartmann6, q=1
 
@@ -40,11 +40,11 @@ See [the canonical section](../results/optimization/README.md#hartmann6-q4).
 
 #### mixed_quadratic, q=1
 
-See [the canonical section](../results/optimization/README.md#mixedquadratic-q1).
+See [the canonical section](../results/optimization/README.md#mixed_quadratic-q1).
 
 #### noisy_quadratic, q=1
 
-See [the canonical section](../results/optimization/README.md#noisyquadratic-q1).
+See [the canonical section](../results/optimization/README.md#noisy_quadratic-q1).
 
 ### Mixed Quadratic: discovering the optimal discrete pair
 
