@@ -113,7 +113,7 @@ def main():
             ["git", "rev-parse", "HEAD"], cwd=script.parents[3], text=True
         ).strip(),
         "lock_sha256": hashlib.sha256(
-            (script.parents[1] / "requirements-linux-x86_64-py312.lock").read_bytes()
+            (script.parents[1] / "requirements" / "requirements-linux-x86_64-py312.lock").read_bytes()
         ).hexdigest(),
         "platform": platform.platform(),
         "python": platform.python_version(),
