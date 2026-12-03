@@ -15,6 +15,7 @@ from robotorchan.optim.constraints.contracts import CandidateConstraints
 from robotorchan.optim.constraints.evaluation import candidate_is_feasible
 from robotorchan.optim.constraints.validation import validate_candidate_constraints
 from robotorchan.optim.domains.variable_space import MixedVariableSpace
+from robotorchan.temporal.cost import TemporalScenarioCost
 from robotorchan.workflow.cost_budget import CostBudget
 
 
@@ -27,7 +28,8 @@ def optimize_temporal_mixed_fidelity(
     evaluation_time: float,
     fidelity_dim: int,
     fidelity_levels: Tensor,
-    output_costs: Tensor,
+    output_costs: Tensor | None = None,
+    scenario_cost: TemporalScenarioCost | None = None,
     budget: CostBudget,
     time_dim: int = 0,
     q: int = 1,
@@ -43,6 +45,7 @@ def optimize_temporal_mixed_fidelity(
     Costs use the existing signed-gain convention. This finite Sobol search
     supports ordinary masked acquisitions, not one-shot auxiliary variables.
     Budget is checked without reservation or settlement.
+    Scenario costs rank by expected cost and filter by reservation cost.
     """
     if isinstance(acquisition, OneShotAcquisitionFunction):
         raise NotImplementedError("One-shot acquisitions require a dedicated optimizer")
@@ -66,6 +69,10 @@ def optimize_temporal_mixed_fidelity(
     ):
         raise ValueError("Invalid bounds or evaluation coordinates")
     m = acquisition.model.num_outputs
+    if (output_costs is None) == (scenario_cost is None):
+        raise ValueError("Provide exactly one fixed or scenario cost specification")
+    if output_costs is None:
+        output_costs = bounds.new_ones((len(fidelity_levels), m))
     if (
         fidelity_levels.ndim != 1
         or not len(fidelity_levels)
@@ -112,7 +119,7 @@ def optimize_temporal_mixed_fidelity(
                 levels, indices = zip(*assignment, strict=True)
                 mask = masks[list(indices)]
                 costs = (output_costs[list(levels)] * mask).sum()
-                if not budget.can_afford(costs.item()):
+                if scenario_cost is None and not budget.can_afford(costs.item()):
                     continue
                 candidates = pool.clone()
                 candidates[..., fidelity_dim] = fidelity_levels[list(levels)]
@@ -120,15 +127,24 @@ def optimize_temporal_mixed_fidelity(
                     candidates = candidates[candidate_is_feasible(candidates, constraints)]
                 if not len(candidates):
                     continue
+                expected = reservation = costs.expand(len(candidates))
+                if scenario_cost is not None:
+                    estimate = scenario_cost(candidates, mask)
+                    expected, reservation = estimate.expected, estimate.reservation
+                affordable = reservation <= budget.remaining
+                if not affordable.any():
+                    continue
+                candidates = candidates[affordable]
+                expected, reservation = expected[affordable], reservation[affordable]
                 acquisition.X_evaluation_mask = mask
                 utility = acquisition(candidates)
                 if utility.shape != (len(candidates),) or not torch.isfinite(utility).all():
                     raise ValueError("Expected finite scalar utility per candidate batch")
-                scores = torch.where(utility >= 0, utility / costs, utility * costs)
+                scores = torch.where(utility >= 0, utility / expected, utility * expected)
                 index = scores.argmax()
                 score = scores[index]
                 if best is None or score.item() > best[2].item():
-                    best = candidates[index], mask.clone(), score, costs
+                    best = candidates[index], mask.clone(), score, reservation[index]
     finally:
         acquisition.X_evaluation_mask = original
     if best is None:
