@@ -34,7 +34,9 @@ def main():
     optimizer_profile = {"n_train": 32, "dimension": 5, "q": [1, 4]}
     args.output_dir.mkdir(parents=True, exist_ok=False)
     root = Path(__file__).resolve().parents[3]
-    lock = Path(__file__).resolve().parents[1] / "requirements-linux-x86_64-py312.lock"
+    lock = (
+        Path(__file__).resolve().parents[1] / "requirements" / "requirements-linux-x86_64-py312.lock"
+    )
     manifest = {
         "lock_sha256": hashlib.sha256(lock.read_bytes()).hexdigest(),
         "commit": subprocess.check_output(
