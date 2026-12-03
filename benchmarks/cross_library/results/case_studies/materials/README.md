@@ -68,7 +68,7 @@ qLogEHVIと重み付きEIの直接比較は95%区間がゼロを含んだ。
 
 ```sh
 python -m pip install --no-deps --require-hashes \
-  -r benchmarks/cross_library/requirements-materials.lock
+  -r benchmarks/cross_library/requirements/requirements-materials.lock
 export PYTHONPATH=src
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 python benchmarks/cross_library/materials_comparison.py \
