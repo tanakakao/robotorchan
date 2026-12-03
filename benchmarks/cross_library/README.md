@@ -108,7 +108,7 @@ benchmark contracts. Statistical performance evaluation is covered in Phase 4.
 
 ## Phase 4 quantitative protocol
 
-See the [Optimization campaign results](optimization-results/README.md) for the campaign report,
+See the [Optimization campaign results](results/optimization/README.md) for the campaign report,
 summary tables, learning curves and exact run configuration.
 
 The [Optimization campaign configuration](optimization/comparison_campaign.json) lists 69 cells runnable with the
@@ -179,7 +179,7 @@ From `benchmarks/cross_library`, the equivalent module entry points are
 
 ## Phase 7 active learning comparisons
 
-See the [Active learning comparison report](active-learning-results/README.md) for
+See the [Active learning comparison report](results/active_learning/README.md) for
 paired label-budget experiments with regression, binary classification,
 multiclass classification, ordinal regression and level-set estimation,
 including batch selection and corrupted training feedback.
