@@ -1,12 +1,12 @@
-# Phase 8 – API・運用・拡張性の比較
+# API・運用・拡張性の比較
 
 同じ初期データから候補を出し、評価値を戻せるところまで、公開APIを使って比較した。
 単目的の直接比較では (x in [0,1])、目的 (1-(x-0.7)^2) の最大化、
 共通の既観測4点を使う。候補は1点で、候補の座標と実測した目的値を保存する。
 他の問題では既存の比較Adapterと、Phase 6・7で実行済みの手法を再利用した。
 このPhaseの実測対象はAPIの契約と一連の操作であり、最適化性能の比較は
-[Phase 4](../../optimization-results/README.md)、[Phase 6](../../advanced-bo-results/README.md)、
-[Phase 7](../../active-learning-results/README.md)を参照する。
+[Phase 4](../optimization/README.md)、[Phase 6](../advanced_bo/README.md)、
+[Phase 7](../active_learning/README.md)を参照する。
 
 ## 共通シナリオと実行証拠
 

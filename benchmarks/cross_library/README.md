@@ -20,7 +20,7 @@ Comparisons use the existing benchmark problems, trajectory format and metrics.
 | `benchmarks/cross_library/active_learning/` | Active learning comparison runners and reports |
 | `benchmarks/cross_library/advanced_bo/` | Advanced BO comparison runners and reports (TuRBO, Safe BO, multi-fidelity, transfer, combinatorial, preference/contextual, causal, decoupled, robust and lookahead) |
 | Migrated runner, report and plot entry points | Backward-compatible CLI and Python import entry points |
-| `benchmarks/cross_library/*-results/` | Archived manifests, execution records, summaries, and figures grouped by campaign |
+| `benchmarks/cross_library/results/` | Archived manifests, execution records, summaries, and figures grouped by campaign |
 
 The canonical experiment configurations are in `optimization/`, the result schema in
 `common/`, and dependency locks in `requirements/`. Original paths remain available
@@ -106,7 +106,7 @@ Phase 4 cells are used. The current adapter contract covers synchronous BO.
 Pool AL, asynchronous evaluation and cost-budget stopping have their own
 benchmark contracts. Statistical performance evaluation is covered in Phase 4.
 
-## Phase 4 quantitative protocol
+## quantitative protocol
 
 See the [Optimization campaign results](results/optimization/README.md) for the campaign report,
 summary tables, learning curves and exact run configuration.
@@ -155,13 +155,13 @@ the generation strategy and transformations. Mode C for OSS Vizier and
 TuRBO requires the corresponding adapters. The BoFire constrained default
 cell also represents the identical Mode C setting.
 
-## Phase 5 standalone comparisons
+## standalone comparisons
 
 See the [Surrogate comparison](results/surrogates/README.md) and [acquisition optimizer comparison](results/acquisition_optimizers/README.md)
 for fixed-split surrogate prediction, calibration metrics and fixed-acquisition
 optimizer comparisons.
 
-## Phase 6 advanced BO comparisons
+## advanced BO comparisons
 
 See the [advanced BO benchmark campaigns](results/advanced_bo/README.md) for
 high-dimensional trust-region BO, budgeted multi-fidelity BO, Safe BO, transfer BO,
@@ -177,20 +177,20 @@ From `benchmarks/cross_library`, the equivalent module entry points are
 `python -m advanced_bo.turbo_comparison --help` and
 `python -m advanced_bo.safe_bo_comparison --help`.
 
-## Phase 7 active learning comparisons
+## active learning comparisons
 
 See the [Active learning comparison report](results/active_learning/README.md) for
 paired label-budget experiments with regression, binary classification,
 multiclass classification, ordinal regression and level-set estimation,
 including batch selection and corrupted training feedback.
 
-## Phase 8 API and workflow comparisons
+## API and workflow comparisons
 
 The [API and workflow comparison report](results/workflows/README.md) compares public API calls,
 DataFrame workflows, batching, history restoration, external evaluation,
 extensibility and software adoption conditions with executable examples.
 
-## Phase 9 practical dataset benchmarks
+## practical dataset benchmarks
 
 The [Real-data case study report](results/case_studies/README.md) covers budgeted candidate
 selection and active learning on public engineering and materials datasets.
@@ -201,13 +201,13 @@ The [observational classification cases](observational-classification-results/RE
 the practical comparisons with ordinal wine quality and binary rice variety
 benchmarks under small label budgets.
 
-## Phase 10 cross-campaign analysis
+## cross-campaign analysis
 
-The [Phase 10 report](results/findings_and_validation/README.md) synthesizes the campaign
+The [Cross-campaign analysis](results/findings_and_validation/README.md) synthesizes the campaign
 evidence, defines the limits of matched comparisons, documents the artifact
 audit fix, and prioritizes follow-up work.
 
-## Phase 11 reports and notebook
+## reports and notebook
 
 Read the [Japanese report](../../docs/benchmarks/cross_library/README.md) or
 [English report](../../docs/benchmarks/cross_library/report_en.md). The

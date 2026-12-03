@@ -116,11 +116,11 @@ the following from the repository root.
 
 ```sh
 python benchmarks/cross_library/surrogate_comparison.py \
-  --seeds $(seq 100 124) --output-dir results/phase5
+  --seeds $(seq 100 124) --output-dir results/surrogate-comparison
 python benchmarks/cross_library/comparison_summary.py \
-  results/phase5/results.jsonl results/phase5-summary
+  results/surrogate-comparison/results.jsonl results/surrogate-comparison-summary
 python benchmarks/cross_library/surrogate_comparison_plot.py \
-  results/phase5-summary/paired.csv results/phase5-summary/predictive-comparison.png
+  results/surrogate-comparison-summary/paired.csv results/surrogate-comparison-summary/predictive-comparison.png
 ```
 
 
@@ -200,11 +200,11 @@ Use the same pinned Linux setup as above.
 ```sh
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 python benchmarks/cross_library/surrogate_scaling.py \
-  --seeds $(seq 100 124) --workers 6 --output-dir results/phase5-scaling
+  --seeds $(seq 100 124) --workers 6 --output-dir results/surrogate-scaling
 python benchmarks/cross_library/surrogate_scaling_report.py \
-  results/phase5-scaling results/phase5-scaling-report
+  results/surrogate-scaling results/surrogate-scaling-report
 python benchmarks/cross_library/surrogate_scaling_plot.py \
-  results/phase5-scaling-report results/phase5-scaling-report/training-size.png
+  results/surrogate-scaling-report results/surrogate-scaling-report/training-size.png
 ```
 
 
@@ -258,7 +258,7 @@ and higher error than its in-domain split.
 ```sh
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 python benchmarks/cross_library/probabilistic_surrogate_comparison.py \
-  --seeds $(seq 100 124) --output-dir results/phase5-probabilistic
+  --seeds $(seq 100 124) --output-dir results/probabilistic-surrogates
 python benchmarks/cross_library/comparison_summary.py \
-  results/phase5-probabilistic/results.jsonl results/phase5-probabilistic-report
+  results/probabilistic-surrogates/results.jsonl results/probabilistic-surrogates-report
 ```

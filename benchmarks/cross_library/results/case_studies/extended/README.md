@@ -1,4 +1,4 @@
-# Phase 9 — 実測カタログの追加3事例
+# 実測カタログの追加3事例
 
 施工性を考慮した配合、風洞での翼の騒音、曳航試験での船体抵抗を追加した。
 [前回の2事例](../README.md)と同じ有限候補・同一シードの比較方法で、
@@ -66,7 +66,7 @@ scikit-learnの収束警告が出た70試行もログに含めた。
 右下は全完走試行のうち実行可能解を得たシードの割合を示す。
 
 同じ配合カタログで、スランプを合否に変換し、二値分類GPとRandom Forestを比較した。
-[合否だけが返る品質検査での配合探索](../../../binary-quality-constraint-results/README.md)
+[合否だけが返る品質検査での配合探索](../binary_quality_constraint/README.md)
 
 ## 再現
 
@@ -87,7 +87,7 @@ python benchmarks/cross_library/real_data_comparison_report.py \
 - 試行ログ [スランプ制約付き配合](slump.jsonl)、[翼の騒音](airfoil.jsonl)、[船体抵抗](yacht.jsonl)
 - [最終評価](summary.csv)、[対応付き差分](paired.csv)、[予算別の推移](curves.csv)
 
-同じ配合カタログを使った[スランプのプロセスウィンドウ推定](../../../concrete-process-window-results/README.md)では、上下限の境界を学び、水量変動を含む確認試験候補を絞り込む。
+同じ配合カタログを使った[スランプのプロセスウィンドウ推定](../concrete_process_window/README.md)では、上下限の境界を学び、水量変動を含む確認試験候補を絞り込む。
 
 ## データ出典
 

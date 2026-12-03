@@ -1,4 +1,4 @@
-# Phase 6 advanced BO comparisons
+# Advanced BO comparisons
 
 The table maps the planned methods to measured comparisons and external
 references. Each measured result applies to the stated synthetic fixture,
@@ -408,7 +408,7 @@ objective, where the context directly determines the optimal decision.
 The archived preference campaign used the SciPy default L-BFGS-B line-search
 limit. Current reruns explicitly set `maxls=100` for both implementations.
 Use the campaign's recorded commit when reproducing the archived failure counts.
-See the [follow-up verification](../../findings-and-validation/README.md#改善後の再検証) for the rerun evidence.
+See the [follow-up verification](../findings_and_validation/README.md#改善後の再検証) for the rerun evidence.
 Separate replays of seeds 100, 110, and 115 reproduced all 18 records
 apart from elapsed timings, including the three initial fitting failures.
 
