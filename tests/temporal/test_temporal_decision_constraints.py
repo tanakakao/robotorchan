@@ -58,7 +58,10 @@ def test_classification_log_feasibility(cls, classes, q):
     acq = TemporalLogFeasibility(base, classifier, feasible_classes=feasible)
     batch = X[:q].clone().unsqueeze(0)
     batch[..., 0] = 0.6
-    expected = classifier.predict_proba(batch)[..., list(feasible)].sum(-1).log().sum(-1)
+    probabilities = classifier.probability_posterior(batch).mean
+    assert probabilities.shape == (1, q, classes)
+    expected = probabilities[..., list(feasible)].sum(-1).log().sum(-1)
+    torch.testing.assert_close(acq(batch), acq(batch))
     torch.testing.assert_close(acq(batch), base(batch) + expected)
     candidate, value = optimize_acqf_at_time(
         acq,
