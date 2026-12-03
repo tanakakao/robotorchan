@@ -7596,6 +7596,11 @@
       "path": "docs/guide/temporal_active_learning.md",
       "category": "Guide",
       "reason": "Temporal active learning, delayed observations and predictive information."
+    },
+    {
+      "path": "docs/guide/temporal_multiobjective.md",
+      "category": "Guide",
+      "reason": "Dynamic multiobjective and continuous outcome constraint integration."
     }
   ],
   "status": "Documentation restructuring complete; local validation passed. Remote CI has not been run.",
