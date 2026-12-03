@@ -262,7 +262,7 @@ def main():
     catalogs = {case: load_catalog(case, args.data_dir) for case in METHODS}
     if any(len(catalog.features) < BUDGET for catalog in catalogs.values()):
         parser.error("Candidate catalog is smaller than the budget.")
-    folder = Path(__file__).resolve().parents[1]
+    folder = Path(__file__).resolve().parents[1] / "requirements"
     locks = ("requirements-linux-x86_64-py312.lock", "requirements-materials.lock")
     manifest = {
         "commit": git_commit(),
