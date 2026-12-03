@@ -1,0 +1,182 @@
+{
+  "commit": "a803b2f0f026b9d857bcdc8c224ff204d55287ad",
+  "source_sha256": "4cb308998087fa42babb6dd67f2ce192ed9b6dec6025ea42f59edf33ac7b6fec",
+  "lock_sha256": "9d6117599f9ab03da875f32320faf89e837960e171e82d2d8b05b1338b3128de",
+  "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+  "python": "3.12.14",
+  "versions": {
+    "torch": "2.15.0+cpu",
+    "botorch": "0.18.1",
+    "gpytorch": "1.15.2",
+    "scikit-learn": "1.9.1",
+    "scipy": "1.17.0"
+  },
+  "device": "cpu",
+  "dtype": "float64",
+  "numeric_threads": 1,
+  "workers": 4,
+  "cells": {
+    "regression": [
+      [
+        "random",
+        1
+      ],
+      [
+        "variance",
+        1
+      ],
+      [
+        "sklearn_variance",
+        1
+      ],
+      [
+        "variance",
+        2
+      ]
+    ],
+    "binary": [
+      [
+        "random",
+        1
+      ],
+      [
+        "entropy",
+        1
+      ],
+      [
+        "sklearn_entropy",
+        1
+      ],
+      [
+        "entropy",
+        2
+      ],
+      [
+        "joint_bald",
+        2
+      ]
+    ],
+    "multiclass": [
+      [
+        "random",
+        1
+      ],
+      [
+        "entropy",
+        1
+      ],
+      [
+        "sklearn_entropy",
+        1
+      ],
+      [
+        "entropy",
+        2
+      ]
+    ],
+    "ordinal": [
+      [
+        "random",
+        1
+      ],
+      [
+        "entropy",
+        1
+      ],
+      [
+        "sklearn_entropy",
+        1
+      ],
+      [
+        "entropy",
+        2
+      ]
+    ],
+    "level_set": [
+      [
+        "random",
+        1
+      ],
+      [
+        "straddle",
+        1
+      ],
+      [
+        "sklearn_straddle",
+        1
+      ],
+      [
+        "continuous_random",
+        1
+      ],
+      [
+        "continuous_straddle",
+        1
+      ]
+    ],
+    "binary_label_noise": [
+      [
+        "random",
+        1
+      ],
+      [
+        "entropy",
+        1
+      ],
+      [
+        "sklearn_entropy",
+        1
+      ]
+    ],
+    "binary_input_uncertainty": [
+      [
+        "random",
+        1
+      ],
+      [
+        "entropy",
+        1
+      ],
+      [
+        "sklearn_entropy",
+        1
+      ]
+    ]
+  },
+  "seeds": [
+    100,
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    115,
+    116,
+    117,
+    118,
+    119,
+    120,
+    121,
+    122,
+    123,
+    124
+  ],
+  "initial": 12,
+  "additional_labels": 8,
+  "pool": 96,
+  "test": 256,
+  "classification_epochs": 20,
+  "binary_flip_probability": 0.15,
+  "binary_input_displacement_sd": 0.08,
+  "level_set_threshold_band": 0.1,
+  "regression_observation_sd": 0.1
+}
