@@ -1,12 +1,6 @@
 import pytest
 import torch
-from botorch.acquisition.multi_objective.logei import qLogExpectedHypervolumeImprovement
-from botorch.acquisition.multi_objective.objective import IdentityMCMultiOutputObjective
-from botorch.sampling.normal import SobolQMCNormalSampler
-from botorch.utils.multi_objective.box_decompositions.non_dominated import (
-    FastNondominatedPartitioning,
-)
-
+from robotorchan.acquisition.temporal_multiobjective import make_temporal_logehvi
 from robotorchan.models.temporal.multiobjective import (
     make_dynamic_model_list,
     temporal_reference_outcomes,
@@ -36,21 +30,12 @@ def test_dynamic_constrained_multiobjective_loop(q):
         return model.eval()
 
     def acquisition(model, clock, target, pending):
-        assert len(pending) == (q if clock == 0.5 else 0)
+        assert len(pending) == (q if 0.4 < clock < 0.7 else 0)
         reference_X = X.new_tensor([[target, 0.1], [target, 0.4], [target, 0.6]])
-        means = temporal_reference_outcomes(model, reference_X)
-        ref_point = [-1.0, -1.0]
-        partition = FastNondominatedPartitioning(
-            ref_point=X.new_tensor(ref_point), Y=means[means[:, 2] <= 0, :2]
-        )
-        return qLogExpectedHypervolumeImprovement(
-            model=model,
-            ref_point=ref_point,
-            partitioning=partition,
-            objective=IdentityMCMultiOutputObjective(outcomes=[0, 1]),
-            constraints=[lambda samples: samples[..., 2]],
-            sampler=SobolQMCNormalSampler(torch.Size([16]), seed=1),
-            X_pending=None,  # Cross-time outcomes are not same-time improvements.
+        return make_temporal_logehvi(
+            model, reference_X, X.new_tensor([-1.0, -1.0]),
+            target_time=target, objective_indices=[0, 1], constraint_indices=[2],
+            mc_samples=16, seed=1,
         )
 
     result = run_temporal_al(
@@ -88,3 +73,13 @@ def test_dynamic_model_list_excludes_unavailable_outcomes():
     assert a.posterior(reference).rsample(torch.Size([4])).shape == (4, 2, 2)
     with pytest.raises(ValueError, match="at least two"):
         make_dynamic_model_list(X, Y[:, :1], **options)
+
+
+def test_reference_time_mismatch_rejected():
+    X = torch.tensor([[0.0, 0.1], [0.2, 0.4]], dtype=torch.double)
+    model = make_dynamic_model_list(X, X.clone(), decision_time=0.2).eval()
+    with pytest.raises(ValueError, match="target time"):
+        make_temporal_logehvi(
+            model, X, X.new_tensor([-1, -1]), target_time=0.5,
+            objective_indices=[0, 1],
+        )
