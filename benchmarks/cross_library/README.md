@@ -111,7 +111,7 @@ benchmark contracts. Statistical performance evaluation is covered in Phase 4.
 See the [Phase 4 results](optimization-results/README.md) for the campaign report,
 summary tables, learning curves and exact run configuration.
 
-The [Phase 4 configuration](optimization/phase4.json) lists 69 cells runnable with the
+The [Optimization campaign configuration](optimization/comparison_campaign.json) lists 69 cells runnable with the
 Phase 3 adapters. Use the same lock and record separate campaigns for pilot
 seeds 10–19 and final seeds 100–124. The process launcher retains an exit
 record and worker log for every cell and seed. Start with a subset of cells
