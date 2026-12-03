@@ -99,9 +99,7 @@ def optimize_temporal_mixed_fidelity(
         if not torch.equal(variable_space.bounds, bounds):
             raise ValueError("Variable space must match bounds")
         for level in fidelity_levels.tolist():
-            variable_space.validate_fixed_features(
-                {time_dim: evaluation_time, fidelity_dim: level}
-            )
+            variable_space.validate_fixed_features({time_dim: evaluation_time, fidelity_dim: level})
         pool = sample_mixed_candidate_batches(variable_space, num_samples, q=q, seed=seed)
     else:
         pool = sample_candidate_batches(bounds, num_samples, q, seed=seed)
