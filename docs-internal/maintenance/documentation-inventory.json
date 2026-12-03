@@ -7248,6 +7248,21 @@
       "reason": "Published case study results and reproducibility guidance in the domain-based hierarchy."
     },
     {
+      "path": "benchmarks/cross_library/results/case_studies/binary_quality_constraint/README.md",
+      "category": "Benchmark Report",
+      "reason": "Published benchmark results and validation in the domain-based hierarchy."
+    },
+    {
+      "path": "benchmarks/cross_library/results/case_studies/concrete_process_window/README.md",
+      "category": "Benchmark Report",
+      "reason": "Published benchmark results and validation in the domain-based hierarchy."
+    },
+    {
+      "path": "benchmarks/cross_library/results/findings_and_validation/README.md",
+      "category": "Benchmark Report",
+      "reason": "Published benchmark results and validation in the domain-based hierarchy."
+    },
+    {
       "path": "benchmarks/cross_library/results/optimization/README.md",
       "category": "Benchmark Report",
       "reason": "Optimization campaign results in the domain-based hierarchy."

@@ -203,7 +203,7 @@ benchmarks under small label budgets.
 
 ## Phase 10 cross-campaign analysis
 
-The [Phase 10 report](findings-and-validation/README.md) synthesizes the campaign
+The [Phase 10 report](results/findings_and_validation/README.md) synthesizes the campaign
 evidence, defines the limits of matched comparisons, documents the artifact
 audit fix, and prioritizes follow-up work.
 
