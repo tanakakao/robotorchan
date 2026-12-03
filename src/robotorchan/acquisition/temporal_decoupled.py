@@ -5,32 +5,32 @@ from collections.abc import Callable
 
 import torch
 from botorch.acquisition.acquisition import AcquisitionFunction
+from botorch.sampling.list_sampler import ListSampler
 from botorch.utils.transforms import t_batch_mode_transform
 from torch import Tensor
 
-from robotorchan.acquisition.decoupled import qDecoupledExpectedPredictiveInformationGain
+from robotorchan.acquisition.decoupled import (
+    qDecoupledExpectedPredictiveInformationGain,
+    qDecoupledKnowledgeGradient,
+)
 from robotorchan.temporal.decoupled_history import TemporalEvaluationHistory
 
 
-class TemporalDecoupledInformationGain(AcquisitionFunction):
-    """Conditional predictive information available by a terminal deadline.
+class _TemporalMaskedAcquisition(AcquisitionFunction):
+    """Shared arrival-clock contract for temporal masked utilities."""
 
-    Candidate arrival callbacks return absolute clocks with shape [..., q, m].
-    Late outputs contribute no information but remain part of the paid mask.
-    Pending arrival times must be known scheduling estimates, not hidden labels.
-    Each output contributes its own conditional EPIG under independent GPs.
-    """
+    requires_derivative_free = True
 
     def __init__(
         self,
-        information: qDecoupledExpectedPredictiveInformationGain,
+        acquisition: AcquisitionFunction,
         history: TemporalEvaluationHistory,
         *,
         decision_time: float,
         deadline: float,
         arrival: Callable[[Tensor], Tensor],
     ) -> None:
-        super().__init__(model=information.model)
+        super().__init__(model=acquisition.model)
         if (
             not math.isfinite(decision_time)
             or not math.isfinite(deadline)
@@ -38,12 +38,11 @@ class TemporalDecoupledInformationGain(AcquisitionFunction):
             or history.Y.shape[1] != self.model.num_outputs
         ):
             raise ValueError("Invalid decision clock, deadline or history")
-        self.information = information
         self.arrival = arrival
         self.decision_time = decision_time
         self.deadline = deadline
         self.time_dim = history.time_dim
-        self.register_buffer("X_evaluation_mask", information.X_evaluation_mask.clone())
+        self.register_buffer("X_evaluation_mask", acquisition.X_evaluation_mask.clone())
         pending_mask = (
             history.mask
             & ~history.resolved(decision_time)
@@ -55,8 +54,13 @@ class TemporalDecoupledInformationGain(AcquisitionFunction):
         self.register_buffer("pending_mask", pending_mask[rows].clone())
         self.X_pending = None
 
-    @t_batch_mode_transform()
-    def forward(self, X: Tensor) -> Tensor:
+    def set_X_pending(self, X_pending: Tensor | None = None) -> None:
+        if X_pending is not None:
+            raise NotImplementedError("Pending evaluations require the temporal history")
+        super().set_X_pending(None)
+
+    def timely_mask(self, X: Tensor) -> Tensor:
+        """Return the paid output mask intersected with the deadline."""
         mask = self.X_evaluation_mask
         if (
             mask.shape != (X.shape[-2], self.model.num_outputs)
@@ -75,8 +79,36 @@ class TemporalDecoupledInformationGain(AcquisitionFunction):
             or (X[..., self.time_dim] < self.decision_time).any()
         ):
             raise ValueError("Invalid candidate arrival clocks")
+        return mask & (arrivals <= self.deadline)
+
+
+class TemporalDecoupledInformationGain(_TemporalMaskedAcquisition):
+    """Conditional predictive information available by a terminal deadline.
+
+    Candidate arrival callbacks return absolute clocks with shape [..., q, m].
+    Late outputs contribute no information but remain part of the paid mask.
+    Pending arrival times must be known scheduling estimates, not hidden labels.
+    Each output contributes its own conditional EPIG under independent GPs.
+    """
+
+    def __init__(
+        self,
+        information: qDecoupledExpectedPredictiveInformationGain,
+        history: TemporalEvaluationHistory,
+        *,
+        decision_time: float,
+        deadline: float,
+        arrival: Callable[[Tensor], Tensor],
+    ) -> None:
+        super().__init__(
+            information, history, decision_time=decision_time, deadline=deadline, arrival=arrival
+        )
+        self.information = information
+
+    @t_batch_mode_transform()
+    def forward(self, X: Tensor) -> Tensor:
+        timely = self.timely_mask(X).reshape(-1, *self.X_evaluation_mask.shape)
         flat = X.reshape(-1, X.shape[-2], X.shape[-1])
-        timely = (mask & (arrivals <= self.deadline)).reshape(-1, *mask.shape)
         results = []
         for candidate, available in zip(flat, timely, strict=True):
             result = candidate.sum() * 0
@@ -92,4 +124,72 @@ class TemporalDecoupledInformationGain(AcquisitionFunction):
                     gain = component(selected)
                 result = result + self.information.output_weights[j] * gain.reshape(())
             results.append(result)
+        return torch.stack(results).reshape(X.shape[:-2])
+
+
+class TemporalDecoupledKnowledgeGradient(_TemporalMaskedAcquisition):
+    """Incremental finite-set KG relative to timely pending observations.
+
+    Independent fantasy integrations estimate the joint and pending-only
+    terminal utilities. Finite-sample differences may be negative. The
+    deadline is deterministic; use derivative-free search.
+    """
+
+    def __init__(
+        self,
+        knowledge_gradient: qDecoupledKnowledgeGradient,
+        history: TemporalEvaluationHistory,
+        *,
+        decision_time: float,
+        deadline: float,
+        arrival: Callable[[Tensor], Tensor],
+        pending_sampler: ListSampler,
+    ) -> None:
+        super().__init__(
+            knowledge_gradient,
+            history,
+            decision_time=decision_time,
+            deadline=deadline,
+            arrival=arrival,
+        )
+        self.knowledge_gradient = knowledge_gradient
+        if (
+            not isinstance(pending_sampler, ListSampler)
+            or len(pending_sampler.samplers) != self.model.num_outputs
+            or pending_sampler.sample_shape != knowledge_gradient.sampler.sample_shape
+        ):
+            raise ValueError("Pending sampler must match the KG fantasy dimensions")
+        if len(self.pending_inputs):
+            baseline = qDecoupledKnowledgeGradient(
+                self.model,
+                knowledge_gradient.decision_X,
+                knowledge_gradient.weights,
+                pending_sampler,
+                self.pending_mask,
+                constraint_indices=knowledge_gradient.constraint_indices,
+                constraint_thresholds=knowledge_gradient.constraint_thresholds,
+                infeasible_utility=knowledge_gradient.infeasible_utility,
+            )
+            with torch.no_grad():
+                value = baseline.expected_terminal_value(
+                    self.pending_inputs.unsqueeze(0), self.pending_mask
+                ).reshape(())
+        else:
+            value = knowledge_gradient.current_value
+        self.register_buffer("pending_value", value.detach().clone())
+
+    @t_batch_mode_transform()
+    def forward(self, X: Tensor) -> Tensor:
+        timely = self.timely_mask(X).reshape(-1, *self.X_evaluation_mask.shape)
+        flat = X.reshape(-1, X.shape[-2], X.shape[-1])
+        results = []
+        for candidate, available in zip(flat, timely, strict=True):
+            rows = available.any(-1)
+            if not rows.any():
+                results.append(candidate.sum() * 0)
+                continue
+            joint = torch.cat((self.pending_inputs.to(X), candidate[rows]), dim=0)
+            mask = torch.cat((self.pending_mask, available[rows]), dim=0)
+            value = self.knowledge_gradient.expected_terminal_value(joint.unsqueeze(0), mask)
+            results.append(value.reshape(()) - self.pending_value)
         return torch.stack(results).reshape(X.shape[:-2])
