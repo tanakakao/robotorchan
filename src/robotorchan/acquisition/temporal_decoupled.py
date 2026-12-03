@@ -49,9 +49,9 @@ class _TemporalMaskedAcquisition(AcquisitionFunction):
             & (history.start_times <= decision_time)[:, None]
             & (history.arrival_times <= deadline)
         )
-        rows = pending_mask.any(-1)
-        self.register_buffer("pending_inputs", history.X[rows].clone())
-        self.register_buffer("pending_mask", pending_mask[rows].clone())
+        pending_X, pending_mask = history.expanded_inputs(pending_mask)
+        self.register_buffer("pending_inputs", pending_X.clone())
+        self.register_buffer("pending_mask", pending_mask.clone())
         self.X_pending = None
 
     def set_X_pending(self, X_pending: Tensor | None = None) -> None:
