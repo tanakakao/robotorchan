@@ -355,3 +355,4 @@ Accuracy・NLL・Brier score・ordinal MAEをCSVへ記録します。
 [80. 時系列分類](notebooks/80_temporal_classification.ipynb)：二値・多クラス・順序、再帰・シナリオ・MultiTask、高度なモデル、校正・ドリフト、BO/AL候補提案と比較Benchmark。
 - [81: Dynamic Bayesian Optimization](notebooks/81_dynamic_bo.ipynb)
 - [82: Temporal Active Learning](notebooks/82_temporal_active_learning.ipynb)
+- [83: 動的多目的・制約付き BO](notebooks/83_dynamic_multiobjective.ipynb)
