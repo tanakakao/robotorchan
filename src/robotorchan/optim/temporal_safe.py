@@ -68,9 +68,7 @@ def optimize_temporal_safe_acqf(
         optimizer="sobol",
         **optimizer_kwargs,
     )
-    _, safe = safety_confidence_bounds(
-        safety_model, candidate, safety_constraints, beta=beta
-    )
+    _, safe = safety_confidence_bounds(safety_model, candidate, safety_constraints, beta=beta)
     if not bool(safe.all()):
         raise RuntimeError("Selected batch failed posterior safety recheck")
     return candidate, value
