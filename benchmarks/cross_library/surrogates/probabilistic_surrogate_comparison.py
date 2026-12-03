@@ -29,7 +29,7 @@ def main():
     if len(set(args.seeds)) != len(args.seeds) or any(not 0 <= s < 2**32 for s in args.seeds):
         parser.error("Use unique seeds from 0 through 2**32 - 1.")
     script = Path(__file__).resolve()
-    lock = script.parents[1] / "requirements-linux-x86_64-py312.lock"
+    lock = script.parents[1] / "requirements" / "requirements-linux-x86_64-py312.lock"
     profile = SURROGATE_PROFILE.copy()
     epochs = profile.pop("epochs")
     config = {
