@@ -11,6 +11,7 @@ from robotorchan.optim.backends.sampling import sample_candidate_batches
 from robotorchan.optim.constraints.contracts import CandidateConstraints
 from robotorchan.optim.constraints.evaluation import candidate_is_feasible
 from robotorchan.optim.constraints.validation import validate_candidate_constraints
+from robotorchan.temporal.cost import TemporalScenarioCost
 from robotorchan.workflow.cost_budget import CostBudget
 
 
@@ -23,7 +24,8 @@ def optimize_temporal_output_fidelity(
     evaluation_time: float,
     fidelity_dim: int,
     fidelity_levels: Tensor,
-    output_costs: Tensor,
+    output_costs: Tensor | None = None,
+    scenario_cost: TemporalScenarioCost | None = None,
     budget: CostBudget,
     time_dim: int = 0,
     q: int = 1,
@@ -32,13 +34,14 @@ def optimize_temporal_output_fidelity(
     seed: int | None = None,
     constraints: CandidateConstraints | None = None,
 ) -> tuple[Tensor, Tensor, Tensor, Tensor, Tensor]:
-    """Return shared designs, paid masks, per-output fidelities, score and cost.
+    """Return shared designs, paid masks, per-output fidelities, score and reservation cost.
 
     The returned design fidelity column is a placeholder (first level).
     Unselected output fidelities are NaN. Each selected output is evaluated
     on a one-hot masked row with its actual fidelity. Input constraints apply
     to the expanded rows, not the shared design placeholders; interpoint
     constraints are unsupported because the number of expanded rows varies.
+    Scenario costs rank by expected cost and filter by reservation cost.
     """
     if isinstance(acquisition, OneShotAcquisitionFunction):
         raise NotImplementedError("One-shot acquisitions are unsupported")
@@ -62,6 +65,10 @@ def optimize_temporal_output_fidelity(
     ):
         raise ValueError("Invalid evaluation coordinates")
     m = acquisition.model.num_outputs
+    if (output_costs is None) == (scenario_cost is None):
+        raise ValueError("Provide exactly one fixed or scenario cost specification")
+    if output_costs is None:
+        output_costs = bounds.new_ones((len(fidelity_levels), m))
     if (
         masks.ndim != 2
         or masks.shape[1] != m
@@ -117,7 +124,7 @@ def optimize_temporal_output_fidelity(
                 mask = torch.stack([action[0] for action in assignment])
                 fidelity = torch.stack([action[1] for action in assignment])
                 cost = torch.stack([action[2] for action in assignment]).sum()
-                if not budget.can_afford(cost.item()):
+                if scenario_cost is None and not budget.can_afford(cost.item()):
                     continue
                 rows, outputs = torch.where(mask)
                 expanded = pool[:, rows, :].clone()
@@ -126,15 +133,27 @@ def optimize_temporal_output_fidelity(
                 valid = candidate_is_feasible(expanded, constraints)
                 if not valid.any():
                     continue
+                candidates = expanded[valid]
+                designs = pool[valid]
+                expected = reservation = cost.expand(len(candidates))
+                if scenario_cost is not None:
+                    estimate = scenario_cost(candidates, expanded_mask)
+                    expected, reservation = estimate.expected, estimate.reservation
+                affordable = reservation <= budget.remaining
+                if not affordable.any():
+                    continue
+                candidates = candidates[affordable]
+                designs = designs[affordable]
+                expected, reservation = expected[affordable], reservation[affordable]
                 acquisition.X_evaluation_mask = expanded_mask
-                utility = acquisition(expanded[valid])
-                if utility.shape != (int(valid.sum()),) or not torch.isfinite(utility).all():
+                utility = acquisition(candidates)
+                if utility.shape != (len(candidates),) or not torch.isfinite(utility).all():
                     raise ValueError("Expected finite scalar utility per design batch")
-                scores = torch.where(utility >= 0, utility / cost, utility * cost)
+                scores = torch.where(utility >= 0, utility / expected, utility * expected)
                 index = scores.argmax()
                 score = scores[index]
                 if best is None or score.item() > best[3].item():
-                    best = pool[valid][index], mask.clone(), fidelity, score, cost
+                    best = designs[index], mask.clone(), fidelity, score, reservation[index]
     finally:
         acquisition.X_evaluation_mask = original
     if best is None:
