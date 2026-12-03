@@ -7198,6 +7198,16 @@
       "reason": "Active learning comparison results in the domain-based hierarchy."
     },
     {
+      "path": "benchmarks/cross_library/results/surrogates/README.md",
+      "category": "Benchmark Report",
+      "reason": "Domain-based surrogates comparison results and reproducibility guidance."
+    },
+    {
+      "path": "benchmarks/cross_library/results/acquisition_optimizers/README.md",
+      "category": "Benchmark Report",
+      "reason": "Domain-based acquisition optimizers comparison results and reproducibility guidance."
+    },
+    {
       "path": "benchmarks/cross_library/results/optimization/README.md",
       "category": "Benchmark Report",
       "reason": "Optimization campaign results in the domain-based hierarchy."

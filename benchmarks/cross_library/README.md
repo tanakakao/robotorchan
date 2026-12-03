@@ -157,7 +157,7 @@ cell also represents the identical Mode C setting.
 
 ## Phase 5 standalone comparisons
 
-See the [Surrogate and acquisition optimizer comparison](surrogates-and-optimizers-results/README.md)
+See the [Surrogate comparison](results/surrogates/README.md) and [acquisition optimizer comparison](results/acquisition_optimizers/README.md)
 for fixed-split surrogate prediction, calibration metrics and fixed-acquisition
 optimizer comparisons.
 
