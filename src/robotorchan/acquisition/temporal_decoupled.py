@@ -1,7 +1,7 @@
 """Deadline-aware information value of independently arriving observations."""
 
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 
 import torch
 from botorch.acquisition.acquisition import AcquisitionFunction
@@ -10,9 +10,13 @@ from botorch.utils.transforms import t_batch_mode_transform
 from torch import Tensor
 
 from robotorchan.acquisition.decoupled import (
+    qDecoupledActiveLearning,
     qDecoupledExpectedPredictiveInformationGain,
     qDecoupledKnowledgeGradient,
 )
+from robotorchan.acquisition.temporal_active import TemporalConditionalInformationGain
+from robotorchan.acquisition.temporal_classification import TemporalClassificationInformationGain
+from robotorchan.models.heterogeneous import HeterogeneousModel
 from robotorchan.temporal.decoupled_history import TemporalEvaluationHistory
 
 
@@ -192,4 +196,69 @@ class TemporalDecoupledKnowledgeGradient(_TemporalMaskedAcquisition):
             mask = torch.cat((self.pending_mask, available[rows]), dim=0)
             value = self.knowledge_gradient.expected_terminal_value(joint.unsqueeze(0), mask)
             results.append(value.reshape(()) - self.pending_value)
+        return torch.stack(results).reshape(X.shape[:-2])
+
+
+class TemporalHeterogeneousInformationGain(_TemporalMaskedAcquisition):
+    """Weighted conditional information for independent heterogeneous outputs.
+
+    Gaussian outputs target a latent reference vector; categorical outputs
+    target marginal future labels. Weights express a common utility scale.
+    Classification uses joint probability samples for pending conditioning.
+    """
+
+    def __init__(
+        self,
+        model: HeterogeneousModel,
+        history: TemporalEvaluationHistory,
+        reference_X: Tensor,
+        X_evaluation_mask: Tensor,
+        output_weights: Tensor,
+        observation_variances: Sequence[float | None],
+        *,
+        decision_time: float,
+        deadline: float,
+        arrival: Callable[[Tensor], Tensor],
+        num_samples: int = 128,
+    ) -> None:
+        if len(observation_variances) != model.num_outputs:
+            raise ValueError("Provide one observation variance per output")
+        components = []
+        for child, noise in zip(model.entries, observation_variances, strict=True):
+            categorical = callable(getattr(child, "probability_posterior", None))
+            if categorical:
+                if noise is not None:
+                    raise ValueError("Categorical outputs require observation variance=None")
+                component = TemporalClassificationInformationGain(
+                    child, reference_X, num_samples=num_samples
+                )
+            else:
+                if noise is None:
+                    raise ValueError("Regression outputs require observation variance")
+                component = TemporalConditionalInformationGain(
+                    child, reference_X, observation_variance=noise
+                )
+            components.append(component)
+        base = qDecoupledActiveLearning(model, components, X_evaluation_mask, output_weights)
+        super().__init__(
+            base, history, decision_time=decision_time, deadline=deadline, arrival=arrival
+        )
+        self.information = base
+        for j, component in enumerate(base.components):
+            pending = self.pending_inputs[self.pending_mask[:, j]]
+            component.set_X_pending(pending if len(pending) else None)
+
+    @t_batch_mode_transform()
+    def forward(self, X: Tensor) -> Tensor:
+        timely = self.timely_mask(X).reshape(-1, *self.X_evaluation_mask.shape)
+        flat = X.reshape(-1, X.shape[-2], X.shape[-1])
+        results = []
+        for candidate, available in zip(flat, timely, strict=True):
+            result = candidate.sum() * 0
+            for j, component in enumerate(self.information.components):
+                if available[:, j].any():
+                    selected = candidate[available[:, j]].unsqueeze(0)
+                    gain = component(selected).reshape(())
+                    result = result + self.information.output_weights[j] * gain
+            results.append(result)
         return torch.stack(results).reshape(X.shape[:-2])
