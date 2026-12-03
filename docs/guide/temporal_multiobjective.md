@@ -3,32 +3,13 @@
 時刻によって変化する複数の目的と連続制約を、独立した時系列 GP でモデル化する。
 目的は最大化に統一し、制約出力は非正の場合に実行可能とする。
 
-```python
-import torch
-from robotorchan.models.temporal.multiobjective import make_dynamic_model_list
-from robotorchan.acquisition.temporal_multiobjective import make_temporal_logehvi
-from robotorchan.optim.dynamic import optimize_acqf_at_time
+## APIと利用手順
 
-X = torch.tensor([[0., .1], [.1, .5], [.2, .9]], dtype=torch.double)
-t, u = X.unbind(-1)
-Y = torch.stack((1 - (u-t)**2, 1 - (u-.8)**2, u-.7), dim=-1)
-model = make_dynamic_model_list(
-    X, Y, decision_time=.3, train_Yvar=torch.full_like(Y, .01)
-)
-for member in model.models:
-    member.fit()
-model.eval()
-reference = X.new_tensor([[.5, .1], [.5, .4], [.5, .6]])
-acq = make_temporal_logehvi(
-    model, reference, X.new_tensor([-1., -1.]),
-    target_time=.5, objective_indices=[0, 1], constraint_indices=[2],
-)
-candidate, value = optimize_acqf_at_time(
-    acq, X.new_tensor([[0., 0.], [1., 1.]]),
-    decision_time=.3, target_time=.5, optimizer="sobol", q=2,
-    raw_samples=64,
-)
-```
+1. [`make_dynamic_model_list`](../../src/robotorchan/models/temporal/multiobjective.py) で利用可能な履歴から目的・制約の独立GPを構築し、各メンバーを学習する。
+2. [`make_temporal_logehvi`](../../src/robotorchan/acquisition/temporal_multiobjective.py) に目標時刻の参照入力、参照点、目的列・制約列を渡す。
+3. [`optimize_acqf_at_time`](../../src/robotorchan/optim/dynamic.py) で評価時刻を固定して候補を提案する。
+
+実行可能なコードと可視化は [Notebook 83](../../examples/notebooks/83_dynamic_multiobjective.ipynb) を参照。
 
 ## 理論と制限
 
