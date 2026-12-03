@@ -67,7 +67,7 @@ def main():
         parser.error("Use unique profiles and seeds from 0 through 2**32 - 1.")
     script = Path(__file__).resolve()
     root = script.parents[3]
-    lock = script.parents[1] / "requirements-linux-x86_64-py312.lock"
+    lock = script.parents[1] / "requirements" / "requirements-linux-x86_64-py312.lock"
     tasks = [
         (profile, task, method, seed)
         for seed in args.seeds
