@@ -485,13 +485,13 @@ budgets bound CPU cost and affect the optimizer solutions.
 
 ## Causal, decoupled, robust, and lookahead results
 
-- [Environment, budget, and source revision](remaining/manifest.json)
-- [Seed-level checkpoints, numerical warnings, and outcomes](remaining/results.jsonl)
-- [Final distributions and success counts](remaining/summary.csv)
-- [Paired differences and 95% bootstrap intervals](remaining/paired.csv)
-- [Checkpoint distributions](remaining/curves.csv)
+- [Environment, budget, and source revision](causal_decoupled_robust_lookahead/manifest.json)
+- [Seed-level checkpoints, numerical warnings, and outcomes](causal_decoupled_robust_lookahead/results.jsonl)
+- [Final distributions and success counts](causal_decoupled_robust_lookahead/summary.csv)
+- [Paired differences and 95% bootstrap intervals](causal_decoupled_robust_lookahead/paired.csv)
+- [Checkpoint distributions](causal_decoupled_robust_lookahead/curves.csv)
 
-![Median and interquartile bands for the final four Phase 6 comparisons](remaining/curves.png)
+![Median and interquartile bands for the final four Phase 6 comparisons](causal_decoupled_robust_lookahead/curves.png)
 
 All 325 planned runs in the four final comparisons completed across 25
 seeds. Separate pilots for seeds 100 and 115 reproduced all 26 outcome
