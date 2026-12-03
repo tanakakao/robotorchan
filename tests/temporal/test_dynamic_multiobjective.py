@@ -11,7 +11,6 @@ from robotorchan.models.temporal.multiobjective import (
     make_dynamic_model_list,
     temporal_reference_outcomes,
 )
-from robotorchan.optim.dynamic import optimize_acqf_at_time
 from robotorchan.optim.temporal_active import run_temporal_al
 
 
@@ -37,6 +36,7 @@ def test_dynamic_constrained_multiobjective_loop(q):
         return model.eval()
 
     def acquisition(model, clock, target, pending):
+        assert len(pending) == (q if clock == 0.5 else 0)
         reference_X = X.new_tensor([[target, 0.1], [target, 0.4], [target, 0.6]])
         means = temporal_reference_outcomes(model, reference_X)
         ref_point = [-1.0, -1.0]
@@ -50,7 +50,7 @@ def test_dynamic_constrained_multiobjective_loop(q):
             objective=IdentityMCMultiOutputObjective(outcomes=[0, 1]),
             constraints=[lambda samples: samples[..., 2]],
             sampler=SobolQMCNormalSampler(torch.Size([16]), seed=1),
-            X_pending=pending if len(pending) else None,
+            X_pending=None,  # Cross-time outcomes are not same-time improvements.
         )
 
     result = run_temporal_al(
