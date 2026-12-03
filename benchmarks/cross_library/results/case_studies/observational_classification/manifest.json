@@ -1,0 +1,94 @@
+{
+  "sources": {
+    "wine": [
+      "https://archive.ics.uci.edu/static/public/186/wine+quality.zip",
+      "3ed56667f4b828242bd732d7d1dd7f2861e54432239d7fa63877014cbb0304d4",
+      "winequality-red.csv"
+    ],
+    "rice": [
+      "https://archive.ics.uci.edu/static/public/545/rice+cammeo+and+osmancik.zip",
+      "fe94e42046b829de21b92b0ffb6a22774fde021328cae799faa802a14e8dbed9",
+      "Rice_Cammeo_Osmancik.arff"
+    ]
+  },
+  "tasks": {
+    "wine": "ordinal",
+    "rice": "binary"
+  },
+  "splits": {
+    "wine": {
+      "rows": 1599,
+      "features": 11,
+      "pool": 1279,
+      "test": 320,
+      "test_class_counts": [
+        149,
+        128,
+        43
+      ]
+    },
+    "rice": {
+      "rows": 3810,
+      "features": 7,
+      "pool": 3048,
+      "test": 762,
+      "test_class_counts": [
+        326,
+        436
+      ]
+    }
+  },
+  "seeds": [
+    100,
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    115,
+    116,
+    117,
+    118,
+    119,
+    120,
+    121,
+    122,
+    123,
+    124
+  ],
+  "methods": [
+    "gp_random",
+    "gp_entropy",
+    "logistic_random",
+    "logistic_entropy"
+  ],
+  "runner_sha256": "a7474ba5c02c4ffd0db4685075ee5fe6dc37e3789139e08484e35bdf010a42a3",
+  "initial_per_class": 4,
+  "rounds": 4,
+  "batch": 4,
+  "epochs": 35,
+  "split_seed": 914,
+  "python": "3.12.14",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "threads_per_worker": 1,
+  "dtype": "float64",
+  "workers": 6,
+  "packages": {
+    "torch": "2.15.0+cpu",
+    "botorch": "0.18.1",
+    "gpytorch": "1.15.2",
+    "numpy": "2.3.5",
+    "scipy": "1.17.0",
+    "pandas": "2.2.3",
+    "scikit-learn": "1.8.0"
+  }
+}

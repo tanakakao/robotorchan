@@ -7263,6 +7263,11 @@
       "reason": "Published benchmark results and validation in the domain-based hierarchy."
     },
     {
+      "path": "benchmarks/cross_library/results/case_studies/observational_classification/README.md",
+      "category": "Benchmark Report",
+      "reason": "Published observational classification case study results."
+    },
+    {
       "path": "benchmarks/cross_library/results/optimization/README.md",
       "category": "Benchmark Report",
       "reason": "Optimization campaign results in the domain-based hierarchy."

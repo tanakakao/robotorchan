@@ -197,7 +197,7 @@ selection and active learning on public engineering and materials datasets.
 The paired offline runs include observed constraints, high-dimensional input,
 and multiclass defect labels, with checksum-verified source data.
 
-The [observational classification cases](observational-classification-results/README.md) extend
+The [observational classification cases](results/case_studies/observational_classification/README.md) extend
 the practical comparisons with ordinal wine quality and binary rice variety
 benchmarks under small label budgets.
 
