@@ -125,9 +125,20 @@ class qDecoupledKnowledgeGradient(AcquisitionFunction):
         self._validate_mask(mask)
         if mask.shape[0] != X.shape[-2]:
             raise ValueError("evaluation mask must match candidate q")
+        return self.expected_terminal_value(X, mask) - self.current_value
+
+    def expected_terminal_value(self, X: Tensor, mask: Tensor) -> Tensor:
+        """Expected terminal utility after masked observations, without subtraction.
+
+        X must have explicit t-batch axes when batch evaluation is required.
+        This public operation also supports conditional KG baselines.
+        """
+        self._validate_mask(mask)
+        if mask.shape[0] != X.shape[-2]:
+            raise ValueError("evaluation mask must match candidate q")
         fantasy = self.model.fantasize(X=X, sampler=self.sampler, evaluation_mask=mask)
         decision = self.decision_X.expand(*X.shape[:-2], *self.decision_X.shape)
-        return self._terminal_value(fantasy, decision).mean(dim=0) - self.current_value
+        return self._terminal_value(fantasy, decision).mean(dim=0)
 
 
 class qDecoupledExpectedPredictiveInformationGain(AcquisitionFunction):
