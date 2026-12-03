@@ -80,6 +80,7 @@ DEFAULT_NOTEBOOKS = [
     "80_temporal_classification.ipynb",
     "81_dynamic_bo.ipynb",
     "82_temporal_active_learning.ipynb",
+    "83_dynamic_multiobjective.ipynb",
     "cross_library_comparison.ipynb",
     "concrete_strength_optimization.ipynb",
     "superconductor_composition.ipynb",
