@@ -214,7 +214,9 @@ def main():
     if args.workers < 1 or len(set(args.seeds)) != len(args.seeds) or min(args.seeds) < 0:
         parser.error("Use unique nonnegative seeds and a positive worker count.")
     args.output.mkdir(parents=True, exist_ok=False)
-    lock = Path(__file__).resolve().parents[1] / "requirements-linux-x86_64-py312.lock"
+    lock = (
+        Path(__file__).resolve().parents[1] / "requirements" / "requirements-linux-x86_64-py312.lock"
+    )
     manifest = {
         "commit": subprocess.check_output(
             ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
