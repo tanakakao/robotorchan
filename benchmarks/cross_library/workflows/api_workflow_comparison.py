@@ -334,7 +334,9 @@ def main():
         "dtype": "float64",
         "seed": SEED,
         "lock_hashes": {
-            lock: hashlib.sha256((source.parents[1] / lock).read_bytes()).hexdigest()
+            lock: hashlib.sha256(
+                (source.parents[1] / "requirements" / lock).read_bytes()
+            ).hexdigest()
             for lock in locks
         },
         "package_metadata": [package(name) for name in PACKAGES],
