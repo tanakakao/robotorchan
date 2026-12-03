@@ -36,7 +36,7 @@ All methods started with the same eight observations per seed and stopped after 
 | random | 25/25 | 0.597681 | 0.306775 | 1.39811 |
 | sobol | 25/25 | 0.631194 | 0.296712 | 1.56571 |
 
-![Branin Mode A: Simple Regret by evaluation count](../../optimization-results/figures/branin-q1-n8-b48-A.png)
+![Branin Mode A: Simple Regret by evaluation count](figures/branin-q1-n8-b48-A.png)
 
 ### Mode A results by problem
 
@@ -199,7 +199,7 @@ The q=4 data contain 12 initial observations followed by 13 complete four-point 
 
 Each panel shares the same axes. The x-axis counts completed evaluations and uses the actual points at which a complete batch was observed. Lines show the median and shading marks the interquartile range. Dashed lines use fewer than 25 successful seeds.
 
-![Hartmann6 Mode A learning curves for q=1 and q=4](../../optimization-results/figures/hartmann6-batch-comparison.png)
+![Hartmann6 Mode A learning curves for q=1 and q=4](figures/hartmann6-batch-comparison.png)
 
 ### Additional paired comparisons
 
@@ -270,7 +270,7 @@ The [Pareto diagnostics](pareto-diagnostics.csv) recompute every hypervolume cur
 
 The figure traces the observed feasible nondominated points for the fixed example seed 100. The axes retain each problem's original objective directions. Overlapping fronts can hide a curve. Use the 25-seed targets and the reported sample counts when interpreting performance.
 
-![Observed feasible Pareto fronts for Branin–Currin and C2-DTLZ2](../../optimization-results/figures/pareto-fronts-seed-100.png)
+![Observed feasible Pareto fronts for Branin–Currin and C2-DTLZ2](figures/pareto-fronts-seed-100.png)
 
 #### Mode A final Hypervolume versus Sobol
 
@@ -290,7 +290,7 @@ Each comparison uses the intersection of successful seed IDs. This also pairs th
 
 The plot shows the same means and intervals, with an open marker for comparisons based on fewer than 25 matched seeds. The two problems use their own Hypervolume scales.
 
-![Paired final Hypervolume differences from Sobol](../../optimization-results/figures/paired-final-hypervolume.png)
+![Paired final Hypervolume differences from Sobol](figures/paired-final-hypervolume.png)
 
 ### Matched and best-practice configurations
 
@@ -311,7 +311,7 @@ On Branin, the matched robotorchan and BoTorch qLogEI runs returned exactly the 
 
 Each panel compares the two samplers using the corresponding problem and fixed evaluation budget. The bands show the interquartile range and the labels show successful seed counts. Dashed lines indicate that some trial records are pending.
 
-![Optuna TPE and GPSampler learning curves](../../optimization-results/figures/optuna-sampler-learning-curves.png)
+![Optuna TPE and GPSampler learning curves](figures/optuna-sampler-learning-curves.png)
 
 ### Candidate coordinate agreement in Mode B
 
@@ -328,23 +328,23 @@ The coordinate tolerance uses relative 1e-7 and absolute 1e-9. Metric agreement 
 
 ### Learning curves
 
-- [branin-q1-n8-b48-A](../../optimization-results/figures/branin-q1-n8-b48-A.png)
-- [branin-q1-n8-b48-B](../../optimization-results/figures/branin-q1-n8-b48-B.png)
-- [branin-q1-n8-b48-C](../../optimization-results/figures/branin-q1-n8-b48-C.png)
-- [branin_currin-q1-n12-b72-A](../../optimization-results/figures/branin_currin-q1-n12-b72-A.png)
-- [branin_currin-q1-n12-b72-B](../../optimization-results/figures/branin_currin-q1-n12-b72-B.png)
-- [branin_currin-q1-n12-b72-C](../../optimization-results/figures/branin_currin-q1-n12-b72-C.png)
-- [c2_dtlz2-q1-n12-b72-A](../../optimization-results/figures/c2_dtlz2-q1-n12-b72-A.png)
-- [categorical_switch-q1-n8-b48-A](../../optimization-results/figures/categorical_switch-q1-n8-b48-A.png)
-- [constrained_annulus-q1-n8-b48-A](../../optimization-results/figures/constrained_annulus-q1-n8-b48-A.png)
-- [constrained_annulus-q1-n8-b48-C](../../optimization-results/figures/constrained_annulus-q1-n8-b48-C.png)
-- [hartmann6-q1-n12-b64-A](../../optimization-results/figures/hartmann6-q1-n12-b64-A.png)
-- [hartmann6-q1-n12-b64-B](../../optimization-results/figures/hartmann6-q1-n12-b64-B.png)
-- [hartmann6-q1-n12-b64-C](../../optimization-results/figures/hartmann6-q1-n12-b64-C.png)
-- [hartmann6-q4-n12-b64-A](../../optimization-results/figures/hartmann6-q4-n12-b64-A.png)
-- [mixed_quadratic-q1-n12-b60-A](../../optimization-results/figures/mixed_quadratic-q1-n12-b60-A.png)
-- [noisy_quadratic-q1-n8-b48-A](../../optimization-results/figures/noisy_quadratic-q1-n8-b48-A.png)
-- [noisy_quadratic-q1-n8-b48-B](../../optimization-results/figures/noisy_quadratic-q1-n8-b48-B.png)
+- [branin-q1-n8-b48-A](figures/branin-q1-n8-b48-A.png)
+- [branin-q1-n8-b48-B](figures/branin-q1-n8-b48-B.png)
+- [branin-q1-n8-b48-C](figures/branin-q1-n8-b48-C.png)
+- [branin_currin-q1-n12-b72-A](figures/branin_currin-q1-n12-b72-A.png)
+- [branin_currin-q1-n12-b72-B](figures/branin_currin-q1-n12-b72-B.png)
+- [branin_currin-q1-n12-b72-C](figures/branin_currin-q1-n12-b72-C.png)
+- [c2_dtlz2-q1-n12-b72-A](figures/c2_dtlz2-q1-n12-b72-A.png)
+- [categorical_switch-q1-n8-b48-A](figures/categorical_switch-q1-n8-b48-A.png)
+- [constrained_annulus-q1-n8-b48-A](figures/constrained_annulus-q1-n8-b48-A.png)
+- [constrained_annulus-q1-n8-b48-C](figures/constrained_annulus-q1-n8-b48-C.png)
+- [hartmann6-q1-n12-b64-A](figures/hartmann6-q1-n12-b64-A.png)
+- [hartmann6-q1-n12-b64-B](figures/hartmann6-q1-n12-b64-B.png)
+- [hartmann6-q1-n12-b64-C](figures/hartmann6-q1-n12-b64-C.png)
+- [hartmann6-q4-n12-b64-A](figures/hartmann6-q4-n12-b64-A.png)
+- [mixed_quadratic-q1-n12-b60-A](figures/mixed_quadratic-q1-n12-b60-A.png)
+- [noisy_quadratic-q1-n8-b48-A](figures/noisy_quadratic-q1-n8-b48-A.png)
+- [noisy_quadratic-q1-n8-b48-B](figures/noisy_quadratic-q1-n8-b48-B.png)
 
 ## Reproduction and interpretation
 
