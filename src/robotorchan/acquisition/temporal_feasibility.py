@@ -42,7 +42,16 @@ class TemporalLogFeasibility(AcquisitionFunction):
         super().set_X_pending(X_pending)
 
     def forward(self, X: Tensor) -> Tensor:
-        probability = self.feasibility(X)
+        # The public probability posterior preserves q and uses seeded QMC
+        # for multiclass moments, unlike stochastic legacy predict_proba.
+        classifier = self.feasibility.model
+        if callable(getattr(classifier, "probability_posterior", None)):
+            probabilities = classifier.probability_posterior(X).mean
+            probability = probabilities[..., list(self.feasibility.feasible_classes)].sum(-1)
+        else:
+            probability = self.feasibility(X)
+        if X.shape[-2] == 1 and probability.shape == X.shape[:-2]:
+            probability = probability.unsqueeze(-1)
         if probability.shape != X.shape[:-1]:
             raise ValueError("Expected one feasibility probability per candidate")
         if not torch.isfinite(probability).all() or ((probability < 0) | (probability > 1)).any():
