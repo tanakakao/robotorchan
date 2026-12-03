@@ -248,7 +248,7 @@ def main():
     here = Path(__file__).resolve()
     root = here.parents[3]
     sys.path.insert(0, str(here.parents[2]))
-    lock = here.parents[1] / "requirements-linux-x86_64-py312.lock"
+    lock = here.parents[1] / "requirements" / "requirements-linux-x86_64-py312.lock"
     config = {
         "commit": subprocess.check_output(
             ["git", "rev-parse", "HEAD"], cwd=root, text=True
