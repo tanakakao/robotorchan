@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from unittest.mock import patch
 
+import pytest
 import torch
 from botorch.acquisition.acquisition import AcquisitionFunction
 
@@ -149,3 +150,53 @@ def test_torch_backend_rejects_unknown_optimizer_name() -> None:
         assert "Unknown torch optimizer" in str(error)
     else:
         raise AssertionError("Expected an unknown optimizer name to be rejected.")
+
+
+@pytest.mark.parametrize("q", [1, 2])
+def test_torch_fixed_coordinates(q):
+    bounds = torch.tensor([[0.0, 0.0, 0.0], [1.0, 1.0, 1.0]], dtype=torch.double)
+    values = torch.linspace(0.2, 0.4, q, dtype=bounds.dtype)
+    acq = _DummyAcquisition()
+    initial = bounds.new_full((2, q, 3), 0.5)
+    candidate, value = optimize_acqf_torch(
+        acq,
+        bounds,
+        q=q,
+        num_restarts=2,
+        raw_samples=None,
+        fixed_features={0: values, 2: 0.75},
+        batch_initial_conditions=initial,
+        options={"maxiter": 5},
+    )
+    torch.testing.assert_close(candidate[:, 0], values)
+    torch.testing.assert_close(candidate[:, 2], bounds.new_full((q,), 0.75))
+    torch.testing.assert_close(value.reshape(()), acq(candidate).reshape(()))
+
+
+def test_torch_all_fixed_coordinates():
+    bounds = torch.tensor([[0.0, 0.0], [1.0, 1.0]], dtype=torch.double)
+    acq = _DummyAcquisition()
+    candidate, value = optimize_acqf_torch(
+        acq,
+        bounds,
+        q=2,
+        num_restarts=2,
+        raw_samples=8,
+        fixed_features={0: 0.25, 1: bounds.new_tensor([0.3, 0.6])},
+    )
+    torch.testing.assert_close(candidate, bounds.new_tensor([[0.25, 0.3], [0.25, 0.6]]))
+    torch.testing.assert_close(value, acq(candidate))
+
+
+@pytest.mark.parametrize("fixed", [{2: 0.5}, {0: -0.1}, {0: float("nan")}])
+def test_torch_invalid_fixed_coordinates(fixed):
+    bounds = torch.tensor([[0.0], [1.0]], dtype=torch.double)
+    with pytest.raises(ValueError, match="Fixed feature"):
+        optimize_acqf_torch(
+            _DummyAcquisition(),
+            bounds,
+            q=1,
+            num_restarts=2,
+            raw_samples=8,
+            fixed_features=fixed,
+        )

@@ -7586,6 +7586,16 @@
       "path": "docs/guide/dynamic_bo.md",
       "category": "Guide",
       "reason": "Dynamic BO API contracts, model selection and evaluation guidance."
+    },
+    {
+      "path": "docs/theory/temporal_active_learning.md",
+      "category": "Theory",
+      "reason": "Temporal active learning, delayed observations and predictive information."
+    },
+    {
+      "path": "docs/guide/temporal_active_learning.md",
+      "category": "Guide",
+      "reason": "Temporal active learning, delayed observations and predictive information."
     }
   ],
   "status": "Documentation restructuring complete; local validation passed. Remote CI has not been run.",
