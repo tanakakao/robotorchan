@@ -22,11 +22,7 @@ def make_dynamic_model_list(
     arriving outcomes require a different data contract. No cross-output
     covariance is inferred. Fit each member with its existing fit method.
     """
-    if (
-        train_Y.ndim != 2
-        or train_Y.shape[0] != len(train_X)
-        or train_Y.shape[1] < 2
-    ):
+    if train_Y.ndim != 2 or train_Y.shape[0] != len(train_X) or train_Y.shape[1] < 2:
         raise ValueError("Expected at least two aligned outcome columns")
     if train_Yvar is not None and (
         train_Yvar.shape != train_Y.shape
