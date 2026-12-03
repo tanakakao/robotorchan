@@ -1,0 +1,78 @@
+{
+  "commit": "220cad00be840909f924f0555f6ff9b10d21a374",
+  "lock_sha256": "9d6117599f9ab03da875f32320faf89e837960e171e82d2d8b05b1338b3128de",
+  "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+  "python": "3.12.14",
+  "versions": {
+    "torch": "2.15.0+cpu",
+    "gpytorch": "1.15.2",
+    "botorch": "0.18.1",
+    "scikit-learn": "1.9.1"
+  },
+  "device": "cpu",
+  "dtype": "float64",
+  "numeric_threads": 1,
+  "seeds": [
+    100,
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    115,
+    116,
+    117,
+    118,
+    119,
+    120,
+    121,
+    122,
+    123,
+    124
+  ],
+  "profile": {
+    "n_train": 96,
+    "n_test": 128,
+    "dimension": 6,
+    "noise": 0.15,
+    "epochs": 60
+  },
+  "tasks": [
+    "regression",
+    "binary",
+    "multiclass",
+    "ordinal"
+  ],
+  "methods": {
+    "regression": [
+      "robotorchan_gp",
+      "sklearn_gp",
+      "sklearn_gp_ard"
+    ],
+    "binary": [
+      "robotorchan_gp",
+      "sklearn_gp"
+    ],
+    "multiclass": [
+      "robotorchan_gp",
+      "sklearn_gp"
+    ],
+    "ordinal": [
+      "robotorchan_gp",
+      "sklearn_gp"
+    ]
+  },
+  "sklearn_kernel": "ConstantKernel * Matern(2.5), length scale starts at 0.4",
+  "sklearn_ard": "Regression sensitivity with one length scale per feature",
+  "sklearn_regression": "WhiteKernel starts at 0.05; normalize_y=True",
+  "sklearn_classification": "Laplace approximation; one-vs-rest for three labels"
+}
