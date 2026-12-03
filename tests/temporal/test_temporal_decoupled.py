@@ -57,9 +57,7 @@ def test_resolved_history_models(fidelity_dims):
 
 def test_temporal_masked_multifidelity_kg_budget():
     archive = history()
-    model = make_temporal_decoupled_model(
-        archive, decision_time=0.5, fidelity_dims=(2,)
-    ).eval()
+    model = make_temporal_decoupled_model(archive, decision_time=0.5, fidelity_dims=(2,)).eval()
     X = archive.X
     bounds = X.new_tensor([[0, 0, 0.5], [1, 1, 1]])
     target = X.new_tensor([[0.9, 0.2, 1.0], [0.9, 0.8, 1.0]])
