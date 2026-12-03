@@ -330,7 +330,7 @@ def main():
     ):
         parser.error("Use unique seeds in [0, 1000000) and a positive worker count.")
     source = Path(__file__).resolve()
-    lock = source.parents[1] / "requirements-linux-x86_64-py312.lock"
+    lock = source.parents[1] / "requirements" / "requirements-linux-x86_64-py312.lock"
     manifest = dict(
         commit=check_output(["git", "rev-parse", "HEAD"], cwd=source.parents[3], text=True).strip(),
         source_sha256=hashlib.sha256(source.read_bytes()).hexdigest(),
@@ -355,7 +355,9 @@ def main():
         regression_observation_sd=0.1,
     )
     if args.specialist:
-        specialist_lock = source.parents[1] / "requirements-active-learning-specialist.lock"
+        specialist_lock = (
+            source.parents[1] / "requirements" / "requirements-active-learning-specialist.lock"
+        )
         manifest["specialist_lock_sha256"] = hashlib.sha256(
             specialist_lock.read_bytes()
         ).hexdigest()
