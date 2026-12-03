@@ -29,6 +29,8 @@ def make_temporal_decoupled_model(
     """
     d = history.X.shape[-1]
     time_dim = history.time_dim
+    if history.fidelity_dim is not None and history.fidelity_dim not in fidelity_dims:
+        raise ValueError("Output-specific fidelity must be included in fidelity_dims")
     if (
         len(set(fidelity_dims)) != len(fidelity_dims)
         or any(type(i) is not int or not 0 <= i < d for i in fidelity_dims)
