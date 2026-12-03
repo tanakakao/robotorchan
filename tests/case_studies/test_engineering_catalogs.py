@@ -17,9 +17,9 @@ BENCH = ROOT / "benchmarks/cross_library"
 @pytest.mark.parametrize(
     ("case", "report", "shape", "optimum"),
     [
-        ("energy", "case-studies-results", (480, 15), 13.79),
-        ("airfoil", "case-studies-results/extended", (28, 2), 121.885),
-        ("yacht", "case-studies-results/extended", (22, 5), 19.18),
+        ("energy", "results/case_studies", (480, 15), 13.79),
+        ("airfoil", "results/case_studies/extended", (28, 2), 121.885),
+        ("yacht", "results/case_studies/extended", (22, 5), 19.18),
     ],
 )
 def test_engineering_objectives_and_source_rows(tmp_path, case, report, shape, optimum):

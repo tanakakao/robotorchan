@@ -173,7 +173,7 @@ def main():
         "results",
         type=Path,
         nargs="?",
-        default=Path(__file__).resolve().parents[1] / "case-studies-results",
+        default=Path(__file__).resolve().parents[1] / "results" / "case_studies",
     )
     args = parser.parse_args()
     entries = inventory(args.results)

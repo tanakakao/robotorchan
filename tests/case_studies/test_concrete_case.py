@@ -29,9 +29,9 @@ def test_snapshot_matches_published_catalog(tmp_path):
     pool = build_pool("concrete", table)
     assert (len(table), len(pool.x), int(table["Age"].eq(28).sum())) == (1030, 416, 425)
     assert pool.x.shape == (416, 7)
-    manifest = json.loads((BENCHMARK / "case-studies-results/manifest.json").read_text())
+    manifest = json.loads((BENCHMARK / "results/case_studies/manifest.json").read_text())
     assert pool.y.max().item() == manifest["cases"]["concrete"]["pool_best"]
-    with (BENCHMARK / "case-studies-results/concrete.jsonl").open() as stream:
+    with (BENCHMARK / "results/case_studies/concrete.jsonl").open() as stream:
         for line in stream:
             for point in json.loads(line)["history"]:
                 index = point["id"]
