@@ -1,0 +1,7 @@
+q,method,planned,completed,stopped,errors,evaluated_points,unsafe_points,unsafe_fraction,median_best_safe_objective
+1,confidence_filter,25,25,0,0,200,25,0.125,-0.01033510730849458
+1,posterior_mean_filter,25,25,0,0,200,25,0.125,-0.009053451013505916
+1,safe_expansion,25,25,0,0,200,25,0.125,-0.013046074805851201
+2,confidence_filter,25,25,0,0,200,23,0.115,-0.026058585155664348
+2,posterior_mean_filter,25,25,0,0,200,26,0.13,-0.013085334377905057
+2,safe_expansion,25,25,0,0,200,37,0.185,-0.02434353474123377
