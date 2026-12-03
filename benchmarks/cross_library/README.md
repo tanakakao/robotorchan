@@ -186,7 +186,7 @@ including batch selection and corrupted training feedback.
 
 ## Phase 8 API and workflow comparisons
 
-The [API and workflow comparison report](api-and-workflows-results/README.md) compares public API calls,
+The [API and workflow comparison report](results/workflows/README.md) compares public API calls,
 DataFrame workflows, batching, history restoration, external evaluation,
 extensibility and software adoption conditions with executable examples.
 

@@ -7208,6 +7208,11 @@
       "reason": "Domain-based acquisition optimizers comparison results and reproducibility guidance."
     },
     {
+      "path": "benchmarks/cross_library/results/workflows/README.md",
+      "category": "Benchmark Report",
+      "reason": "API and workflow comparison results in the domain-based hierarchy."
+    },
+    {
       "path": "benchmarks/cross_library/results/optimization/README.md",
       "category": "Benchmark Report",
       "reason": "Optimization campaign results in the domain-based hierarchy."
