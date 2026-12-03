@@ -108,7 +108,7 @@ benchmark contracts. Statistical performance evaluation is covered in Phase 4.
 
 ## Phase 4 quantitative protocol
 
-See the [Phase 4 results](optimization-results/README.md) for the campaign report,
+See the [Optimization campaign results](optimization-results/README.md) for the campaign report,
 summary tables, learning curves and exact run configuration.
 
 The [Optimization campaign configuration](optimization/comparison_campaign.json) lists 69 cells runnable with the
@@ -122,10 +122,10 @@ python benchmarks/cross_library/campaign.py \
   --problems branin --modes A \
   --libraries robotorchan botorch optuna random sobol \
   --seeds $(seq 100 124) --workers 4 --timeout 720 \
-  --output-dir results/phase4-branin
-python benchmarks/cross_library/analyze.py results/phase4-branin/results.jsonl \
-  --manifest results/phase4-branin/manifest.json \
-  --output-dir results/phase4-branin-report --plots
+  --output-dir results/optimization-branin
+python benchmarks/cross_library/analyze.py results/optimization-branin/results.jsonl \
+  --manifest results/optimization-branin/manifest.json \
+  --output-dir results/optimization-branin-report --plots
 ```
 
 The analyzer checks for duplicate runs, mismatched initial observation
@@ -157,7 +157,7 @@ cell also represents the identical Mode C setting.
 
 ## Phase 5 standalone comparisons
 
-See the [Phase 5 protocol and first campaign](surrogates-and-optimizers-results/README.md)
+See the [Surrogate and acquisition optimizer comparison](surrogates-and-optimizers-results/README.md)
 for fixed-split surrogate prediction, calibration metrics and fixed-acquisition
 optimizer comparisons.
 
@@ -179,20 +179,20 @@ From `benchmarks/cross_library`, the equivalent module entry points are
 
 ## Phase 7 active learning comparisons
 
-See the [Phase 7 active learning report](active-learning-results/README.md) for
+See the [Active learning comparison report](active-learning-results/README.md) for
 paired label-budget experiments with regression, binary classification,
 multiclass classification, ordinal regression and level-set estimation,
 including batch selection and corrupted training feedback.
 
 ## Phase 8 API and workflow comparisons
 
-The [Phase 8 report](api-and-workflows-results/README.md) compares public API calls,
+The [API and workflow comparison report](api-and-workflows-results/README.md) compares public API calls,
 DataFrame workflows, batching, history restoration, external evaluation,
 extensibility and software adoption conditions with executable examples.
 
 ## Phase 9 practical dataset benchmarks
 
-The [Phase 9 report](case-studies-results/README.md) covers budgeted candidate
+The [Real-data case study report](case-studies-results/README.md) covers budgeted candidate
 selection and active learning on public engineering and materials datasets.
 The paired offline runs include observed constraints, high-dimensional input,
 and multiclass defect labels, with checksum-verified source data.
