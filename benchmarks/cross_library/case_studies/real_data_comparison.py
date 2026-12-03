@@ -344,7 +344,9 @@ def main():
     cases = {name: load_pool(name, args.data_dir) for name in args.cases}
     if any(len(pool.x) < args.budget for pool in cases.values()):
         parser.error("The budget exceeds at least one candidate pool.")
-    lock = Path(__file__).resolve().parents[1] / "requirements-linux-x86_64-py312.lock"
+    lock = (
+        Path(__file__).resolve().parents[1] / "requirements" / "requirements-linux-x86_64-py312.lock"
+    )
     manifest = {
         "commit": git_commit(),
         "lock_sha256": hashlib.sha256(lock.read_bytes()).hexdigest(),
