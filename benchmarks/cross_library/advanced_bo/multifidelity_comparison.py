@@ -185,7 +185,9 @@ def main():
         parser.error("Use unique seeds in [0, 1000000) and a positive worker count.")
     args.output.mkdir(parents=True, exist_ok=False)
     root = Path(__file__).resolve().parents[3]
-    lock = Path(__file__).resolve().parents[1] / "requirements-linux-x86_64-py312.lock"
+    lock = (
+        Path(__file__).resolve().parents[1] / "requirements" / "requirements-linux-x86_64-py312.lock"
+    )
     manifest = {
         "commit": subprocess.check_output(
             ["git", "rev-parse", "HEAD"], cwd=root, text=True
