@@ -1,103 +1,23 @@
-# Phase 9 — 実測カタログの追加3事例
+# Archived benchmark results
 
-施工性を考慮した配合、風洞での翼の騒音、曳航試験での船体抵抗を追加した。
-[前回の2事例](../README.md)と同じ有限候補・同一シードの比較方法で、
-今回は候補数の小さいカタログに合わせて初期4候補＋追加8候補の12評価とする。
+See [the canonical report](../../results/case_studies/extended/README.md).
 
 ## 何を選び、何を測るか
 
-| 事例 | 選ぶ条件 | 目的と観測条件 |
-| --- | --- | --- |
-| 施工性を制約にしたコンクリート配合 | 103候補の7成分配合 | スランプが10〜20 cmの配合の中で、材齢28日の圧縮強度を最大化 |
-| 風洞での翼の騒音 | 風速71.3 m/sに固定し、迎角と翼弦長の28候補から選ぶ | 1、2、4 kHzのスケール化音圧レベルの最大値を最小化 |
-| 船体の造波抵抗を含む残余抵抗 | フルード数0.40に固定し、22候補の船型を選ぶ | 排水量重量で正規化された残余抵抗のカタログ値を最小化 |
-
-スランプはフレッシュコンクリートの性状を表す測定値。10〜20 cmはこのベンチマークの
-比較条件として設定した。103配合中24配合がこの条件を満たす。各照会では、選んだ配合の
-圧縮強度とスランプを同時に公開する。データにはフローも含まれるが、今回は目的と制約を
-強度とスランプに絞った。
-
-風洞データでは、3周波数すべてに測定値がある条件だけを使う。3つのdB値の最大を採用し、
-合計音圧レベルへの換算や、全周波数での評価は行わない。流れの変位厚さは制御入力に使わない。
-一候補は迎角と翼弦長の組で、3つの周波数の測定値をまとめて1回のカタログ照会と数える。
-
-船体データではフルード数を固定して船型を比較する。フルード数は速度と代表長さの関係を
-表す無次元数である。長さが異なる船型にも同じ速度を与えたとは限らない。候補が22船型のため、
-12評価で過半数を観測する。この事例は小さな設計候補集合で何を先に測るかを比較する。
+See [the canonical section](../../results/case_studies/extended/README.md#何を選び何を測るか).
 
 ## 比較と集計
 
-- シード100〜124ごとに各手法が同じ初期4候補を使う。その後は未評価候補から1点ずつ選ぶ。
-- BoTorchとrobotorchanは同じExact GPと解析的EIを使用。制約がある場合は独立なスランプGPの
-  区間内確率を改善量に掛ける。初期観測に実行可能な配合がないときは、まず区間内確率で選ぶ。
-- scikit-learnのGPはカーネルと予測分散の扱いが異なる。ランダム選択は候補を一様に選ぶ。
-- 目標到達は各カタログ内最良値から、強度で3 MPa以内、騒音で2 dB以内、残余抵抗でカタログ値の
-  差1.0以内。スランプの制約違反率は追加8評価に対して算出する。
-- 実行可能な最良値がない段階は欠損として残し、その段階で実行可能解を得たシード数を学習曲線に記録する。
-  最終値の差は同じシードで組にして、対応付きブートストラップ10,000回で95%区間を求める。
+See [the canonical section](../../results/case_studies/extended/README.md#比較と集計).
 
 ## 実測結果
 
-追加300試行がすべて完走した。予備実行の2シードで24試行すべての候補と観測履歴が本評価と一致した。
-BoTorchとrobotorchanは追加3事例の計75シード組すべてで同じ履歴を生成した。
-scikit-learnの収束警告が出た70試行もログに含めた。
-
-| 最終12評価の指標 | ランダム | BoTorch | robotorchan | scikit-learn |
-| --- | ---: | ---: | ---: | ---: |
-| 配合の平均リグレット（MPa） | 6.130 | 6.698 | 6.698 | 6.308 |
-| 配合で実行可能解を得たシード | 25/25 | 23/25 | 23/25 | 23/25 |
-| 配合の追加評価における制約違反率 | 81.0% | 88.5% | 88.5% | 92.5% |
-| 翼の平均リグレット（dB） | 1.754 | 0.561 | 0.561 | 1.472 |
-| 船体の平均リグレット（カタログ値） | 0.302 | 0.098 | 0.098 | 0.098 |
-
-- **配合**。robotorchanの追加評価での制約違反率はランダムより7.5ポイント高かった
-  （対応差の95%区間 0.5〜14.5ポイント）。最終リグレット差の95%区間はゼロを含んだ。
-  リグレットは実行可能解を得た試行から集計し、全シードに対する到達数も併記した。
-- **翼の騒音**。robotorchanの平均最終リグレットはランダムより1.193 dB低かった
-  （差の95%区間 −2.073〜−0.337 dB）。カタログ内最良値121.885 dBから2 dB以内には、
-  robotorchanが20/25、ランダムが13/25シードで到達した。
-- **船体抵抗**。robotorchanの平均最終リグレットはランダムより0.204低かった
-  （差の95%区間 −0.349〜−0.068）。カタログ内最良値19.18から1.0以内には全手法が
-  全シードで到達した。比較するときは到達率に加えて残りの誤差も見る必要がある。
-
-![追加3事例のカタログ内リグレットとスランプ制約を満たす配合を得た試行の割合](learning-curves.png)
-
-曲線の帯は、各時点で実行可能解が見つかった試行の25〜75パーセンタイル。
-右下は全完走試行のうち実行可能解を得たシードの割合を示す。
-
-同じ配合カタログで、スランプを合否に変換し、二値分類GPとRandom Forestを比較した。
-[合否だけが返る品質検査での配合探索](../../binary-quality-constraint-results/README.md)
+See [the canonical section](../../results/case_studies/extended/README.md#実測結果).
 
 ## 再現
 
-[固定CPU環境](../../README.md#reproduce-the-smoke-run)を準備する。元ファイルは必要に応じて
-UCIから取得し、SHA-256で照合する。再現する場合はリポジトリのルートで以下を実行する。
-
-```sh
-export PYTHONPATH=src
-export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
-python benchmarks/cross_library/real_data_comparison.py \
-  --cases slump airfoil yacht --initial 4 --budget 12 \
-  --data-dir results/phase9-data --output results/phase9-extended
-python benchmarks/cross_library/real_data_comparison_report.py \
-  results/phase9-extended results/phase9-extended-report --data-dir results/phase9-data
-```
-
-- [実行条件](manifest.json)
-- 試行ログ [スランプ制約付き配合](slump.jsonl)、[翼の騒音](airfoil.jsonl)、[船体抵抗](yacht.jsonl)
-- [最終評価](summary.csv)、[対応付き差分](paired.csv)、[予算別の推移](curves.csv)
-
-同じ配合カタログを使った[スランプのプロセスウィンドウ推定](../../concrete-process-window-results/README.md)では、上下限の境界を学び、水量変動を含む確認試験候補を絞り込む。
+See [the canonical section](../../results/case_studies/extended/README.md#再現).
 
 ## データ出典
 
-データは原著者に帰属する。[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)の公開データを
-抽出・集約した。元行番号はヘッダーを除く1始まり。船体の元ファイルにはヘッダーがない。
-内部候補IDは0始まりとする。
-
-- Yeh, I. (2007). *Concrete Slump Test*. UCI Machine Learning Repository.
-  [DOI 10.24432/C5FG7D](https://doi.org/10.24432/C5FG7D)
-- Brooks, T., Pope, D., and Marcolini, M. (1989). *Airfoil Self-Noise*. UCI Machine Learning Repository.
-  [DOI 10.24432/C5VW2C](https://doi.org/10.24432/C5VW2C)
-- Gerritsma, J., Onnink, R., and Versluis, A. (1981). *Yacht Hydrodynamics*. UCI Machine Learning Repository.
-  [DOI 10.24432/C5XG7R](https://doi.org/10.24432/C5XG7R)
+See [the canonical section](../../results/case_studies/extended/README.md#データ出典).

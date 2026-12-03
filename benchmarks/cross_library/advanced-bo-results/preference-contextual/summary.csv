@@ -1,7 +1,0 @@
-scenario,method,planned,completed,median_fit_and_propose_seconds,recommendation_regret,heldout_accuracy,cumulative_online_regret,heldout_policy_regret
-preference,random_pair,25,24,1.9414489269998967,0.8221493596483657,0.8046875,,
-preference,robotorchan_eubo,25,24,2.352679427499936,0.7390518821805189,0.2890625,,
-preference,botorch_eubo,25,24,2.4299131514999885,0.7390518821805189,0.2890625,,
-contextual,blind_logei,25,25,0.9208714510000391,,,0.7611860741728093,0.0916168212890625
-contextual,robotorchan_context_logei,25,25,0.7020915909998848,,,0.337809939159411,0.006943070261101972
-contextual,botorch_context_logei,25,25,0.8611919279999256,,,0.337809939159411,0.006943070261101972

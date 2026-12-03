@@ -1,9 +1,0 @@
-q,method,reference,metric,pairs,mean_delta,lower,upper
-1,confidence_filter,posterior_mean_filter,unsafe_fraction,25,0.0,0.0,0.0
-1,confidence_filter,posterior_mean_filter,best_safe_objective,25,-0.0012411651131390901,-0.0013880762743622762,-0.0010861768041641514
-1,safe_expansion,posterior_mean_filter,unsafe_fraction,25,0.0,0.0,0.0
-1,safe_expansion,posterior_mean_filter,best_safe_objective,25,-0.0060730908953781325,-0.007880686049841346,-0.004435709972312019
-2,confidence_filter,posterior_mean_filter,unsafe_fraction,25,-0.015,-0.035,0.0
-2,confidence_filter,posterior_mean_filter,best_safe_objective,25,-0.005357500239657984,-0.009079207529622074,-0.0022068405962730334
-2,safe_expansion,posterior_mean_filter,unsafe_fraction,25,0.055,0.015,0.09
-2,safe_expansion,posterior_mean_filter,best_safe_objective,25,-0.010482937392520207,-0.020550541596635347,-0.0007321532144849226
