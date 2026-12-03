@@ -109,9 +109,7 @@ class TemporalEvaluationHistory:
         rows, outputs = torch.where(mask)
         X = self.X[rows].clone()
         X[:, self.fidelity_dim] = self.output_fidelities[rows, outputs]
-        expanded = torch.zeros(
-            (len(rows), self.Y.shape[1]), dtype=torch.bool, device=self.X.device
-        )
+        expanded = torch.zeros((len(rows), self.Y.shape[1]), dtype=torch.bool, device=self.X.device)
         expanded[torch.arange(len(rows), device=self.X.device), outputs] = True
         return X, expanded
 
