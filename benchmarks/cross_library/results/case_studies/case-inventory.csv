@@ -1,0 +1,12 @@
+case,scenario,artifact_group,budget_unit,initial_budget,total_budget,methods,seeds,planned,completed,failed,warned_trials,source_commit
+concrete,,.,evaluations,8,20,4,25,100,100,0,20,82557d82f2fe9278b70beb6692fcd0b39d45a104
+energy,,.,evaluations,8,20,4,25,100,100,0,24,82557d82f2fe9278b70beb6692fcd0b39d45a104
+slump,,extended,evaluations,4,12,4,25,100,100,0,24,e5bb63c64f834ff17adf7ea2dd5cf93365ffd993
+airfoil,,extended,evaluations,4,12,4,25,100,100,0,22,e5bb63c64f834ff17adf7ea2dd5cf93365ffd993
+yacht,,extended,evaluations,4,12,4,25,100,100,0,24,e5bb63c64f834ff17adf7ea2dd5cf93365ffd993
+supercon,,materials,evaluations,6,16,5,25,125,125,0,25,9c4658237cdecbcd92d215b4d0f918474e015d7e
+titanium,,materials,evaluations,6,16,4,25,100,100,0,4,9c4658237cdecbcd92d215b4d0f918474e015d7e
+steel,,learning,labels,14,38,4,25,100,100,0,50,263f7fceac435a0c8278ac96a7cdcc4d5a7f83ef
+descriptors,,learning,evaluations,8,20,4,25,100,100,0,50,263f7fceac435a0c8278ac96a7cdcc4d5a7f83ef
+titanium_partial,equal,cost,cost_units,8,20,4,25,100,100,0,0,ac0664e601bd63df26b29d60baa66e29562a9dee
+titanium_partial,strength_costly,cost,cost_units,16,40,4,25,100,100,0,0,ac0664e601bd63df26b29d60baa66e29562a9dee
