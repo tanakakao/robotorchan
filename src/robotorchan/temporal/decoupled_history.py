@@ -24,6 +24,8 @@ class TemporalEvaluationHistory:
     arrival_times: Tensor
     costs: Tensor
     time_dim: int = 0
+    fidelity_dim: int | None = None
+    output_fidelities: Tensor | None = None
 
     def __post_init__(self) -> None:
         X, Y, mask = self.X, self.Y, self.mask
@@ -66,6 +68,53 @@ class TemporalEvaluationHistory:
         ):
             raise ValueError("Invalid selected arrival times or output costs")
 
+        if self.output_fidelities is None:
+            if self.fidelity_dim is not None:
+                raise ValueError("A fidelity dimension requires output fidelities")
+        elif (
+            type(self.fidelity_dim) is not int
+            or not 0 <= self.fidelity_dim < X.shape[-1]
+            or self.fidelity_dim == self.time_dim
+            or self.output_fidelities.shape != Y.shape
+            or self.output_fidelities.dtype != X.dtype
+            or self.output_fidelities.device != X.device
+            or not torch.isfinite(self.output_fidelities[mask]).all()
+            or (self.output_fidelities[mask] < 0).any()
+            or (self.output_fidelities[mask] > 1).any()
+        ):
+            raise ValueError("Invalid output-specific fidelities")
+
+    def output_inputs(self, output: int, rows: Tensor) -> Tensor:
+        """Return actual input coordinates for one output and selected rows."""
+        if type(output) is not int or not 0 <= output < self.Y.shape[1]:
+            raise ValueError("Invalid output index")
+        X = self.X[rows].clone()
+        if self.output_fidelities is not None:
+            X[:, self.fidelity_dim] = self.output_fidelities[rows, output]
+        return X
+
+    def expanded_inputs(self, mask: Tensor) -> tuple[Tensor, Tensor]:
+        """Represent output-specific observations by one-hot masked rows.
+
+        Common-input archives retain their original rows. Expanded rows
+        preserve every selected output's actual fidelity coordinate.
+        """
+        if mask.shape != self.mask.shape or mask.dtype != torch.bool:
+            raise ValueError("Expected an aligned boolean mask")
+        if mask.device != self.X.device or (mask & ~self.mask).any():
+            raise ValueError("Mask must select archived evaluations")
+        if self.output_fidelities is None:
+            rows = mask.any(-1)
+            return self.X[rows], mask[rows]
+        rows, outputs = torch.where(mask)
+        X = self.X[rows].clone()
+        X[:, self.fidelity_dim] = self.output_fidelities[rows, outputs]
+        expanded = torch.zeros(
+            (len(rows), self.Y.shape[1]), dtype=torch.bool, device=self.X.device
+        )
+        expanded[torch.arange(len(rows), device=self.X.device), outputs] = True
+        return X, expanded
+
     def resolved(self, decision_time: float) -> Tensor:
         """Return an output-wise mask of measurements available at the clock."""
         if not math.isfinite(decision_time):
@@ -76,8 +125,7 @@ class TemporalEvaluationHistory:
         """Return launched rows and only their unresolved selected outputs."""
         unresolved = self.mask & ~self.resolved(decision_time)
         unresolved = unresolved & (self.start_times <= decision_time)[:, None]
-        rows = unresolved.any(-1)
-        return self.X[rows], unresolved[rows]
+        return self.expanded_inputs(unresolved)
 
     def training_data(self, output: int, decision_time: float) -> tuple[Tensor, Tensor]:
         """Expose only resolved values for one output."""
@@ -87,4 +135,4 @@ class TemporalEvaluationHistory:
         values = self.Y[rows, output : output + 1]
         if not len(values) or not torch.isfinite(values).all():
             raise ValueError("Expected nonempty finite resolved observations")
-        return self.X[rows], values
+        return self.output_inputs(output, rows), values
