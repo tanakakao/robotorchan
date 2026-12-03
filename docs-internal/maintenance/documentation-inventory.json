@@ -7193,6 +7193,11 @@
       "reason": "Phase 4 cross-library results, learning curves, and reproducibility metadata."
     },
     {
+      "path": "benchmarks/cross_library/results/optimization/README.md",
+      "category": "Benchmark Report",
+      "reason": "Optimization campaign results in the domain-based hierarchy."
+    },
+    {
       "path": "benchmarks/cross_library/README.md",
       "category": "Benchmark Guide",
       "reason": "Run instructions, dependency pins, and result contract for the cross-library benchmark."
