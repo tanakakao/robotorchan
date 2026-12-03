@@ -10,7 +10,7 @@ import pytest
 
 BENCHMARKS = Path(__file__).resolve().parents[2] / "benchmarks" / "cross_library"
 SCRIPT = BENCHMARKS / "case_study_inventory.py"
-RESULTS = BENCHMARKS / "case-studies-results"
+RESULTS = BENCHMARKS / "results" / "case_studies"
 
 
 def test_published_case_inventory_reproduces() -> None:
