@@ -192,7 +192,7 @@ extensibility and software adoption conditions with executable examples.
 
 ## Phase 9 practical dataset benchmarks
 
-The [Real-data case study report](case-studies-results/README.md) covers budgeted candidate
+The [Real-data case study report](results/case_studies/README.md) covers budgeted candidate
 selection and active learning on public engineering and materials datasets.
 The paired offline runs include observed constraints, high-dimensional input,
 and multiclass defect labels, with checksum-verified source data.

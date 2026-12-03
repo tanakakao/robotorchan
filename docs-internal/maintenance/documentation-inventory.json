@@ -7218,6 +7218,36 @@
       "reason": "Advanced BO comparison results and reproducibility guidance."
     },
     {
+      "path": "benchmarks/cross_library/results/case_studies/README.md",
+      "category": "Benchmark Report",
+      "reason": "Published case study results and reproducibility guidance in the domain-based hierarchy."
+    },
+    {
+      "path": "benchmarks/cross_library/results/case_studies/cost/README.md",
+      "category": "Benchmark Report",
+      "reason": "Published case study results and reproducibility guidance in the domain-based hierarchy."
+    },
+    {
+      "path": "benchmarks/cross_library/results/case_studies/extended/README.md",
+      "category": "Benchmark Report",
+      "reason": "Published case study results and reproducibility guidance in the domain-based hierarchy."
+    },
+    {
+      "path": "benchmarks/cross_library/results/case_studies/learning/README.md",
+      "category": "Benchmark Report",
+      "reason": "Published case study results and reproducibility guidance in the domain-based hierarchy."
+    },
+    {
+      "path": "benchmarks/cross_library/results/case_studies/materials/README.md",
+      "category": "Benchmark Report",
+      "reason": "Published case study results and reproducibility guidance in the domain-based hierarchy."
+    },
+    {
+      "path": "benchmarks/cross_library/results/case_studies/overview.md",
+      "category": "Benchmark Report",
+      "reason": "Published case study results and reproducibility guidance in the domain-based hierarchy."
+    },
+    {
       "path": "benchmarks/cross_library/results/optimization/README.md",
       "category": "Benchmark Report",
       "reason": "Optimization campaign results in the domain-based hierarchy."
