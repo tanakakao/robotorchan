@@ -7213,6 +7213,11 @@
       "reason": "API and workflow comparison results in the domain-based hierarchy."
     },
     {
+      "path": "benchmarks/cross_library/results/advanced_bo/README.md",
+      "category": "Benchmark Report",
+      "reason": "Advanced BO comparison results and reproducibility guidance."
+    },
+    {
       "path": "benchmarks/cross_library/results/optimization/README.md",
       "category": "Benchmark Report",
       "reason": "Optimization campaign results in the domain-based hierarchy."

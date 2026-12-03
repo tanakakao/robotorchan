@@ -163,7 +163,7 @@ optimizer comparisons.
 
 ## Phase 6 advanced BO comparisons
 
-See the [advanced BO benchmark campaigns](advanced-bo-results/README.md) for
+See the [advanced BO benchmark campaigns](results/advanced_bo/README.md) for
 high-dimensional trust-region BO, budgeted multi-fidelity BO, Safe BO, transfer BO,
 combinatorial BO, preference BO, contextual BO, causal BO, decoupled BO,
 input-robust BO, and lookahead BO. The report maps each planned area to an
