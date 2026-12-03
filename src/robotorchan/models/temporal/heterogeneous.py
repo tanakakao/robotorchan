@@ -86,7 +86,7 @@ def make_temporal_heterogeneous_model(
             X[:, time_dim], decision_time=decision_time, max_count=max_count, max_age=max_age
         ).indices
         X, Y = X[rows], Y[rows]
-        if (Y != Y.round()).any() or (Y < 0).any() or (Y >= classes).any():
+        if (Y.round() != Y).any() or (Y < 0).any() or (classes <= Y).any():
             raise ValueError("Resolved categorical labels must be valid integer class indices")
         spatial = ScaleKernel(
             MaternKernel(nu=2.5, active_dims=spatial_dims, ard_num_dims=len(spatial_dims))
