@@ -1,3 +1,0 @@
-problem,mode,library,seed,status,completed_evaluations,evaluation_budget,feasible_initial,feasible_proposals,error
-c2_dtlz2,A,ax,108,candidate_error,24,72,2,1,ValueError: Either `ref_point` or `objective_thresholds` must be provided.
-c2_dtlz2,A,ax,109,candidate_error,24,72,1,2,ValueError: Either `ref_point` or `objective_thresholds` must be provided.

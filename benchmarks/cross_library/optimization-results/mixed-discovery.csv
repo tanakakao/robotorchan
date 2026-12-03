@@ -1,9 +1,0 @@
-library,successful_runs,initial_pair_runs,proposal_pair_runs,proposal_pair_runs_without_initial_pair,median_first_proposal_with_pair,median_closest_continuous_error_when_proposed
-ax,25,15,25,10,2,0.012942684165224372
-baybe,25,15,25,10,1,0.000785418250090153
-bofire,25,15,25,10,1,0.0003248789823565579
-botorch,25,15,25,10,1,0.0004927663835943008
-optuna,25,15,25,10,3,0.0028460728728547657
-random,25,15,25,10,3,0.03306613744245224
-robotorchan,25,15,25,10,1,0.0004927663835943008
-sobol,25,15,25,10,4,0.052893745899200484
