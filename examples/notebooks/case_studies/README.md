@@ -110,8 +110,8 @@ Remove-Item Env:ROBOTORCHAN_CASE_STUDY_MODE
 Notebookで新たに回した少数シードの比較と、公開ベンチマークの保存済み結果は対応する事例で別に表示します。帯域選択、水分の回帰能動学習、船型のロバスト最適化はNotebook内で手法を比較します。
 
 - [データの出典と配布条件](../../../benchmarks/cross_library/data/README.md)
-- [主要10事例の実行予算と結果](../../../benchmarks/cross_library/case-studies-results/README.md)
-- [二値品質制約の評価](../../../benchmarks/cross_library/binary-quality-constraint-results/README.md)
-- [スランプのプロセスウィンドウの評価](../../../benchmarks/cross_library/concrete-process-window-results/README.md)
-- [赤ワイン・精米の能動学習の評価](../../../benchmarks/cross_library/observational-classification-results/README.md)
+- [主要10事例の実行予算と結果](../../../benchmarks/cross_library/results/case_studies/README.md)
+- [二値品質制約の評価](../../../benchmarks/cross_library/results/case_studies/binary_quality_constraint/README.md)
+- [スランプのプロセスウィンドウの評価](../../../benchmarks/cross_library/results/case_studies/concrete_process_window/README.md)
+- [赤ワイン・精米の能動学習の評価](../../../benchmarks/cross_library/results/case_studies/observational_classification/README.md)
 - [機能別Notebook一覧](../../README.md)
