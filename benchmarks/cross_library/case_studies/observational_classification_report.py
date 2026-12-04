@@ -33,7 +33,26 @@ LABELS = {
 def read_trials(campaign, data_dir):
     manifest = json.loads((campaign / "manifest.json").read_text())
     runner = Path(__file__).with_name("observational_classification.py")
-    if hashlib.sha256(runner.read_bytes()).hexdigest() != manifest["runner_sha256"]:
+    runner_bytes = runner.read_bytes()
+    # Reconstruct the exact pre-migration import block, retaining the runner body.
+    previous = runner_bytes.replace(
+        (
+            b"from threadpoolctl import threadpool_limits\n"
+            b"\n"
+            b"from robotorchan.acquisition.active_learning.classification import PredictiveEntropy\n"
+            b"\n"
+            b"from ..surrogates import classification_metrics, fit_classification_gp\n"
+        ),
+        (
+            b"from surrogates import classification_metrics, fit_classification_gp\n"
+            b"from threadpoolctl import threadpool_limits\n"
+            b"\n"
+            b"from robotorchan.acquisition.active_learning.classification import PredictiveEntropy\n"
+        ),
+        1,
+    )
+    valid_hashes = {hashlib.sha256(data).hexdigest() for data in (runner_bytes, previous)}
+    if manifest["runner_sha256"] not in valid_hashes:
         raise ValueError("Runner and manifest hashes differ.")
     seeds = manifest["seeds"]
     expected = {(case, method, seed) for case in TASKS for method in METHODS for seed in seeds}

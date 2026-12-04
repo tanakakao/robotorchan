@@ -190,14 +190,11 @@ for name, runner in (
     )
 
 
-
 def test_legacy_cli_without_pythonpath(tmp_path: Path) -> None:
     """Documented legacy entry points must work without a custom import path."""
     env = {**os.environ, "OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1"}
     env.pop("PYTHONPATH", None)
-    for name in (
-        "run.py",
-    ):
+    for name in ("run.py",):
         result = subprocess.run(
             [sys.executable, str(SCRIPT.parent / name), "--help"],
             cwd=tmp_path,

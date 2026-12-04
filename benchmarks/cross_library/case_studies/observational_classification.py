@@ -20,7 +20,6 @@ from scipy.io import arff
 from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import StratifiedGroupKFold
 from sklearn.preprocessing import StandardScaler
-
 from threadpoolctl import threadpool_limits
 
 from robotorchan.acquisition.active_learning.classification import PredictiveEntropy

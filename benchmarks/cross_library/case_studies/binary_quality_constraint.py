@@ -13,7 +13,6 @@ import numpy as np
 import torch
 from botorch.acquisition.analytic import LogExpectedImprovement
 from botorch.exceptions.errors import ModelFittingError
-
 from threadpoolctl import threadpool_limits
 
 from robotorchan.models import SingleTaskGP

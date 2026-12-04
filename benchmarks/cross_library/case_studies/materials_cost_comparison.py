@@ -12,7 +12,6 @@ import torch
 from botorch.exceptions.errors import ModelFittingError
 from botorch.models import ModelListGP
 from botorch.utils.multi_objective.hypervolume import Hypervolume
-
 from threadpoolctl import threadpool_limits
 
 from robotorchan.acquisition.decoupled import qDecoupledExpectedPredictiveInformationGain
