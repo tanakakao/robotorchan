@@ -2,6 +2,7 @@
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from itertools import product
 from math import isfinite, log
 
 import torch
@@ -34,6 +35,8 @@ class TemporalCausalLogEI(AcquisitionFunction):
         maximize: bool = True,
         mc_samples: int = 128,
         seed: int = 0,
+        context: Mapping[str, float] | None = None,
+        mask: Tensor | None = None,
     ) -> None:
         super().__init__(model=None)
         if not isinstance(scm, TemporalGPStructuralCausalModel):
@@ -68,6 +71,17 @@ class TemporalCausalLogEI(AcquisitionFunction):
         self.maximize = maximize
         self.mc_samples = mc_samples
         self.seed = seed
+        self.context = scm.validate_context(context, nodes, outcome)
+        if mask is not None and (
+            mask.ndim != 2
+            or mask.shape[1] != len(nodes)
+            or mask.dtype != torch.bool
+            or mask.device != scm.device
+            or not mask.any(-1).all()
+            or not len(mask)
+        ):
+            raise ValueError("Invalid intervention mask")
+        self.register_buffer("mask", None if mask is None else mask.detach().clone())
         self.register_buffer("marker", torch.empty(0, dtype=scm.dtype, device=scm.device))
 
     def set_X_pending(self, X_pending: Tensor | None = None) -> None:
@@ -80,6 +94,8 @@ class TemporalCausalLogEI(AcquisitionFunction):
             raise ValueError("Expected [..., q, intervention_dim] candidates")
         if X.dtype != self.marker.dtype or X.device != self.marker.device:
             raise ValueError("Candidate dtype and device must match the SCM")
+        if self.mask is not None and self.mask.shape != X.shape[-2:]:
+            raise ValueError("Candidate shape must match intervention mask")
         flat = X.reshape(-1, X.shape[-2], X.shape[-1])
         results = []
         devices = [self.scm.device] if self.scm.device.type == "cuda" else []
@@ -88,13 +104,17 @@ class TemporalCausalLogEI(AcquisitionFunction):
         for candidate in flat:
             with torch.random.fork_rng(devices=devices):
                 torch.manual_seed(self.seed)
-                samples = self.scm.sample_interventions(
-                    candidate,
+                kwargs = dict(
                     intervention_nodes=self.nodes,
                     outcome=self.outcome,
                     target_time=self.target_time,
                     sample_shape=torch.Size([self.mc_samples]),
+                    context=self.context,
                 )
+                if self.mask is None:
+                    samples = self.scm.sample_interventions(candidate, **kwargs)
+                else:
+                    samples = self.scm.sample_masked_interventions(candidate, self.mask, **kwargs)
             improvement = samples - self.best_f if self.maximize else self.best_f - samples
             ei = improvement.clamp_min(0).amax(-1).mean()
             results.append(ei.clamp_min(torch.finfo(ei.dtype).tiny).log())
@@ -103,7 +123,7 @@ class TemporalCausalLogEI(AcquisitionFunction):
 
 @dataclass(frozen=True)
 class TemporalCausalProposal:
-    """One shared-set batch, with costs for all q evaluations."""
+    """One intervention batch, with costs for all q evaluations."""
 
     interventions: tuple[HardIntervention, ...]
     target_time: float
@@ -127,12 +147,16 @@ def propose_temporal_causal_batch(
     raw_samples: int = 32,
     mc_samples: int = 128,
     seed: int = 0,
+    context: Mapping[str, float] | None = None,
+    mixed_sets: bool = False,
+    max_assignments: int = 256,
 ) -> TemporalCausalProposal:
     """Search each shared intervention set using joint Sobol candidate batches.
 
     Costs are constant per evaluation and additive across q. All sets share
     the caller's target-time reference. The optional budget is a scalar
-    limit, not a mutable ledger. No mixed sets within a batch are proposed.
+    limit, not a mutable ledger. With mixed_sets, enumerate ordered set
+    assignments and optimize only active intervention coordinates.
     """
     if type(q) is not int or q < 1 or type(raw_samples) is not int or raw_samples < 1:
         raise ValueError("q and raw_samples must be positive integers")
@@ -159,6 +183,30 @@ def propose_temporal_causal_batch(
     costs = dict(intervention_costs or {})
     if set(costs) - seen or any(not isfinite(c) or c <= 0 for c in costs.values()):
         raise ValueError("Costs must be positive and identify configured sets")
+    all_nodes = tuple(dict.fromkeys(node for nodes in groups for node in nodes))
+    scm.validate_context(context, all_nodes, outcome)
+    if type(max_assignments) is not int or max_assignments < 1:
+        raise ValueError("max_assignments must be a positive integer")
+    if mixed_sets:
+        if len(groups) ** q > max_assignments:
+            raise ValueError("Intervention assignments exceed max_assignments")
+        return _propose_mixed_sets(
+            scm,
+            groups,
+            all_nodes,
+            bounds,
+            outcome=outcome,
+            target_time=target_time,
+            best_f=best_f,
+            q=q,
+            maximize=maximize,
+            costs=costs,
+            budget=budget,
+            raw_samples=raw_samples,
+            mc_samples=mc_samples,
+            seed=seed,
+            context=context,
+        )
     selected = None
     for nodes in groups:
         cost = q * float(costs.get(frozenset(nodes), 1.0))
@@ -175,6 +223,7 @@ def propose_temporal_causal_batch(
             maximize=maximize,
             mc_samples=mc_samples,
             seed=seed,
+            context=context,
         )
         limits = torch.tensor(
             [bounds[node] for node in nodes], dtype=scm.dtype, device=scm.device
@@ -187,6 +236,80 @@ def propose_temporal_causal_batch(
             raise ValueError("Non-finite intervention acquisition value")
         interventions = tuple(
             HardIntervention(dict(zip(nodes, row.tolist(), strict=True))) for row in candidate
+        )
+        result = TemporalCausalProposal(
+            interventions, target_time, native, cost, native - log(cost)
+        )
+        if selected is None or result.ranking_score > selected.ranking_score:
+            selected = result
+    if selected is None:
+        raise ValueError("No affordable intervention set")
+    return selected
+
+
+def _propose_mixed_sets(
+    scm: TemporalGPStructuralCausalModel,
+    groups: Sequence[tuple[str, ...]],
+    all_nodes: tuple[str, ...],
+    bounds: Mapping[str, tuple[float, float]],
+    *,
+    outcome: str,
+    target_time: float,
+    best_f: float,
+    q: int,
+    maximize: bool,
+    costs: Mapping[frozenset[str], float],
+    budget: float | None,
+    raw_samples: int,
+    mc_samples: int,
+    seed: int,
+    context: Mapping[str, float] | None,
+) -> TemporalCausalProposal:
+    selected = None
+    limits = torch.tensor(
+        [bounds[node] for node in all_nodes], dtype=scm.dtype, device=scm.device
+    ).T.contiguous()
+    for assignment in product(groups, repeat=q):
+        cost = sum(float(costs.get(frozenset(nodes), 1.0)) for nodes in assignment)
+        if not isfinite(cost):
+            raise ValueError("Total cost must be finite")
+        if budget is not None and cost > budget:
+            continue
+        mask = torch.tensor(
+            [[node in nodes for node in all_nodes] for nodes in assignment],
+            dtype=torch.bool,
+            device=scm.device,
+        )
+        acquisition = TemporalCausalLogEI(
+            scm,
+            intervention_nodes=all_nodes,
+            outcome=outcome,
+            target_time=target_time,
+            best_f=best_f,
+            maximize=maximize,
+            mc_samples=mc_samples,
+            seed=seed,
+            context=context,
+            mask=mask,
+        )
+        # Draw only active coordinates; unused entries do not consume
+        # Sobol dimensions and are not returned as intervention values.
+        active_limits = limits[:, None, :].expand(2, q, len(all_nodes))[:, mask]
+        engine = torch.quasirandom.SobolEngine(int(mask.sum()), scramble=True, seed=seed)
+        unit = engine.draw(raw_samples, dtype=scm.dtype).to(scm.device)
+        active = active_limits[0] + unit * (active_limits[1] - active_limits[0])
+        candidates = limits.new_zeros((raw_samples, q, len(all_nodes)))
+        candidates[:, mask] = active
+        with torch.no_grad():
+            values = acquisition(candidates)
+        if not torch.isfinite(values).all():
+            raise ValueError("Non-finite intervention acquisition value")
+        index = int(values.argmax())
+        candidate = candidates[index]
+        native = float(values[index])
+        interventions = tuple(
+            HardIntervention({node: float(row[all_nodes.index(node)]) for node in nodes})
+            for nodes, row in zip(assignment, candidate, strict=True)
         )
         result = TemporalCausalProposal(
             interventions, target_time, native, cost, native - log(cost)
