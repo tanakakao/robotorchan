@@ -10,6 +10,8 @@ from robotorchan.acquisition.temporal_decoupled import (
 )
 from robotorchan.models.temporal.heterogeneous import make_temporal_heterogeneous_model
 from robotorchan.optim.temporal_decoupled import optimize_temporal_decoupled
+from robotorchan.optim.temporal_output_fidelity import optimize_temporal_output_fidelity
+from robotorchan.temporal.cost import TemporalScenarioCost
 from robotorchan.temporal.decoupled_history import TemporalEvaluationHistory
 from robotorchan.workflow.cost_budget import CostBudget
 
@@ -198,3 +200,109 @@ def test_temporal_particle_kg(q):
     assert torch.equal(base.X_evaluation_mask, mask)
     with pytest.raises(ValueError, match="pending row count"):
         base.incremental_value(joint, joint_mask, n_pending=q + 2)
+
+
+@pytest.mark.parametrize("method", ["information", "particle_kg"])
+def test_heterogeneous_output_fidelity_search(method):
+    history = archive()
+    X = torch.cat((history.X, history.X.new_ones(4, 1)), dim=-1)
+    fidelity = X.new_tensor(
+        [[0.5, 1, 0.5, 1], [1, 0.5, 1, 0.5], [0.5, 1, 0.5, 1], [1, 0.5, 1, 0.5]]
+    )
+    history = replace(history, X=X, fidelity_dim=2, output_fidelities=fidelity)
+    torch.manual_seed(19)
+    model = make_temporal_heterogeneous_model(
+        history,
+        decision_time=0.5,
+        families=("regression", "binary", "multiclass", "ordinal"),
+        num_classes=(None, 2, 3, 3),
+        fidelity_dims=(2,),
+        max_inducing=3,
+    )
+    for j, child in enumerate(model.entries):
+        train_X, _ = history.training_data(j, 0.5)
+        torch.testing.assert_close(child.raw_train_X, train_X)
+    model[0].fit(optimizer_kwargs={"options": {"maxiter": 2}})
+    for child in model.entries[1:]:
+        child.fit(epochs=2)
+    model.eval()
+    target = X.new_tensor([[0.95, 0.2, 1], [0.95, 0.8, 1]])
+    assert torch.isfinite(model[0].posterior(target).mean).all()
+    for j, classes in enumerate((2, 3, 3), start=1):
+        probs = model[j].probability_posterior(target).mean
+        assert probs.shape == (2, classes)
+        torch.testing.assert_close(probs.sum(-1), X.new_ones(2))
+
+    def arrival(candidate):
+        return candidate[..., 0, None] + candidate.new_tensor([0.01, 0.02, 0.1, 0.3])
+
+    def utility(samples):
+        return (
+            samples[0].squeeze(-1)
+            * samples[1][..., 1]
+            * (1 - samples[2][..., 0])
+            * samples[3][..., 2]
+        )
+
+    mask = torch.ones(1, 4, dtype=torch.bool)
+    if method == "information":
+        acq = TemporalHeterogeneousInformationGain(
+            model,
+            history,
+            target,
+            mask,
+            X.new_ones(4),
+            (0.01, None, None, None),
+            decision_time=0.5,
+            deadline=0.85,
+            arrival=arrival,
+            num_samples=16,
+        )
+    else:
+        base = qDecoupledParticleKnowledgeGradient(
+            model,
+            target,
+            utility,
+            mask,
+            (0.01, None, None, None),
+            num_particles=16,
+            num_fantasies=4,
+            seed=12,
+        )
+        acq = TemporalDecoupledParticleKnowledgeGradient(
+            base, history, decision_time=0.5, deadline=0.85, arrival=arrival
+        )
+    torch.testing.assert_close(acq.pending_inputs[:, 2], X.new_tensor([0.5, 1]))
+    assert acq.pending_mask.tolist() == [
+        [False, True, False, False],
+        [False, False, True, False],
+    ]
+
+    def scenarios(candidate, paid):
+        levels = candidate[..., 2:3]
+        preferred = candidate.new_tensor([0.5, 1, 0.5, 1])
+        costs = torch.where(levels == preferred, 1.0, 5.0)
+        return torch.stack((costs, 2 * costs)).masked_fill(~paid, torch.nan)
+
+    budget = CostBudget(9.0)
+    budget.reserve("existing", 1.0)
+    design, paid, levels, score, reservation = optimize_temporal_output_fidelity(
+        acq,
+        X.new_tensor([[0, 0, 0.5], [1, 1, 1]]),
+        mask,
+        decision_time=0.5,
+        evaluation_time=0.6,
+        fidelity_dim=2,
+        fidelity_levels=X.new_tensor([0.5, 1]),
+        scenario_cost=TemporalScenarioCost(scenarios, confidence=1.0),
+        budget=budget,
+        num_samples=2,
+        seed=17,
+    )
+    torch.testing.assert_close(design[:, 0], X.new_tensor([0.6]))
+    torch.testing.assert_close(levels, X.new_tensor([[0.5, 1, 0.5, 1]]))
+    assert torch.equal(paid, mask)
+    assert torch.isfinite(score).all()
+    torch.testing.assert_close(reservation, X.new_tensor(8.0))
+    assert budget.spent == 0 and budget.reserved == 1
+    assert torch.equal(acq.X_evaluation_mask, mask)
