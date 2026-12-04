@@ -281,7 +281,9 @@ def test_heterogeneous_output_fidelity_search(method):
     def scenarios(candidate, paid):
         levels = candidate[..., 2:3]
         preferred = candidate.new_tensor([0.5, 1, 0.5, 1])
-        costs = torch.where(levels == preferred, candidate.new_tensor(1.0), candidate.new_tensor(5.0))
+        costs = torch.where(
+            levels == preferred, candidate.new_tensor(1.0), candidate.new_tensor(5.0)
+        )
         return torch.stack((costs, 2 * costs)).masked_fill(~paid, torch.nan)
 
     budget = CostBudget(9.0)
