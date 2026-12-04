@@ -20,4 +20,4 @@ The verification covers archived result integrity, a fresh two-seed matched Bran
 
 ## Archive migration integrity / 保存結果の移行検証
 
-The 193 non-Markdown artifacts in the original result directories at `1bb16af9b26fc0059f593c374d3d4c12dfb0a8c8` match the canonical results at `a4921a3b647898073a6263c06ccdfc0f4d689c18` as a multiset of Git blob SHA-1 identities. The [archive baseline](../../../benchmarks/cross_library/common/archive_baseline.json) records their paths, sizes and hashes. CI checks the preserved bytes and ensures legacy result directories contain only Markdown navigation. This check does not rerun the published numerical experiments.
+The 193 non-Markdown artifacts in the original result directories at `1bb16af9b26fc0059f593c374d3d4c12dfb0a8c8` match the canonical results at `a4921a3b647898073a6263c06ccdfc0f4d689c18` as a multiset of Git blob SHA-1 identities. The [archive baseline](../../../benchmarks/cross_library/common/archive_baseline.json) records their paths, sizes and hashes. CI checks the preserved bytes and ensures obsolete result directories are absent. This check does not rerun the published numerical experiments.

@@ -36,8 +36,8 @@ PYTHONPATH=src python benchmarks/cross_library/export_material_case_data.py \
   --data-dir results/material-source-data --output results/material-catalogs
 ```
 
-- [Material composition and process benchmark](../case-studies-results/materials/README.md)
-- [Descriptor-based exploration benchmark](../case-studies-results/learning/README.md)
+- [Material composition and process benchmark](../results/case_studies/materials/README.md)
+- [Descriptor-based exploration benchmark](../results/case_studies/learning/README.md)
 
 ## Concrete slump test measurements
 

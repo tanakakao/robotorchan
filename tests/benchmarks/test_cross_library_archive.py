@@ -23,9 +23,9 @@ def test_published_artifacts_preserved() -> None:
     assert paths
 
 
-def test_legacy_result_locations_contain_only_navigation() -> None:
+def test_legacy_result_locations_removed() -> None:
     for folder in ROOT.iterdir():
-        if folder.is_dir() and (
-            folder.name.endswith("-results") or folder.name == "findings-and-validation"
-        ):
-            assert all(path.suffix == ".md" for path in folder.rglob("*") if path.is_file()), folder
+        assert not (
+            folder.is_dir()
+            and (folder.name.endswith("-results") or folder.name == "findings-and-validation")
+        ), folder
