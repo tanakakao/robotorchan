@@ -27,8 +27,9 @@ def main():
         parser.error("Seeds must be unique integers from 0 through 2**32 - 1.")
 
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-    import surrogates
     from acquisition_optimizers import run as optimize
+
+    import surrogates
 
     torch.set_num_threads(1)
     optimizer_profile = {"n_train": 32, "dimension": 5, "q": [1, 4]}

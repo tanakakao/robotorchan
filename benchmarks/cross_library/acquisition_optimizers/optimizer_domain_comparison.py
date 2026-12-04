@@ -141,8 +141,9 @@ def candidate_metrics(candidate, bounds, q, space, constraints):
 
 def run_seed(job):
     # These reusable fixtures live one level above the cross-library scripts.
-    from acquisition_optimizers import CountedAcquisition
     from high_dimensional_acqf_optimization import make_problem
+
+    from acquisition_optimizers import CountedAcquisition
 
     seed, cases = job
     torch.set_num_threads(1)

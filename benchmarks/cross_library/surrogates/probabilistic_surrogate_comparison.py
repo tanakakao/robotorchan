@@ -10,8 +10,9 @@ from pathlib import Path
 
 import torch
 from surrogate_comparison import SURROGATE_PROFILE, TASKS
-from surrogates import evaluate_model, make_data
 from threadpoolctl import threadpool_limits
+
+from surrogates import evaluate_model, make_data
 
 METHODS = {
     task: ("robotorchan_gp", "sklearn_gp", "sklearn_gp_ard")

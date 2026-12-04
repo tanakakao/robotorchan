@@ -15,8 +15,9 @@ from pathlib import Path
 
 import torch
 from surrogate_comparison import SURROGATE_PROFILE, TASKS
-from surrogates import evaluate_model, make_data, model_methods
 from threadpoolctl import threadpool_limits
+
+from surrogates import evaluate_model, make_data, model_methods
 
 PROFILES = {
     "reference": SURROGATE_PROFILE,
