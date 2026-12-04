@@ -105,3 +105,32 @@ summarize_dynamic_benchmark は条件ごとに seed 間の平均と標本標準�
 | 将来判断に情報を活用 | KG | 観測到着、参照集合、計算予算 |
 
 この表は理論的な選択仮説であり、測定済みの性能順位ではない。Forecast と KG は外生条件・将来判断の情報契約が異なるため、現在の9手法の比較に無条件で混ぜない。Notebook 81 の第6・7節では Mixed TS の実行可能性と Forecast/KG の獲得関数の形状を確認する。
+
+## 11. 時間適応型 Transfer BO
+
+[Notebook 85](../../examples/notebooks/85_temporal_transfer_bo.ipynb) では、二つの転移元装置と対象装置について、到着済みデータによる時系列 GP の学習、Prequential 予測、重み更新、固定時刻の共同バッチ候補提案を実行する。数理的背景は [Dynamic BO の理論](../theory/dynamic_bo.md) を参照する。
+
+| API | 役割 |
+|---|---|
+| temporal_transfer_weights | 時間加重二乗誤差の Softmax 重み |
+| temporal_rgpe_weights | 時間加重順位損失の Bootstrap 重み |
+| make_temporal_taf | 目標時刻の参照集合を基準とする共同 TAF |
+| make_temporal_rgpe | 学習済み GP のモーメントマッチングによる事後分布 |
+
+各 API の実装は [temporal_transfer.py](../../src/robotorchan/optim/temporal_transfer.py) にある。
+
+### 11.1 履歴と予測の準備
+
+validation_X は評価入力、validation_Y は一列の実測結果、predictions は観測行とモデル列からなる二次元 Tensor とする。最後のモデル列はターゲットとする。予測は各評価結果が到着する前に保存し、当時利用できたソース・ターゲット履歴で生成する。available_times は対象の観測到着時刻であり、予測を生成した時刻ではない。重み推定 API は予測の生成時刻や学習履歴を自動検証しないため、呼び出し側が情報漏洩を防ぐ必要がある。
+
+### 11.2 重みの設定
+
+half_life は時間座標と同じ単位、temperature は目的変数の二乗単位である。min_target_weight はターゲットへの最低配分であり、1 とすればソースを使用しない。RGPE では n_bootstrap と seed を設定する。到着済み観測がなければエラーとなり、RGPE で順位情報がなければターゲット単独とする。順位評価の全ペア列挙は観測数に対して二次の記憶量を要するため、大規模履歴では検証集合の管理が必要である。
+
+### 11.3 候補提案
+
+TAF では target_time と同一時刻の実行可能な reference_X を指定する。ソース、ターゲットは事前に fit し、同じ入力座標と目的単位を使用する。RGPE では重み付き予測分布から通常の qLogEI 等を構築する。改善基準は同時刻の参照予測に基づく。いずれも optimize_acqf_at_time で時刻と既知環境条件を固定する。重みは一つの判断ラウンド内で固定し、次の観測到着後に再計算する。
+
+### 11.4 制限と評価
+
+TAF と RGPE の獲得値は同一尺度ではない。RGPE は混合分布の Gaussian 近似であり、厳密な混合分布や相関タスク GP ではない。時間軸アライメント、時間による順位交絡の補正、多段先読み、異時刻 Pending の共同改善は未対応である。負の転移抑制は保証ではない。ターゲット単独・固定重み・時間適応重みを共通予算で比較し、dynamic regret と予測誤差、実行時間を評価する。Notebook 85 は小規模合成例であり統計的な性能比較ではない。
