@@ -201,9 +201,7 @@ def test_reorganized_cli_help_and_legacy_entry_points(tmp_path: Path) -> None:
         "OMP_NUM_THREADS": "1",
         "OPENBLAS_NUM_THREADS": "1",
     }
-    for relative in (
-        "case_studies/case_study_inventory.py",
-    ):
+    for relative in ("case_studies/case_study_inventory.py",):
         canonical = root / relative
         legacy = root / canonical.name
         for script in (canonical, legacy):
@@ -275,6 +273,10 @@ def test_canonical_domain_cli(tmp_path: Path) -> None:
         "advanced_bo.safe_bo_comparison",
         "advanced_bo.advanced_bo_comparison",
         "advanced_bo.advanced_bo_comparison_report",
+        "advanced_bo.multifidelity_comparison_report",
+        "advanced_bo.preference_context_comparison_report",
+        "advanced_bo.sequential_bo_comparison_report",
+        "advanced_bo.turbo_comparison_report",
         "active_learning.active_learning_comparison",
         "active_learning.active_learning_comparison_report",
         "active_learning.active_learning_multiclass_report",

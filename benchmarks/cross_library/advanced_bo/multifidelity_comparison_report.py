@@ -7,15 +7,11 @@ from math import isfinite
 from pathlib import Path
 from statistics import median
 
-import matplotlib
 import torch
 
 from robotorchan.benchmarks.multiseed_statistics import compare_paired_bootstrap
 
 from ..common.comparison_summary import write_csv
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 
 LABELS = {
     "target_sobol": ("Target Sobol", "#696e75", ":"),
@@ -204,6 +200,11 @@ def report(manifest, table, output):
 
 
 def plot(manifest, curves, output):
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
     fig, axes = plt.subplots(
         1, len(manifest["problems"]), figsize=(10, 4), layout="constrained", squeeze=False
     )

@@ -271,6 +271,9 @@ def compare(manifest, rows, output):
         curves,
     )
 
+    import matplotlib
+
+    matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
     figure, axes = plt.subplots(2, 2, figsize=(11, 8), layout="constrained")
@@ -304,9 +307,6 @@ def compare(manifest, rows, output):
 
 
 def main():
-    import matplotlib
-
-    matplotlib.use("Agg")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("campaign", type=Path)
     parser.add_argument("output", type=Path)

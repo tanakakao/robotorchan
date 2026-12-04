@@ -7,15 +7,11 @@ from math import isclose, isfinite
 from pathlib import Path
 from statistics import median
 
-import matplotlib
 import torch
 
 from robotorchan.benchmarks.multiseed_statistics import compare_paired_bootstrap
 
 from ..common.comparison_summary import write_csv
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 
 
 def load(campaign):
@@ -162,6 +158,11 @@ def compare(manifest, rows, transfer, output):
 
 
 def plot(curves, scenarios, output, transfer):
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
     fig, axes = plt.subplots(
         1, len(scenarios), figsize=(10, 4.2), layout="constrained", squeeze=False
     )
