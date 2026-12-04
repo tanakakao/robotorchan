@@ -45,9 +45,7 @@ def load(campaign, data_dir):
         1,
     )
     # Preserve verification of archives created before the import-only rename.
-    legacy_bytes = previous.replace(
-        b"from real_data_comparison import ", b"from phase9 import "
-    )
+    legacy_bytes = previous.replace(b"from real_data_comparison import ", b"from phase9 import ")
     valid_hashes = {
         hashlib.sha256(data).hexdigest() for data in (runner_bytes, previous, legacy_bytes)
     }
