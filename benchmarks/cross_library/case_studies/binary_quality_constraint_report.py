@@ -24,7 +24,8 @@ def load(campaign, data_dir):
             b"\n"
             b"from robotorchan.models import SingleTaskGP\n"
             b"from robotorchan.models.classification.binary import RandomForestBinaryClassifier\n"
-            b"from robotorchan.semantics.probability import ClassificationProbabilityOfFeasibility\n"
+            b"from robotorchan.semantics.probability import "
+            b"ClassificationProbabilityOfFeasibility\n"
             b"\n"
             b"from ..optimization.run import git_commit\n"
             b"from ..surrogates import fit_classification_gp\n"
@@ -38,7 +39,8 @@ def load(campaign, data_dir):
             b"\n"
             b"from robotorchan.models import SingleTaskGP\n"
             b"from robotorchan.models.classification.binary import RandomForestBinaryClassifier\n"
-            b"from robotorchan.semantics.probability import ClassificationProbabilityOfFeasibility\n"
+            b"from robotorchan.semantics.probability import "
+            b"ClassificationProbabilityOfFeasibility\n"
         ),
         1,
     )
@@ -46,7 +48,9 @@ def load(campaign, data_dir):
     legacy_bytes = previous.replace(
         b"from real_data_comparison import ", b"from phase9 import "
     )
-    valid_hashes = {hashlib.sha256(data).hexdigest() for data in (runner_bytes, previous, legacy_bytes)}
+    valid_hashes = {
+        hashlib.sha256(data).hexdigest() for data in (runner_bytes, previous, legacy_bytes)
+    }
     if manifest["runner_sha256"] not in valid_hashes:
         raise ValueError("Runner hash differs from the manifest.")
     seeds = manifest["seeds"]

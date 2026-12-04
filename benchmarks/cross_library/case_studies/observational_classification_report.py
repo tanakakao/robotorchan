@@ -12,7 +12,6 @@ import numpy as np
 from ..common.comparison_summary import distribution, write_csv
 from .observational_classification import BATCH, INITIAL_PER_CLASS, METHODS, ROUNDS, TASKS, load
 
-
 METRICS = {
     "wine": ("ranked_probability_score", "ordinal_mae", "log_loss"),
     "rice": ("auroc", "brier", "balanced_accuracy"),
@@ -39,7 +38,8 @@ def read_trials(campaign, data_dir):
         (
             b"from threadpoolctl import threadpool_limits\n"
             b"\n"
-            b"from robotorchan.acquisition.active_learning.classification import PredictiveEntropy\n"
+            b"from robotorchan.acquisition.active_learning.classification "
+            b"import PredictiveEntropy\n"
             b"\n"
             b"from ..surrogates import classification_metrics, fit_classification_gp\n"
         ),
@@ -47,7 +47,8 @@ def read_trials(campaign, data_dir):
             b"from surrogates import classification_metrics, fit_classification_gp\n"
             b"from threadpoolctl import threadpool_limits\n"
             b"\n"
-            b"from robotorchan.acquisition.active_learning.classification import PredictiveEntropy\n"
+            b"from robotorchan.acquisition.active_learning.classification "
+            b"import PredictiveEntropy\n"
         ),
         1,
     )

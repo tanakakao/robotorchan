@@ -12,13 +12,9 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 from benchmarks.cross_library.case_studies.real_data_comparison import (  # noqa: E402
-
     SOURCES,
-
     build_pool,
-
     read_source,
-
 )
 from examples.notebooks.case_studies._shared.replay import (  # noqa: E402
     FiniteReplay,

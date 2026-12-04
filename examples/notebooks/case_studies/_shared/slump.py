@@ -7,15 +7,10 @@ from pathlib import Path
 import pandas as pd
 
 from benchmarks.cross_library.case_studies.real_data_comparison import (
-
     SOURCES,
-
     Pool,
-
     build_pool,
-
     read_source,
-
 )
 
 
