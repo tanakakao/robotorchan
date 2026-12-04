@@ -1,16 +1,19 @@
 """Time-indexed known-DAG GP-SCM with exogenous evaluation clocks."""
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from math import isfinite
 from typing import Any
 
 import torch
+from gpytorch.kernels import MaternKernel, ScaleKernel
 from torch import Tensor
 
 from robotorchan.causal.data import CausalObservation
 from robotorchan.causal.gp_scm import GPStructuralCausalModel
 from robotorchan.causal.graph import CausalGraph
+from robotorchan.models.standard.single_task import SingleTaskGP
+from robotorchan.temporal.kernels import TemporalKernelKind, make_temporal_kernel
 
 
 @dataclass(frozen=True)
@@ -50,6 +53,8 @@ class TemporalGPStructuralCausalModel:
         *,
         decision_time: float,
         time_node: str = "__time__",
+        temporal_kernel: TemporalKernelKind = "exponential",
+        temporal_kernel_options: Mapping[str, Any] | None = None,
         dtype: torch.dtype = torch.double,
         device: torch.device | str | None = None,
     ) -> None:
@@ -82,7 +87,25 @@ class TemporalGPStructuralCausalModel:
             )
         if not resolved:
             raise ValueError("No arrived causal observations")
-        self.model = GPStructuralCausalModel(augmented, resolved, dtype=dtype, device=device)
+        options = dict(temporal_kernel_options or {})
+        if "time_dim" in options or "batch_shape" in options:
+            raise ValueError("Temporal mechanism time coordinate and batch shape are fixed")
+        make_temporal_kernel(temporal_kernel, time_dim=0, **options)
+
+        def factory(node: str, X: Tensor, Y: Tensor) -> SingleTaskGP:
+            covariance = make_temporal_kernel(temporal_kernel, time_dim=0, **options)
+            dims = tuple(range(1, X.shape[-1]))
+            if dims:
+                spatial = MaternKernel(nu=2.5, active_dims=dims, ard_num_dims=len(dims))
+                temporal = (
+                    covariance.base_kernel if isinstance(covariance, ScaleKernel) else covariance
+                )
+                covariance = ScaleKernel(spatial * temporal)
+            return SingleTaskGP(X, Y, covar_module=covariance.to(X))
+
+        self.model = GPStructuralCausalModel(
+            augmented, resolved, mechanism_factory=factory, dtype=dtype, device=device
+        )
 
     @property
     def dtype(self) -> torch.dtype:
