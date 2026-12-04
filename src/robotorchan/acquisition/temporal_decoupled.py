@@ -13,6 +13,7 @@ from robotorchan.acquisition.decoupled import (
     qDecoupledActiveLearning,
     qDecoupledExpectedPredictiveInformationGain,
     qDecoupledKnowledgeGradient,
+    qDecoupledParticleKnowledgeGradient,
 )
 from robotorchan.acquisition.temporal_active import TemporalConditionalInformationGain
 from robotorchan.acquisition.temporal_classification import TemporalClassificationInformationGain
@@ -261,4 +262,46 @@ class TemporalHeterogeneousInformationGain(_TemporalMaskedAcquisition):
                     gain = component(selected).reshape(())
                     result = result + self.information.output_weights[j] * gain
             results.append(result)
+        return torch.stack(results).reshape(X.shape[:-2])
+
+
+class TemporalDecoupledParticleKnowledgeGradient(_TemporalMaskedAcquisition):
+    """Deadline-aware heterogeneous KG using shared conditional particles.
+
+    Only observations scheduled to arrive by the deadline contribute to the
+    terminal utility. Pending outcomes are integrated, never read from history.
+    The paid evaluation mask is preserved for cost accounting. Finite particle
+    estimates can be negative and require derivative-free candidate search.
+    """
+
+    def __init__(
+        self,
+        knowledge_gradient: qDecoupledParticleKnowledgeGradient,
+        history: TemporalEvaluationHistory,
+        *,
+        decision_time: float,
+        deadline: float,
+        arrival: Callable[[Tensor], Tensor],
+    ) -> None:
+        super().__init__(
+            knowledge_gradient, history, decision_time=decision_time, deadline=deadline, arrival=arrival
+        )
+        self.knowledge_gradient = knowledge_gradient
+
+    @t_batch_mode_transform()
+    def forward(self, X: Tensor) -> Tensor:
+        timely = self.timely_mask(X).reshape(-1, *self.X_evaluation_mask.shape)
+        flat = X.reshape(-1, X.shape[-2], X.shape[-1])
+        results = []
+        for candidate, available in zip(flat, timely, strict=True):
+            rows = available.any(-1)
+            if not rows.any():
+                results.append(candidate.sum() * 0)
+                continue
+            joint = torch.cat((self.pending_inputs.to(X), candidate[rows]), dim=0)
+            mask = torch.cat((self.pending_mask, available[rows]), dim=0)
+            value = self.knowledge_gradient.incremental_value(
+                joint.unsqueeze(0), mask, n_pending=len(self.pending_inputs)
+            )
+            results.append(value.reshape(()))
         return torch.stack(results).reshape(X.shape[:-2])
