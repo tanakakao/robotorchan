@@ -1,6 +1,6 @@
 # Cross-library benchmark
 
-Phase 3 establishes an executable CPU comparison for robotorchan, BoTorch, Ax,
+The CPU benchmark establishes an executable CPU comparison for robotorchan, BoTorch, Ax,
 Optuna, BayBE and BoFire. It also provides Random and Sobol baselines.
 Comparisons use the existing benchmark problems, trajectory format and metrics.
 
@@ -10,7 +10,7 @@ Comparisons use the existing benchmark problems, trajectory format and metrics.
 | --- | --- |
 | [Public comparison reports](../../docs/benchmarks/cross_library/README.md) | Japanese and English reports, reproduction instructions, and verification record |
 | [Benchmark notebooks](../notebooks/README.md) | Executable examples and a cross-library notebook that reads archived results |
-| `benchmarks/cross_library/` | Compatibility entry points, configurations and lockfiles |
+| `benchmarks/cross_library/` | Compatibility entry points and shared benchmark helpers |
 | `benchmarks/cross_library/optimization/` | Optimization runner, campaign launcher, adapters and statistical analysis |
 | `benchmarks/cross_library/surrogates/` | Surrogate-model comparison, probabilistic prediction, scaling runners, reports and plots |
 | `benchmarks/cross_library/acquisition_optimizers/` | Acquisition-optimizer domain comparison runner, reports and plots |
@@ -23,8 +23,7 @@ Comparisons use the existing benchmark problems, trajectory format and metrics.
 | `benchmarks/cross_library/results/` | Archived manifests, execution records, summaries, and figures grouped by campaign |
 
 The canonical experiment configurations are in `optimization/`, the result schema in
-`common/`, and dependency locks in `requirements/`. Original paths remain available
-for archived reproduction commands during the migration.
+`common/`, and dependency locks in `requirements/`. Legacy Python entry points remain available for compatibility. Configuration, schema and lock files now use only their canonical locations. Historical manifests retain the original campaign provenance.
 
 ## Reproduce the smoke run
 
@@ -57,7 +56,7 @@ against the budget, and its multiple-trial request is reported as such.
 BayBE and BoFire use library-managed batch recommendations. The evidence
 shows the public batch count, while the result metadata identifies the batch
 method. The initial experiments may include repeated settings when permitted.
-For Phase 4, fix the allowed repetition rules per problem and account for
+For quantitative comparisons, fix the allowed repetition rules per problem and account for
 any upstream rejection in the result report.
 
 ## Data contract
@@ -102,9 +101,9 @@ BoTorch 0.18.1, Ax 1.3.1, Optuna 5.1.0, BayBE 0.15.2 and BoFire 0.5.0.
 The optional comparison dependencies are confined to this environment.
 Additional execution adapters for isolated or specialist libraries, including
 Vizier, Trieste, SMAC3, OpenBox and pymoo, need separate validation before their
-Phase 4 cells are used. The current adapter contract covers synchronous BO.
+quantitative comparison cells are used. The current adapter contract covers synchronous BO.
 Pool AL, asynchronous evaluation and cost-budget stopping have their own
-benchmark contracts. Statistical performance evaluation is covered in Phase 4.
+benchmark contracts. Statistical performance evaluation is covered in the optimization campaign.
 
 ## quantitative protocol
 
@@ -112,7 +111,7 @@ See the [Optimization campaign results](results/optimization/README.md) for the 
 summary tables, learning curves and exact run configuration.
 
 The [Optimization campaign configuration](optimization/comparison_campaign.json) lists 69 cells runnable with the
-Phase 3 adapters. Use the same lock and record separate campaigns for pilot
+CPU benchmark adapters. Use the same lock and record separate campaigns for pilot
 seeds 10–19 and final seeds 100–124. The process launcher retains an exit
 record and worker log for every cell and seed. Start with a subset of cells
 to estimate time and memory before allocating the remaining budget.

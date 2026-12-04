@@ -1,4 +1,4 @@
-"""Audit the published Phase 9 trial coverage and generate its case inventory."""
+"""Audit the published real-data trial coverage and generate its case inventory."""
 
 import argparse
 import csv

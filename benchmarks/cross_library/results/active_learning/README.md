@@ -1,4 +1,4 @@
-# Phase 7 active learning comparisons
+# active learning comparisons
 
 Each trial starts with 12 labeled points and buys eight more labels on a
 two-dimensional synthetic problem. Every label costs one unit, including the
@@ -21,7 +21,7 @@ selection. Holdout data never enter fitting or acquisition scores.
 All policies refit from scratch after each completed batch. Random pool
 policies use the same robotorchan model as their active counterparts. The
 robotorchan classifiers use their public variational GP wrappers and 20 fit
-epochs. The scikit-learn policies reuse the Phase 5 GP baselines. Classifiers
+epochs. The scikit-learn policies reuse the standalone surrogate GP baselines. Classifiers
 use Laplace inference and one-vs-rest for three classes. The nominal ordinal
 baseline's probabilities are scored using the known class order. These
 library comparisons change both the model and fitted uncertainty. Entropy
@@ -180,14 +180,14 @@ Run from the repository root in the [pinned CPU environment](../../README.md#rep
 ```sh
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 export PYTHONPATH=src
-python benchmarks/cross_library/active_learning_comparison.py --output results/phase7 --workers 4
+python benchmarks/cross_library/active_learning_comparison.py --output results/active-learning --workers 4
 python -m pip install --no-deps --require-hashes \
   -r benchmarks/cross_library/requirements/requirements-active-learning-specialist.lock
-python benchmarks/cross_library/active_learning_comparison.py --specialist --output results/phase7-specialist --workers 2
-python benchmarks/cross_library/active_learning_comparison_report.py results/phase7 results/phase7-report \
-  --specialist results/phase7-specialist
+python benchmarks/cross_library/active_learning_comparison.py --specialist --output results/active-learning-specialist --workers 2
+python benchmarks/cross_library/active_learning_comparison_report.py results/active-learning results/active-learning-report \
+  --specialist results/active-learning-specialist
 python benchmarks/cross_library/active_learning_multiclass_report.py \
-  results/phase7 results/phase7-multiclass --specialist results/phase7-specialist
+  results/active-learning results/active-learning-multiclass --specialist results/active-learning-specialist
 ```
 
 For a fast replay add `--seeds 100 115` to both runner commands.

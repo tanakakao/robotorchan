@@ -37,18 +37,18 @@ python benchmarks/cross_library/analyze.py results/cross-library-branin/results.
   --output-dir results/cross-library-branin-report --plots
 ```
 
-出力先は未使用のディレクトリを指定します。Look for four run records in the JSONL, a job record for each scheduled trial, and the reports under the second output directory. The final paired contrast uses the common successful seeds with available metrics. Use the two-seed result as an execution check. The published Phase 4 comparison uses 25 seeds per configuration.
+出力先は未使用のディレクトリを指定します。Look for four run records in the JSONL, a job record for each scheduled trial, and the reports under the second output directory. The final paired contrast uses the common successful seeds with available metrics. Use the two-seed result as an execution check. The published optimization comparison uses 25 seeds per configuration.
 
 ## 3. 元の比較実験 / Original campaigns
 
 | 対象 / Scope | 再実行先 / Instructions | 確認対象 / What to check |
 | --- | --- | --- |
-| 基本・多目的・制約付きBO / Standard BO | [Phase 4](../../../benchmarks/cross_library/results/optimization/README.md) | `manifest.json`、Mode A/B/C、試行結果とタイムアウト / trial outcomes and timeouts |
+| 基本・多目的・制約付きBO / Standard BO | [Optimization](../../../benchmarks/cross_library/results/optimization/README.md) | `manifest.json`、Mode A/B/C、試行結果とタイムアウト / trial outcomes and timeouts |
 | モデル・Optimizer / Standalone model and optimizer | [Surrogates](../../../benchmarks/cross_library/results/surrogates/README.md) / [Acquisition optimizers](../../../benchmarks/cross_library/results/acquisition_optimizers/README.md) | 学習とテストの分割、固定獲得関数、評価回数 / splits, fixed acquisitions, evaluation counts |
-| 高度なBO / Advanced BO | [Phase 6](../../../benchmarks/cross_library/advanced-bo-results/README.md) | キャンペーン別の環境、費用・制約・探索条件 / environment and policy-specific budgets |
-| 能動学習 / Active learning | [Phase 7](../../../benchmarks/cross_library/results/active_learning/README.md#artifacts-and-reproduction) | ラベル予算、評価集合、分類指標、専門ライブラリ用ロック / label budgets, test sets, specialist lock |
-| APIと実験管理 / API and workflows | [Phase 8](../../../benchmarks/cross_library/api-and-workflows-results/README.md) | 個別操作の実行結果と保存範囲 / execution evidence and state restored |
-| 実用データ / Practical datasets | [Phase 9](../../../benchmarks/cross_library/case-studies-results/overview.md) | 元データの引用とSHA-256、候補抽出、費用の仮定 / citations, checksums, filtering, cost assumptions |
+| 高度なBO / Advanced BO | [Advanced BO](../../../benchmarks/cross_library/results/advanced_bo/README.md) | キャンペーン別の環境、費用・制約・探索条件 / environment and policy-specific budgets |
+| 能動学習 / Active learning | [Active learning](../../../benchmarks/cross_library/results/active_learning/README.md#artifacts-and-reproduction) | ラベル予算、評価集合、分類指標、専門ライブラリ用ロック / label budgets, test sets, specialist lock |
+| APIと実験管理 / API and workflows | [Workflows](../../../benchmarks/cross_library/results/workflows/README.md) | 個別操作の実行結果と保存範囲 / execution evidence and state restored |
+| 実用データ / Practical datasets | [Case studies](../../../benchmarks/cross_library/results/case_studies/overview.md) | 元データの引用とSHA-256、候補抽出、費用の仮定 / citations, checksums, filtering, cost assumptions |
 
 各実験のマニフェストでソースのコミット、ライブラリ版、シード、評価予算を確認します。データの著者、配布元、利用条件は各実用比較のレポートに記録しています。数値指標の定義は[Metrics](../metrics.md)、シード対応の区間は[Multi-seed statistics](../multiseed_statistics.md)を参照してください。
 

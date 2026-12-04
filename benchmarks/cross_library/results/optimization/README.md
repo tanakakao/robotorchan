@@ -1,4 +1,4 @@
-# Phase 4 cross-library BO benchmark
+# cross-library BO benchmark
 
 The standard campaign has **1,701 of 1,725 trial records** (1,699 successful). Results cover all 25 seeds in **68 of 69 configurations**. 24 scheduled trial records are missing.
 
