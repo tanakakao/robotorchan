@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 import torch
+
 from robotorchan.benchmarks.multiseed_statistics import compare_paired_bootstrap
 
 from ..common.comparison_summary import summarize, write_csv
