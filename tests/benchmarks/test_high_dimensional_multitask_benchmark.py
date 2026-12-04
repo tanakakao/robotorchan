@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 import torch
 
-BENCHMARK_PATH = Path(__file__).parents[2] / "benchmarks" / "high_dimensional_multitask.py"
+BENCHMARK_PATH = Path(__file__).parents[2] / "benchmarks" / "high_dimensional" / "high_dimensional_multitask.py"
 SPEC = importlib.util.spec_from_file_location(
     "high_dimensional_multitask_benchmark", BENCHMARK_PATH
 )

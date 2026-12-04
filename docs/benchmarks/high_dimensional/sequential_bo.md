@@ -1,6 +1,6 @@
 # 高次元 Sequential BO ベンチマーク
 
-`benchmarks/high_dimensional_sequential_bo.py` は、高次元連続空間における **獲得関数の探索戦略**を比較するためのベンチマークです。
+`benchmarks/high_dimensional/high_dimensional_sequential_bo.py` は、高次元連続空間における **獲得関数の探索戦略**を比較するためのベンチマークです。
 
 比較対象間で surrogate model は元入力空間の `SingleTaskGP` に統一します。したがって、PCA や Random Projection を使う戦略でも surrogate 自体は次元削減せず、探索空間だけを低次元化します。
 
@@ -20,4 +20,4 @@ TuRBO と BAxUS は strategy instance を iteration 間で保持します。TuRB
 
 比較時には input dimension、seed、初期設計、評価回数、objective、獲得関数を揃えます。PCA / Random Projection / REMBO の固定写像を trajectory 途中で再学習・再生成すると、search strategy 以外の差が混入するため固定します。
 
-実行コードと CLI の現在仕様はリポジトリの `benchmarks/high_dimensional_sequential_bo.py` を正とします。実装変更時は本書の strategy 一覧、q 契約、stateful strategy の説明も同時に更新してください。
+実行コードと CLI の現在仕様はリポジトリの `benchmarks/high_dimensional/high_dimensional_sequential_bo.py` を正とします。実装変更時は本書の strategy 一覧、q 契約、stateful strategy の説明も同時に更新してください。

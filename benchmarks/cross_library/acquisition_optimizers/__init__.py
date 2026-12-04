@@ -43,7 +43,7 @@ def run(seed, dimension, q, n_train):
     fixture_root = str(Path(__file__).resolve().parents[2])
     if fixture_root not in sys.path:
         sys.path.insert(0, fixture_root)
-    from high_dimensional_acqf_optimization import make_problem
+    from high_dimensional.high_dimensional_acqf_optimization import make_problem
 
     torch.manual_seed(seed)
     model, bounds, _ = make_problem(dimension, n_train=n_train, seed=seed)

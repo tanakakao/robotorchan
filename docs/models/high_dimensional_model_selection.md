@@ -31,10 +31,10 @@ robotorchan の高次元入力モデルは、**次元削減の目的**、**デ�
 
 ### 1. 予測性能と acquisition 評価
 
-`benchmarks/high_dimensional_inputs.py` は、低次元active subspaceを埋め込んだ高次元synthetic regressionでモデルを比較します。
+`benchmarks/high_dimensional/high_dimensional_inputs.py` は、低次元active subspaceを埋め込んだ高次元synthetic regressionでモデルを比較します。
 
 ```bash
-python benchmarks/high_dimensional_inputs.py \
+python benchmarks/high_dimensional/high_dimensional_inputs.py \
   --n-train 64 \
   --n-test 128 \
   --input-dim 40 \
@@ -55,18 +55,18 @@ python benchmarks/high_dimensional_inputs.py \
 
 ### 2. SAAS 系
 
-`benchmarks/high_dimensional_saas.py` では MAP-SAAS 系を比較できます。Fully Bayesian SAAS は MCMC と追加依存関係が必要で計算量も大きいため、明示的に有効化する設計です。
+`benchmarks/high_dimensional/high_dimensional_saas.py` では MAP-SAAS 系を比較できます。Fully Bayesian SAAS は MCMC と追加依存関係が必要で計算量も大きいため、明示的に有効化する設計です。
 
 SAAS は「低次元へ写像する」モデルではなく、元の入力空間で少数の有効次元を疎に選択する考え方です。PCA/PLS/AE系とは異なる仮定を置くため、高次元で有効変数が少ない問題では比較対象に含める価値があります。
 
 ### 3. Sequential BO
 
-`benchmarks/high_dimensional_bo.py` は、同一の初期設計と候補プールを使って sequential BO を実行します。候補選択には qLogEI を使い、各反復で surrogate を再学習します。
+`benchmarks/high_dimensional/high_dimensional_bo.py` は、同一の初期設計と候補プールを使って sequential BO を実行します。候補選択には qLogEI を使い、各反復で surrogate を再学習します。
 
 軽量モデルで複数seedを比較する例です。
 
 ```bash
-python benchmarks/high_dimensional_bo.py \
+python benchmarks/high_dimensional/high_dimensional_bo.py \
   --n-initial 12 \
   --n-candidates 256 \
   --input-dim 40 \
@@ -137,10 +137,10 @@ long-formatではtask featureをPCAやAEへ入力しません。task IDまで圧
 
 ### MultiTask benchmark
 
-`benchmarks/high_dimensional_multitask.py` は、同じ低次元信号を共有する2タスクlong-format問題で、通常の `MultiTaskGP` とPCA/PLS/Random Projection版を比較します。
+`benchmarks/high_dimensional/high_dimensional_multitask.py` は、同じ低次元信号を共有する2タスクlong-format問題で、通常の `MultiTaskGP` とPCA/PLS/Random Projection版を比較します。
 
 ```bash
-python benchmarks/high_dimensional_multitask.py \
+python benchmarks/high_dimensional/high_dimensional_multitask.py \
   --n-train-per-task 24 \
   --n-test-per-task 48 \
   --input-dim 40 \

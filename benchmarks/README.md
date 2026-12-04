@@ -12,13 +12,13 @@
 
 主なスクリプト:
 
-- `high_dimensional_sequential_bo.py`: q=1 sequential BO
-- `high_dimensional_batch_bo.py`: joint q-batch BO
-- `high_dimensional_bo.py`: 高次元モデル比較
-- `high_dimensional_inputs.py`: 入力次元に対する predictive benchmark
-- `high_dimensional_multitask.py`: multi-task 高次元 benchmark
-- `high_dimensional_saas.py`: SAAS 系 benchmark
-- `high_dimensional_acqf_optimization.py`: acquisition optimization benchmark
+- `high_dimensional/high_dimensional_sequential_bo.py`: q=1 sequential BO
+- `high_dimensional/high_dimensional_batch_bo.py`: joint q-batch BO
+- `high_dimensional/high_dimensional_bo.py`: 高次元モデル比較
+- `high_dimensional/high_dimensional_inputs.py`: 入力次元に対する predictive benchmark
+- `high_dimensional/high_dimensional_multitask.py`: multi-task 高次元 benchmark
+- `high_dimensional/high_dimensional_saas.py`: SAAS 系 benchmark
+- `high_dimensional/high_dimensional_acqf_optimization.py`: acquisition optimization benchmark
 - `expressive_predictive.py`: expressive surrogate predictive benchmark
 - `non_gp_surrogates.py`: empirical non-GP surrogate predictive diagnostics
 - `q_epig_batch_comparison.py`: marginal / joint / pending-aware qEPIG の同一予算比較\n- `turbo.py`: Ackley / Rosenbrock / Levy で Global BO と TuRBO を比較する再現可能 benchmark

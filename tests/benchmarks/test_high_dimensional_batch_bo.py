@@ -11,7 +11,7 @@ from botorch.acquisition.logei import qLogExpectedImprovement
 from robotorchan.optim import BAxUSThompsonSamplingStrategy, HeSBOStrategy, REMBOStrategy
 
 MODULE_NAME = "high_dimensional_batch_bo"
-MODULE_PATH = Path(__file__).parents[2] / "benchmarks" / f"{MODULE_NAME}.py"
+MODULE_PATH = Path(__file__).parents[2] / "benchmarks" / "high_dimensional" / f"{MODULE_NAME}.py"
 SPEC = importlib.util.spec_from_file_location(MODULE_NAME, MODULE_PATH)
 assert SPEC is not None and SPEC.loader is not None
 benchmark = importlib.util.module_from_spec(SPEC)

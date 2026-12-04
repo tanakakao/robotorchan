@@ -141,7 +141,7 @@ def candidate_metrics(candidate, bounds, q, space, constraints):
 
 def run_seed(job):
     # These reusable fixtures live one level above the cross-library scripts.
-    from high_dimensional_acqf_optimization import make_problem
+    from high_dimensional.high_dimensional_acqf_optimization import make_problem
 
     from acquisition_optimizers import CountedAcquisition
 
