@@ -8,11 +8,12 @@ from math import isclose
 from pathlib import Path
 
 import torch
-from active_learning_comparison import classification_metrics, design, learner
-from active_learning_comparison_report import combine
-from advanced_bo_comparison_report import distribution
-from comparison_summary import write_csv
 from threadpoolctl import threadpool_limits
+
+from ..advanced_bo.advanced_bo_comparison_report import distribution
+from ..common.comparison_summary import write_csv
+from .active_learning_comparison import classification_metrics, design, learner
+from .active_learning_comparison_report import combine
 
 METRICS = ("precision", "recall", "f1", "brier")
 

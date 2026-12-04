@@ -6,7 +6,6 @@ import json
 import platform
 import random
 import subprocess
-import sys
 from importlib.metadata import version
 from pathlib import Path
 
@@ -26,10 +25,8 @@ def main():
     if len(args.seeds) != len(set(args.seeds)) or any(not 0 <= s < 2**32 for s in args.seeds):
         parser.error("Seeds must be unique integers from 0 through 2**32 - 1.")
 
-    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-    from acquisition_optimizers import run as optimize
-
-    import surrogates
+    from .. import surrogates
+    from ..acquisition_optimizers import run as optimize
 
     torch.set_num_threads(1)
     optimizer_profile = {"n_train": 32, "dimension": 5, "q": [1, 4]}

@@ -20,10 +20,11 @@ from scipy.io import arff
 from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import StratifiedGroupKFold
 from sklearn.preprocessing import StandardScaler
-from surrogates import classification_metrics, fit_classification_gp
 from threadpoolctl import threadpool_limits
 
 from robotorchan.acquisition.active_learning.classification import PredictiveEntropy
+
+from ..surrogates import classification_metrics, fit_classification_gp
 
 UCI = "https://archive.ics.uci.edu/static/public/"
 SOURCES = {

@@ -30,7 +30,7 @@ from .turbo_comparison import fit, sobol
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
-from benchmarks.contextual_study import objective as contextual_reward  # noqa: E402
+from benchmarks.advanced_bo.contextual.contextual_study import objective as contextual_reward  # noqa: E402
 from examples.preference_eubo_benchmark import compare_pair, utility  # noqa: E402
 
 METHODS = {

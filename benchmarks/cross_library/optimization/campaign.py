@@ -14,7 +14,7 @@ from dataclasses import asdict
 from pathlib import Path
 from time import monotonic
 
-from run import DISTRIBUTIONS, Cell, git_commit
+from .run import DISTRIBUTIONS, Cell, git_commit
 
 ROOT = Path(__file__).resolve().parents[1]
 THREAD_ENV = dict.fromkeys(("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"), "1")
@@ -28,7 +28,8 @@ def execute(directory: Path, cell: Cell, seed: int, timeout: int, index: int) ->
     config.write_text(json.dumps([asdict(cell)]), encoding="utf-8")
     command = [
         sys.executable,
-        str(ROOT / "run.py"),
+        "-m",
+        "benchmarks.cross_library.optimization.run",
         "--config",
         str(config),
         "--profile",
@@ -46,6 +47,7 @@ def execute(directory: Path, cell: Cell, seed: int, timeout: int, index: int) ->
             stdout=log,
             stderr=subprocess.STDOUT,
             env=os.environ | THREAD_ENV,
+            cwd=ROOT.parents[1],
             start_new_session=True,
         ) as process,
     ):

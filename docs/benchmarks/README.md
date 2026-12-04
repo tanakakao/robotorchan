@@ -43,7 +43,7 @@ robotorchan のモデル・探索戦略を、再現可能な条件で比較す�
 
 ## Non-GP surrogates
 
-`benchmarks/non_gp_surrogates.py` は経験 non-GP surrogate の決定的な予測診断です。実行可能な benchmark であり恒久的な性能順位ではありません。較正実験なしに生の ensemble spread を較正済み不確実性とみなしません。
+`benchmarks/surrogates/non_gp_surrogates.py` は経験 non-GP surrogate の決定的な予測診断です。実行可能な benchmark であり恒久的な性能順位ではありません。較正実験なしに生の ensemble spread を較正済み不確実性とみなしません。
 
 ## High-dimensional Bayesian optimization
 
@@ -120,7 +120,7 @@ The default benchmark continues to compare `cbo`, `gp_bo`, and `random`.
 To **opt in** to a fourth `gp_scm` strategy, run:
 
 ```bash
-python benchmarks/causal_bo.py --include-gp-scm --seeds 0,1,2,3,4 \
+python benchmarks/advanced_bo/causal/causal_bo.py --include-gp-scm --seeds 0,1,2,3,4 \
     --n-initial-per-set 2 --iterations 5 --mc-samples 128 --mc-seed 17
 ```
 
@@ -168,7 +168,7 @@ Run manually (the full multi-seed performance experiment is **not**
 executed as part of CI):
 
 ```bash
-python benchmarks/causal_bo.py --seeds 0,1,2 --n-initial-per-set 2 --iterations 5
+python benchmarks/advanced_bo/causal/causal_bo.py --seeds 0,1,2 --n-initial-per-set 2 --iterations 5
 ```
 
 The script emits per-evaluation CSV records and a JSON file of

@@ -7,14 +7,11 @@ from math import isclose, isfinite
 from pathlib import Path
 from statistics import mean, median
 
-import matplotlib
 import torch
-from comparison_summary import write_csv
 
 from robotorchan.benchmarks.multiseed_statistics import compare_paired_bootstrap
 
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
+from ..common.comparison_summary import write_csv
 
 CONTROLS = {"preference": "random_pair", "contextual": "blind_logei"}
 
@@ -248,6 +245,11 @@ def summarize(manifest, records, output):
 
 
 def plot(curves, output):
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
     panels = (
         ("recommendation_regret", "Recommendation regret", "Preference queries"),
         ("heldout_accuracy", "Held-out pair accuracy", "Preference queries"),

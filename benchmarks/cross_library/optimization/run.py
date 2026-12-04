@@ -18,18 +18,6 @@ from time import perf_counter
 
 import numpy as np
 import torch
-from adapters import (
-    GP,
-    Adapter,
-    Ax,
-    Baseline,
-    BayBE,
-    BoFire,
-    Optuna,
-    RobotorchanStudy,
-    Space,
-    UnsupportedConfiguration,
-)
 from botorch.test_functions.multi_objective import C2DTLZ2
 from torch import Tensor
 
@@ -47,6 +35,19 @@ from robotorchan.benchmarks.random_streams import derive_stream_seed
 from robotorchan.benchmarks.registry import BenchmarkProblemRegistry
 from robotorchan.benchmarks.runner import BenchmarkTrajectory, run_benchmark
 from robotorchan.benchmarks.standard_problems import register_standard_problems
+
+from .adapters import (
+    GP,
+    Adapter,
+    Ax,
+    Baseline,
+    BayBE,
+    BoFire,
+    Optuna,
+    RobotorchanStudy,
+    Space,
+    UnsupportedConfiguration,
+)
 
 DISTRIBUTIONS = {
     "robotorchan": "robotorchan",

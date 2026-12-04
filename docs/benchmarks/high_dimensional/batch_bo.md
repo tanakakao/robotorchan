@@ -1,6 +1,6 @@
 # 高次元 batch BO ベンチマーク
 
-`benchmarks/high_dimensional_batch_bo.py` は、joint q-batch の高次元ベイズ最適化を比較するためのベンチマークである。
+`benchmarks/high_dimensional/high_dimensional_batch_bo.py` は、joint q-batch の高次元ベイズ最適化を比較するためのベンチマークである。
 
 比較対象は `OriginalSpace`、`RandomSearch`、`REMBO`、`HeSBO`、`TuRBO`、`BAxUS`、`BAxUSTS`。`REMBO` と `HeSBO` には共通の `--embedding-dim` を与え、固定 embedding は batch BO trajectory 全体で再生成しない。全戦略で同じ original-space `SingleTaskGP` を学習し、診断用 acquisition として `qLogExpectedImprovement` を使用する。`BAxUSTS` の候補選択自体は acquisition 最大化ではなく posterior Thompson sampling に基づくため、純粋な acquisition-search 比較ではなく BO policy 比較として扱う。
 
@@ -37,4 +37,4 @@ batch benchmark では q を含む評価予算を比較条件として固定し�
 
 結果は BO policy 全体の比較です。特に BAxUS-TS を含むため、search time や regret の差を acquisition optimizer 単体の性能差とは解釈しません。
 
-実行コードと CLI の現在仕様は `benchmarks/high_dimensional_batch_bo.py` を正とします。
+実行コードと CLI の現在仕様は `benchmarks/high_dimensional/high_dimensional_batch_bo.py` を正とします。

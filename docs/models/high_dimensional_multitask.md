@@ -79,4 +79,4 @@ Mixed版では continuous feature のみを削減し、categorical feature は�
 
 ## Benchmark
 
-`benchmarks/high_dimensional_multitask.py` でlong-formatの線形reducer群を共通条件で比較できます。benchmark結果だけでモデルの優劣を固定せず、実データでも同じsplit・seed・評価指標で比較してください。
+`benchmarks/high_dimensional/high_dimensional_multitask.py` でlong-formatの線形reducer群を共通条件で比較できます。benchmark結果だけでモデルの優劣を固定せず、実データでも同じsplit・seed・評価指標で比較してください。

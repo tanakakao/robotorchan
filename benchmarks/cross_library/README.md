@@ -36,7 +36,7 @@ python -m pip install --require-hashes -r benchmarks/cross_library/requirements/
 python -m pip install --no-deps -e .
 python -m pip check
 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
-  python benchmarks/cross_library/run.py --seeds 0 \
+  python -m benchmarks.cross_library.optimization.run --seeds 0 \
   --output results/cross-library-smoke.jsonl --summary results/cross-library-smoke.csv
 ```
 
@@ -117,12 +117,12 @@ record and worker log for every cell and seed. Start with a subset of cells
 to estimate time and memory before allocating the remaining budget.
 
 ```sh
-python benchmarks/cross_library/campaign.py \
+python -m benchmarks.cross_library.optimization.campaign \
   --problems branin --modes A \
   --libraries robotorchan botorch optuna random sobol \
   --seeds $(seq 100 124) --workers 4 --timeout 720 \
   --output-dir results/optimization-branin
-python benchmarks/cross_library/analyze.py results/optimization-branin/results.jsonl \
+python -m benchmarks.cross_library.optimization.analyze results/optimization-branin/results.jsonl \
   --manifest results/optimization-branin/manifest.json \
   --output-dir results/optimization-branin-report --plots
 ```
@@ -173,8 +173,8 @@ All seven advanced BO runners retain their original CLI paths. Their implementat
 live in `advanced_bo/`. This includes the multi-fidelity, transfer, combinatorial,
 preference/contextual and combined advanced BO campaigns.
 From `benchmarks/cross_library`, the equivalent module entry points are
-`python -m advanced_bo.turbo_comparison --help` and
-`python -m advanced_bo.safe_bo_comparison --help`.
+`python -m benchmarks.cross_library.advanced_bo.turbo_comparison --help` and
+`python -m benchmarks.cross_library.advanced_bo.safe_bo_comparison --help`.
 
 ## active learning comparisons
 

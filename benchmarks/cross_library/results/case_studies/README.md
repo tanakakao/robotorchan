@@ -82,12 +82,12 @@ robotorchanとBoTorchは両ケースの計50シード組で同じ候補履歴を
 ```sh
 export PYTHONPATH=src
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
-python benchmarks/cross_library/real_data_comparison.py --data-dir results/case-studies-data --output results/case-studies
-python benchmarks/cross_library/real_data_comparison_report.py \
+python -m benchmarks.cross_library.case_studies.real_data_comparison --data-dir results/case-studies-data --output results/case-studies
+python -m benchmarks.cross_library.case_studies.real_data_comparison_report \
   results/case-studies results/case-studies-report --data-dir results/case-studies-data
 ```
 
 - [実行条件](manifest.json)
 - [コンクリートの試行ログ](concrete.jsonl)と[建物設計の試行ログ](energy.jsonl)
 - [最終評価と成功件数](summary.csv)、[対応付き差分](paired.csv)、[予算別の推移](curves.csv)
-- [実行コード](../../real_data_comparison.py)と[検証・集計コード](../../real_data_comparison_report.py)
+- [実行コード](../../case_studies/real_data_comparison.py)と[検証・集計コード](../../case_studies/real_data_comparison_report.py)

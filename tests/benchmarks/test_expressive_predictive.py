@@ -6,7 +6,7 @@ from pathlib import Path
 
 import torch
 
-BENCHMARK_PATH = Path(__file__).parents[2] / "benchmarks" / "expressive_predictive.py"
+BENCHMARK_PATH = Path(__file__).parents[2] / "benchmarks" / "surrogates/expressive_predictive.py"
 
 
 def _load_benchmark():

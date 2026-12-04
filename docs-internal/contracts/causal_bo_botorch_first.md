@@ -171,7 +171,7 @@ variance = samples.var(0, unbiased=False)
 - [Notebook 58](../../examples/notebooks/58_causal_bayesian_optimization.ipynb)：従来集合別GPを残し、GP-SCMの条件付きGP、do分布の分位点、MC-EI、単発候補提案、Ask-and-Tell再学習を追加。グラフあり
 - [Notebook 59](../../benchmarks/notebooks/causal_bo.ipynb)：既存3方式の実測比較にGP-SCMを任意追加し、同一初期介入、cost軸・regret軸を明示
 - [Benchmark](../../src/robotorchan/benchmarks/causal.py)：既定の3手法`METHODS`は変更せず、`methods`指定で`gp_scm`を任意追加。全方式同じ初期**実介入**データ、GP-SCMだけへの追加観測はなし
-- [CLI](../../benchmarks/causal_bo.py)：`--include-gp-scm`、`--mc-samples`、`--mc-seed`を指定でき、実行条件をsummary JSONに保存
+- [CLI](../../benchmarks/advanced_bo/causal/causal_bo.py)：`--include-gp-scm`、`--mc-samples`、`--mc-seed`を指定でき、実行条件をsummary JSONに保存
 - [対象テスト](../../tests/benchmarks/test_causal_bo.py)：既定方式の互換性、共通初期履歴と追加方式、MC引数の検証
 
 比較する介入集合は同一でも、機構別GP-SCMは中間変数を使用し、集合別GPは目的値を直接学習するという**情報利用法の違い**がある。数値的な優劣を文書やNotebookへ固定値として書かない。未知交絡・DAGの誤指定、観測欠測、rootモデルの近似、不確実性の較正は今回の合成実行だけでは検証できない。

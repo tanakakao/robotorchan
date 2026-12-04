@@ -8,9 +8,9 @@ from math import isfinite
 from pathlib import Path
 
 import numpy as np
-from advanced_bo_comparison_report import distribution
-from comparison_summary import write_csv
-from observational_classification import BATCH, INITIAL_PER_CLASS, METHODS, ROUNDS, TASKS, load
+
+from ..common.comparison_summary import distribution, write_csv
+from .observational_classification import BATCH, INITIAL_PER_CLASS, METHODS, ROUNDS, TASKS, load
 
 METRICS = {
     "wine": ("ranked_probability_score", "ordinal_mae", "log_loss"),
@@ -32,7 +32,28 @@ LABELS = {
 def read_trials(campaign, data_dir):
     manifest = json.loads((campaign / "manifest.json").read_text())
     runner = Path(__file__).with_name("observational_classification.py")
-    if hashlib.sha256(runner.read_bytes()).hexdigest() != manifest["runner_sha256"]:
+    runner_bytes = runner.read_bytes()
+    # Reconstruct the exact pre-migration import block, retaining the runner body.
+    previous = runner_bytes.replace(
+        (
+            b"from threadpoolctl import threadpool_limits\n"
+            b"\n"
+            b"from robotorchan.acquisition.active_learning.classification "
+            b"import PredictiveEntropy\n"
+            b"\n"
+            b"from ..surrogates import classification_metrics, fit_classification_gp\n"
+        ),
+        (
+            b"from surrogates import classification_metrics, fit_classification_gp\n"
+            b"from threadpoolctl import threadpool_limits\n"
+            b"\n"
+            b"from robotorchan.acquisition.active_learning.classification "
+            b"import PredictiveEntropy\n"
+        ),
+        1,
+    )
+    valid_hashes = {hashlib.sha256(data).hexdigest() for data in (runner_bytes, previous)}
+    if manifest["runner_sha256"] not in valid_hashes:
         raise ValueError("Runner and manifest hashes differ.")
     seeds = manifest["seeds"]
     expected = {(case, method, seed) for case in TASKS for method in METHODS for seed in seeds}

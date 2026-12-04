@@ -117,7 +117,7 @@ Fantasy・先読み・キャッシュ付き獲得関数、相関付き多出力�
 
 ## 10. Benchmarkと実務上の選択
 
-[ベンチマークAPI](../../src/robotorchan/benchmarks/temporal_online.py)と[実行スクリプト](../../benchmarks/temporal_online.py)では、定常・急変・漸変・不規則時刻の同じ観測系列を用いて全再学習、Window、Weighted Exact、Streaming、Elapsed Streaming、Adaptive Streamingを比較する。結果はseed単位のJSON Linesとして集計できる。
+[ベンチマークAPI](../../src/robotorchan/benchmarks/temporal_online.py)と[実行スクリプト](../../benchmarks/temporal/temporal_online.py)では、定常・急変・漸変・不規則時刻の同じ観測系列を用いて全再学習、Window、Weighted Exact、Streaming、Elapsed Streaming、Adaptive Streamingを比較する。結果はseed単位のJSON Linesとして集計できる。
 
 RMSE、NLPD、95%被覆率、予測時間、更新時間、最大保持件数、登録パラメータ・バッファ容量、再学習回数を評価する。予測は更新前に計算する。初期学習時間は除外され、Adaptiveの診断に伴う再予測は更新時間に含まれる。Exact系は既知ノイズ、SVGP系は学習ノイズを用いるため同一モデルの厳密な速度比較ではない。
 

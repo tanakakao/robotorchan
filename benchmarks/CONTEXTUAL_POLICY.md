@@ -3,7 +3,7 @@
 Run from the repository root after installing robotorchan:
 
 ```bash
-python benchmarks/contextual_policy.py
+python benchmarks/advanced_bo/contextual/contextual_policy.py
 ```
 
 The synthetic objective is `f(x, c) = 1 - (x - c)^2`, with 21 uniformly weighted
@@ -23,7 +23,7 @@ standard BO can be inferred from this oracle comparison.
 ## Learned Study comparison (exploratory)
 
 ```bash
-python benchmarks/contextual_study.py
+python benchmarks/advanced_bo/contextual/contextual_study.py
 ```
 
 This additional script runs the **existing** contextual `Study.ask(context=...)`

@@ -18,11 +18,9 @@ import pandas as pd
 import torch
 from botorch.acquisition.analytic import LogExpectedImprovement
 from botorch.exceptions.errors import ModelFittingError
-from run import git_commit
 from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
-from surrogates import classification_metrics
 from threadpoolctl import threadpool_limits
 
 from robotorchan.acquisition.active_learning.classification import PredictiveEntropy
@@ -30,6 +28,9 @@ from robotorchan.models import PCAGP, PLSGP, SingleTaskGP
 from robotorchan.models.classification.multiclass.standard.single_task import (
     MulticlassSingleTaskGPClassifier,
 )
+
+from ..optimization.run import git_commit
+from ..surrogates import classification_metrics
 
 SOURCES = {
     "steel": (

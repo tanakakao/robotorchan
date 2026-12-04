@@ -70,8 +70,8 @@ jobs:
           MKL_NUM_THREADS: "1"
         run: |
           mkdir -p benchmark-output
-          python benchmarks/decoupled_bo.py --seeds 0,1 --budget 20 --policies kg > benchmark-output/raw.jsonl
-          python benchmarks/decoupled_report.py benchmark-output/raw.jsonl --metric hypervolume --start 16 --stop 20 --plot benchmark-output/comparison.png > benchmark-output/summary.jsonl
+          python benchmarks/advanced_bo/decoupled/decoupled_bo.py --seeds 0,1 --budget 20 --policies kg > benchmark-output/raw.jsonl
+          python benchmarks/advanced_bo/decoupled/decoupled_report.py benchmark-output/raw.jsonl --metric hypervolume --start 16 --stop 20 --plot benchmark-output/comparison.png > benchmark-output/summary.jsonl
           python - <<'PY'
           import json
           from pathlib import Path

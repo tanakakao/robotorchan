@@ -5,11 +5,12 @@ import json
 from pathlib import Path
 
 import torch
-from comparison_summary import summarize, write_csv
-from surrogate_comparison import TASKS
 
 from robotorchan.benchmarks.multiseed_statistics import compare_paired_bootstrap
-from surrogates import model_methods
+
+from ..common.comparison_summary import summarize, write_csv
+from . import model_methods
+from .surrogate_comparison import TASKS
 
 PRIMARY = {
     "regression": "rmse",

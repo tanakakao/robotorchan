@@ -52,8 +52,8 @@ Straddleは、潜在応答の予測平均が境界に近い、または予測標
 ```bash
 export PYTHONPATH=src
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
-python benchmarks/cross_library/concrete_process_window.py \
+python -m benchmarks.cross_library.case_studies.concrete_process_window \
   --data-dir results/window-data --output results/concrete-window --workers 6
 ```
 
-[実験コード](../../../concrete_process_window.py) · [分割別の候補履歴とテスト予測](replays.jsonl) · [シード別の評価結果](validation.csv) · [全データ学習時の候補表](candidate-window.csv)
+[実験コード](../../../case_studies/concrete_process_window.py) · [分割別の候補履歴とテスト予測](replays.jsonl) · [シード別の評価結果](validation.csv) · [全データ学習時の候補表](candidate-window.csv)

@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 BENCHMARKS = Path(__file__).resolve().parents[2] / "benchmarks" / "cross_library"
-SCRIPT = BENCHMARKS / "case_study_inventory.py"
+SCRIPT = BENCHMARKS / "case_studies" / "case_study_inventory.py"
 RESULTS = BENCHMARKS / "results" / "case_studies"
 
 

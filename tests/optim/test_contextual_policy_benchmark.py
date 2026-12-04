@@ -7,7 +7,11 @@ import pytest
 
 
 def test_contextual_policy_benchmark_is_deterministic() -> None:
-    path = Path(__file__).resolve().parents[2] / "benchmarks" / "contextual_policy.py"
+    path = (
+        Path(__file__).resolve().parents[2]
+        / "benchmarks"
+        / "advanced_bo/contextual/contextual_policy.py"
+    )
     spec = importlib.util.spec_from_file_location("contextual_policy_benchmark", path)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)

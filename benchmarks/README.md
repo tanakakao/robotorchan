@@ -12,23 +12,23 @@
 
 主なスクリプト:
 
-- `high_dimensional_sequential_bo.py`: q=1 sequential BO
-- `high_dimensional_batch_bo.py`: joint q-batch BO
-- `high_dimensional_bo.py`: 高次元モデル比較
-- `high_dimensional_inputs.py`: 入力次元に対する predictive benchmark
-- `high_dimensional_multitask.py`: multi-task 高次元 benchmark
-- `high_dimensional_saas.py`: SAAS 系 benchmark
-- `high_dimensional_acqf_optimization.py`: acquisition optimization benchmark
-- `expressive_predictive.py`: expressive surrogate predictive benchmark
-- `non_gp_surrogates.py`: empirical non-GP surrogate predictive diagnostics
-- `q_epig_batch_comparison.py`: marginal / joint / pending-aware qEPIG の同一予算比較\n- `turbo.py`: Ackley / Rosenbrock / Levy で Global BO と TuRBO を比較する再現可能 benchmark
+- `high_dimensional/high_dimensional_sequential_bo.py`: q=1 sequential BO
+- `high_dimensional/high_dimensional_batch_bo.py`: joint q-batch BO
+- `high_dimensional/high_dimensional_bo.py`: 高次元モデル比較
+- `high_dimensional/high_dimensional_inputs.py`: 入力次元に対する predictive benchmark
+- `high_dimensional/high_dimensional_multitask.py`: multi-task 高次元 benchmark
+- `high_dimensional/high_dimensional_saas.py`: SAAS 系 benchmark
+- `high_dimensional/high_dimensional_acqf_optimization.py`: acquisition optimization benchmark
+- `surrogates/expressive_predictive.py`: expressive surrogate predictive benchmark
+- `surrogates/non_gp_surrogates.py`: empirical non-GP surrogate predictive diagnostics
+- `active_learning/q_epig_batch_comparison.py`: marginal / joint / pending-aware qEPIG の同一予算比較\n- `advanced_bo/trust_region/turbo.py`: Ackley / Rosenbrock / Levy で Global BO と TuRBO を比較する再現可能 benchmark
 
 実装の正は各スクリプトと `tests/benchmarks/` です。文書側には、再現に必要な条件と比較結果を誤解しないための境界を残します。
 
 ## qEPIG batch comparison
 
 ```bash
-uv run python benchmarks/q_epig_batch_comparison.py --seed 0 --q 2
+uv run python benchmarks/active_learning/q_epig_batch_comparison.py --seed 0 --q 2
 ```
 
 各手法について獲得関数値、同一の joint EPIG / pending 条件付き EPIG、候補間最小距離、
@@ -39,7 +39,7 @@ uv run python benchmarks/q_epig_batch_comparison.py --seed 0 --q 2
 
 ## Known-DAG Causal BO benchmark
 
-Run `python benchmarks/causal_bo.py --seeds 0,1,2 --iterations 5`
+Run `python benchmarks/advanced_bo/causal/causal_bo.py --seeds 0,1,2 --iterations 5`
 to compare CBO, fixed-full-intervention GP-BO and Random Search from
 identical initial hard-intervention experiments. Per-evaluation CSV
 and seed-aggregated JSON outputs include best outcome, simple regret,
@@ -64,15 +64,15 @@ Decoupled BO を比較します。各スクリプトは JSON Lines を標準出�
 学習を含む最小実行例（初期コスト16、総予算20）:
 
 ```bash
-uv run python benchmarks/decoupled_bo.py --problem branin_currin --seeds 0,1 --budget 20 --policies kg > decoupled.jsonl
-uv run --extra examples python benchmarks/decoupled_report.py decoupled.jsonl --metric hypervolume --start 16 --stop 20 --plot decoupled.png
+uv run python benchmarks/advanced_bo/decoupled/decoupled_bo.py --problem branin_currin --seeds 0,1 --budget 20 --policies kg > decoupled.jsonl
+uv run --extra examples python benchmarks/advanced_bo/decoupled/decoupled_report.py decoupled.jsonl --metric hypervolume --start 16 --stop 20 --plot decoupled.png
 ```
 
 材料探索の例:
 
 ```bash
-uv run python benchmarks/decoupled_materials_bo.py --seeds 0,1,2 --weights 0.5 --budget 60 > materials.jsonl
-uv run --extra examples python benchmarks/decoupled_report.py materials.jsonl --metric utility --start 36 --stop 60 --baseline coupled_particle_kg --plot materials.png
+uv run python benchmarks/advanced_bo/decoupled/decoupled_materials_bo.py --seeds 0,1,2 --weights 0.5 --budget 60 > materials.jsonl
+uv run --extra examples python benchmarks/advanced_bo/decoupled/decoupled_report.py materials.jsonl --metric utility --start 36 --stop 60 --baseline coupled_particle_kg --plot materials.png
 ```
 
 - 初期観測も予算に含めます。残予算で評価できない場合は終了します。
@@ -99,12 +99,12 @@ covers executable examples by topic.
 
 ## オンライン時系列GP
 
-`python benchmarks/temporal_online.py --seeds 0,1,2` で全再学習・Window・Weighted Exact・Streaming・Elapsed Streaming・Adaptive Streamingを比較します。定常、急変、漸変、不規則時刻の各系列に対して、更新前のRMSE・NLPD・95%被覆率、予測時間・更新時間、保持行数、登録テンソル容量、再学習回数をJSONLで出力します。初期学習時間は除外し、登録テンソル容量はRSSとは区別します。Exact系は既知ノイズ、SVGP系は学習ノイズを使用します。[理論](../docs/theory/temporal_online_gp.md)・[Guide](../docs/guide/temporal_online_gp.md)・[Notebook 78](../examples/notebooks/78_online_temporal_gp.ipynb)を参照してください。
+`python benchmarks/temporal/temporal_online.py --seeds 0,1,2` で全再学習・Window・Weighted Exact・Streaming・Elapsed Streaming・Adaptive Streamingを比較します。定常、急変、漸変、不規則時刻の各系列に対して、更新前のRMSE・NLPD・95%被覆率、予測時間・更新時間、保持行数、登録テンソル容量、再学習回数をJSONLで出力します。初期学習時間は除外し、登録テンソル容量はRSSとは区別します。Exact系は既知ノイズ、SVGP系は学習ノイズを使用します。[理論](../docs/theory/temporal_online_gp.md)・[Guide](../docs/guide/temporal_online_gp.md)・[Notebook 78](../examples/notebooks/78_online_temporal_gp.ipynb)を参照してください。
 
 ## 時系列予測
 
-`python benchmarks/temporal_forecast.py --seeds 0,1,2 --horizons 5 --n 60 --initial-size 30` でPersistence・Direct・Recursive Mean・Recursive Pathwise・Jointを比較します。定常・非定常・不規則系列の共通起点で再学習し、ホライズン別RMSE・MAE・Gaussian NLPD・CRPS・被覆率・区間幅とEnergy ScoreをJSONL出力します。PersistenceのNLPDと平均代入のEnergy Scoreは比較対象外です。[Notebook 79](../examples/notebooks/79_temporal_forecasting.ipynb)に可視化・長期予測時間の計測例があります。
+`python benchmarks/temporal/temporal_forecast.py --seeds 0,1,2 --horizons 5 --n 60 --initial-size 30` でPersistence・Direct・Recursive Mean・Recursive Pathwise・Jointを比較します。定常・非定常・不規則系列の共通起点で再学習し、ホライズン別RMSE・MAE・Gaussian NLPD・CRPS・被覆率・区間幅とEnergy ScoreをJSONL出力します。PersistenceのNLPDと平均代入のEnergy Scoreは比較対象外です。[Notebook 79](../examples/notebooks/79_temporal_forecasting.ipynb)に可視化・長期予測時間の計測例があります。
 
 ## 時系列分類
 
-`python benchmarks/temporal_classification.py --seeds 0,1,2` で6予測方式を共通起点で比較します。`python benchmarks/temporal_classification_adaptation.py --seeds 0,1,2` で固定モデル・全履歴再学習・Window・Adaptiveと、同一予測の校正前後を比較します。二値・多クラス・順序、定常・非定常・不規則・遅延の系列を使用し、JSONLで指標と再学習回数を出力します。予測比較と適応比較の起点は同一ではないため、別の実験として解釈してください。[Theory](../docs/theory/temporal_classification.md)・[Guide](../docs/guide/temporal_classification.md)・[Notebook 80](../examples/notebooks/80_temporal_classification.ipynb)を参照してください。
+`python benchmarks/temporal/temporal_classification.py --seeds 0,1,2` で6予測方式を共通起点で比較します。`python benchmarks/temporal/temporal_classification_adaptation.py --seeds 0,1,2` で固定モデル・全履歴再学習・Window・Adaptiveと、同一予測の校正前後を比較します。二値・多クラス・順序、定常・非定常・不規則・遅延の系列を使用し、JSONLで指標と再学習回数を出力します。予測比較と適応比較の起点は同一ではないため、別の実験として解釈してください。[Theory](../docs/theory/temporal_classification.md)・[Guide](../docs/guide/temporal_classification.md)・[Notebook 80](../examples/notebooks/80_temporal_classification.ipynb)を参照してください。

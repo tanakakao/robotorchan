@@ -31,10 +31,11 @@ from botorch.utils.multi_objective.box_decompositions.non_dominated import (
 )
 from botorch.utils.multi_objective.hypervolume import Hypervolume
 from gpytorch.mlls import ExactMarginalLogLikelihood
-from run import git_commit
 from threadpoolctl import threadpool_limits
 
 from robotorchan.models import SingleTaskGP
+
+from ..optimization.run import git_commit
 
 SOURCES = {
     "supercon": (

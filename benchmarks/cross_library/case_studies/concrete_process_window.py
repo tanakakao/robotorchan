@@ -11,13 +11,14 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import torch
-from real_data_comparison import MAXITER, SOURCES, load_pool, read_source
-from run import git_commit
 from sklearn.model_selection import StratifiedKFold
 from threadpoolctl import threadpool_limits
 
 from robotorchan.acquisition import qStraddle
 from robotorchan.models import SingleTaskGP
+
+from ..optimization.run import git_commit
+from .real_data_comparison import MAXITER, SOURCES, load_pool, read_source
 
 INITIAL, BUDGET = 6, 12
 THRESHOLD = 0.8

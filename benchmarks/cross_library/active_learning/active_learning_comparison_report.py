@@ -7,16 +7,13 @@ from itertools import pairwise
 from math import isfinite
 from pathlib import Path
 
-import matplotlib
 import torch
-from active_learning_comparison import design, targets
-from advanced_bo_comparison_report import distribution
-from comparison_summary import write_csv
 
 from robotorchan.benchmarks.multiseed_statistics import compare_paired_bootstrap
 
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
+from ..advanced_bo.advanced_bo_comparison_report import distribution
+from ..common.comparison_summary import write_csv
+from .active_learning_comparison import design, targets
 
 PRIMARY = {
     "regression": ("rmse", 0.30),
@@ -293,6 +290,11 @@ def summarize(manifest, rows):
 
 
 def draw_curves(curves, output):
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
     fig, axes = plt.subplots(2, 4, figsize=(16, 8), layout="constrained")
     for ax, (scenario, (metric, _)) in zip(axes.flat, PRIMARY.items(), strict=False):
         relevant = [r for r in curves if r["scenario"] == scenario and r["metric"] == metric]
@@ -321,6 +323,11 @@ def draw_curves(curves, output):
 
 
 def draw_calibration(calibration, output):
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
     events = (
         ("binary", "positive"),
         ("multiclass", "top_label"),

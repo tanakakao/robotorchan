@@ -319,7 +319,7 @@ def trial(job):
 
 
 def main():
-    from run import git_commit
+    from ..optimization.run import git_commit
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", required=True, type=Path)

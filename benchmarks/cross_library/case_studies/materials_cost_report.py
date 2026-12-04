@@ -7,12 +7,15 @@ from math import isclose
 from pathlib import Path
 
 import torch
-from advanced_bo_comparison_report import distribution
 from botorch.utils.multi_objective.hypervolume import Hypervolume
 from botorch.utils.multi_objective.pareto import is_non_dominated
-from comparison_summary import write_csv
-from materials_comparison import SOURCES, load_catalog, normalized_targets
-from materials_cost_comparison import (
+
+from robotorchan.benchmarks.multiseed_statistics import compare_paired_bootstrap
+from robotorchan.workflow.cost_budget import CostBudget
+
+from ..common.comparison_summary import distribution, write_csv
+from .materials_comparison import SOURCES, load_catalog, normalized_targets
+from .materials_cost_comparison import (
     COSTS,
     FULL_EQUIVALENTS,
     INITIAL,
@@ -21,9 +24,6 @@ from materials_cost_comparison import (
     actions,
     initial_ids,
 )
-
-from robotorchan.benchmarks.multiseed_statistics import compare_paired_bootstrap
-from robotorchan.workflow.cost_budget import CostBudget
 
 CONTRASTS = (
     ("partial_epig", "coupled_epig"),

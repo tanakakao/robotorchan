@@ -46,9 +46,9 @@
 ```bash
 export PYTHONPATH=src
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
-python benchmarks/cross_library/binary_quality_constraint.py \
+python -m benchmarks.cross_library.case_studies.binary_quality_constraint \
   --data-dir results/quality-data --output results/binary-quality --workers 6
-python benchmarks/cross_library/binary_quality_constraint_report.py \
+python -m benchmarks.cross_library.case_studies.binary_quality_constraint_report \
   results/binary-quality results/binary-quality-report --data-dir results/quality-data
 ```
 
@@ -56,5 +56,5 @@ python benchmarks/cross_library/binary_quality_constraint_report.py \
 
 - [試行ログ](trials.jsonl)
 - [最終指標](summary.csv)、[評価数ごとの推移](curves.csv)、[対応差と95%区間](paired.csv)
-- [実験ランナー](../../../binary_quality_constraint.py)、[検証・集計スクリプト](../../../binary_quality_constraint_report.py)
+- [実験ランナー](../../../case_studies/binary_quality_constraint.py)、[検証・集計スクリプト](../../../case_studies/binary_quality_constraint_report.py)
 - [分類制約のNotebook](../../../../../examples/notebooks/61_heterogeneous_classification_constraints.ipynb)

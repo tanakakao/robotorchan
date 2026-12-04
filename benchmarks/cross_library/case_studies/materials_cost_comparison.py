@@ -12,12 +12,13 @@ import torch
 from botorch.exceptions.errors import ModelFittingError
 from botorch.models import ModelListGP
 from botorch.utils.multi_objective.hypervolume import Hypervolume
-from materials_comparison import SOURCES, fit, load_catalog, normalized_targets
-from run import git_commit
 from threadpoolctl import threadpool_limits
 
 from robotorchan.acquisition.decoupled import qDecoupledExpectedPredictiveInformationGain
 from robotorchan.workflow.cost_budget import CostBudget
+
+from ..optimization.run import git_commit
+from .materials_comparison import SOURCES, fit, load_catalog, normalized_targets
 
 COSTS = {"equal": (1, 1), "strength_costly": (3, 1)}
 METHODS = ("coupled_random", "partial_random", "coupled_epig", "partial_epig")

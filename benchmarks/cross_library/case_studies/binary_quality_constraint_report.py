@@ -7,20 +7,48 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from advanced_bo_comparison_report import distribution
-from binary_quality_constraint import BUDGET, INITIAL, METHODS, initial_ids
-from real_data_comparison import load_pool
+
+from ..common.comparison_summary import distribution
+from .binary_quality_constraint import BUDGET, INITIAL, METHODS, initial_ids
+from .real_data_comparison import load_pool
 
 
 def load(campaign, data_dir):
     manifest = json.loads((campaign / "manifest.json").read_text())
     runner = Path(__file__).with_name("binary_quality_constraint.py")
     runner_bytes = runner.read_bytes()
-    # Preserve verification of archives created before the import-only rename.
-    legacy_bytes = runner_bytes.replace(
-        b"from real_data_comparison import ", b"from phase9 import "
+    # Reconstruct the exact pre-migration import block, retaining the runner body.
+    previous = runner_bytes.replace(
+        (
+            b"from threadpoolctl import threadpool_limits\n"
+            b"\n"
+            b"from robotorchan.models import SingleTaskGP\n"
+            b"from robotorchan.models.classification.binary import RandomForestBinaryClassifier\n"
+            b"from robotorchan.semantics.probability import "
+            b"ClassificationProbabilityOfFeasibility\n"
+            b"\n"
+            b"from ..optimization.run import git_commit\n"
+            b"from ..surrogates import fit_classification_gp\n"
+            b"from .real_data_comparison import MAXITER, SOURCES, botorch_scores, load_pool\n"
+        ),
+        (
+            b"from real_data_comparison import MAXITER, SOURCES, botorch_scores, load_pool\n"
+            b"from run import git_commit\n"
+            b"from surrogates import fit_classification_gp\n"
+            b"from threadpoolctl import threadpool_limits\n"
+            b"\n"
+            b"from robotorchan.models import SingleTaskGP\n"
+            b"from robotorchan.models.classification.binary import RandomForestBinaryClassifier\n"
+            b"from robotorchan.semantics.probability import "
+            b"ClassificationProbabilityOfFeasibility\n"
+        ),
+        1,
     )
-    valid_hashes = {hashlib.sha256(data).hexdigest() for data in (runner_bytes, legacy_bytes)}
+    # Preserve verification of archives created before the import-only rename.
+    legacy_bytes = previous.replace(b"from real_data_comparison import ", b"from phase9 import ")
+    valid_hashes = {
+        hashlib.sha256(data).hexdigest() for data in (runner_bytes, previous, legacy_bytes)
+    }
     if manifest["runner_sha256"] not in valid_hashes:
         raise ValueError("Runner hash differs from the manifest.")
     seeds = manifest["seeds"]

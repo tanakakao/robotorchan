@@ -167,13 +167,13 @@ meanを使用しますが、これは**推定効用**であり、実際のtarget
 
 ## 同一費用予算での比較（Phase 7）
 
-[ベンチマーク](../../benchmarks/multifidelity_cost_budget.py)と
+[ベンチマーク](../../benchmarks/advanced_bo/multifidelity/multifidelity_cost_budget.py)と
 [Notebook](../../examples/notebooks/49_multifidelity_cost_aware.ipynb)では、
 同じ初期観測、同じseed、同じ評価費用上限の下で
 cost-aware MF-KGとrandom探索を比較します。
 
 ```bash
-python benchmarks/multifidelity_cost_budget.py --seeds 2 --budget 3 --output results.csv
+python benchmarks/advanced_bo/multifidelity/multifidelity_cost_budget.py --seeds 2 --budget 3 --output results.csv
 ```
 
 CSVには`policy`、`seed`、`step`、累積費用`spent`、

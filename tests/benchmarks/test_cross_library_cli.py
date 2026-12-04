@@ -9,7 +9,9 @@ from pathlib import Path
 
 from robotorchan.benchmarks.persistence import trajectory_from_record
 
-SCRIPT = Path(__file__).resolve().parents[2] / "benchmarks/cross_library/run.py"
+ROOT = Path(__file__).resolve().parents[2]
+BENCHMARK = ROOT / "benchmarks/cross_library"
+RUN_MODULE = "benchmarks.cross_library.optimization.run"
 
 
 def test_shared_fixture_deterministic_trajectory_and_budget(tmp_path: Path) -> None:
@@ -30,7 +32,8 @@ def test_shared_fixture_deterministic_trajectory_and_budget(tmp_path: Path) -> N
         subprocess.run(
             [
                 sys.executable,
-                str(SCRIPT),
+                "-m",
+                RUN_MODULE,
                 "--config",
                 str(config),
                 "--output",
@@ -39,6 +42,7 @@ def test_shared_fixture_deterministic_trajectory_and_budget(tmp_path: Path) -> N
                 str(csv_target),
             ],
             check=True,
+            cwd=ROOT,
             timeout=90,
             env={**os.environ, "OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1"},
         )
@@ -82,8 +86,9 @@ def test_unsupported_case_writes_a_failure_record(tmp_path: Path) -> None:
         encoding="utf-8",
     )
     result = subprocess.run(
-        [sys.executable, str(SCRIPT), "--config", str(config), "--output", str(output)],
+        [sys.executable, "-m", RUN_MODULE, "--config", str(config), "--output", str(output)],
         check=False,
+        cwd=ROOT,
         timeout=90,
     )
     row = json.loads(output.read_text(encoding="utf-8"))
@@ -97,8 +102,8 @@ def test_unsupported_case_writes_a_failure_record(tmp_path: Path) -> None:
 def test_analysis_pairs_only_matching_seeds_and_checks_fingerprints(monkeypatch) -> None:
     import importlib
 
-    monkeypatch.syspath_prepend(str(SCRIPT.parent))
-    analyze = importlib.import_module("analyze")
+    monkeypatch.syspath_prepend(str(ROOT))
+    analyze = importlib.import_module("benchmarks.cross_library.optimization.analyze")
 
     def trial(name, seed, value):
         return dict(
@@ -146,8 +151,8 @@ def test_analysis_pairs_only_matching_seeds_and_checks_fingerprints(monkeypatch)
 def test_feasibility_summary_separates_initial_points_from_proposals(monkeypatch) -> None:
     import importlib
 
-    monkeypatch.syspath_prepend(str(SCRIPT.parent))
-    analyze = importlib.import_module("analyze")
+    monkeypatch.syspath_prepend(str(ROOT))
+    analyze = importlib.import_module("benchmarks.cross_library.optimization.analyze")
     key = (("constrained", 1, 3, 5), "A", "botorch")
     run = {
         "seed": 100,
@@ -184,77 +189,18 @@ for name, runner in (
     assert (Path(spec.origin).parent / runner).is_file()
 """
     subprocess.run(
-        [sys.executable, "-c", code, str(SCRIPT.parent)],
+        [sys.executable, "-c", code, str(BENCHMARK)],
         check=True,
         timeout=30,
     )
 
 
-def test_reorganized_cli_help_and_legacy_entry_points(tmp_path: Path) -> None:
-    """Check representative commands without fitting models or downloading data."""
-    root = SCRIPT.parent
-    env = {
-        **os.environ,
-        "PYTHONPATH": os.pathsep.join(
-            [str(root), str(root.parent), os.environ.get("PYTHONPATH", "")]
-        ),
-        "OMP_NUM_THREADS": "1",
-        "OPENBLAS_NUM_THREADS": "1",
-    }
-    for relative in (
-        "optimization/run.py",
-        "surrogates/surrogate_comparison.py",
-        "acquisition_optimizers/optimizer_domain_comparison.py",
-        "active_learning/active_learning_comparison.py",
-        "advanced_bo/turbo_comparison.py",
-        "case_studies/case_study_inventory.py",
-    ):
-        canonical = root / relative
-        legacy = root / canonical.name
-        for script in (canonical, legacy):
-            result = subprocess.run(
-                [sys.executable, str(script), "--help"],
-                cwd=tmp_path,
-                env=env,
-                capture_output=True,
-                text=True,
-                timeout=90,
-            )
-            assert result.returncode == 0, f"{script}: {result.stderr}"
-            assert "usage:" in result.stdout.lower(), str(script)
-    assert not list(tmp_path.iterdir())
-
-
-def test_legacy_cli_without_pythonpath(tmp_path: Path) -> None:
-    """Documented legacy entry points must work without a custom import path."""
-    env = {**os.environ, "OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1"}
-    env.pop("PYTHONPATH", None)
-    for name in (
-        "run.py",
-        "surrogate_comparison.py",
-        "optimizer_domain_comparison.py",
-        "active_learning_comparison.py",
-        "turbo_comparison.py",
-        "case_study_inventory.py",
-    ):
-        result = subprocess.run(
-            [sys.executable, str(SCRIPT.parent / name), "--help"],
-            cwd=tmp_path,
-            env=env,
-            capture_output=True,
-            text=True,
-            timeout=90,
-        )
-        assert result.returncode == 0, f"{name}: {result.stderr}"
-        assert "usage:" in result.stdout.lower(), name
-
-
 def test_archived_case_inventory_reproduces_published_csv(tmp_path: Path) -> None:
     """Reconcile archived manifests, trials and summaries without new evaluations."""
-    root = SCRIPT.parent
+    root = BENCHMARK
     archived = root / "results" / "case_studies" / "case-inventory.csv"
     result = subprocess.run(
-        [sys.executable, str(root / "case_study_inventory.py")],
+        [sys.executable, str(root / "case_studies" / "case_study_inventory.py")],
         cwd=tmp_path,
         capture_output=True,
         text=True,
@@ -266,3 +212,128 @@ def test_archived_case_inventory_reproduces_published_csv(tmp_path: Path) -> Non
     assert expected
     assert actual == expected
     assert not list(tmp_path.iterdir())
+
+
+def test_canonical_domain_cli(tmp_path: Path) -> None:
+    root = BENCHMARK
+    env = {**os.environ, "OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1"}
+    env.pop("PYTHONPATH", None)
+    for module in (
+        "surrogates.surrogate_comparison",
+        "surrogates.probabilistic_surrogate_comparison",
+        "surrogates.surrogate_scaling",
+        "surrogates.surrogate_scaling_report",
+        "acquisition_optimizers.optimizer_domain_comparison",
+        "acquisition_optimizers.optimizer_comparison_report",
+        "optimization.run",
+        "optimization.campaign",
+        "optimization.analyze",
+        "common.comparison_summary",
+        "case_studies.case_study_inventory",
+        "case_studies.real_data_comparison",
+        "case_studies.observational_classification",
+        "advanced_bo.turbo_comparison",
+        "advanced_bo.safe_bo_comparison",
+        "advanced_bo.advanced_bo_comparison",
+        "advanced_bo.advanced_bo_comparison_report",
+        "advanced_bo.multifidelity_comparison_report",
+        "advanced_bo.preference_context_comparison_report",
+        "advanced_bo.sequential_bo_comparison_report",
+        "advanced_bo.turbo_comparison_report",
+        "active_learning.active_learning_comparison",
+        "active_learning.active_learning_comparison_report",
+        "active_learning.active_learning_multiclass_report",
+    ):
+        result = subprocess.run(
+            [sys.executable, "-m", f"benchmarks.cross_library.{module}", "--help"],
+            cwd=root.parents[1],
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=90,
+        )
+        assert result.returncode == 0, f"{module}: {result.stderr}"
+        assert "usage:" in result.stdout.lower(), module
+    assert not list(tmp_path.iterdir())
+
+
+def test_campaign_and_analysis_canonical_modules(tmp_path: Path) -> None:
+    """Exercise real worker subprocesses and manifest-based analysis."""
+    config = tmp_path / "config.json"
+    config.write_text(
+        json.dumps(
+            [
+                dict(problem="noisy_quadratic", library=name, q=2, initial=4, total=9, mode="A")
+                for name in ("random", "sobol")
+            ]
+        ),
+        encoding="utf-8",
+    )
+    campaign = tmp_path / "campaign"
+    analysis = tmp_path / "analysis"
+    env = {**os.environ, "OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1"}
+    env.pop("PYTHONPATH", None)
+    subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "benchmarks.cross_library.optimization.campaign",
+            "--config",
+            str(config),
+            "--output-dir",
+            str(campaign),
+            "--seeds",
+            "0",
+            "--workers",
+            "1",
+            "--timeout",
+            "90",
+        ],
+        cwd=ROOT,
+        env=env,
+        check=True,
+        timeout=240,
+    )
+    manifest = json.loads((campaign / "manifest.json").read_text(encoding="utf-8"))
+    jobs = [
+        json.loads(line)
+        for line in (campaign / "jobs.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    records = [
+        json.loads(line)
+        for line in (campaign / "results.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    assert manifest["seeds"] == [0]
+    assert len(jobs) == len(records) == 2
+    assert {row["library"] for row in records} == {"random", "sobol"}
+    assert all(job["returncode"] == 0 and job["result_record"] for job in jobs)
+    assert all(row["status"] == "ok" and row["evaluation_count"] == 9 for row in records)
+    assert all(row["commit"] == manifest["commit"] for row in records)
+    assert records[0]["initial_data_id"] == records[1]["initial_data_id"]
+    for job in jobs:
+        trial = campaign / job["trial"]
+        assert (trial / "worker.log").is_file()
+        assert (trial / "result.jsonl").is_file()
+    subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "benchmarks.cross_library.optimization.analyze",
+            str(campaign / "results.jsonl"),
+            "--manifest",
+            str(campaign / "manifest.json"),
+            "--output-dir",
+            str(analysis),
+        ],
+        cwd=ROOT,
+        env=env,
+        check=True,
+        timeout=90,
+    )
+    with (analysis / "summary.csv").open(encoding="utf-8", newline="") as stream:
+        assert {row["library"] for row in csv.DictReader(stream)} == {"random", "sobol"}
+    assert (analysis / "paired.csv").is_file()
+    assert (analysis / "curves.csv").is_file()
+    # Unconstrained problems have no feasibility summary rows.
+    assert all(row["problem_metadata"]["n_constraints"] == 0 for row in records)
+    assert not (analysis / "feasibility.csv").exists()

@@ -8,9 +8,10 @@ from pathlib import Path
 from statistics import median
 
 import torch
-from comparison_summary import write_csv
 
 from robotorchan.benchmarks.multiseed_statistics import compare_paired_bootstrap
+
+from ..common.comparison_summary import write_csv
 
 
 def summarize(campaign, output):

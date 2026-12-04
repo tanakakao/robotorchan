@@ -40,16 +40,16 @@ robotorchanの順序・二値分類GPはいずれも35エポックで学習し�
 
 - [マニフェスト](manifest.json) と [試行ログ](trials.jsonl)
 - [最終指標](summary.csv)、[学習曲線データ](curves.csv)、[対応差と95%区間](paired.csv)
-- [実験ランナー](../../../observational_classification.py) と [検証・集計スクリプト](../../../observational_classification_report.py)
+- [実験ランナー](../../../case_studies/observational_classification.py) と [検証・集計スクリプト](../../../case_studies/observational_classification_report.py)
 
 実行環境の依存バージョンはマニフェストを参照する。作図には matplotlib を使用する。リポジトリのルートから実行する。実行時の共通基盤はコミット `45fb119354c1ef321ad5edad9abd09f9ca8f7a12` に基づく。
 
 ```bash
 export PYTHONPATH=src
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
-python benchmarks/cross_library/observational_classification.py \
+python -m benchmarks.cross_library.case_studies.observational_classification \
   --data-dir results/observational-data --output results/observational-classification --workers 6
-python benchmarks/cross_library/observational_classification_report.py \
+python -m benchmarks.cross_library.case_studies.observational_classification_report \
   results/observational-classification results/observational-report --data-dir results/observational-data
 ```
 
