@@ -1,6 +1,8 @@
 """Compare optimizers against the same fitted, deterministic acquisition."""
 
+import sys
 from copy import deepcopy
+from pathlib import Path
 from time import perf_counter
 
 import torch
@@ -9,7 +11,6 @@ from botorch.acquisition.analytic import PosteriorMean
 from botorch.acquisition.monte_carlo import qSimpleRegret
 from botorch.optim import optimize_acqf
 from botorch.sampling.normal import SobolQMCNormalSampler
-from high_dimensional_acqf_optimization import make_problem
 
 from robotorchan.optim import OriginalSpaceStrategy, RandomSearchStrategy, SobolSearchStrategy
 
@@ -38,6 +39,12 @@ class CountedAcquisition(AcquisitionFunction):
 
 
 def run(seed, dimension, q, n_train):
+    # Resolve the shared fixture only when running the fixed-acquisition benchmark.
+    fixture_root = str(Path(__file__).resolve().parents[2])
+    if fixture_root not in sys.path:
+        sys.path.insert(0, fixture_root)
+    from high_dimensional_acqf_optimization import make_problem
+
     torch.manual_seed(seed)
     model, bounds, _ = make_problem(dimension, n_train=n_train, seed=seed)
     acquisition = (
