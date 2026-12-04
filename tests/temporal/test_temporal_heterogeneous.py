@@ -203,7 +203,8 @@ def test_temporal_particle_kg(q):
 
 
 @pytest.mark.parametrize("method", ["information", "particle_kg"])
-def test_heterogeneous_output_fidelity_search(method):
+@pytest.mark.parametrize("q", [1, 2])
+def test_heterogeneous_output_fidelity_search(method, q):
     history = archive()
     X = torch.cat((history.X, history.X.new_ones(4, 1)), dim=-1)
     fidelity = X.new_tensor(
@@ -244,7 +245,7 @@ def test_heterogeneous_output_fidelity_search(method):
             * samples[3][..., 2]
         )
 
-    mask = torch.ones(1, 4, dtype=torch.bool)
+    mask = torch.ones(q, 4, dtype=torch.bool)
     if method == "information":
         acq = TemporalHeterogeneousInformationGain(
             model,
@@ -286,25 +287,27 @@ def test_heterogeneous_output_fidelity_search(method):
         )
         return torch.stack((costs, 2 * costs)).masked_fill(~paid, torch.nan)
 
-    budget = CostBudget(9.0)
+    budget = CostBudget(8.0 * q + 1.0)
     budget.reserve("existing", 1.0)
     design, paid, levels, score, reservation = optimize_temporal_output_fidelity(
         acq,
         X.new_tensor([[0, 0, 0.5], [1, 1, 1]]),
-        mask,
+        mask[:1],
         decision_time=0.5,
         evaluation_time=0.6,
         fidelity_dim=2,
         fidelity_levels=X.new_tensor([0.5, 1]),
         scenario_cost=TemporalScenarioCost(scenarios, confidence=1.0),
         budget=budget,
+        q=q,
         num_samples=2,
         seed=17,
     )
-    torch.testing.assert_close(design[:, 0], X.new_tensor([0.6]))
-    torch.testing.assert_close(levels, X.new_tensor([[0.5, 1, 0.5, 1]]))
+    assert design.shape == (q, 3)
+    torch.testing.assert_close(design[:, 0], X.new_full((q,), 0.6))
+    torch.testing.assert_close(levels, X.new_tensor([[0.5, 1, 0.5, 1]]).expand(q, -1))
     assert torch.equal(paid, mask)
     assert torch.isfinite(score).all()
-    torch.testing.assert_close(reservation, X.new_tensor(8.0))
+    torch.testing.assert_close(reservation, X.new_tensor(8.0 * q))
     assert budget.spent == 0 and budget.reserved == 1
     assert torch.equal(acq.X_evaluation_mask, mask)
