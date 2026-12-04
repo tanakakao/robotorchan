@@ -29,10 +29,10 @@ The inventory reconciles planned seeds, trial status, final budgets, and summary
 
 ```sh
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
-python benchmarks/cross_library/campaign.py \
+python -m benchmarks.cross_library.optimization.campaign \
   --problems branin --libraries botorch robotorchan --modes B \
   --seeds 100 101 --workers 1 --output-dir results/cross-library-branin
-python benchmarks/cross_library/analyze.py results/cross-library-branin/results.jsonl \
+python -m benchmarks.cross_library.optimization.analyze results/cross-library-branin/results.jsonl \
   --manifest results/cross-library-branin/manifest.json \
   --output-dir results/cross-library-branin-report --plots
 ```

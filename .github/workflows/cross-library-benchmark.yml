@@ -23,7 +23,7 @@ jobs:
           python -m pip check
       - name: Run candidate generation and evaluation
         run: >-
-          python benchmarks/cross_library/run.py --seeds 0
+          python -m benchmarks.cross_library.optimization.run --seeds 0
           --output results/cross-library-smoke.jsonl
           --summary results/cross-library-smoke.csv
       - uses: actions/upload-artifact@v7

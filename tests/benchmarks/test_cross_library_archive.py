@@ -29,3 +29,8 @@ def test_legacy_result_locations_removed() -> None:
             folder.is_dir()
             and (folder.name.endswith("-results") or folder.name == "findings-and-validation")
         ), folder
+
+
+def test_benchmark_root_entry_points_removed() -> None:
+    assert not list(ROOT.glob("*.py"))
+    assert not list(ROOT.parent.glob("*.py"))

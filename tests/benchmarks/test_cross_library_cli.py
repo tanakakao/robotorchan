@@ -9,7 +9,9 @@ from pathlib import Path
 
 from robotorchan.benchmarks.persistence import trajectory_from_record
 
-SCRIPT = Path(__file__).resolve().parents[2] / "benchmarks/cross_library/run.py"
+ROOT = Path(__file__).resolve().parents[2]
+BENCHMARK = ROOT / "benchmarks/cross_library"
+RUN_MODULE = "benchmarks.cross_library.optimization.run"
 
 
 def test_shared_fixture_deterministic_trajectory_and_budget(tmp_path: Path) -> None:
@@ -30,7 +32,8 @@ def test_shared_fixture_deterministic_trajectory_and_budget(tmp_path: Path) -> N
         subprocess.run(
             [
                 sys.executable,
-                str(SCRIPT),
+                "-m",
+                RUN_MODULE,
                 "--config",
                 str(config),
                 "--output",
@@ -39,6 +42,7 @@ def test_shared_fixture_deterministic_trajectory_and_budget(tmp_path: Path) -> N
                 str(csv_target),
             ],
             check=True,
+            cwd=ROOT,
             timeout=90,
             env={**os.environ, "OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1"},
         )
@@ -82,8 +86,9 @@ def test_unsupported_case_writes_a_failure_record(tmp_path: Path) -> None:
         encoding="utf-8",
     )
     result = subprocess.run(
-        [sys.executable, str(SCRIPT), "--config", str(config), "--output", str(output)],
+        [sys.executable, "-m", RUN_MODULE, "--config", str(config), "--output", str(output)],
         check=False,
+        cwd=ROOT,
         timeout=90,
     )
     row = json.loads(output.read_text(encoding="utf-8"))
@@ -97,8 +102,8 @@ def test_unsupported_case_writes_a_failure_record(tmp_path: Path) -> None:
 def test_analysis_pairs_only_matching_seeds_and_checks_fingerprints(monkeypatch) -> None:
     import importlib
 
-    monkeypatch.syspath_prepend(str(SCRIPT.parent))
-    analyze = importlib.import_module("analyze")
+    monkeypatch.syspath_prepend(str(ROOT))
+    analyze = importlib.import_module("benchmarks.cross_library.optimization.analyze")
 
     def trial(name, seed, value):
         return dict(
@@ -146,8 +151,8 @@ def test_analysis_pairs_only_matching_seeds_and_checks_fingerprints(monkeypatch)
 def test_feasibility_summary_separates_initial_points_from_proposals(monkeypatch) -> None:
     import importlib
 
-    monkeypatch.syspath_prepend(str(SCRIPT.parent))
-    analyze = importlib.import_module("analyze")
+    monkeypatch.syspath_prepend(str(ROOT))
+    analyze = importlib.import_module("benchmarks.cross_library.optimization.analyze")
     key = (("constrained", 1, 3, 5), "A", "botorch")
     run = {
         "seed": 100,
@@ -184,32 +189,15 @@ for name, runner in (
     assert (Path(spec.origin).parent / runner).is_file()
 """
     subprocess.run(
-        [sys.executable, "-c", code, str(SCRIPT.parent)],
+        [sys.executable, "-c", code, str(BENCHMARK)],
         check=True,
         timeout=30,
     )
 
 
-def test_legacy_cli_without_pythonpath(tmp_path: Path) -> None:
-    """Documented legacy entry points must work without a custom import path."""
-    env = {**os.environ, "OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1"}
-    env.pop("PYTHONPATH", None)
-    for name in ("run.py",):
-        result = subprocess.run(
-            [sys.executable, str(SCRIPT.parent / name), "--help"],
-            cwd=tmp_path,
-            env=env,
-            capture_output=True,
-            text=True,
-            timeout=90,
-        )
-        assert result.returncode == 0, f"{name}: {result.stderr}"
-        assert "usage:" in result.stdout.lower(), name
-
-
 def test_archived_case_inventory_reproduces_published_csv(tmp_path: Path) -> None:
     """Reconcile archived manifests, trials and summaries without new evaluations."""
-    root = SCRIPT.parent
+    root = BENCHMARK
     archived = root / "results" / "case_studies" / "case-inventory.csv"
     result = subprocess.run(
         [sys.executable, str(root / "case_studies" / "case_study_inventory.py")],
@@ -227,7 +215,7 @@ def test_archived_case_inventory_reproduces_published_csv(tmp_path: Path) -> Non
 
 
 def test_canonical_domain_cli(tmp_path: Path) -> None:
-    root = SCRIPT.parent
+    root = BENCHMARK
     env = {**os.environ, "OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1"}
     env.pop("PYTHONPATH", None)
     for module in (
@@ -238,6 +226,9 @@ def test_canonical_domain_cli(tmp_path: Path) -> None:
         "acquisition_optimizers.optimizer_domain_comparison",
         "acquisition_optimizers.optimizer_comparison_report",
         "optimization.run",
+        "optimization.campaign",
+        "optimization.analyze",
+        "common.comparison_summary",
         "case_studies.case_study_inventory",
         "case_studies.real_data_comparison",
         "case_studies.observational_classification",
