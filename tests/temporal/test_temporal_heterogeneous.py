@@ -58,7 +58,12 @@ def test_heterogeneous_history_and_fit():
 @pytest.mark.parametrize("q", [1, 2])
 def test_heterogeneous_deadline_information(q):
     history = archive()
-    model = build(history).eval()
+    torch.manual_seed(19)
+    model = build(history)
+    model[0].fit(optimizer_kwargs={"options": {"maxiter": 2}})
+    for child in model.entries[1:]:
+        child.fit(epochs=2)
+    model.eval()
     X = history.X
     target = X.new_tensor([[0.95, 0.2], [0.95, 0.8]])
     mask = torch.ones(q, 4, dtype=torch.bool)
@@ -80,14 +85,18 @@ def test_heterogeneous_deadline_information(q):
     )
     assert acq.pending_mask.tolist() == [[False, True, True, False]]
     candidate = X.new_tensor([[0.6, 0.3], [0.6, 0.7]])[:q].unsqueeze(0)
-    torch.manual_seed(21)
-    result = acq(candidate)
+    # Initialize posterior caches before comparing identical Monte Carlo draws.
+    with torch.no_grad():
+        acq(candidate)
+        torch.manual_seed(21)
+        result = acq(candidate)
     assert result.shape == (1,) and torch.isfinite(result).all()
     assert (result >= 0).all()
     acq.X_evaluation_mask = mask.clone()
     acq.X_evaluation_mask[:, 3] = False
-    torch.manual_seed(21)
-    torch.testing.assert_close(acq(candidate), result)
+    with torch.no_grad():
+        torch.manual_seed(21)
+        torch.testing.assert_close(acq(candidate), result)
     late = candidate.clone()
     late[..., 0] = 0.95
     torch.testing.assert_close(acq(late), X.new_zeros(1))
