@@ -180,13 +180,13 @@ Run from the repository root in the [pinned CPU environment](../../README.md#rep
 ```sh
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 export PYTHONPATH=src
-python benchmarks/cross_library/active_learning_comparison.py --output results/active-learning --workers 4
+python -m benchmarks.cross_library.active_learning.active_learning_comparison --output results/active-learning --workers 4
 python -m pip install --no-deps --require-hashes \
   -r benchmarks/cross_library/requirements/requirements-active-learning-specialist.lock
-python benchmarks/cross_library/active_learning_comparison.py --specialist --output results/active-learning-specialist --workers 2
-python benchmarks/cross_library/active_learning_comparison_report.py results/active-learning results/active-learning-report \
+python -m benchmarks.cross_library.active_learning.active_learning_comparison --specialist --output results/active-learning-specialist --workers 2
+python -m benchmarks.cross_library.active_learning.active_learning_comparison_report results/active-learning results/active-learning-report \
   --specialist results/active-learning-specialist
-python benchmarks/cross_library/active_learning_multiclass_report.py \
+python -m benchmarks.cross_library.active_learning.active_learning_multiclass_report \
   results/active-learning results/active-learning-multiclass --specialist results/active-learning-specialist
 ```
 

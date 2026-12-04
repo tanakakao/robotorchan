@@ -9,11 +9,12 @@ from pathlib import Path
 
 import matplotlib
 import torch
-from active_learning_comparison import design, targets
-from advanced_bo_comparison_report import distribution
-from comparison_summary import write_csv
 
 from robotorchan.benchmarks.multiseed_statistics import compare_paired_bootstrap
+
+from ..advanced_bo.advanced_bo_comparison_report import distribution
+from ..common.comparison_summary import write_csv
+from .active_learning_comparison import design, targets
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt

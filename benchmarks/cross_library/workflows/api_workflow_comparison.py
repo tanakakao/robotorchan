@@ -14,8 +14,20 @@ from pathlib import Path
 from time import perf_counter
 
 import torch
-from active_learning_comparison import design, learner, pick_pool, pick_specialist
-from api_workflow_examples import (
+from ax.exceptions.core import AxError
+from botorch.exceptions.errors import BotorchError
+from threadpoolctl import threadpool_limits
+
+from robotorchan.optim import create_optimizer
+
+from ..active_learning.active_learning_comparison import design, learner, pick_pool, pick_specialist
+from ..advanced_bo.multifidelity_comparison import FIDELITIES
+from ..advanced_bo.multifidelity_comparison import PROBLEMS as FIDELITY_PROBLEMS
+from ..advanced_bo.multifidelity_comparison import fit as fidelity_fit
+from ..advanced_bo.multifidelity_comparison import initial as fidelity_initial
+from ..advanced_bo.multifidelity_comparison import propose as fidelity_propose
+from ..optimization.run import Cell, git_commit, run_cell, trial_rng
+from .api_workflow_examples import (
     BOUNDS,
     SEED,
     TRAIN_X,
@@ -47,17 +59,6 @@ from api_workflow_examples import (
     study_from_data,
     study_workflow,
 )
-from ax.exceptions.core import AxError
-from botorch.exceptions.errors import BotorchError
-from multifidelity_comparison import FIDELITIES
-from multifidelity_comparison import PROBLEMS as FIDELITY_PROBLEMS
-from multifidelity_comparison import fit as fidelity_fit
-from multifidelity_comparison import initial as fidelity_initial
-from multifidelity_comparison import propose as fidelity_propose
-from run import Cell, git_commit, run_cell, trial_rng
-from threadpoolctl import threadpool_limits
-
-from robotorchan.optim import create_optimizer
 
 LIBRARIES = ("robotorchan", "botorch", "ax", "optuna", "baybe", "bofire")
 PACKAGES = (

@@ -202,8 +202,6 @@ def test_reorganized_cli_help_and_legacy_entry_points(tmp_path: Path) -> None:
         "OPENBLAS_NUM_THREADS": "1",
     }
     for relative in (
-        "optimization/run.py",
-        "active_learning/active_learning_comparison.py",
         "advanced_bo/turbo_comparison.py",
         "case_studies/case_study_inventory.py",
     ):
@@ -229,7 +227,6 @@ def test_legacy_cli_without_pythonpath(tmp_path: Path) -> None:
     env.pop("PYTHONPATH", None)
     for name in (
         "run.py",
-        "active_learning_comparison.py",
         "turbo_comparison.py",
         "case_study_inventory.py",
     ):
@@ -264,7 +261,7 @@ def test_archived_case_inventory_reproduces_published_csv(tmp_path: Path) -> Non
     assert not list(tmp_path.iterdir())
 
 
-def test_canonical_surrogate_and_optimizer_cli(tmp_path: Path) -> None:
+def test_canonical_domain_cli(tmp_path: Path) -> None:
     root = SCRIPT.parent
     env = {**os.environ, "OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1"}
     env.pop("PYTHONPATH", None)
@@ -275,6 +272,10 @@ def test_canonical_surrogate_and_optimizer_cli(tmp_path: Path) -> None:
         "surrogates.surrogate_scaling_report",
         "acquisition_optimizers.optimizer_domain_comparison",
         "acquisition_optimizers.optimizer_comparison_report",
+        "optimization.run",
+        "active_learning.active_learning_comparison",
+        "active_learning.active_learning_comparison_report",
+        "active_learning.active_learning_multiclass_report",
     ):
         result = subprocess.run(
             [sys.executable, "-m", f"benchmarks.cross_library.{module}", "--help"],
