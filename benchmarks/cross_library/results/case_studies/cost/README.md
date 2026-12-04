@@ -57,9 +57,9 @@ python -m pip install --no-deps --require-hashes \
 export PYTHONPATH=src
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 python benchmarks/cross_library/materials_cost_comparison.py \
-  --data-dir results/phase9-materials-data --output results/phase9-cost
-python benchmarks/cross_library/materials_cost_report.py results/phase9-cost \
-  results/phase9-cost-report --data-dir results/phase9-materials-data
+  --data-dir results/case-studies-materials-data --output results/case-studies-cost
+python benchmarks/cross_library/materials_cost_report.py results/case-studies-cost \
+  results/case-studies-cost-report --data-dir results/case-studies-materials-data
 ```
 
 [試行ログ](trials.jsonl)に元のシート行番号、測定マスク、取得した測定値、支払額、推薦条件を保存する。[集計](summary.csv)、[対応差](paired.csv)、[予算別の推移](curves.csv)を機械可読形式で公開した。配布元のクレジットと引用情報は[材料組成・造形プロセスのレポート](../materials/README.md)に掲載した。

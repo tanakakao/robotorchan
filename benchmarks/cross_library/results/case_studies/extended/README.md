@@ -78,9 +78,9 @@ export PYTHONPATH=src
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 python benchmarks/cross_library/real_data_comparison.py \
   --cases slump airfoil yacht --initial 4 --budget 12 \
-  --data-dir results/phase9-data --output results/phase9-extended
+  --data-dir results/case-studies-data --output results/case-studies-extended
 python benchmarks/cross_library/real_data_comparison_report.py \
-  results/phase9-extended results/phase9-extended-report --data-dir results/phase9-data
+  results/case-studies-extended results/case-studies-extended-report --data-dir results/case-studies-data
 ```
 
 - [実行条件](manifest.json)

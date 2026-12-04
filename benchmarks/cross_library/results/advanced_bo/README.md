@@ -99,9 +99,9 @@ Use the pinned CPU environment in the [cross-library guide](../../README.md).
 
 ```sh
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
-python benchmarks/cross_library/turbo_comparison.py --output results/phase6-turbo
+python benchmarks/cross_library/turbo_comparison.py --output results/turbo
 python benchmarks/cross_library/turbo_comparison_report.py \
-  results/phase6-turbo results/phase6-turbo-report
+  results/turbo results/turbo-report
 ```
 
 The trust-region results describe two noise-free continuous problems at a
@@ -175,9 +175,9 @@ the corresponding intervals included zero on both fixtures.
 
 ```sh
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
-python benchmarks/cross_library/multifidelity_comparison.py --output results/phase6-mf --workers 7
+python benchmarks/cross_library/multifidelity_comparison.py --output results/multifidelity --workers 7
 python benchmarks/cross_library/multifidelity_comparison_report.py \
-  results/phase6-mf results/phase6-mf-report
+  results/multifidelity results/multifidelity-report
 ```
 
 ## Safe BO on the synthetic notebook fixture
@@ -230,9 +230,9 @@ the fixture and short budget.
 
 ```sh
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
-python benchmarks/cross_library/safe_bo_comparison.py --output results/phase6-safe --workers 2
+python benchmarks/cross_library/safe_bo_comparison.py --output results/safe --workers 2
 python benchmarks/cross_library/safe_bo_comparison_report.py \
-  results/phase6-safe results/phase6-safe-report
+  results/safe results/safe-report
 ```
 
 ## Transfer BO and source mismatch
@@ -280,9 +280,9 @@ magnitudes are small.
 
 ```sh
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
-python benchmarks/cross_library/transfer_bo_comparison.py --output results/phase6-transfer
+python benchmarks/cross_library/transfer_bo_comparison.py --output results/transfer
 python benchmarks/cross_library/sequential_bo_comparison_report.py \
-  results/phase6-transfer results/phase6-transfer-report
+  results/transfer results/transfer-report
 ```
 
 ## Combinatorial BO in binary domains
@@ -327,9 +327,9 @@ reproduced model weights. Elapsed times varied between runs.
 
 ```sh
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
-python benchmarks/cross_library/combinatorial_comparison.py --output results/phase6-combo --workers 7
+python benchmarks/cross_library/combinatorial_comparison.py --output results/combinatorial --workers 7
 python benchmarks/cross_library/sequential_bo_comparison_report.py \
-  results/phase6-combo results/phase6-combo-report
+  results/combinatorial results/combinatorial-report
 ```
 
 ## Preference BO with pairwise feedback
@@ -417,9 +417,9 @@ apart from elapsed timings, including the three initial fitting failures.
 ```sh
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 export PYTHONPATH=src
-python benchmarks/cross_library/preference_context_comparison.py --output results/phase6-preference-contextual
+python benchmarks/cross_library/preference_context_comparison.py --output results/preference-contextual
 python benchmarks/cross_library/preference_context_comparison_report.py \
-  results/phase6-preference-contextual results/phase6-preference-contextual-report
+  results/preference-contextual results/preference-contextual-report
 ```
 
 The campaigns use noise-free synthetic objectives and short budgets.
@@ -548,7 +548,7 @@ below uses four workers for a single replay of all 25 seeds.
 ```sh
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 export PYTHONPATH=src
-python benchmarks/cross_library/advanced_bo_comparison.py --workers 4 --output results/phase6-remaining
+python benchmarks/cross_library/advanced_bo_comparison.py --workers 4 --output results/causal-decoupled-robust-lookahead
 python benchmarks/cross_library/advanced_bo_comparison_report.py \
-  results/phase6-remaining results/phase6-remaining-report
+  results/causal-decoupled-robust-lookahead results/causal-decoupled-robust-lookahead-report
 ```

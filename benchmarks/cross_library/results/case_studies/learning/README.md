@@ -59,9 +59,9 @@ UCI Superconductivty Dataの `train.csv` には21,263件と81記述子がある�
 export PYTHONPATH=src
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 python benchmarks/cross_library/real_data_learning_comparison.py \
-  --data-dir results/phase9-learning-data --output results/phase9-learning --workers 6
+  --data-dir results/case-studies-learning-data --output results/case-studies-learning --workers 6
 python benchmarks/cross_library/real_data_learning_report.py \
-  results/phase9-learning results/phase9-learning-report --data-dir results/phase9-learning-data
+  results/case-studies-learning results/case-studies-learning-report --data-dir results/case-studies-learning-data
 ```
 
 [鋼板試行ログ](steel.jsonl)のIDは `Faults.NNA` の0始まりの行番号。[材料探索試行ログ](descriptors.jsonl)のIDは抽出後に辞書順を維持した候補表の0始まりの行番号。分析コードが初期観測、予算、IDの重複、テスト集合との分離、材料探索の最良値との差を検証する。[最終集計](summary.csv)、[対応付き差分](paired.csv)、[予算別の推移](curves.csv)を機械可読形式で公開した。

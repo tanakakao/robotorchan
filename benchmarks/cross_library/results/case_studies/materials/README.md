@@ -72,9 +72,9 @@ python -m pip install --no-deps --require-hashes \
 export PYTHONPATH=src
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 python benchmarks/cross_library/materials_comparison.py \
-  --data-dir results/phase9-materials-data --output results/phase9-materials
+  --data-dir results/case-studies-materials-data --output results/case-studies-materials
 python benchmarks/cross_library/materials_comparison_report.py \
-  results/phase9-materials results/phase9-materials-report --data-dir results/phase9-materials-data
+  results/case-studies-materials results/case-studies-materials-report --data-dir results/case-studies-materials-data
 ```
 
 - [マニフェスト](manifest.json)、[超電導の試行ログ](supercon.jsonl)、[チタン合金の試行ログ](titanium.jsonl)

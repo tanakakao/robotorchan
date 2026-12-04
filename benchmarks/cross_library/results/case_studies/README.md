@@ -82,9 +82,9 @@ robotorchanとBoTorchは両ケースの計50シード組で同じ候補履歴を
 ```sh
 export PYTHONPATH=src
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
-python benchmarks/cross_library/real_data_comparison.py --data-dir results/phase9-data --output results/phase9
+python benchmarks/cross_library/real_data_comparison.py --data-dir results/case-studies-data --output results/case-studies
 python benchmarks/cross_library/real_data_comparison_report.py \
-  results/phase9 results/phase9-report --data-dir results/phase9-data
+  results/case-studies results/case-studies-report --data-dir results/case-studies-data
 ```
 
 - [実行条件](manifest.json)
