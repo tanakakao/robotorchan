@@ -117,6 +117,8 @@ Gaussian KG は共同観測後と Pending のみの期待終端効用を別の�
 
 ## 異種出力のモデルと能動学習
 
+学習から候補選択、費用予約・確定までの実行例は [Notebook 84](../../examples/notebooks/84_temporal_heterogeneous_decoupled.ipynb) を参照。
+
 [make_temporal_heterogeneous_model](../../src/robotorchan/models/temporal/heterogeneous.py)
 は回帰、二値、多クラス、順序回帰を独立したモデルとして構築する。
 各出力の到着済み履歴のみを抽出し、回帰は Gaussian、分類は Bernoulli、
