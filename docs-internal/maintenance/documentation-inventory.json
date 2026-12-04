@@ -7118,79 +7118,9 @@
       "reason": "Phase 7 synthetic contextual-policy evaluation baseline, scope, and reproducibility instructions."
     },
     {
-      "path": "benchmarks/cross_library/active-learning-results/README.md",
-      "category": "Benchmark Report",
-      "reason": "Active learning cross-library protocol, learning curves, calibration and reproducibility instructions."
-    },
-    {
-      "path": "benchmarks/cross_library/advanced-bo-results/README.md",
-      "category": "Benchmark Report",
-      "reason": "Advanced BO cross-library benchmark protocol, results, and reproducibility instructions."
-    },
-    {
-      "path": "benchmarks/cross_library/api-and-workflows-results/README.md",
-      "category": "Benchmark Report",
-      "reason": "比較Phase 8の実行可能なAPI・運用・拡張性の比較。"
-    },
-    {
-      "path": "benchmarks/cross_library/binary-quality-constraint-results/README.md",
-      "category": "Benchmark Report",
-      "reason": "合否で観測する施工性制約付きコンクリート配合の比較と再現手順。"
-    },
-    {
-      "path": "benchmarks/cross_library/case-studies-results/cost/README.md",
-      "category": "Benchmark Report",
-      "reason": "Phase 9のチタン合金での測定費用・部分観測の定量比較と再現手順。"
-    },
-    {
-      "path": "benchmarks/cross_library/case-studies-results/extended/README.md",
-      "category": "Benchmark Report",
-      "reason": "Phase 9の追加3事例の実用比較、データ出典、再現手順。"
-    },
-    {
-      "path": "benchmarks/cross_library/case-studies-results/learning/README.md",
-      "category": "Benchmark Report",
-      "reason": "Phase 9の鋼板欠陥分類・能動学習と高次元材料探索の比較、出典、再現手順。"
-    },
-    {
-      "path": "benchmarks/cross_library/case-studies-results/materials/README.md",
-      "category": "Benchmark Report",
-      "reason": "Phase 9の材料組成・造形プロセス比較と再現手順。"
-    },
-    {
-      "path": "benchmarks/cross_library/case-studies-results/overview.md",
-      "category": "Benchmark Report",
-      "reason": "Phase 9の実用10事例を横断する定量比較、適用範囲、完了根拠。"
-    },
-    {
-      "path": "benchmarks/cross_library/case-studies-results/README.md",
-      "category": "Benchmark Report",
-      "reason": "公開データを使ったPhase 9の実用最適化比較と再現手順。"
-    },
-    {
-      "path": "benchmarks/cross_library/concrete-process-window-results/README.md",
-      "category": "Benchmark Report",
-      "reason": "スランプのレベルセット推定、水量変動を考慮した配合候補と再現手順。"
-    },
-    {
       "path": "benchmarks/cross_library/data/README.md",
       "category": "Benchmark Guide",
       "reason": "Provenance, license, and integrity check for the offline concrete data snapshot."
-    },
-    {
-      "path": "benchmarks/cross_library/findings-and-validation/README.md",
-      "category": "Benchmark Report",
-      "reason": "Phase 10の比較結果の総括、ベンチマーク監査修正、改善優先度。"
-    },
-    {
-      "path": "benchmarks/cross_library/observational-classification-results/README.md",
-      "category": "Benchmark Report",
-      "reason": "赤ワインと精米の公開データによる少数ラベル分類比較、出典、再現手順。"
-    },
-    {
-      "path": "benchmarks/cross_library/optimization-results/README.md",
-      "category": "Benchmark Report",
-      "reason": "Phase 4 cross-library results, learning curves, and reproducibility metadata."
     },
     {
       "path": "benchmarks/cross_library/results/active_learning/README.md",
@@ -7276,11 +7206,6 @@
       "path": "benchmarks/cross_library/README.md",
       "category": "Benchmark Guide",
       "reason": "Run instructions, dependency pins, and result contract for the cross-library benchmark."
-    },
-    {
-      "path": "benchmarks/cross_library/surrogates-and-optimizers-results/README.md",
-      "category": "Benchmark Report",
-      "reason": "Phase 5 standalone surrogate prediction, calibration, and acquisition optimizer comparisons."
     },
     {
       "path": "benchmarks/notebooks/README.md",
@@ -7668,7 +7593,7 @@
       "reason": "Benchmark notebook index and execution commands."
     },
     {
-            "path": "examples/notebooks/case_studies/README.md",
+      "path": "examples/notebooks/case_studies/README.md",
       "category": "Notebook Guide",
       "reason": "Real-data case study index, setup, and execution modes."
     },
