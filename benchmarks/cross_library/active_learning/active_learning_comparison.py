@@ -24,7 +24,12 @@ from robotorchan.acquisition.active_learning.variance import qPosteriorVariance
 from robotorchan.benchmarks.active_learning_problems import wave_margin
 from robotorchan.models import SingleTaskGP
 
-from ..surrogates import classification_metrics, fit_classification_gp, fit_model, regression_metrics
+from ..surrogates import (
+    classification_metrics,
+    fit_classification_gp,
+    fit_model,
+    regression_metrics,
+)
 
 INITIAL, BUDGET, POOL, TEST, EPOCHS = 12, 8, 96, 256, 20
 NOISE_RATE, INPUT_SD, THRESHOLD_BAND = 0.15, 0.08, 0.10
