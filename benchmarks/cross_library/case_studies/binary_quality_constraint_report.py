@@ -7,8 +7,8 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from advanced_bo_comparison_report import distribution
 from binary_quality_constraint import BUDGET, INITIAL, METHODS, initial_ids
+from comparison_summary import distribution
 from real_data_comparison import load_pool
 
 

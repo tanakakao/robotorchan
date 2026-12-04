@@ -1,8 +1,8 @@
 """Compatibility entry point for the common benchmark."""
 
-from common.comparison_summary import METRICS, main, summarize, write_csv
+from common.comparison_summary import METRICS, distribution, main, summarize, write_csv
 
-__all__ = ["METRICS", "main", "summarize", "write_csv"]
+__all__ = ["METRICS", "distribution", "main", "summarize", "write_csv"]
 
 
 if __name__ == "__main__":

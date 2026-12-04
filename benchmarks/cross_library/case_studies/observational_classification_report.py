@@ -8,8 +8,7 @@ from math import isfinite
 from pathlib import Path
 
 import numpy as np
-from advanced_bo_comparison_report import distribution
-from comparison_summary import write_csv
+from comparison_summary import distribution, write_csv
 from observational_classification import BATCH, INITIAL_PER_CLASS, METHODS, ROUNDS, TASKS, load
 
 METRICS = {

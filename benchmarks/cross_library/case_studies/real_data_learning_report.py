@@ -7,8 +7,7 @@ from pathlib import Path
 
 import numpy as np
 import torch
-from advanced_bo_comparison_report import distribution
-from comparison_summary import write_csv
+from comparison_summary import distribution, write_csv
 from real_data_learning_comparison import METHODS, SETTINGS, design, load
 
 from robotorchan.benchmarks.multiseed_statistics import compare_paired_bootstrap

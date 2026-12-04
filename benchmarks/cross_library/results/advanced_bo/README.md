@@ -99,8 +99,8 @@ Use the pinned CPU environment in the [cross-library guide](../../README.md).
 
 ```sh
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
-python benchmarks/cross_library/turbo_comparison.py --output results/turbo
-python benchmarks/cross_library/turbo_comparison_report.py \
+python -m benchmarks.cross_library.advanced_bo.turbo_comparison --output results/turbo
+python -m benchmarks.cross_library.advanced_bo.turbo_comparison_report \
   results/turbo results/turbo-report
 ```
 
@@ -175,8 +175,8 @@ the corresponding intervals included zero on both fixtures.
 
 ```sh
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
-python benchmarks/cross_library/multifidelity_comparison.py --output results/multifidelity --workers 7
-python benchmarks/cross_library/multifidelity_comparison_report.py \
+python -m benchmarks.cross_library.advanced_bo.multifidelity_comparison --output results/multifidelity --workers 7
+python -m benchmarks.cross_library.advanced_bo.multifidelity_comparison_report \
   results/multifidelity results/multifidelity-report
 ```
 
@@ -230,8 +230,8 @@ the fixture and short budget.
 
 ```sh
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
-python benchmarks/cross_library/safe_bo_comparison.py --output results/safe --workers 2
-python benchmarks/cross_library/safe_bo_comparison_report.py \
+python -m benchmarks.cross_library.advanced_bo.safe_bo_comparison --output results/safe --workers 2
+python -m benchmarks.cross_library.advanced_bo.safe_bo_comparison_report \
   results/safe results/safe-report
 ```
 
@@ -280,8 +280,8 @@ magnitudes are small.
 
 ```sh
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
-python benchmarks/cross_library/transfer_bo_comparison.py --output results/transfer
-python benchmarks/cross_library/sequential_bo_comparison_report.py \
+python -m benchmarks.cross_library.advanced_bo.transfer_bo_comparison --output results/transfer
+python -m benchmarks.cross_library.advanced_bo.sequential_bo_comparison_report \
   results/transfer results/transfer-report
 ```
 
@@ -327,8 +327,8 @@ reproduced model weights. Elapsed times varied between runs.
 
 ```sh
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
-python benchmarks/cross_library/combinatorial_comparison.py --output results/combinatorial --workers 7
-python benchmarks/cross_library/sequential_bo_comparison_report.py \
+python -m benchmarks.cross_library.advanced_bo.combinatorial_comparison --output results/combinatorial --workers 7
+python -m benchmarks.cross_library.advanced_bo.sequential_bo_comparison_report \
   results/combinatorial results/combinatorial-report
 ```
 
@@ -417,8 +417,8 @@ apart from elapsed timings, including the three initial fitting failures.
 ```sh
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 export PYTHONPATH=src
-python benchmarks/cross_library/preference_context_comparison.py --output results/preference-contextual
-python benchmarks/cross_library/preference_context_comparison_report.py \
+python -m benchmarks.cross_library.advanced_bo.preference_context_comparison --output results/preference-contextual
+python -m benchmarks.cross_library.advanced_bo.preference_context_comparison_report \
   results/preference-contextual results/preference-contextual-report
 ```
 
@@ -548,7 +548,7 @@ below uses four workers for a single replay of all 25 seeds.
 ```sh
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 export PYTHONPATH=src
-python benchmarks/cross_library/advanced_bo_comparison.py --workers 4 --output results/causal-decoupled-robust-lookahead
-python benchmarks/cross_library/advanced_bo_comparison_report.py \
+python -m benchmarks.cross_library.advanced_bo.advanced_bo_comparison --workers 4 --output results/causal-decoupled-robust-lookahead
+python -m benchmarks.cross_library.advanced_bo.advanced_bo_comparison_report \
   results/causal-decoupled-robust-lookahead results/causal-decoupled-robust-lookahead-report
 ```

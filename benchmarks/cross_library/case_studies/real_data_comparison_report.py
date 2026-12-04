@@ -8,8 +8,7 @@ from pathlib import Path
 from statistics import mean
 
 import torch
-from advanced_bo_comparison_report import distribution
-from comparison_summary import write_csv
+from comparison_summary import distribution, write_csv
 from real_data_comparison import load_pool
 
 from robotorchan.benchmarks.multiseed_statistics import compare_paired_bootstrap

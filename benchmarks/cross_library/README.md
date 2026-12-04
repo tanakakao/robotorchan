@@ -173,8 +173,8 @@ All seven advanced BO runners retain their original CLI paths. Their implementat
 live in `advanced_bo/`. This includes the multi-fidelity, transfer, combinatorial,
 preference/contextual and combined advanced BO campaigns.
 From `benchmarks/cross_library`, the equivalent module entry points are
-`python -m advanced_bo.turbo_comparison --help` and
-`python -m advanced_bo.safe_bo_comparison --help`.
+`python -m benchmarks.cross_library.advanced_bo.turbo_comparison --help` and
+`python -m benchmarks.cross_library.advanced_bo.safe_bo_comparison --help`.
 
 ## active learning comparisons
 

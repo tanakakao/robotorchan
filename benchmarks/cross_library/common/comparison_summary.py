@@ -6,6 +6,7 @@ import json
 from collections import defaultdict
 from math import isfinite
 from pathlib import Path
+from statistics import stdev
 
 import torch
 
@@ -38,6 +39,22 @@ METRICS = (
     "fit_peak_rss_mib",
     "worker_peak_rss_mib",
 )
+
+
+def distribution(values):
+    if not values:
+        return dict(mean=None, sd=None, p25=None, median=None, p75=None)
+    data = torch.tensor(values, dtype=torch.double)
+    if not data.isfinite().all():
+        raise ValueError("Nonfinite metric.")
+    lo, median, hi = torch.quantile(data, data.new_tensor([0.25, 0.5, 0.75])).tolist()
+    return dict(
+        mean=data.mean().item(),
+        sd=stdev(values) if len(values) > 1 else None,
+        p25=lo,
+        median=median,
+        p75=hi,
+    )
 
 
 def write_csv(path, fields, rows):

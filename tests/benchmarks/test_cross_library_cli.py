@@ -202,7 +202,6 @@ def test_reorganized_cli_help_and_legacy_entry_points(tmp_path: Path) -> None:
         "OPENBLAS_NUM_THREADS": "1",
     }
     for relative in (
-        "advanced_bo/turbo_comparison.py",
         "case_studies/case_study_inventory.py",
     ):
         canonical = root / relative
@@ -227,7 +226,6 @@ def test_legacy_cli_without_pythonpath(tmp_path: Path) -> None:
     env.pop("PYTHONPATH", None)
     for name in (
         "run.py",
-        "turbo_comparison.py",
         "case_study_inventory.py",
     ):
         result = subprocess.run(
@@ -273,6 +271,10 @@ def test_canonical_domain_cli(tmp_path: Path) -> None:
         "acquisition_optimizers.optimizer_domain_comparison",
         "acquisition_optimizers.optimizer_comparison_report",
         "optimization.run",
+        "advanced_bo.turbo_comparison",
+        "advanced_bo.safe_bo_comparison",
+        "advanced_bo.advanced_bo_comparison",
+        "advanced_bo.advanced_bo_comparison_report",
         "active_learning.active_learning_comparison",
         "active_learning.active_learning_comparison_report",
         "active_learning.active_learning_multiclass_report",

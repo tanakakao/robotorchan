@@ -9,9 +9,10 @@ from statistics import mean, median
 
 import matplotlib
 import torch
-from comparison_summary import write_csv
 
 from robotorchan.benchmarks.multiseed_statistics import compare_paired_bootstrap
+
+from ..common.comparison_summary import write_csv
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
