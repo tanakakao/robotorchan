@@ -83,7 +83,7 @@ rolling_forecast_backtestのpredictorには履歴時刻、利用可能な履歴�
 
 ## 9. Benchmarkの解釈
 
-比較スクリプトは[benchmarks/temporal_forecast.py](../../benchmarks/temporal_forecast.py)。Persistence・Direct・Recursive Mean・Recursive Pathwise・Jointを同じ合成系列と起点で比較する。各起点で新しいモデルをfitする。Recursive MeanはGaussian周辺診断であり、軌跡スコアは定義しない。Persistenceは決定論的であるためGaussian NLPDは報告しない。Jointは物理時刻、ラグモデルは観測ステップを入力とするので、不規則系列では表現の違いも比較に含まれる。
+比較スクリプトは[benchmarks/temporal/temporal_forecast.py](../../benchmarks/temporal/temporal_forecast.py)。Persistence・Direct・Recursive Mean・Recursive Pathwise・Jointを同じ合成系列と起点で比較する。各起点で新しいモデルをfitする。Recursive MeanはGaussian周辺診断であり、軌跡スコアは定義しない。Persistenceは決定論的であるためGaussian NLPDは報告しない。Jointは物理時刻、ラグモデルは観測ステップを入力とするので、不規則系列では表現の違いも比較に含まれる。
 
 複数seed、学習データ量、ホライズン、サンプル数を変え、性能の分布を確認する。合成系列での結果を実設備での優位性と同一視しない。学習時間と予測時間を分離し、推論バッチ数を変えた性能比較では同一モデル・同一ホライズン・同一総サンプル数を用いる。
 
