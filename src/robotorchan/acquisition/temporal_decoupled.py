@@ -284,7 +284,11 @@ class TemporalDecoupledParticleKnowledgeGradient(_TemporalMaskedAcquisition):
         arrival: Callable[[Tensor], Tensor],
     ) -> None:
         super().__init__(
-            knowledge_gradient, history, decision_time=decision_time, deadline=deadline, arrival=arrival
+            knowledge_gradient,
+            history,
+            decision_time=decision_time,
+            deadline=deadline,
+            arrival=arrival,
         )
         self.knowledge_gradient = knowledge_gradient
 
