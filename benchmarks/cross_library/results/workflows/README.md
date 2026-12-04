@@ -20,10 +20,10 @@
 | --- | --- | --- |
 | 単目的BO | robotorchanの低層・Factory・Study、BoTorch、Ax、Optuna、BayBE、BoFireで共通観測を利用して1点提案 | [直接API例](../../workflows/api_workflow_examples.py) |
 | DataFrame | 同じ `x`・`score` 列をStudy、Optuna、BayBE、BoFireに入力し、結果を登録 | [直接API例](../../workflows/api_workflow_examples.py) |
-| Mixed BO | Mixed Quadraticの連続・整数・カテゴリを各ライブラリの表現で指定し、候補を検証して評価 | [比較Adapter](../../adapters.py) |
-| 多目的BO | Branin–Currinの2目的の値を登録。直接GPでは目的の向きと参照点を指定 | [比較Adapter](../../adapters.py) |
-| 制約付きBO | Constrained Annulusの観測制約付き。実行可能性は評価後に判定 | [比較Adapter](../../adapters.py) |
-| バッチ候補 | 同じBraninの観測から2点を取得し、2点分の結果を登録 | [比較Adapter](../../adapters.py) |
+| Mixed BO | Mixed Quadraticの連続・整数・カテゴリを各ライブラリの表現で指定し、候補を検証して評価 | [比較Adapter](../../optimization/adapters.py) |
+| 多目的BO | Branin–Currinの2目的の値を登録。直接GPでは目的の向きと参照点を指定 | [比較Adapter](../../optimization/adapters.py) |
+| 制約付きBO | Constrained Annulusの観測制約付き。実行可能性は評価後に判定 | [比較Adapter](../../optimization/adapters.py) |
+| バッチ候補 | 同じBraninの観測から2点を取得し、2点分の結果を登録 | [比較Adapter](../../optimization/adapters.py) |
 | Multi-Fidelity BO | BoTorch・robotorchanのGPから、既知コスト付きMFKGで設計と忠実度を選び、評価とコストを記録 | [Phase 6実装](../../advanced_bo/multifidelity_comparison.py) |
 | 分類能動学習 | robotorchan、scikit-learn、scikit-activemlで二値分類の予測を使って1点選び、ラベルを取得して再学習 | [Phase 7実装](../../active_learning/active_learning_comparison.py) |
 | カスタムモデル | 共通のMatérn 5/2共分散を設定し、BoTorch直接とrobotorchan Callable Factoryで学習 | [直接API例](../../workflows/api_workflow_examples.py) |
