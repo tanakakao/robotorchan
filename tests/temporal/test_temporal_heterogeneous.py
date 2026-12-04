@@ -11,9 +11,7 @@ from robotorchan.workflow.cost_budget import CostBudget
 
 
 def archive():
-    X = torch.tensor(
-        [[0.1, 0.1], [0.2, 0.4], [0.3, 0.8], [0.4, 0.6]], dtype=torch.double
-    )
+    X = torch.tensor([[0.1, 0.1], [0.2, 0.4], [0.3, 0.8], [0.4, 0.6]], dtype=torch.double)
     Y = X.new_tensor([[0.1, 0, 0, 0], [0.4, 1, 1, 1], [0.8, 0, 2, 2], [0.6, 1, 1, 2]])
     mask = torch.ones_like(Y, dtype=torch.bool)
     arrivals = X[:, :1].expand_as(Y).clone()
@@ -101,7 +99,7 @@ def test_heterogeneous_deadline_information(q):
         torch.eye(4, dtype=torch.bool),
         decision_time=0.5,
         evaluation_time=0.6,
-        output_costs=X.new_ones(4),
+        output_costs=X.new_ones((1, 4)),
         budget=budget,
         q=q,
         optimizer="sobol",
