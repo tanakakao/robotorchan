@@ -255,3 +255,83 @@ def test_canonical_domain_cli(tmp_path: Path) -> None:
         assert result.returncode == 0, f"{module}: {result.stderr}"
         assert "usage:" in result.stdout.lower(), module
     assert not list(tmp_path.iterdir())
+
+
+def test_campaign_and_analysis_canonical_modules(tmp_path: Path) -> None:
+    """Exercise real worker subprocesses and manifest-based analysis."""
+    config = tmp_path / "config.json"
+    config.write_text(
+        json.dumps(
+            [
+                dict(problem="noisy_quadratic", library=name, q=2, initial=4, total=9, mode="A")
+                for name in ("random", "sobol")
+            ]
+        ),
+        encoding="utf-8",
+    )
+    campaign = tmp_path / "campaign"
+    analysis = tmp_path / "analysis"
+    env = {**os.environ, "OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1"}
+    env.pop("PYTHONPATH", None)
+    subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "benchmarks.cross_library.optimization.campaign",
+            "--config",
+            str(config),
+            "--output-dir",
+            str(campaign),
+            "--seeds",
+            "0",
+            "--workers",
+            "1",
+            "--timeout",
+            "90",
+        ],
+        cwd=ROOT,
+        env=env,
+        check=True,
+        timeout=240,
+    )
+    manifest = json.loads((campaign / "manifest.json").read_text(encoding="utf-8"))
+    jobs = [
+        json.loads(line)
+        for line in (campaign / "jobs.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    records = [
+        json.loads(line)
+        for line in (campaign / "results.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    assert manifest["seeds"] == [0]
+    assert len(jobs) == len(records) == 2
+    assert {row["library"] for row in records} == {"random", "sobol"}
+    assert all(job["returncode"] == 0 and job["result_record"] for job in jobs)
+    assert all(row["status"] == "ok" and row["evaluation_count"] == 9 for row in records)
+    assert all(row["commit"] == manifest["commit"] for row in records)
+    assert records[0]["initial_data_id"] == records[1]["initial_data_id"]
+    for job in jobs:
+        trial = campaign / job["trial"]
+        assert (trial / "worker.log").is_file()
+        assert (trial / "result.jsonl").is_file()
+    subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "benchmarks.cross_library.optimization.analyze",
+            str(campaign / "results.jsonl"),
+            "--manifest",
+            str(campaign / "manifest.json"),
+            "--output-dir",
+            str(analysis),
+        ],
+        cwd=ROOT,
+        env=env,
+        check=True,
+        timeout=90,
+    )
+    with (analysis / "summary.csv").open(encoding="utf-8", newline="") as stream:
+        assert {row["library"] for row in csv.DictReader(stream)} == {"random", "sobol"}
+    assert (analysis / "paired.csv").is_file()
+    assert (analysis / "curves.csv").is_file()
+    assert (analysis / "feasibility.csv").is_file()
