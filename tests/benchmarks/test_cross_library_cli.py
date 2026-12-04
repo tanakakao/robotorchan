@@ -188,3 +188,38 @@ for name, runner in (
         check=True,
         timeout=30,
     )
+
+
+def test_reorganized_cli_help_and_legacy_entry_points(tmp_path: Path) -> None:
+    """Check representative commands without fitting models or downloading data."""
+    root = SCRIPT.parent
+    env = {
+        **os.environ,
+        "PYTHONPATH": os.pathsep.join(
+            [str(root), str(root.parent), os.environ.get("PYTHONPATH", "")]
+        ),
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+    }
+    for relative in (
+        "optimization/run.py",
+        "surrogates/surrogate_comparison.py",
+        "acquisition_optimizers/optimizer_domain_comparison.py",
+        "active_learning/active_learning_comparison.py",
+        "advanced_bo/turbo_comparison.py",
+        "case_studies/case_study_inventory.py",
+    ):
+        canonical = root / relative
+        legacy = root / canonical.name
+        for script in (canonical, legacy):
+            result = subprocess.run(
+                [sys.executable, str(script), "--help"],
+                cwd=tmp_path,
+                env=env,
+                capture_output=True,
+                text=True,
+                timeout=90,
+            )
+            assert result.returncode == 0, f"{script}: {result.stderr}"
+            assert "usage:" in result.stdout.lower(), str(script)
+    assert not list(tmp_path.iterdir())
