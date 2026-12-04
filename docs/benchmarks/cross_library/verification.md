@@ -14,6 +14,10 @@
 
 Phase 9の5つの結果ディレクトリを、それぞれ既存の分析スクリプトに渡しました。チェックサムを照合した元データと公開済みの試行ログから再集計した結果、各ディレクトリの `summary.csv`、`paired.csv`、`curves.csv` の計15ファイルが公開済みの内容とバイト単位で一致しました。台帳もバイト単位で一致しました。
 
-検証は保存結果の再集計と小規模再実行を組み合わせています。公開済みの全試行を最新環境で新規に学習し直す場合は、[元の比較実験](reproduction.md)のマニフェストと依存ロックを使用してください。数値上の警告、選好GPの学習失敗、制約探索の限界は[比較総括](../../../benchmarks/cross_library/findings-and-validation/README.md)に記録されています。
+検証は保存結果の再集計と小規模再実行を組み合わせています。公開済みの全試行を最新環境で新規に学習し直す場合は、[元の比較実験](reproduction.md)のマニフェストと依存ロックを使用してください。数値上の警告、選好GPの学習失敗、制約探索の限界は[比較総括](../../../benchmarks/cross_library/results/findings_and_validation/README.md)に記録されています。
 
 The verification covers archived result integrity, a fresh two-seed matched Branin run, and notebook execution from the new directory. The original campaign manifests remain the basis for a full rerun. Runtime warnings and limitations are documented with the corresponding results.
+
+## Archive migration integrity / 保存結果の移行検証
+
+The 193 non-Markdown artifacts in the original result directories at `1bb16af9b26fc0059f593c374d3d4c12dfb0a8c8` match the canonical results at `a4921a3b647898073a6263c06ccdfc0f4d689c18` as a multiset of Git blob SHA-1 identities. The [archive baseline](../../../benchmarks/cross_library/common/archive_baseline.json) records their paths, sizes and hashes. CI checks the preserved bytes and ensures legacy result directories contain only Markdown navigation. This check does not rerun the published numerical experiments.
