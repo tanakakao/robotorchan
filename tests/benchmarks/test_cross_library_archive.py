@@ -8,9 +8,7 @@ ROOT = Path(__file__).resolve().parents[2] / "benchmarks" / "cross_library"
 
 
 def test_published_artifacts_preserved() -> None:
-    baseline = json.loads(
-        (ROOT / "common" / "archive_baseline.json").read_text(encoding="utf-8")
-    )
+    baseline = json.loads((ROOT / "common" / "archive_baseline.json").read_text(encoding="utf-8"))
     results = ROOT / "results"
     paths = set()
     for artifact in baseline["artifacts"]:
@@ -30,6 +28,4 @@ def test_legacy_result_locations_contain_only_navigation() -> None:
         if folder.is_dir() and (
             folder.name.endswith("-results") or folder.name == "findings-and-validation"
         ):
-            assert all(
-                path.suffix == ".md" for path in folder.rglob("*") if path.is_file()
-            ), folder
+            assert all(path.suffix == ".md" for path in folder.rglob("*") if path.is_file()), folder
