@@ -161,7 +161,6 @@ class TemporalGPStructuralCausalModel:
             observation_noise=observation_noise,
         )
 
-
     def validate_context(
         self,
         context: Mapping[str, float] | None,
