@@ -29,7 +29,7 @@ acquisitions.
 | `tests/acquisition/test_q_joint_epig_constraints_e2e.py` | Joint EPIG with BoTorch linear constraints, q=2 | Arbitrary nonlinear or inter-point constraints |
 | `tests/acquisition/test_q_joint_epig_mixed_e2e.py` | Mixed GP and independently selected q=2 categorical values | Native joint-q mixed BoTorch optimizer support |
 | `tests/acquisition/test_q_conditional_epig_async_e2e.py` | Pending-aware joint EPIG with BoTorch optimizer, q=2 | Model fantasization or full async experiment lifecycle |
-| `benchmarks/q_epig_batch_comparison.py` | Runnable marginal/joint/conditional EPIG comparison | Statistical superiority or all acquisitions |
+| `benchmarks/active_learning/q_epig_batch_comparison.py` | Runnable marginal/joint/conditional EPIG comparison | Statistical superiority or all acquisitions |
 
 **Completion criterion:** use the live registry and scoped evidence to identify
 unimplemented q semantics or unsupported optimizer contracts. Do not expand

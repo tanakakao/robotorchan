@@ -355,7 +355,7 @@ Each preference fit seeds both the PyTorch and NumPy random generators.
 
 ## Contextual BO with an exogenous context
 
-The [contextual Study benchmark](../../../contextual_study.py) provides the
+The [contextual Study benchmark](../../../advanced_bo/contextual/contextual_study.py) provides the
 objective `1 - (x - context)^2`. Per seed, all methods get four matched
 initial observations and the same sequence of six exogenous contexts. They
 all use a SingleTaskGP and LogEI with the highest observed reward as the

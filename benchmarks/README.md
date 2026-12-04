@@ -19,16 +19,16 @@
 - `high_dimensional/high_dimensional_multitask.py`: multi-task 高次元 benchmark
 - `high_dimensional/high_dimensional_saas.py`: SAAS 系 benchmark
 - `high_dimensional/high_dimensional_acqf_optimization.py`: acquisition optimization benchmark
-- `expressive_predictive.py`: expressive surrogate predictive benchmark
-- `non_gp_surrogates.py`: empirical non-GP surrogate predictive diagnostics
-- `q_epig_batch_comparison.py`: marginal / joint / pending-aware qEPIG の同一予算比較\n- `turbo.py`: Ackley / Rosenbrock / Levy で Global BO と TuRBO を比較する再現可能 benchmark
+- `surrogates/expressive_predictive.py`: expressive surrogate predictive benchmark
+- `surrogates/non_gp_surrogates.py`: empirical non-GP surrogate predictive diagnostics
+- `active_learning/q_epig_batch_comparison.py`: marginal / joint / pending-aware qEPIG の同一予算比較\n- `advanced_bo/trust_region/turbo.py`: Ackley / Rosenbrock / Levy で Global BO と TuRBO を比較する再現可能 benchmark
 
 実装の正は各スクリプトと `tests/benchmarks/` です。文書側には、再現に必要な条件と比較結果を誤解しないための境界を残します。
 
 ## qEPIG batch comparison
 
 ```bash
-uv run python benchmarks/q_epig_batch_comparison.py --seed 0 --q 2
+uv run python benchmarks/active_learning/q_epig_batch_comparison.py --seed 0 --q 2
 ```
 
 各手法について獲得関数値、同一の joint EPIG / pending 条件付き EPIG、候補間最小距離、
@@ -39,7 +39,7 @@ uv run python benchmarks/q_epig_batch_comparison.py --seed 0 --q 2
 
 ## Known-DAG Causal BO benchmark
 
-Run `python benchmarks/causal_bo.py --seeds 0,1,2 --iterations 5`
+Run `python benchmarks/advanced_bo/causal/causal_bo.py --seeds 0,1,2 --iterations 5`
 to compare CBO, fixed-full-intervention GP-BO and Random Search from
 identical initial hard-intervention experiments. Per-evaluation CSV
 and seed-aggregated JSON outputs include best outcome, simple regret,

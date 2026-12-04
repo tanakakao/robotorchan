@@ -1,6 +1,6 @@
 # 表現力モデル Predictive benchmark
 
-`benchmarks/expressive_predictive.py` は、表現力を高めたsingle-output surrogateを
+`benchmarks/surrogates/expressive_predictive.py` は、表現力を高めたsingle-output surrogateを
 同一データ上で比較するための再現可能なpredictive benchmarkです。
 
 比較対象は `SingleTaskGP`、`JointEncoderGP` (DKL)、`SingleTaskDeepGP`、
@@ -35,13 +35,13 @@ seed、training size、最適化条件を揃えた上で、関数構造ごとの
 ## 実行
 
 ```bash
-python benchmarks/expressive_predictive.py
+python benchmarks/surrogates/expressive_predictive.py
 ```
 
 軽量確認では、たとえば次のようにtraining/test sizeとDeepGPのstep数を減らせます。
 
 ```bash
-python benchmarks/expressive_predictive.py \
+python benchmarks/surrogates/expressive_predictive.py \
   --seeds 0 \
   --n-train 16 \
   --n-test 32 \

@@ -100,7 +100,7 @@ TuRBOの改善判定が推定値に依存する点は、この接続の重要な
 
 ## 検証経路と未対応の境界
 
-[費用比較ベンチマーク](../../../benchmarks/multifidelity_cost_budget.py)は
+[費用比較ベンチマーク](../../../benchmarks/advanced_bo/multifidelity/multifidelity_cost_budget.py)は
 MF-KGとrandomを同じ評価費用予算で比較し、
 [Notebook](../../../examples/notebooks/49_multifidelity_cost_aware.ipynb)で可視化します。
 `best_target_oracle`は合成関数から求める診断値で、

@@ -343,7 +343,7 @@ strategy.update_state(
 
 ## Benchmark and validation
 
-`benchmarks/turbo.py` は Ackley・Rosenbrock・Levy の Global BO と TuRBO を、既定 20・50・100 次元と複数 seed で比較します。関数・次元・seed ごとに同じ scrambled Sobol 初期化を使い、最良観測値、simple regret、trust-region length を記録します。
+`benchmarks/advanced_bo/trust_region/turbo.py` は Ackley・Rosenbrock・Levy の Global BO と TuRBO を、既定 20・50・100 次元と複数 seed で比較します。関数・次元・seed ごとに同じ scrambled Sobol 初期化を使い、最良観測値、simple regret、trust-region length を記録します。
 
 実測比較と回帰調査のための benchmark です。CI は目的契約と短い反復実行を確認し、固定少数 sample で TuRBO が必ず勝つことを要求しません。性能の主張には反復実験と不確実性の報告が必要です。
 
@@ -356,4 +356,4 @@ MORBO 型の複数 region 多目的最適化、MF-MES、大規模離散空間の
 
 整数・カテゴリ・fidelity は大域領域を保つ構造化座標で、ARD 重みの正規化から除外します。通常の設計次元だけで、局所幅用の幾何平均正規化を計算します。
 
-最小ループは `examples/turbo.py`、実測比較は `benchmarks/turbo.py` です。複数 seed の結果として解釈し、CI が強制する優越性とみなさないでください。
+最小ループは `examples/turbo.py`、実測比較は `benchmarks/advanced_bo/trust_region/turbo.py` です。複数 seed の結果として解釈し、CI が強制する優越性とみなさないでください。
