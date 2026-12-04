@@ -163,3 +163,28 @@ def test_feasibility_summary_separates_initial_points_from_proposals(monkeypatch
     assert summary["proposal_feasible_runs"] == 1
     assert summary["recovered_runs"] == 1
     assert summary["median_proposal_violation_fraction"] == 0.5
+
+
+def test_domain_helpers_are_importable_packages() -> None:
+    """Legacy helper imports and nested runner imports must share a package."""
+    code = """
+import importlib.util
+from pathlib import Path
+import sys
+
+root = Path(sys.argv[1])
+sys.path.insert(0, str(root))
+for name, runner in (
+    ("surrogates", "surrogate_comparison.py"),
+    ("acquisition_optimizers", "optimizer_domain_comparison.py"),
+):
+    spec = importlib.util.find_spec(name)
+    assert spec is not None and spec.submodule_search_locations is not None
+    assert Path(spec.origin) == root / name / "__init__.py"
+    assert (Path(spec.origin).parent / runner).is_file()
+"""
+    subprocess.run(
+        [sys.executable, "-c", code, str(SCRIPT.parent)],
+        check=True,
+        timeout=30,
+    )
