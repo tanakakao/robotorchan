@@ -12,6 +12,7 @@ from torch import Tensor
 from robotorchan.causal.intervention import HardIntervention
 from robotorchan.causal.temporal import TemporalGPStructuralCausalModel
 from robotorchan.optim.dispatch import optimize_acqf
+from robotorchan.temporal.cost import TemporalScenarioCost
 
 
 class TemporalCausalLogEI(AcquisitionFunction):
@@ -130,6 +131,7 @@ class TemporalCausalProposal:
     log_expected_improvement: float
     total_cost: float
     ranking_score: float
+    reservation_cost: float | None = None
 
 
 def propose_temporal_causal_batch(
@@ -150,6 +152,7 @@ def propose_temporal_causal_batch(
     context: Mapping[str, float] | None = None,
     mixed_sets: bool = False,
     max_assignments: int = 256,
+    scenario_cost: TemporalScenarioCost | None = None,
 ) -> TemporalCausalProposal:
     """Search each shared intervention set using joint Sobol candidate batches.
 
@@ -157,6 +160,11 @@ def propose_temporal_causal_batch(
     the caller's target-time reference. The optional budget is a scalar
     limit, not a mutable ledger. With mixed_sets, enumerate ordered set
     assignments and optimize only active intervention coordinates.
+    Scenario costs replace constant set costs and receive inputs ordered as
+    time followed by all intervention nodes in first-appearance order.
+    Their paid mask has one column per experiment, not per action node;
+    inactive action coordinates are NaN. Rank by expected cost and filter
+    by reservation cost. The callback must be deterministic for fixed inputs.
     """
     if type(q) is not int or q < 1 or type(raw_samples) is not int or raw_samples < 1:
         raise ValueError("q and raw_samples must be positive integers")
@@ -180,6 +188,10 @@ def propose_temporal_causal_batch(
     for low, high in bounds.values():
         if not isfinite(low) or not isfinite(high) or low >= high:
             raise ValueError("Bounds must be finite and increasing")
+    if scenario_cost is not None and intervention_costs is not None:
+        raise ValueError("Specify either scenario_cost or intervention_costs")
+    if scenario_cost is not None and not isinstance(scenario_cost, TemporalScenarioCost):
+        raise TypeError("Expected a TemporalScenarioCost")
     costs = dict(intervention_costs or {})
     if set(costs) - seen or any(not isfinite(c) or c <= 0 for c in costs.values()):
         raise ValueError("Costs must be positive and identify configured sets")
@@ -187,8 +199,9 @@ def propose_temporal_causal_batch(
     scm.validate_context(context, all_nodes, outcome)
     if type(max_assignments) is not int or max_assignments < 1:
         raise ValueError("max_assignments must be a positive integer")
-    if mixed_sets:
-        if len(groups) ** q > max_assignments:
+    if mixed_sets or scenario_cost is not None:
+        count = len(groups) ** q if mixed_sets else len(groups)
+        if count > max_assignments:
             raise ValueError("Intervention assignments exceed max_assignments")
         return _propose_mixed_sets(
             scm,
@@ -206,6 +219,8 @@ def propose_temporal_causal_batch(
             mc_samples=mc_samples,
             seed=seed,
             context=context,
+            mixed_sets=mixed_sets,
+            scenario_cost=scenario_cost,
         )
     selected = None
     for nodes in groups:
@@ -264,16 +279,19 @@ def _propose_mixed_sets(
     mc_samples: int,
     seed: int,
     context: Mapping[str, float] | None,
+    mixed_sets: bool,
+    scenario_cost: TemporalScenarioCost | None,
 ) -> TemporalCausalProposal:
     selected = None
     limits = torch.tensor(
         [bounds[node] for node in all_nodes], dtype=scm.dtype, device=scm.device
     ).T.contiguous()
-    for assignment in product(groups, repeat=q):
+    assignments = product(groups, repeat=q) if mixed_sets else ((g,) * q for g in groups)
+    for assignment in assignments:
         cost = sum(float(costs.get(frozenset(nodes), 1.0)) for nodes in assignment)
         if not isfinite(cost):
             raise ValueError("Total cost must be finite")
-        if budget is not None and cost > budget:
+        if scenario_cost is None and budget is not None and cost > budget:
             continue
         mask = torch.tensor(
             [[node in nodes for node in all_nodes] for nodes in assignment],
@@ -301,18 +319,51 @@ def _propose_mixed_sets(
         candidates = limits.new_zeros((raw_samples, q, len(all_nodes)))
         candidates[:, mask] = active
         with torch.no_grad():
-            values = acquisition(candidates)
-        if not torch.isfinite(values).all():
-            raise ValueError("Non-finite intervention acquisition value")
-        index = int(values.argmax())
+            expected = candidates.new_full((raw_samples,), cost)
+            reservation = expected.clone()
+            if scenario_cost is not None:
+                timed = torch.cat(
+                    (
+                        candidates.new_full((raw_samples, q, 1), target_time),
+                        candidates.masked_fill(~mask, torch.nan),
+                    ),
+                    dim=-1,
+                )
+                paid = torch.ones((q, 1), dtype=torch.bool, device=scm.device)
+                estimate = scenario_cost(timed, paid)
+                expected, reservation = estimate.expected, estimate.reservation
+            if (
+                not torch.isfinite(expected).all()
+                or not torch.isfinite(reservation).all()
+                or (expected <= 0).any()
+            ):
+                raise ValueError("Invalid aggregate intervention costs")
+            feasible = torch.ones_like(expected, dtype=torch.bool)
+            if budget is not None:
+                feasible = reservation <= budget
+            if not feasible.any():
+                continue
+            indices = feasible.nonzero(as_tuple=True)[0]
+            values = acquisition(candidates[indices])
+            if not torch.isfinite(values).all():
+                raise ValueError("Non-finite intervention acquisition value")
+            scores = values - expected[indices].log()
+            local = int(scores.argmax())
+            index = int(indices[local])
         candidate = candidates[index]
-        native = float(values[index])
+        native = float(values[local])
+        cost = float(expected[index])
         interventions = tuple(
             HardIntervention({node: float(row[all_nodes.index(node)]) for node in nodes})
             for nodes, row in zip(assignment, candidate, strict=True)
         )
         result = TemporalCausalProposal(
-            interventions, target_time, native, cost, native - log(cost)
+            interventions,
+            target_time,
+            native,
+            cost,
+            native - log(cost),
+            reservation_cost=float(reservation[index]),
         )
         if selected is None or result.ranking_score > selected.ranking_score:
             selected = result
