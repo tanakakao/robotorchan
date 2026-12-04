@@ -72,7 +72,7 @@ robotorchan のモデル・探索戦略を、再現可能な条件で比較す�
 因果介入の意味とベンチマークの読み方は
 [理論28章](../theory/28_causal_bayesian_optimization.md)、
 [実装ガイド28章](../guide/28_causal_bayesian_optimization.md)、
-[比較Notebook 59](../../examples/notebooks/benchmarks/59_causal_bo_benchmark.ipynb)を参照してください。
+[比較Notebook 59](../../benchmarks/notebooks/causal_bo.ipynb)を参照してください。
 Notebookは既存の比較ランナーを呼び出し、実測結果の意味を説明する役割です。
 
 
@@ -162,7 +162,7 @@ trajectories = run_causal_benchmark(
 acquisition. The benchmark script records the selected methods, seeds and
 GP-SCM configuration in its summary JSON. The resulting curves are actual
 evaluations when run; this documentation does not supply fabricated
-performance numbers. For the tutorial and plots, see [Notebook 59](../../examples/notebooks/benchmarks/59_causal_bo_benchmark.ipynb).
+performance numbers. For the tutorial and plots, see [Notebook 59](../../benchmarks/notebooks/causal_bo.ipynb).
 
 Run manually (the full multi-seed performance experiment is **not**
 executed as part of CI):

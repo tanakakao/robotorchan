@@ -1,0 +1,972 @@
+{
+  "description": "Git blob identities of published non-Markdown benchmark artifacts at archive migration. This is a preservation baseline, not a numerical rerun.",
+  "source_commit": "1bb16af9b26fc0059f593c374d3d4c12dfb0a8c8",
+  "verified_commit": "a4921a3b647898073a6263c06ccdfc0f4d689c18",
+  "artifacts": [
+    {
+      "path": "acquisition_optimizers/feasibility.csv",
+      "git_blob_sha1": "1db92c09ef906b48fd704d3d0740cea26af829bb",
+      "size": 1330
+    },
+    {
+      "path": "acquisition_optimizers/manifest.json",
+      "git_blob_sha1": "3833f2ffafed8727cbaa5cb58efd083d2614fe9f",
+      "size": 1804
+    },
+    {
+      "path": "acquisition_optimizers/outcomes.csv",
+      "git_blob_sha1": "990a06dbfc024e8661d56a268a3d5303eb159c07",
+      "size": 1622
+    },
+    {
+      "path": "acquisition_optimizers/paired.csv",
+      "git_blob_sha1": "de2fbe50b87cacfb0564a804b1a2e1129cf75e4e",
+      "size": 13321
+    },
+    {
+      "path": "acquisition_optimizers/quality-vs-evaluations.png",
+      "git_blob_sha1": "0c737e0c6d85de260dc31db7ad3657beb19a7f71",
+      "size": 143861
+    },
+    {
+      "path": "acquisition_optimizers/results.jsonl",
+      "git_blob_sha1": "e4bcbc7216538a67e1dce077a5b4d7f9955543c1",
+      "size": 515093
+    },
+    {
+      "path": "acquisition_optimizers/summary.csv",
+      "git_blob_sha1": "d8604ea2140697485fbb482c0014d3be8685704d",
+      "size": 19255
+    },
+    {
+      "path": "active_learning/binary_input_uncertainty.jsonl",
+      "git_blob_sha1": "03eb797a7f204871a602a06965c6d18c53eaae71",
+      "size": 331657
+    },
+    {
+      "path": "active_learning/binary_label_noise.jsonl",
+      "git_blob_sha1": "2fe341afe6dae28cbf91a375238d7e39f4f77036",
+      "size": 330454
+    },
+    {
+      "path": "active_learning/binary.jsonl",
+      "git_blob_sha1": "52e31de5408fcf3aa4294348cbee3f0f2d0c78fb",
+      "size": 471294
+    },
+    {
+      "path": "active_learning/calibration.csv",
+      "git_blob_sha1": "7f25d8f4e485a55cb209bd354af51f220213090f",
+      "size": 28559
+    },
+    {
+      "path": "active_learning/calibration.png",
+      "git_blob_sha1": "15e06d97bd4eaad88fa416bdfa6ef31daf137b19",
+      "size": 295459
+    },
+    {
+      "path": "active_learning/curves.csv",
+      "git_blob_sha1": "76f1bd1cc5342337109fda0ac110b83e1d64da7e",
+      "size": 343630
+    },
+    {
+      "path": "active_learning/learning-curves.png",
+      "git_blob_sha1": "71f12a82fbbc0894e7b9f3f1203d373e2064ac41",
+      "size": 649674
+    },
+    {
+      "path": "active_learning/level_set.jsonl",
+      "git_blob_sha1": "dd33ef15b70c42d91920a786e74f35b6af7ce01a",
+      "size": 603335
+    },
+    {
+      "path": "active_learning/manifest.json",
+      "git_blob_sha1": "a5cec68dad40af6ad7e47350603b0be8d08e67c0",
+      "size": 2609
+    },
+    {
+      "path": "active_learning/multiclass-per-class-summary.csv",
+      "git_blob_sha1": "2e8bba46f19b819f5e54b7c53ecaa37eb651376e",
+      "size": 8708
+    },
+    {
+      "path": "active_learning/multiclass-per-class.csv",
+      "git_blob_sha1": "f135f3eafb5f7ff600aecd0b4f85cdfff3ef7e08",
+      "size": 45932
+    },
+    {
+      "path": "active_learning/multiclass.jsonl",
+      "git_blob_sha1": "e3fae5364f2fe156018055d375951b62f8da3a1d",
+      "size": 349641
+    },
+    {
+      "path": "active_learning/ordinal.jsonl",
+      "git_blob_sha1": "3c68c1877734cec7c9765a513321bb33fc34a657",
+      "size": 505681
+    },
+    {
+      "path": "active_learning/paired.csv",
+      "git_blob_sha1": "277f62d4e4095d4661c34e6410810f2d351ec1b2",
+      "size": 30082
+    },
+    {
+      "path": "active_learning/regression.jsonl",
+      "git_blob_sha1": "eda46e297cd34974fa537be9585c8b67896c5276",
+      "size": 347503
+    },
+    {
+      "path": "active_learning/specialist/binary_input_uncertainty.jsonl",
+      "git_blob_sha1": "16b93ab694497462be975baffdc27e66ffce2206",
+      "size": 222179
+    },
+    {
+      "path": "active_learning/specialist/binary_label_noise.jsonl",
+      "git_blob_sha1": "b19b5c23c56f686ceb37a12d799bab9c03844c13",
+      "size": 221771
+    },
+    {
+      "path": "active_learning/specialist/binary.jsonl",
+      "git_blob_sha1": "338548636ff9c1dca35497fae2f22f0b14e06508",
+      "size": 221602
+    },
+    {
+      "path": "active_learning/specialist/manifest.json",
+      "git_blob_sha1": "99b9b21164dfd803b096d452974db1edc51c8f5e",
+      "size": 1955
+    },
+    {
+      "path": "active_learning/specialist/multiclass.jsonl",
+      "git_blob_sha1": "ae522d9661c2cf2a22d64f50c4ae65c99f5cbca2",
+      "size": 194252
+    },
+    {
+      "path": "active_learning/specialist/ordinal.jsonl",
+      "git_blob_sha1": "42dc588e53a2bf693a8ccdf5cc171c684f1e92bb",
+      "size": 279720
+    },
+    {
+      "path": "active_learning/summary.csv",
+      "git_blob_sha1": "2bb36b631505d8a4d6f772542e684e4afcaef354",
+      "size": 71034
+    },
+    {
+      "path": "advanced_bo/causal_decoupled_robust_lookahead/curves.csv",
+      "git_blob_sha1": "f359a5ee75b2df7955f26f050def3f7ebcfc459d",
+      "size": 14668
+    },
+    {
+      "path": "advanced_bo/causal_decoupled_robust_lookahead/curves.png",
+      "git_blob_sha1": "af7927c24deda47af93d82bbc7911ac6eddd7328",
+      "size": 287657
+    },
+    {
+      "path": "advanced_bo/causal_decoupled_robust_lookahead/manifest.json",
+      "git_blob_sha1": "3b5d623c7fad084cdc6472d7012a771167a29ee2",
+      "size": 2193
+    },
+    {
+      "path": "advanced_bo/causal_decoupled_robust_lookahead/paired.csv",
+      "git_blob_sha1": "19936db069097749be5ae944746216b244ef1161",
+      "size": 3012
+    },
+    {
+      "path": "advanced_bo/causal_decoupled_robust_lookahead/results.jsonl",
+      "git_blob_sha1": "fb3a1c67e72e29acbd3e90146eed7534ce94b697",
+      "size": 583311
+    },
+    {
+      "path": "advanced_bo/causal_decoupled_robust_lookahead/summary.csv",
+      "git_blob_sha1": "9361016ccb53410af26f055fb51c5e8f7997ed47",
+      "size": 4851
+    },
+    {
+      "path": "advanced_bo/combinatorial/curves.csv",
+      "git_blob_sha1": "3a4b7de6941e938e3052d816e26c01c09b6a0275",
+      "size": 4239
+    },
+    {
+      "path": "advanced_bo/combinatorial/manifest.json",
+      "git_blob_sha1": "3322c83ddda6905a68b1f2fe63d2547e3c4aa051",
+      "size": 1553
+    },
+    {
+      "path": "advanced_bo/combinatorial/paired.csv",
+      "git_blob_sha1": "7735280c3b89db56bde5f9ad198b19da33e549d7",
+      "size": 1461
+    },
+    {
+      "path": "advanced_bo/combinatorial/regret.png",
+      "git_blob_sha1": "8eab3d2ace6c5240f1f9959eba013f918e2b4f86",
+      "size": 78223
+    },
+    {
+      "path": "advanced_bo/combinatorial/results.jsonl",
+      "git_blob_sha1": "945f45a876b2808f29b39a2594a30fb4626b7080",
+      "size": 470450
+    },
+    {
+      "path": "advanced_bo/combinatorial/summary.csv",
+      "git_blob_sha1": "6dab44dad92dc4bc2473e37382e6cd8f63964c19",
+      "size": 969
+    },
+    {
+      "path": "advanced_bo/multifidelity/cost-curves.csv",
+      "git_blob_sha1": "f01db1ec973189c502642c847afa0e2c02e01418",
+      "size": 155475
+    },
+    {
+      "path": "advanced_bo/multifidelity/cost-curves.png",
+      "git_blob_sha1": "744408a2d33f2fd455b6819f9179bae43125a4bf",
+      "size": 84853
+    },
+    {
+      "path": "advanced_bo/multifidelity/manifest.json",
+      "git_blob_sha1": "c155f73dae40f1accd5167089661593b4cd8656a",
+      "size": 1091
+    },
+    {
+      "path": "advanced_bo/multifidelity/paired.csv",
+      "git_blob_sha1": "1f153239f85a86ffab57cc9236fe4f05dddcb973",
+      "size": 1121
+    },
+    {
+      "path": "advanced_bo/multifidelity/results.jsonl",
+      "git_blob_sha1": "6cd983d615e0e8d7c3d21f51db69e479f987b9a3",
+      "size": 434587
+    },
+    {
+      "path": "advanced_bo/multifidelity/summary.csv",
+      "git_blob_sha1": "dc93af755153669b057537ba23a5a24c742a38ed",
+      "size": 746
+    },
+    {
+      "path": "advanced_bo/preference-contextual/curves.csv",
+      "git_blob_sha1": "1ce19883272d44869324b9b37f4287f8c080ce1f",
+      "size": 4811
+    },
+    {
+      "path": "advanced_bo/preference-contextual/learning_curves.png",
+      "git_blob_sha1": "bef16e4c296444d1812b820bcb906783485aadbc",
+      "size": 159208
+    },
+    {
+      "path": "advanced_bo/preference-contextual/manifest.json",
+      "git_blob_sha1": "06d6c021e46519b53130471be2a60177dca8e779",
+      "size": 1322
+    },
+    {
+      "path": "advanced_bo/preference-contextual/paired.csv",
+      "git_blob_sha1": "1c2bf463ba11448c53492187ee3ad144fcd46b94",
+      "size": 1386
+    },
+    {
+      "path": "advanced_bo/preference-contextual/results.jsonl",
+      "git_blob_sha1": "da0bf243296e73c66d3c40074ab4b8281242a4e9",
+      "size": 289890
+    },
+    {
+      "path": "advanced_bo/preference-contextual/summary.csv",
+      "git_blob_sha1": "0121f3e1766d38b39c313cc3d89701a824046c8c",
+      "size": 683
+    },
+    {
+      "path": "advanced_bo/safe/manifest.json",
+      "git_blob_sha1": "8a21e4b0165d44176743d9c472e9d4b178c2de70",
+      "size": 872
+    },
+    {
+      "path": "advanced_bo/safe/paired.csv",
+      "git_blob_sha1": "5466dcf1d20cc85df634aa4fae7bc47be30e0f81",
+      "size": 876
+    },
+    {
+      "path": "advanced_bo/safe/results.jsonl",
+      "git_blob_sha1": "bb46a2c1fd4fa6101ddfd720b9b4028f9de8db46",
+      "size": 183213
+    },
+    {
+      "path": "advanced_bo/safe/summary.csv",
+      "git_blob_sha1": "613b45e5741eaba121e619f3c99c850f5adfc9a8",
+      "size": 505
+    },
+    {
+      "path": "advanced_bo/transfer/curves.csv",
+      "git_blob_sha1": "460b28d6fe4765ef2a393ae9f66885da4202b283",
+      "size": 2656
+    },
+    {
+      "path": "advanced_bo/transfer/manifest.json",
+      "git_blob_sha1": "e7be43c91bdc42f04d0ebccf5449db7b34eea126",
+      "size": 1120
+    },
+    {
+      "path": "advanced_bo/transfer/paired.csv",
+      "git_blob_sha1": "a6a8c2ca7ca18ff77abf54c4487812cfad74e5a2",
+      "size": 829
+    },
+    {
+      "path": "advanced_bo/transfer/regret.png",
+      "git_blob_sha1": "70e2ef7b029c6f818f059c16db12340a376135b5",
+      "size": 122948
+    },
+    {
+      "path": "advanced_bo/transfer/results.jsonl",
+      "git_blob_sha1": "248da04163ee70f08cab0877d0bdd06ad0d08f4b",
+      "size": 134513
+    },
+    {
+      "path": "advanced_bo/transfer/summary.csv",
+      "git_blob_sha1": "059980e103c9fb648afc49ea30c56c928b715683",
+      "size": 513
+    },
+    {
+      "path": "advanced_bo/turbo/curves.csv",
+      "git_blob_sha1": "9101ce9024ba81b17e1ed4183886922452a331ea",
+      "size": 4826
+    },
+    {
+      "path": "advanced_bo/turbo/manifest.json",
+      "git_blob_sha1": "8ab22cd969d09292c1ed1ca53f10da5c39f0b3d0",
+      "size": 867
+    },
+    {
+      "path": "advanced_bo/turbo/paired.csv",
+      "git_blob_sha1": "6d25705afd23942c833a6e29545e9ea3c8dea40f",
+      "size": 628
+    },
+    {
+      "path": "advanced_bo/turbo/regret.png",
+      "git_blob_sha1": "4f21b90791a37b9c1d1c3e160f93553a2b893583",
+      "size": 177226
+    },
+    {
+      "path": "advanced_bo/turbo/results.jsonl",
+      "git_blob_sha1": "16986fc48203987c9685655a49d3811dba999e66",
+      "size": 392377
+    },
+    {
+      "path": "advanced_bo/turbo/summary.csv",
+      "git_blob_sha1": "ee1c349f083b9cafef03b9f832f7eb34ffd205a0",
+      "size": 613
+    },
+    {
+      "path": "case_studies/binary_quality_constraint/curves.csv",
+      "git_blob_sha1": "66d4eef66067ee272e281891247952fa5283130e",
+      "size": 9986
+    },
+    {
+      "path": "case_studies/binary_quality_constraint/learning-curves.png",
+      "git_blob_sha1": "7dcaeefcd35df1216524616aa90a5d6ae8638f15",
+      "size": 132348
+    },
+    {
+      "path": "case_studies/binary_quality_constraint/manifest.json",
+      "git_blob_sha1": "4c865b02fcda80f1f9aa4a01a5a2a2430c2a2563",
+      "size": 1237
+    },
+    {
+      "path": "case_studies/binary_quality_constraint/paired.csv",
+      "git_blob_sha1": "b0577f85f2ea4c9bcc2de7e0876cc29beecd498f",
+      "size": 1362
+    },
+    {
+      "path": "case_studies/binary_quality_constraint/summary.csv",
+      "git_blob_sha1": "f525b33ede67baee9b2983a3af808ec849d76e9a",
+      "size": 1112
+    },
+    {
+      "path": "case_studies/binary_quality_constraint/trials.jsonl",
+      "git_blob_sha1": "ce19a8e8ef983d493f31657e671781cfc073c126",
+      "size": 95135
+    },
+    {
+      "path": "case_studies/case-inventory.csv",
+      "git_blob_sha1": "6f37bcf9c812e97c2375fbe66d8b3867621dd37a",
+      "size": 1180
+    },
+    {
+      "path": "case_studies/concrete_process_window/candidate-window.csv",
+      "git_blob_sha1": "60c949233f346b06622e8e620b2dee605d04b328",
+      "size": 10659
+    },
+    {
+      "path": "case_studies/concrete_process_window/manifest.json",
+      "git_blob_sha1": "0339f3a36c7a787923653626d336debd952d3134",
+      "size": 828
+    },
+    {
+      "path": "case_studies/concrete_process_window/replays.jsonl",
+      "git_blob_sha1": "6eabc45ae59de99f8357afe73392781f55aa6e1d",
+      "size": 63907
+    },
+    {
+      "path": "case_studies/concrete_process_window/validation.csv",
+      "git_blob_sha1": "fac0d5538a1f381d3e5c0dbf0bc5e979687c0e7e",
+      "size": 1504
+    },
+    {
+      "path": "case_studies/concrete_process_window/window.png",
+      "git_blob_sha1": "59c5f35e9551a18d2155323e1d408d54a0bff41f",
+      "size": 92933
+    },
+    {
+      "path": "case_studies/concrete.jsonl",
+      "git_blob_sha1": "a97ea7b5eb909b72583b94ea1ff5edb0dc7a96e6",
+      "size": 354106
+    },
+    {
+      "path": "case_studies/cost/cost-curves.png",
+      "git_blob_sha1": "9e04f5ccd1b5688ef48c2a7f11d889b7fcc8dce5",
+      "size": 49705
+    },
+    {
+      "path": "case_studies/cost/curves.csv",
+      "git_blob_sha1": "8f0ab986f898438d184dc0f6f64633e86078b67d",
+      "size": 20268
+    },
+    {
+      "path": "case_studies/cost/manifest.json",
+      "git_blob_sha1": "890c8239ba3a14f156042900f071ee1d7330a8ff",
+      "size": 1146
+    },
+    {
+      "path": "case_studies/cost/paired.csv",
+      "git_blob_sha1": "e1d8cf06d524524010aeb0e894973146000f902c",
+      "size": 2042
+    },
+    {
+      "path": "case_studies/cost/summary.csv",
+      "git_blob_sha1": "54ad81e023deb59ed463f4a1265eba256f4dfa86",
+      "size": 5072
+    },
+    {
+      "path": "case_studies/cost/trials.jsonl",
+      "git_blob_sha1": "d7a6a479253cf25bedbc0b9e211e09bead6508da",
+      "size": 341048
+    },
+    {
+      "path": "case_studies/curves.csv",
+      "git_blob_sha1": "2930b23817a71c5287e4cf49b9ff66ea8719daf1",
+      "size": 11412
+    },
+    {
+      "path": "case_studies/energy.jsonl",
+      "git_blob_sha1": "62dc21bb78563bd7298ce723b4968392e0b5e831",
+      "size": 356253
+    },
+    {
+      "path": "case_studies/extended/airfoil.jsonl",
+      "git_blob_sha1": "281ec7e4421be4e80397f9c7f980e109d9e1f62a",
+      "size": 214086
+    },
+    {
+      "path": "case_studies/extended/curves.csv",
+      "git_blob_sha1": "3abd166cfa1578d6b6a691dd58a55ca69cad5ea0",
+      "size": 11265
+    },
+    {
+      "path": "case_studies/extended/learning-curves.png",
+      "git_blob_sha1": "560fe4d5720740226d275d53f2d86df01c0ed655",
+      "size": 262717
+    },
+    {
+      "path": "case_studies/extended/manifest.json",
+      "git_blob_sha1": "12b780a23b0ba6f10291b721258690e6bcf1c93a",
+      "size": 2094
+    },
+    {
+      "path": "case_studies/extended/paired.csv",
+      "git_blob_sha1": "e7d59c75e59f0264807bc49d9d8e26912bdbd2f9",
+      "size": 3223
+    },
+    {
+      "path": "case_studies/extended/slump.jsonl",
+      "git_blob_sha1": "2ed670ebfddd9ea31acc75ddc6b2c613e3afb0c2",
+      "size": 214231
+    },
+    {
+      "path": "case_studies/extended/summary.csv",
+      "git_blob_sha1": "746404299f69dbecbbd3110a09fb840f1fb60af4",
+      "size": 10503
+    },
+    {
+      "path": "case_studies/extended/yacht.jsonl",
+      "git_blob_sha1": "e58ce9ecbb83bdbb7af01d97f9f3d46dc6f0de95",
+      "size": 196045
+    },
+    {
+      "path": "case_studies/learning-curves.png",
+      "git_blob_sha1": "788d892eca80d5c156181b61a22ee9070f4e35b1",
+      "size": 201770
+    },
+    {
+      "path": "case_studies/learning/curves.csv",
+      "git_blob_sha1": "fe4966ea6c0051a3569b2ae72aee281e058f1f00",
+      "size": 26916
+    },
+    {
+      "path": "case_studies/learning/descriptors.jsonl",
+      "git_blob_sha1": "3b9d1507fedbd17671bbeb22ec5d3b062725b049",
+      "size": 159645
+    },
+    {
+      "path": "case_studies/learning/learning-curves.png",
+      "git_blob_sha1": "5c58abeb821e07c7cc030c0daec1b3206af73f29",
+      "size": 161820
+    },
+    {
+      "path": "case_studies/learning/manifest.json",
+      "git_blob_sha1": "f3dda390c43bef1c3036a5cefa170927580d30cd",
+      "size": 1671
+    },
+    {
+      "path": "case_studies/learning/paired.csv",
+      "git_blob_sha1": "fc12786cd91eb1c186d5aba7247ad78dacb7bb29",
+      "size": 3537
+    },
+    {
+      "path": "case_studies/learning/steel.jsonl",
+      "git_blob_sha1": "9aaf78822411c8b1cc8c568e487c600aa7353eb9",
+      "size": 227552
+    },
+    {
+      "path": "case_studies/learning/summary.csv",
+      "git_blob_sha1": "c95f0e856710b749193f911cea5155b208373a84",
+      "size": 4135
+    },
+    {
+      "path": "case_studies/manifest.json",
+      "git_blob_sha1": "edcc845e8b37ddb6fccce2fc7c48c013294d55cd",
+      "size": 1595
+    },
+    {
+      "path": "case_studies/materials/curves.csv",
+      "git_blob_sha1": "7a0bd1dd6ee73801e33bcfb5f68815c46d74cf8f",
+      "size": 11846
+    },
+    {
+      "path": "case_studies/materials/learning-curves.png",
+      "git_blob_sha1": "54effab99bb80c36fe9965d9011ea704249ec7c7",
+      "size": 239494
+    },
+    {
+      "path": "case_studies/materials/manifest.json",
+      "git_blob_sha1": "d36ff722bed6b7d4f5392b1b797307fc38c6c56e",
+      "size": 1877
+    },
+    {
+      "path": "case_studies/materials/paired.csv",
+      "git_blob_sha1": "34d8d1e9cec733fe0e37e2ea64aab76e17c98c80",
+      "size": 976
+    },
+    {
+      "path": "case_studies/materials/summary.csv",
+      "git_blob_sha1": "0c0062c5bf94fc632a10bd1ec860f08e9c3558c6",
+      "size": 3488
+    },
+    {
+      "path": "case_studies/materials/supercon.jsonl",
+      "git_blob_sha1": "7cc300a47b8a9b563d525ea30df8d39e251eee46",
+      "size": 217214
+    },
+    {
+      "path": "case_studies/materials/titanium.jsonl",
+      "git_blob_sha1": "e272b2bf3ffd5f7d76318e35f942305b92c97df4",
+      "size": 191422
+    },
+    {
+      "path": "case_studies/observational_classification/curves.csv",
+      "git_blob_sha1": "e79de49d186eb6364b17f2d65eaa0abe16655ce6",
+      "size": 15363
+    },
+    {
+      "path": "case_studies/observational_classification/learning-curves.png",
+      "git_blob_sha1": "9fd777755665acc2838e673114390bd4cd8d302d",
+      "size": 219767
+    },
+    {
+      "path": "case_studies/observational_classification/manifest.json",
+      "git_blob_sha1": "fd647c802d0b5b7ffed54652cf1c7972531f36f1",
+      "size": 1707
+    },
+    {
+      "path": "case_studies/observational_classification/paired.csv",
+      "git_blob_sha1": "6112013480630e66c144f66df5e8f0d002b29712",
+      "size": 2064
+    },
+    {
+      "path": "case_studies/observational_classification/summary.csv",
+      "git_blob_sha1": "a07689cfe1b1ca45453f1c7c80487e0d8f3c9825",
+      "size": 3137
+    },
+    {
+      "path": "case_studies/observational_classification/trials.jsonl",
+      "git_blob_sha1": "ef53f6e324007601b54c148165ec2164affb2ba8",
+      "size": 370684
+    },
+    {
+      "path": "case_studies/paired.csv",
+      "git_blob_sha1": "88d5edf7db0b5e89c5ee08c68bae27968c46a6ef",
+      "size": 2406
+    },
+    {
+      "path": "case_studies/summary.csv",
+      "git_blob_sha1": "58bd93f56bc24e141ec4616edb61ccf7241ff6ee",
+      "size": 7280
+    },
+    {
+      "path": "optimization/curves.csv",
+      "git_blob_sha1": "c9927362d2d7bd6874f5764581e2112db3e35ddc",
+      "size": 348338
+    },
+    {
+      "path": "optimization/failures.csv",
+      "git_blob_sha1": "8eb50a4425d7b4b229844fe01955ab0154ec5b98",
+      "size": 353
+    },
+    {
+      "path": "optimization/feasibility.csv",
+      "git_blob_sha1": "13a03e11aa9a7add25077972ae42eb2a4929f1a2",
+      "size": 744
+    },
+    {
+      "path": "optimization/figures/branin_currin-q1-n12-b72-A.png",
+      "git_blob_sha1": "1f6b08f6389b249ee5ec71ea3696c3603f69d81b",
+      "size": 145186
+    },
+    {
+      "path": "optimization/figures/branin_currin-q1-n12-b72-B.png",
+      "git_blob_sha1": "d10361c5d910ee7fceda87c89231effb64149245",
+      "size": 69981
+    },
+    {
+      "path": "optimization/figures/branin_currin-q1-n12-b72-C.png",
+      "git_blob_sha1": "f79f116176df9a42603cdcf39ccd91cc91b21aee",
+      "size": 63698
+    },
+    {
+      "path": "optimization/figures/branin-q1-n8-b48-A.png",
+      "git_blob_sha1": "85fadab172229f69a71db5fb676962934d569df3",
+      "size": 150574
+    },
+    {
+      "path": "optimization/figures/branin-q1-n8-b48-B.png",
+      "git_blob_sha1": "9295a11340d9fb12639854f21cf99aa426db7687",
+      "size": 59927
+    },
+    {
+      "path": "optimization/figures/branin-q1-n8-b48-C.png",
+      "git_blob_sha1": "08c3756a4e088e38a8db1f896b6b847d705e0ceb",
+      "size": 54847
+    },
+    {
+      "path": "optimization/figures/c2_dtlz2-q1-n12-b72-A.png",
+      "git_blob_sha1": "376e7df2c4d1be3c418168ed62b1ad96fc059897",
+      "size": 110875
+    },
+    {
+      "path": "optimization/figures/categorical_switch-q1-n8-b48-A.png",
+      "git_blob_sha1": "28554734d61966e4762edae9eb4735127bbb1b7b",
+      "size": 81992
+    },
+    {
+      "path": "optimization/figures/constrained_annulus-q1-n8-b48-A.png",
+      "git_blob_sha1": "b6d5dd8f4a227b60d424eaa4bd7111c1243fcba0",
+      "size": 116428
+    },
+    {
+      "path": "optimization/figures/constrained_annulus-q1-n8-b48-C.png",
+      "git_blob_sha1": "de9f0843bb9d618d145246c74b4610fc0f4754f8",
+      "size": 59310
+    },
+    {
+      "path": "optimization/figures/hartmann6-batch-comparison.png",
+      "git_blob_sha1": "3c5eb1d31348efceafa2d4d2cef8e87c17d4c1a8",
+      "size": 174940
+    },
+    {
+      "path": "optimization/figures/hartmann6-q1-n12-b64-A.png",
+      "git_blob_sha1": "a32a856045513e5c12075cde9eb67413c0102afc",
+      "size": 167327
+    },
+    {
+      "path": "optimization/figures/hartmann6-q1-n12-b64-B.png",
+      "git_blob_sha1": "4ec4914692e90b70b60fc01faaddcd5d43c29665",
+      "size": 67923
+    },
+    {
+      "path": "optimization/figures/hartmann6-q1-n12-b64-C.png",
+      "git_blob_sha1": "0f26107b370c751721752d4d1da412461abe9153",
+      "size": 63841
+    },
+    {
+      "path": "optimization/figures/hartmann6-q4-n12-b64-A.png",
+      "git_blob_sha1": "4a8b3969a68ab5c38fbf482a346f0d6618f43010",
+      "size": 157459
+    },
+    {
+      "path": "optimization/figures/mixed_quadratic-q1-n12-b60-A.png",
+      "git_blob_sha1": "53f53b9f7b8ffa2dbb9eb2084920b333a2acb75c",
+      "size": 109661
+    },
+    {
+      "path": "optimization/figures/noisy_quadratic-q1-n8-b48-A.png",
+      "git_blob_sha1": "e66fcbfc1c9df629a7a81e2874b2618f80293f0f",
+      "size": 126038
+    },
+    {
+      "path": "optimization/figures/noisy_quadratic-q1-n8-b48-B.png",
+      "git_blob_sha1": "ab08ca684ea9516c5207dccd319e5cf1f7ec106c",
+      "size": 62835
+    },
+    {
+      "path": "optimization/figures/optuna-sampler-learning-curves.png",
+      "git_blob_sha1": "46d04c4de6760eb8437ecb9375a0f6c19f69cf4b",
+      "size": 174779
+    },
+    {
+      "path": "optimization/figures/paired-final-hypervolume.png",
+      "git_blob_sha1": "f888872bbdaf32f78dda306c4860ad8d74e6df13",
+      "size": 75293
+    },
+    {
+      "path": "optimization/figures/pareto-fronts-seed-100.png",
+      "git_blob_sha1": "69f16c12e10082dd89b9992636804fd803992e15",
+      "size": 96965
+    },
+    {
+      "path": "optimization/manifest.json",
+      "git_blob_sha1": "f126093060fa7f7b02ff976365e055817badc05f",
+      "size": 10844
+    },
+    {
+      "path": "optimization/mixed-coordinate-parity.csv",
+      "git_blob_sha1": "6a11106fe0f2cc7aa8acd0c40a6b14185fac0db2",
+      "size": 425
+    },
+    {
+      "path": "optimization/mixed-discovery.csv",
+      "git_blob_sha1": "5ac027997354c5cd5fcbd788e0a2ed7371b8930d",
+      "size": 518
+    },
+    {
+      "path": "optimization/paired-diagnostics.csv",
+      "git_blob_sha1": "4c5f0d418d979cb026abb010fad60641c6a51f96",
+      "size": 1357
+    },
+    {
+      "path": "optimization/paired.csv",
+      "git_blob_sha1": "27fccab090ba74538acb82f31d808f20b4c1d786",
+      "size": 6438
+    },
+    {
+      "path": "optimization/pareto-diagnostics.csv",
+      "git_blob_sha1": "143150b4feb4f55dcbb79ccce3f02125696abf92",
+      "size": 1364
+    },
+    {
+      "path": "optimization/reused-results.csv",
+      "git_blob_sha1": "6f161af73ce17d315cf190774831af044bfddaf1",
+      "size": 3336
+    },
+    {
+      "path": "optimization/summary.csv",
+      "git_blob_sha1": "ee4d7b4eff95f0f54e8b018092a6a1fd1f44ffa8",
+      "size": 13442
+    },
+    {
+      "path": "optimization/timing-manifest.json",
+      "git_blob_sha1": "b8a716113d77d90113e9ac95faeb9625601e2553",
+      "size": 895
+    },
+    {
+      "path": "optimization/timing-trials.csv",
+      "git_blob_sha1": "74bc84de090ad443aa81436544a65e48c5158c88",
+      "size": 2104
+    },
+    {
+      "path": "optimization/trial-outcomes.csv",
+      "git_blob_sha1": "459a94f45a15fee1576a61082b73a94f3d47a777",
+      "size": 3012
+    },
+    {
+      "path": "optimization/worker-timeouts.csv",
+      "git_blob_sha1": "8595e23bbeb0374f24d2f7fdb404ac37476c5155",
+      "size": 1286
+    },
+    {
+      "path": "surrogates/manifest.json",
+      "git_blob_sha1": "910e249fd21b7392e31022b007401b0930229d89",
+      "size": 907
+    },
+    {
+      "path": "surrogates/outcomes.csv",
+      "git_blob_sha1": "d1b1a3e2e2a7a625865d1797746f2f68879ac804",
+      "size": 1590
+    },
+    {
+      "path": "surrogates/paired.csv",
+      "git_blob_sha1": "07f5083d5a0e12e4f5349094fde3cee09b9889cf",
+      "size": 19519
+    },
+    {
+      "path": "surrogates/predictive-comparison.png",
+      "git_blob_sha1": "f068399bc57e3cdcffb66291066c34ec89ce6d8d",
+      "size": 148729
+    },
+    {
+      "path": "surrogates/probabilistic/manifest.json",
+      "git_blob_sha1": "ba62c0ff9f621991910e88eb0eeb83e8494c45c8",
+      "size": 1478
+    },
+    {
+      "path": "surrogates/probabilistic/outcomes.csv",
+      "git_blob_sha1": "33cc2bba11e389a0d134aad4d789cbc1a62fb0e8",
+      "size": 902
+    },
+    {
+      "path": "surrogates/probabilistic/paired.csv",
+      "git_blob_sha1": "88f007de3672e170f0aac281a009ef3ce2b9e84d",
+      "size": 10998
+    },
+    {
+      "path": "surrogates/probabilistic/results.jsonl",
+      "git_blob_sha1": "494e8efc6604c5d07584798035e8fb2ff1e922ed",
+      "size": 212100
+    },
+    {
+      "path": "surrogates/probabilistic/summary.csv",
+      "git_blob_sha1": "372ea9623ccdabf7a9c031101ba039d363aa37d6",
+      "size": 23393
+    },
+    {
+      "path": "surrogates/results.jsonl",
+      "git_blob_sha1": "6764afc78c1701442ac224c38402c0db38da1f1c",
+      "size": 387662
+    },
+    {
+      "path": "surrogates/scaling/d18.jsonl",
+      "git_blob_sha1": "4a4aff9ae59459c07cb3759ef4fd4654448f57e4",
+      "size": 357291
+    },
+    {
+      "path": "surrogates/scaling/d18/outcomes.csv",
+      "git_blob_sha1": "8f0f589e023fa8517c4e708e7a51815c87163beb",
+      "size": 1198
+    },
+    {
+      "path": "surrogates/scaling/d18/paired.csv",
+      "git_blob_sha1": "eb4572b0814dbfec934eb90bc94b5b7182ee425f",
+      "size": 22784
+    },
+    {
+      "path": "surrogates/scaling/d18/summary.csv",
+      "git_blob_sha1": "826cb2ae349408c4e2d23ede96028400fcb38586",
+      "size": 40638
+    },
+    {
+      "path": "surrogates/scaling/manifest.json",
+      "git_blob_sha1": "aab67dea7ce077455e336e07c743f016ce8e3981",
+      "size": 1500
+    },
+    {
+      "path": "surrogates/scaling/n192.jsonl",
+      "git_blob_sha1": "c29ebca6a98409af2c2c1cc8e7318732c4445567",
+      "size": 357969
+    },
+    {
+      "path": "surrogates/scaling/n192/outcomes.csv",
+      "git_blob_sha1": "8f0f589e023fa8517c4e708e7a51815c87163beb",
+      "size": 1198
+    },
+    {
+      "path": "surrogates/scaling/n192/paired.csv",
+      "git_blob_sha1": "db5353087943b28d2d46f7f20449f1471fe2c4b9",
+      "size": 22770
+    },
+    {
+      "path": "surrogates/scaling/n192/summary.csv",
+      "git_blob_sha1": "163f96c8943b2afadf41e3405765fb0676d798be",
+      "size": 40617
+    },
+    {
+      "path": "surrogates/scaling/n48.jsonl",
+      "git_blob_sha1": "e11199203d249219955cf5116e97030e37f00ef6",
+      "size": 357017
+    },
+    {
+      "path": "surrogates/scaling/n48/outcomes.csv",
+      "git_blob_sha1": "8f0f589e023fa8517c4e708e7a51815c87163beb",
+      "size": 1198
+    },
+    {
+      "path": "surrogates/scaling/n48/paired.csv",
+      "git_blob_sha1": "24b79ba70cfe8ae867e2ec2c89dd1302c9094de3",
+      "size": 22674
+    },
+    {
+      "path": "surrogates/scaling/n48/summary.csv",
+      "git_blob_sha1": "d8a654d83bbe56d036bc7938cbd6dfaeb4ae5464",
+      "size": 40750
+    },
+    {
+      "path": "surrogates/scaling/noise030.jsonl",
+      "git_blob_sha1": "7bde5cee0cda743b23d3e975aeba2dab4122da07",
+      "size": 359223
+    },
+    {
+      "path": "surrogates/scaling/noise030/outcomes.csv",
+      "git_blob_sha1": "8f0f589e023fa8517c4e708e7a51815c87163beb",
+      "size": 1198
+    },
+    {
+      "path": "surrogates/scaling/noise030/paired.csv",
+      "git_blob_sha1": "ea81c794ceaf7b38c5bb136daee177d8c67e60b8",
+      "size": 22772
+    },
+    {
+      "path": "surrogates/scaling/noise030/summary.csv",
+      "git_blob_sha1": "544d3e40af23f2c791bc7ab1a58a87adbd31f3e6",
+      "size": 40716
+    },
+    {
+      "path": "surrogates/scaling/paired-profiles.csv",
+      "git_blob_sha1": "2e6a456f9c445655f42d1d43f70c24508e8ce206",
+      "size": 37810
+    },
+    {
+      "path": "surrogates/scaling/reference.jsonl",
+      "git_blob_sha1": "94d8d2410a34eafb06ad05a287a82f03417a1892",
+      "size": 360379
+    },
+    {
+      "path": "surrogates/scaling/reference/outcomes.csv",
+      "git_blob_sha1": "8f0f589e023fa8517c4e708e7a51815c87163beb",
+      "size": 1198
+    },
+    {
+      "path": "surrogates/scaling/reference/paired.csv",
+      "git_blob_sha1": "fa36882d317a86a9840c3f28f240ce788146b58c",
+      "size": 22780
+    },
+    {
+      "path": "surrogates/scaling/reference/summary.csv",
+      "git_blob_sha1": "555ee74d08fe964480fd23cc8a791cf2dcb9770d",
+      "size": 40717
+    },
+    {
+      "path": "surrogates/scaling/training-size.png",
+      "git_blob_sha1": "3cc9d7684d8a09a13a60cb03203ac15cdc8aef87",
+      "size": 135176
+    },
+    {
+      "path": "surrogates/summary.csv",
+      "git_blob_sha1": "183afa10d3168729675f22395adae1084e2a1b76",
+      "size": 34680
+    },
+    {
+      "path": "workflows/api-results.json",
+      "git_blob_sha1": "9b46bf1c6c2b7aa39b2f0ea4be7c94ec92634ec8",
+      "size": 35542
+    }
+  ]
+}

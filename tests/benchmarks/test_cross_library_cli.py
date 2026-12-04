@@ -163,3 +163,106 @@ def test_feasibility_summary_separates_initial_points_from_proposals(monkeypatch
     assert summary["proposal_feasible_runs"] == 1
     assert summary["recovered_runs"] == 1
     assert summary["median_proposal_violation_fraction"] == 0.5
+
+
+def test_domain_helpers_are_importable_packages() -> None:
+    """Legacy helper imports and nested runner imports must share a package."""
+    code = """
+import importlib.util
+from pathlib import Path
+import sys
+
+root = Path(sys.argv[1])
+sys.path.insert(0, str(root))
+for name, runner in (
+    ("surrogates", "surrogate_comparison.py"),
+    ("acquisition_optimizers", "optimizer_domain_comparison.py"),
+):
+    spec = importlib.util.find_spec(name)
+    assert spec is not None and spec.submodule_search_locations is not None
+    assert Path(spec.origin) == root / name / "__init__.py"
+    assert (Path(spec.origin).parent / runner).is_file()
+"""
+    subprocess.run(
+        [sys.executable, "-c", code, str(SCRIPT.parent)],
+        check=True,
+        timeout=30,
+    )
+
+
+def test_reorganized_cli_help_and_legacy_entry_points(tmp_path: Path) -> None:
+    """Check representative commands without fitting models or downloading data."""
+    root = SCRIPT.parent
+    env = {
+        **os.environ,
+        "PYTHONPATH": os.pathsep.join(
+            [str(root), str(root.parent), os.environ.get("PYTHONPATH", "")]
+        ),
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+    }
+    for relative in (
+        "optimization/run.py",
+        "surrogates/surrogate_comparison.py",
+        "acquisition_optimizers/optimizer_domain_comparison.py",
+        "active_learning/active_learning_comparison.py",
+        "advanced_bo/turbo_comparison.py",
+        "case_studies/case_study_inventory.py",
+    ):
+        canonical = root / relative
+        legacy = root / canonical.name
+        for script in (canonical, legacy):
+            result = subprocess.run(
+                [sys.executable, str(script), "--help"],
+                cwd=tmp_path,
+                env=env,
+                capture_output=True,
+                text=True,
+                timeout=90,
+            )
+            assert result.returncode == 0, f"{script}: {result.stderr}"
+            assert "usage:" in result.stdout.lower(), str(script)
+    assert not list(tmp_path.iterdir())
+
+
+def test_legacy_cli_without_pythonpath(tmp_path: Path) -> None:
+    """Documented legacy entry points must work without a custom import path."""
+    env = {**os.environ, "OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1"}
+    env.pop("PYTHONPATH", None)
+    for name in (
+        "run.py",
+        "surrogate_comparison.py",
+        "optimizer_domain_comparison.py",
+        "active_learning_comparison.py",
+        "turbo_comparison.py",
+        "case_study_inventory.py",
+    ):
+        result = subprocess.run(
+            [sys.executable, str(SCRIPT.parent / name), "--help"],
+            cwd=tmp_path,
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=90,
+        )
+        assert result.returncode == 0, f"{name}: {result.stderr}"
+        assert "usage:" in result.stdout.lower(), name
+
+
+def test_archived_case_inventory_reproduces_published_csv(tmp_path: Path) -> None:
+    """Reconcile archived manifests, trials and summaries without new evaluations."""
+    root = SCRIPT.parent
+    archived = root / "results" / "case_studies" / "case-inventory.csv"
+    result = subprocess.run(
+        [sys.executable, str(root / "case_study_inventory.py")],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=90,
+    )
+    expected = list(csv.DictReader(archived.read_text(encoding="utf-8").splitlines()))
+    actual = list(csv.DictReader(result.stdout.splitlines()))
+    assert expected
+    assert actual == expected
+    assert not list(tmp_path.iterdir())

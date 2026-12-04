@@ -1,6 +1,6 @@
 # Cross-library benchmark
 
-Phase 3 establishes an executable CPU comparison for robotorchan, BoTorch, Ax,
+The CPU benchmark establishes an executable CPU comparison for robotorchan, BoTorch, Ax,
 Optuna, BayBE and BoFire. It also provides Random and Sobol baselines.
 Comparisons use the existing benchmark problems, trajectory format and metrics.
 
@@ -9,9 +9,21 @@ Comparisons use the existing benchmark problems, trajectory format and metrics.
 | Location | Contents |
 | --- | --- |
 | [Public comparison reports](../../docs/benchmarks/cross_library/README.md) | Japanese and English reports, reproduction instructions, and verification record |
-| [Benchmark notebooks](../../examples/notebooks/benchmarks/README.md) | Executable examples and a cross-library notebook that reads archived results |
-| `benchmarks/cross_library/` | Runners, adapters, configurations, lockfiles, and analysis code |
-| `benchmarks/cross_library/phase*-results/` | Archived manifests, execution records, summaries, and figures grouped by campaign |
+| [Benchmark notebooks](../notebooks/README.md) | Executable examples and a cross-library notebook that reads archived results |
+| `benchmarks/cross_library/` | Compatibility entry points and shared benchmark helpers |
+| `benchmarks/cross_library/optimization/` | Optimization runner, campaign launcher, adapters and statistical analysis |
+| `benchmarks/cross_library/surrogates/` | Surrogate-model comparison, probabilistic prediction, scaling runners, reports and plots |
+| `benchmarks/cross_library/acquisition_optimizers/` | Acquisition-optimizer domain comparison runner, reports and plots |
+| `benchmarks/cross_library/workflows/` | Public API comparison probes and examples |
+| `benchmarks/cross_library/common/` | Shared surrogate and optimizer statistical summaries |
+| `benchmarks/cross_library/case_studies/` | Real-data, materials, cost-aware, binary quality and process-window runners, reports and coverage inventory |
+| `benchmarks/cross_library/active_learning/` | Active learning comparison runners and reports |
+| `benchmarks/cross_library/advanced_bo/` | Advanced BO comparison runners and reports (TuRBO, Safe BO, multi-fidelity, transfer, combinatorial, preference/contextual, causal, decoupled, robust and lookahead) |
+| Migrated runner, report and plot entry points | Backward-compatible CLI and Python import entry points |
+| `benchmarks/cross_library/results/` | Archived manifests, execution records, summaries, and figures grouped by campaign |
+
+The canonical experiment configurations are in `optimization/`, the result schema in
+`common/`, and dependency locks in `requirements/`. Legacy Python entry points remain available for compatibility. Configuration, schema and lock files now use only their canonical locations. Historical manifests retain the original campaign provenance.
 
 ## Reproduce the smoke run
 
@@ -20,7 +32,7 @@ From the repository root on Linux x86_64, create a separate CPython 3.12 environ
 ```sh
 python3.12 -m venv .venv-benchmark
 . .venv-benchmark/bin/activate
-python -m pip install --require-hashes -r benchmarks/cross_library/requirements-linux-x86_64-py312.lock
+python -m pip install --require-hashes -r benchmarks/cross_library/requirements/requirements-linux-x86_64-py312.lock
 python -m pip install --no-deps -e .
 python -m pip check
 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
@@ -44,7 +56,7 @@ against the budget, and its multiple-trial request is reported as such.
 BayBE and BoFire use library-managed batch recommendations. The evidence
 shows the public batch count, while the result metadata identifies the batch
 method. The initial experiments may include repeated settings when permitted.
-For Phase 4, fix the allowed repetition rules per problem and account for
+For quantitative comparisons, fix the allowed repetition rules per problem and account for
 any upstream rejection in the result report.
 
 ## Data contract
@@ -67,7 +79,7 @@ directions are retained in logged observations. Regret and hypervolume are
 evaluated on the truth trajectory. Empty feasible history yields null regret
 and zero hypervolume when defined.
 
-JSONL output uses [schema version 1](result.schema.json). Every record contains the cell, seed,
+JSONL output uses [schema version 1](common/result.schema.json). Every record contains the cell, seed,
 distribution version, commit, environment, algorithm, batch method, initial
 data and ID, evaluation count and cost, observations, metrics, timing, status
 and error. The nested `trajectory` reuses
@@ -89,17 +101,17 @@ BoTorch 0.18.1, Ax 1.3.1, Optuna 5.1.0, BayBE 0.15.2 and BoFire 0.5.0.
 The optional comparison dependencies are confined to this environment.
 Additional execution adapters for isolated or specialist libraries, including
 Vizier, Trieste, SMAC3, OpenBox and pymoo, need separate validation before their
-Phase 4 cells are used. The current adapter contract covers synchronous BO.
+quantitative comparison cells are used. The current adapter contract covers synchronous BO.
 Pool AL, asynchronous evaluation and cost-budget stopping have their own
-benchmark contracts. Statistical performance evaluation is covered in Phase 4.
+benchmark contracts. Statistical performance evaluation is covered in the optimization campaign.
 
-## Phase 4 quantitative protocol
+## quantitative protocol
 
-See the [Phase 4 results](phase4-results/README.md) for the campaign report,
+See the [Optimization campaign results](results/optimization/README.md) for the campaign report,
 summary tables, learning curves and exact run configuration.
 
-The [Phase 4 configuration](phase4.json) lists 69 cells runnable with the
-Phase 3 adapters. Use the same lock and record separate campaigns for pilot
+The [Optimization campaign configuration](optimization/comparison_campaign.json) lists 69 cells runnable with the
+CPU benchmark adapters. Use the same lock and record separate campaigns for pilot
 seeds 10–19 and final seeds 100–124. The process launcher retains an exit
 record and worker log for every cell and seed. Start with a subset of cells
 to estimate time and memory before allocating the remaining budget.
@@ -109,10 +121,10 @@ python benchmarks/cross_library/campaign.py \
   --problems branin --modes A \
   --libraries robotorchan botorch optuna random sobol \
   --seeds $(seq 100 124) --workers 4 --timeout 720 \
-  --output-dir results/phase4-branin
-python benchmarks/cross_library/analyze.py results/phase4-branin/results.jsonl \
-  --manifest results/phase4-branin/manifest.json \
-  --output-dir results/phase4-branin-report --plots
+  --output-dir results/optimization-branin
+python benchmarks/cross_library/analyze.py results/optimization-branin/results.jsonl \
+  --manifest results/optimization-branin/manifest.json \
+  --output-dir results/optimization-branin-report --plots
 ```
 
 The analyzer checks for duplicate runs, mismatched initial observation
@@ -142,55 +154,62 @@ the generation strategy and transformations. Mode C for OSS Vizier and
 TuRBO requires the corresponding adapters. The BoFire constrained default
 cell also represents the identical Mode C setting.
 
-## Phase 5 standalone comparisons
+## standalone comparisons
 
-See the [Phase 5 protocol and first campaign](phase5-results/README.md)
+See the [Surrogate comparison](results/surrogates/README.md) and [acquisition optimizer comparison](results/acquisition_optimizers/README.md)
 for fixed-split surrogate prediction, calibration metrics and fixed-acquisition
 optimizer comparisons.
 
-## Phase 6 advanced BO comparisons
+## advanced BO comparisons
 
-See the [advanced BO benchmark campaigns](phase6-results/README.md) for
+See the [advanced BO benchmark campaigns](results/advanced_bo/README.md) for
 high-dimensional trust-region BO, budgeted multi-fidelity BO, Safe BO, transfer BO,
 combinatorial BO, preference BO, contextual BO, causal BO, decoupled BO,
 input-robust BO, and lookahead BO. The report maps each planned area to an
 executed comparison or a theoretical reference and includes seed-paired
 estimates and reproducibility instructions.
 
-## Phase 7 active learning comparisons
+All seven advanced BO runners retain their original CLI paths. Their implementations
+live in `advanced_bo/`. This includes the multi-fidelity, transfer, combinatorial,
+preference/contextual and combined advanced BO campaigns.
+From `benchmarks/cross_library`, the equivalent module entry points are
+`python -m advanced_bo.turbo_comparison --help` and
+`python -m advanced_bo.safe_bo_comparison --help`.
 
-See the [Phase 7 active learning report](phase7-results/README.md) for
+## active learning comparisons
+
+See the [Active learning comparison report](results/active_learning/README.md) for
 paired label-budget experiments with regression, binary classification,
 multiclass classification, ordinal regression and level-set estimation,
 including batch selection and corrupted training feedback.
 
-## Phase 8 API and workflow comparisons
+## API and workflow comparisons
 
-The [Phase 8 report](phase8-results/README.md) compares public API calls,
+The [API and workflow comparison report](results/workflows/README.md) compares public API calls,
 DataFrame workflows, batching, history restoration, external evaluation,
 extensibility and software adoption conditions with executable examples.
 
-## Phase 9 practical dataset benchmarks
+## practical dataset benchmarks
 
-The [Phase 9 report](phase9-results/README.md) covers budgeted candidate
+The [Real-data case study report](results/case_studies/README.md) covers budgeted candidate
 selection and active learning on public engineering and materials datasets.
 The paired offline runs include observed constraints, high-dimensional input,
 and multiclass defect labels, with checksum-verified source data.
 
-The [observational classification cases](observational-classification-results/README.md) extend
+The [observational classification cases](results/case_studies/observational_classification/README.md) extend
 the practical comparisons with ordinal wine quality and binary rice variety
 benchmarks under small label budgets.
 
-## Phase 10 cross-campaign analysis
+## cross-campaign analysis
 
-The [Phase 10 report](phase10-results/README.md) synthesizes the campaign
+The [Cross-campaign analysis](results/findings_and_validation/README.md) synthesizes the campaign
 evidence, defines the limits of matched comparisons, documents the artifact
 audit fix, and prioritizes follow-up work.
 
-## Phase 11 reports and notebook
+## reports and notebook
 
 Read the [Japanese report](../../docs/benchmarks/cross_library/README.md) or
 [English report](../../docs/benchmarks/cross_library/report_en.md). The
 [reproduction guide](../../docs/benchmarks/cross_library/reproduction.md) links
-the archived evidence, a [comparison notebook](../../examples/notebooks/benchmarks/cross_library_comparison.ipynb), and a
+the archived evidence, a [comparison notebook](../notebooks/cross_library_comparison.ipynb), and a
 two-seed matched campaign.

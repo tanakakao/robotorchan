@@ -66,6 +66,6 @@
 
 - [Safe BO日本語利用ガイド](../../examples/notebooks/50_safe_bo_usage_guide.ipynb)：設定、学習、候補提案、観測登録、再学習、探索モード切替
 - [Safe BO Mixed・qバッチ利用例](../../examples/notebooks/51_safe_bo_mixed_q_batch.ipynb)：Mixed入力、q>1、ask/tell、探索モード
-- [Safe BO比較実験](../../examples/notebooks/benchmarks/57_safe_bo_benchmark.ipynb)：予測平均制約、保守的信頼区間、安全集合内探索の比較
+- [Safe BO比較実験](../../benchmarks/notebooks/safe_bo.ipynb)：予測平均制約、保守的信頼区間、安全集合内探索の比較
 
 両Notebookは手動実行対象であり、登録や構文検査だけでは実行成功の証拠にならない。

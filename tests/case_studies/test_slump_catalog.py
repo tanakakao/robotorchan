@@ -27,7 +27,7 @@ def test_slump_snapshot_matches_archived_measurements(tmp_path):
     assert pool.constraint.bounds == (10.0, 20.0)
     assert pool.feasible(pool.y).sum().item() == 24
     assert pool.y[pool.feasible(pool.y), 0].max().item() == 43.95
-    archive = BENCH / "binary-quality-constraint-results"
+    archive = BENCH / "results" / "case_studies" / "binary_quality_constraint"
     manifest = json.loads((archive / "manifest.json").read_text(encoding="utf-8"))
     check_source_checksum(manifest["source_sha256"])
     with (archive / "trials.jsonl").open(encoding="utf-8") as stream:

@@ -50,7 +50,7 @@ def test_statistical_summary_preserves_paired_seed_shape() -> None:
 def test_notebook_and_report_document_same_experiment() -> None:
     """Keep the reproducibility parameters aligned across code and report."""
     root = Path(__file__).resolve().parents[2]
-    notebook_path = root / "examples/notebooks/benchmarks/55_heterogeneous_bo_benchmark.ipynb"
+    notebook_path = root / "benchmarks/notebooks/heterogeneous_bo.ipynb"
     notebook = json.loads(notebook_path.read_text(encoding="utf-8"))
     source = "\n".join(
         "".join(cell["source"]) for cell in notebook["cells"] if cell["cell_type"] == "code"

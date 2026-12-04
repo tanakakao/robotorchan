@@ -29,7 +29,7 @@ def test_snapshot_matches_published_trials(case, group, shape, width):
     assert inputs.shape == shape
     assert not inputs.duplicated().any()
     assert outcomes.shape == (shape[0], width)
-    report = BENCH / "phase9-results" / group
+    report = BENCH / "results/case_studies" / group
     manifest = json.loads((report / "manifest.json").read_text(encoding="utf-8"))
     with (report / f"{case}.jsonl").open(encoding="utf-8") as stream:
         rows = list(map(json.loads, stream))

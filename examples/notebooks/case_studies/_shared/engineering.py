@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from benchmarks.cross_library.phase9 import SOURCES, Pool, build_pool, read_source
+from benchmarks.cross_library.real_data_comparison import SOURCES, Pool, build_pool, read_source
 
 
 def load_engineering_case(benchmark_dir: Path, cache: Path, case: str) -> tuple[pd.DataFrame, Pool]:
@@ -21,7 +21,7 @@ def published_engineering_results(
     archive: Path, case: str, pool: Pool, manifest: dict
 ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     """Recompute the saved benchmark curves and paired intervals from validated trials."""
-    from phase9_report import summarize, verify
+    from real_data_comparison_report import summarize, verify
 
     spec = manifest["cases"][case]
     if spec["source_sha256"] != SOURCES[case][1] or spec["candidates"] != len(pool.x):

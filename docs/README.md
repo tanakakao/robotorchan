@@ -23,7 +23,7 @@
 
 - [62: 個別Factory](../examples/notebooks/62_unified_factories.ipynb)
 - [63: Capability・Recommendation](../examples/notebooks/63_capability_recommendation.ipynb)
-- [64: Study・Benchmark](../examples/notebooks/benchmarks/64_unified_study_benchmark.ipynb)
+- [64: Study・Benchmark](../benchmarks/notebooks/unified_study.ipynb)
 
 ### 理論を学びたい
 
@@ -34,14 +34,14 @@
 - [Safe BOの理論](theory/25_safe_bayesian_optimization.md)
 - [Safe BOの実装ガイド](optimization/safe_bayesian_optimization.md)
 - [日本語利用Notebook](../examples/notebooks/50_safe_bo_usage_guide.ipynb)
-- [比較Notebook](../examples/notebooks/benchmarks/57_safe_bo_benchmark.ipynb)
+- [比較Notebook](../benchmarks/notebooks/safe_bo.ipynb)
 
 ### 因果ベイズ最適化を学びたい
 
 - [Causal BOの理論](theory/28_causal_bayesian_optimization.md)
 - [Causal BOの実装ガイド](guide/28_causal_bayesian_optimization.md)
 - [介入候補提案とAsk-and-Tell Notebook](../examples/notebooks/58_causal_bayesian_optimization.ipynb)
-- [Causal BOとGP-BO・Random比較Notebook](../examples/notebooks/benchmarks/59_causal_bo_benchmark.ipynb)
+- [Causal BOとGP-BO・Random比較Notebook](../benchmarks/notebooks/causal_bo.ipynb)
 
 ### 最近のBO拡張を使いたい
 

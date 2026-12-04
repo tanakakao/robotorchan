@@ -21,7 +21,7 @@ def load_classification_case(
     if not (data_dir / f"{case}.zip").is_file():
         raise FileNotFoundError(f"Missing the published data snapshot for {case}.")
     if case == "steel":
-        from phase9_learning import SOURCES, design, load
+        from real_data_learning_comparison import SOURCES, design, load
 
         x, labels = load(case, data_dir)
         pool, test, _ = design(case, x, labels, seed=100)
@@ -50,8 +50,8 @@ def published_classification(
 ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     """Validate the original trial logs and reproduce their aggregate intervals."""
     if case == "steel":
-        from phase9_learning import load
-        from phase9_learning_report import aggregate, verify
+        from real_data_learning_comparison import load
+        from real_data_learning_report import aggregate, verify
 
         raw_x, y = load(case, data_dir)
         expected = {
