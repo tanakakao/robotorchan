@@ -442,9 +442,9 @@ class qDecoupledParticleKnowledgeGradient(AcquisitionFunction):
                 likelihood = likelihood.gather(-1, indices).squeeze(-1)
                 log_likelihood = likelihood.clamp_min(torch.finfo(X.dtype).tiny).log()
                 log_weights = log_weights + log_likelihood.sum(dim=-1)
-                pending_log_weights = pending_log_weights + log_likelihood[
-                    ..., :pending_count
-                ].sum(-1)
+                pending_log_weights = pending_log_weights + log_likelihood[..., :pending_count].sum(
+                    -1
+                )
             else:
                 epsilon = torch.randn(
                     (f, *([1] * (X.ndim - 2)), fantasies.shape[-2], 1),
@@ -455,9 +455,9 @@ class qDecoupledParticleKnowledgeGradient(AcquisitionFunction):
                 residual = observed.unsqueeze(1) - particles.unsqueeze(0)
                 log_likelihood = -residual.square().sum(dim=-1) / (2 * noise)
                 log_weights = log_weights + log_likelihood.sum(-1)
-                pending_log_weights = pending_log_weights + log_likelihood[
-                    ..., :pending_count
-                ].sum(-1)
+                pending_log_weights = pending_log_weights + log_likelihood[..., :pending_count].sum(
+                    -1
+                )
         values = self.utility(decision_samples)
         if values.shape != (n, *X.shape[:-2], len(self.decision_X)):
             raise ValueError("utility must return [particles, *batch, decisions]")
