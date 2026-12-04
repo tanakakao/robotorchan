@@ -1,0 +1,116 @@
+from dataclasses import replace
+
+import pytest
+import torch
+
+from robotorchan.acquisition.temporal_decoupled import TemporalHeterogeneousInformationGain
+from robotorchan.models.temporal.heterogeneous import make_temporal_heterogeneous_model
+from robotorchan.optim.temporal_decoupled import optimize_temporal_decoupled
+from robotorchan.temporal.decoupled_history import TemporalEvaluationHistory
+from robotorchan.workflow.cost_budget import CostBudget
+
+
+def archive():
+    X = torch.tensor(
+        [[0.1, 0.1], [0.2, 0.4], [0.3, 0.8], [0.4, 0.6]], dtype=torch.double
+    )
+    Y = X.new_tensor([[0.1, 0, 0, 0], [0.4, 1, 1, 1], [0.8, 0, 2, 2], [0.6, 1, 1, 2]])
+    mask = torch.ones_like(Y, dtype=torch.bool)
+    arrivals = X[:, :1].expand_as(Y).clone()
+    arrivals[-1, 1:] = X.new_tensor([0.7, 0.8, 0.9])
+    return TemporalEvaluationHistory(
+        X=X,
+        Y=Y,
+        mask=mask,
+        start_times=X[:, 0],
+        end_times=X[:, 0],
+        arrival_times=arrivals,
+        costs=mask.to(X),
+    )
+
+
+def build(history):
+    return make_temporal_heterogeneous_model(
+        history,
+        decision_time=0.5,
+        families=("regression", "binary", "multiclass", "ordinal"),
+        num_classes=(None, 2, 3, 3),
+        max_inducing=3,
+    )
+
+
+def test_heterogeneous_history_and_fit():
+    history = archive()
+    hidden = history.Y.clone()
+    hidden[-1, 1:] = 1000
+    model = build(replace(history, Y=hidden))
+    assert model.num_outputs == 4
+    assert model.entry_num_outputs == (1, 1, 1, 1)
+    assert [len(child.raw_train_X) for child in model.entries] == [4, 3, 3, 3]
+    query = history.X.new_tensor([[0.8, 0.3], [0.8, 0.7]])
+    model[0].fit(optimizer_kwargs={"options": {"maxiter": 2}})
+    assert torch.isfinite(model[0].posterior(query).mean).all()
+    for j, classes in enumerate((2, 3, 3), start=1):
+        model[j].fit(epochs=2)
+        probs = model[j].probability_posterior(query).mean
+        assert probs.shape == (2, classes)
+        torch.testing.assert_close(probs.sum(-1), query.new_ones(2))
+
+
+@pytest.mark.parametrize("q", [1, 2])
+def test_heterogeneous_deadline_information(q):
+    history = archive()
+    model = build(history).eval()
+    X = history.X
+    target = X.new_tensor([[0.95, 0.2], [0.95, 0.8]])
+    mask = torch.ones(q, 4, dtype=torch.bool)
+
+    def arrival(candidate):
+        return candidate[..., 0, None] + candidate.new_tensor([0.01, 0.02, 0.1, 0.3])
+
+    acq = TemporalHeterogeneousInformationGain(
+        model,
+        history,
+        target,
+        mask,
+        X.new_ones(4),
+        (0.01, None, None, None),
+        decision_time=0.5,
+        deadline=0.85,
+        arrival=arrival,
+        num_samples=16,
+    )
+    assert acq.pending_mask.tolist() == [[False, True, True, False]]
+    candidate = X.new_tensor([[0.6, 0.3], [0.6, 0.7]])[:q].unsqueeze(0)
+    torch.manual_seed(21)
+    result = acq(candidate)
+    assert result.shape == (1,) and torch.isfinite(result).all()
+    assert (result >= 0).all()
+    acq.X_evaluation_mask = mask.clone()
+    acq.X_evaluation_mask[:, 3] = False
+    torch.manual_seed(21)
+    torch.testing.assert_close(acq(candidate), result)
+    late = candidate.clone()
+    late[..., 0] = 0.95
+    torch.testing.assert_close(acq(late), X.new_zeros(1))
+    acq.X_evaluation_mask = mask
+    budget = CostBudget(float(q))
+    design, paid, score, cost = optimize_temporal_decoupled(
+        acq,
+        X.new_tensor([[0, 0], [1, 1]]),
+        torch.eye(4, dtype=torch.bool),
+        decision_time=0.5,
+        evaluation_time=0.6,
+        output_costs=X.new_ones(4),
+        budget=budget,
+        q=q,
+        optimizer="sobol",
+        raw_samples=4,
+        optimizer_options={"num_samples": 4},
+        seed=9,
+    )
+    torch.testing.assert_close(design[:, 0], X.new_full((q,), 0.6))
+    assert paid.sum(-1).eq(1).all()
+    assert torch.isfinite(score).all() and cost.item() == q
+    assert budget.spent == 0 and budget.reserved == 0
+    assert torch.equal(acq.X_evaluation_mask, mask)
