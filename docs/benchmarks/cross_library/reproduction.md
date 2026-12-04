@@ -18,7 +18,7 @@ JupyterLabで開く場合は[比較Notebook](../../../benchmarks/notebooks/cross
 The notebook also regenerates the practical-case inventory and compares it with the archived CSV. Run the following standalone check with Python alone.
 
 ```sh
-python benchmarks/cross_library/case_study_inventory.py
+python -m benchmarks.cross_library.case_studies.case_study_inventory
 ```
 
 The inventory reconciles planned seeds, trial status, final budgets, and summary counts. To validate observations against source measurements, use the individual campaign analyzers.

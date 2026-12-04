@@ -8,8 +8,10 @@ from math import isfinite
 from pathlib import Path
 
 import numpy as np
-from comparison_summary import distribution, write_csv
-from observational_classification import BATCH, INITIAL_PER_CLASS, METHODS, ROUNDS, TASKS, load
+
+from ..common.comparison_summary import distribution, write_csv
+from .observational_classification import BATCH, INITIAL_PER_CLASS, METHODS, ROUNDS, TASKS, load
+
 
 METRICS = {
     "wine": ("ranked_probability_score", "ordinal_mae", "log_loss"),

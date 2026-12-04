@@ -190,33 +190,6 @@ for name, runner in (
     )
 
 
-def test_reorganized_cli_help_and_legacy_entry_points(tmp_path: Path) -> None:
-    """Check representative commands without fitting models or downloading data."""
-    root = SCRIPT.parent
-    env = {
-        **os.environ,
-        "PYTHONPATH": os.pathsep.join(
-            [str(root), str(root.parent), os.environ.get("PYTHONPATH", "")]
-        ),
-        "OMP_NUM_THREADS": "1",
-        "OPENBLAS_NUM_THREADS": "1",
-    }
-    for relative in ("case_studies/case_study_inventory.py",):
-        canonical = root / relative
-        legacy = root / canonical.name
-        for script in (canonical, legacy):
-            result = subprocess.run(
-                [sys.executable, str(script), "--help"],
-                cwd=tmp_path,
-                env=env,
-                capture_output=True,
-                text=True,
-                timeout=90,
-            )
-            assert result.returncode == 0, f"{script}: {result.stderr}"
-            assert "usage:" in result.stdout.lower(), str(script)
-    assert not list(tmp_path.iterdir())
-
 
 def test_legacy_cli_without_pythonpath(tmp_path: Path) -> None:
     """Documented legacy entry points must work without a custom import path."""
@@ -224,7 +197,6 @@ def test_legacy_cli_without_pythonpath(tmp_path: Path) -> None:
     env.pop("PYTHONPATH", None)
     for name in (
         "run.py",
-        "case_study_inventory.py",
     ):
         result = subprocess.run(
             [sys.executable, str(SCRIPT.parent / name), "--help"],
@@ -243,7 +215,7 @@ def test_archived_case_inventory_reproduces_published_csv(tmp_path: Path) -> Non
     root = SCRIPT.parent
     archived = root / "results" / "case_studies" / "case-inventory.csv"
     result = subprocess.run(
-        [sys.executable, str(root / "case_study_inventory.py")],
+        [sys.executable, str(root / "case_studies" / "case_study_inventory.py")],
         cwd=tmp_path,
         capture_output=True,
         text=True,
@@ -269,6 +241,9 @@ def test_canonical_domain_cli(tmp_path: Path) -> None:
         "acquisition_optimizers.optimizer_domain_comparison",
         "acquisition_optimizers.optimizer_comparison_report",
         "optimization.run",
+        "case_studies.case_study_inventory",
+        "case_studies.real_data_comparison",
+        "case_studies.observational_classification",
         "advanced_bo.turbo_comparison",
         "advanced_bo.safe_bo_comparison",
         "advanced_bo.advanced_bo_comparison",

@@ -56,9 +56,9 @@ python -m pip install --no-deps --require-hashes \
   -r benchmarks/cross_library/requirements-materials.lock
 export PYTHONPATH=src
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
-python benchmarks/cross_library/materials_cost_comparison.py \
+python -m benchmarks.cross_library.case_studies.materials_cost_comparison \
   --data-dir results/case-studies-materials-data --output results/case-studies-cost
-python benchmarks/cross_library/materials_cost_report.py results/case-studies-cost \
+python -m benchmarks.cross_library.case_studies.materials_cost_report results/case-studies-cost \
   results/case-studies-cost-report --data-dir results/case-studies-materials-data
 ```
 

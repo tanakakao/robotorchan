@@ -32,7 +32,7 @@ To rebuild the snapshots from the original data using the benchmark extraction c
 
 ```sh
 python -m pip install --no-deps --require-hashes -r benchmarks/cross_library/requirements-phase9-materials.lock
-PYTHONPATH=src python benchmarks/cross_library/export_material_case_data.py \
+PYTHONPATH=src python -m benchmarks.cross_library.case_studies.export_material_case_data \
   --data-dir results/material-source-data --output results/material-catalogs
 ```
 

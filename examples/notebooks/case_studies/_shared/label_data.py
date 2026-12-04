@@ -21,14 +21,18 @@ def load_classification_case(
     if not (data_dir / f"{case}.zip").is_file():
         raise FileNotFoundError(f"Missing the published data snapshot for {case}.")
     if case == "steel":
-        from real_data_learning_comparison import SOURCES, design, load
+        from benchmarks.cross_library.case_studies.real_data_learning_comparison import (
+            SOURCES,
+            design,
+            load,
+        )
 
         x, labels = load(case, data_dir)
         pool, test, _ = design(case, x, labels, seed=100)
         pool, test = pool.numpy(), test.numpy()
         scaled = StandardScaler().fit(x[pool]).transform(x)
         return torch.from_numpy(scaled), labels, pool, test, SOURCES[case][2]
-    from observational_classification import SOURCES, load
+    from benchmarks.cross_library.case_studies.observational_classification import SOURCES, load
 
     return (*load(case, data_dir), SOURCES[case][1])
 
@@ -50,8 +54,11 @@ def published_classification(
 ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     """Validate the original trial logs and reproduce their aggregate intervals."""
     if case == "steel":
-        from real_data_learning_comparison import load
-        from real_data_learning_report import aggregate, verify
+        from benchmarks.cross_library.case_studies.real_data_learning_comparison import load
+        from benchmarks.cross_library.case_studies.real_data_learning_report import (
+            aggregate,
+            verify,
+        )
 
         raw_x, y = load(case, data_dir)
         expected = {
@@ -69,7 +76,10 @@ def published_classification(
             raise ValueError("Missing steel trials.")
         tables = aggregate(case, manifest["seeds"], rows)
     else:
-        from observational_classification_report import read_trials, summarize
+        from benchmarks.cross_library.case_studies.observational_classification_report import (
+            read_trials,
+            summarize,
+        )
 
         tables = summarize(*read_trials(archive, data_dir))
 

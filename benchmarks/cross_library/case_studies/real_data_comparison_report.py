@@ -8,10 +8,11 @@ from pathlib import Path
 from statistics import mean
 
 import torch
-from comparison_summary import distribution, write_csv
-from real_data_comparison import load_pool
 
 from robotorchan.benchmarks.multiseed_statistics import compare_paired_bootstrap
+
+from ..common.comparison_summary import distribution, write_csv
+from .real_data_comparison import load_pool
 
 CASE_METRICS = {
     "concrete": ("28-day concrete strength", "MPa", 5.0),

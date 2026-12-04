@@ -7,10 +7,11 @@ from pathlib import Path
 
 import numpy as np
 import torch
-from comparison_summary import distribution, write_csv
-from real_data_learning_comparison import METHODS, SETTINGS, design, load
 
 from robotorchan.benchmarks.multiseed_statistics import compare_paired_bootstrap
+
+from ..common.comparison_summary import distribution, write_csv
+from .real_data_learning_comparison import METHODS, SETTINGS, design, load
 
 METRICS = {
     "steel": ("macro_f1", "balanced_accuracy", "accuracy", "log_loss", "brier", "ece"),

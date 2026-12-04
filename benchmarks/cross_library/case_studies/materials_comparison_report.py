@@ -5,16 +5,13 @@ import json
 from math import isfinite
 from pathlib import Path
 
-import matplotlib
 import torch
 from botorch.utils.multi_objective.pareto import is_non_dominated
-from comparison_summary import distribution, write_csv
-from materials_comparison import indicator, load_catalog, normalized_targets
 
 from robotorchan.benchmarks.multiseed_statistics import compare_paired_bootstrap
 
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
+from ..common.comparison_summary import distribution, write_csv
+from .materials_comparison import indicator, load_catalog, normalized_targets
 
 TITLES = {"supercon": "Superconductor composition", "titanium": "Ti alloy LPBF process"}
 METRICS = {
@@ -163,6 +160,11 @@ def summarize(manifest, catalogs, results):
 
 
 def plot(manifest, catalogs, results, curves, output):
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
     fig, axes = plt.subplots(1, 3, figsize=(14, 4.6), layout="constrained")
     for ax, (case, methods) in zip(axes[:2], manifest["methods"].items(), strict=True):
         for method in methods:
