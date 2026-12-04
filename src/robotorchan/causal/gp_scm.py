@@ -7,7 +7,7 @@ Gaussian Posterior.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from types import MappingProxyType
 from typing import Any
 
@@ -40,6 +40,7 @@ class GPStructuralCausalModel:
         graph: CausalGraph,
         observations: Iterable[CausalObservation],
         *,
+        mechanism_factory: Callable[[str, Tensor, Tensor], SingleTaskGP] | None = None,
         dtype: torch.dtype = torch.double,
         device: torch.device | str | None = None,
     ) -> None:
@@ -59,6 +60,9 @@ class GPStructuralCausalModel:
             ):
                 raise ValueError("Interventions contain nodes absent from the causal graph.")
 
+        if mechanism_factory is not None and not callable(mechanism_factory):
+            raise TypeError("mechanism_factory must be callable.")
+        self.mechanism_factory = mechanism_factory
         self.graph = graph
         self.observations = records
         self.dtype = dtype
@@ -116,7 +120,13 @@ class GPStructuralCausalModel:
             train_y = torch.tensor(
                 [[row[node]] for row in usable], dtype=self.dtype, device=self.device
             )
-            model = SingleTaskGP(train_X=train_x, train_Y=train_y)
+            model = (
+                SingleTaskGP(train_X=train_x, train_Y=train_y)
+                if self.mechanism_factory is None
+                else self.mechanism_factory(node, train_x, train_y)
+            )
+            if not isinstance(model, SingleTaskGP):
+                raise TypeError("mechanism_factory must return a native robotorchan SingleTaskGP.")
             model.fit(optimizer_kwargs=optimizer_kwargs)
             model.eval()
             fitted[node] = model
