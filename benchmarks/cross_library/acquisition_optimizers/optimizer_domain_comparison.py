@@ -6,7 +6,6 @@ import json
 import multiprocessing as mp
 import platform
 import subprocess
-import sys
 from copy import deepcopy
 from importlib.metadata import version
 from itertools import product
@@ -141,9 +140,9 @@ def candidate_metrics(candidate, bounds, q, space, constraints):
 
 def run_seed(job):
     # These reusable fixtures live one level above the cross-library scripts.
-    from high_dimensional.high_dimensional_acqf_optimization import make_problem
+    from benchmarks.high_dimensional.high_dimensional_acqf_optimization import make_problem
 
-    from acquisition_optimizers import CountedAcquisition
+    from . import CountedAcquisition
 
     seed, cases = job
     torch.set_num_threads(1)
@@ -248,7 +247,6 @@ def main():
         parser.error("Use a positive worker count, unique cases and unique positive 32-bit seeds.")
     here = Path(__file__).resolve()
     root = here.parents[3]
-    sys.path.insert(0, str(here.parents[2]))
     lock = here.parents[1] / "requirements" / "requirements-linux-x86_64-py312.lock"
     config = {
         "commit": subprocess.check_output(

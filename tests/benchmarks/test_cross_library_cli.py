@@ -203,8 +203,6 @@ def test_reorganized_cli_help_and_legacy_entry_points(tmp_path: Path) -> None:
     }
     for relative in (
         "optimization/run.py",
-        "surrogates/surrogate_comparison.py",
-        "acquisition_optimizers/optimizer_domain_comparison.py",
         "active_learning/active_learning_comparison.py",
         "advanced_bo/turbo_comparison.py",
         "case_studies/case_study_inventory.py",
@@ -231,8 +229,6 @@ def test_legacy_cli_without_pythonpath(tmp_path: Path) -> None:
     env.pop("PYTHONPATH", None)
     for name in (
         "run.py",
-        "surrogate_comparison.py",
-        "optimizer_domain_comparison.py",
         "active_learning_comparison.py",
         "turbo_comparison.py",
         "case_study_inventory.py",
@@ -265,4 +261,29 @@ def test_archived_case_inventory_reproduces_published_csv(tmp_path: Path) -> Non
     actual = list(csv.DictReader(result.stdout.splitlines()))
     assert expected
     assert actual == expected
+    assert not list(tmp_path.iterdir())
+
+
+def test_canonical_surrogate_and_optimizer_cli(tmp_path: Path) -> None:
+    root = SCRIPT.parent
+    env = {**os.environ, "OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1"}
+    env.pop("PYTHONPATH", None)
+    for module in (
+        "surrogates.surrogate_comparison",
+        "surrogates.probabilistic_surrogate_comparison",
+        "surrogates.surrogate_scaling",
+        "surrogates.surrogate_scaling_report",
+        "acquisition_optimizers.optimizer_domain_comparison",
+        "acquisition_optimizers.optimizer_comparison_report",
+    ):
+        result = subprocess.run(
+            [sys.executable, "-m", f"benchmarks.cross_library.{module}", "--help"],
+            cwd=root.parents[1],
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=90,
+        )
+        assert result.returncode == 0, f"{module}: {result.stderr}"
+        assert "usage:" in result.stdout.lower(), module
     assert not list(tmp_path.iterdir())

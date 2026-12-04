@@ -14,10 +14,10 @@ from importlib.metadata import version
 from pathlib import Path
 
 import torch
-from surrogate_comparison import SURROGATE_PROFILE, TASKS
 from threadpoolctl import threadpool_limits
 
-from surrogates import evaluate_model, make_data, model_methods
+from . import evaluate_model, make_data, model_methods
+from .surrogate_comparison import SURROGATE_PROFILE, TASKS
 
 PROFILES = {
     "reference": SURROGATE_PROFILE,

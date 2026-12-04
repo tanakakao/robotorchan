@@ -80,11 +80,11 @@ medians over the same 25 seeds. The paired table reports seedwise differences.
 
 ```sh
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
-python benchmarks/cross_library/optimizer_domain_comparison.py \
+python -m benchmarks.cross_library.acquisition_optimizers.optimizer_domain_comparison \
   --seeds $(seq 100 124) --workers 7 --output-dir results/acquisition-domains
-python benchmarks/cross_library/optimizer_comparison_report.py \
+python -m benchmarks.cross_library.acquisition_optimizers.optimizer_comparison_report \
   results/acquisition-domains results/acquisition-domains-report
-python benchmarks/cross_library/optimizer_comparison_plot.py \
+python -m benchmarks.cross_library.acquisition_optimizers.optimizer_comparison_plot \
   results/acquisition-domains-report/summary.csv results/acquisition-domains-report/quality-vs-evaluations.png
 ```
 
