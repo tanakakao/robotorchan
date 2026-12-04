@@ -64,15 +64,15 @@ Decoupled BO を比較します。各スクリプトは JSON Lines を標準出�
 学習を含む最小実行例（初期コスト16、総予算20）:
 
 ```bash
-uv run python benchmarks/decoupled_bo.py --problem branin_currin --seeds 0,1 --budget 20 --policies kg > decoupled.jsonl
-uv run --extra examples python benchmarks/decoupled_report.py decoupled.jsonl --metric hypervolume --start 16 --stop 20 --plot decoupled.png
+uv run python benchmarks/advanced_bo/decoupled/decoupled_bo.py --problem branin_currin --seeds 0,1 --budget 20 --policies kg > decoupled.jsonl
+uv run --extra examples python benchmarks/advanced_bo/decoupled/decoupled_report.py decoupled.jsonl --metric hypervolume --start 16 --stop 20 --plot decoupled.png
 ```
 
 材料探索の例:
 
 ```bash
-uv run python benchmarks/decoupled_materials_bo.py --seeds 0,1,2 --weights 0.5 --budget 60 > materials.jsonl
-uv run --extra examples python benchmarks/decoupled_report.py materials.jsonl --metric utility --start 36 --stop 60 --baseline coupled_particle_kg --plot materials.png
+uv run python benchmarks/advanced_bo/decoupled/decoupled_materials_bo.py --seeds 0,1,2 --weights 0.5 --budget 60 > materials.jsonl
+uv run --extra examples python benchmarks/advanced_bo/decoupled/decoupled_report.py materials.jsonl --metric utility --start 36 --stop 60 --baseline coupled_particle_kg --plot materials.png
 ```
 
 - 初期観測も予算に含めます。残予算で評価できない場合は終了します。
