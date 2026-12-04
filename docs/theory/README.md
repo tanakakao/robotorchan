@@ -42,6 +42,7 @@
 - [時系列分類の確率的予測と意思決定](temporal_classification.md)
 - [Dynamic Bayesian Optimization](dynamic_bo.md)
 - [Temporal Active Learning](temporal_active_learning.md)
+- [時間制約下の分離評価・多忠実度・異種観測の意思決定](temporal_decoupled_decision.md)
 - [獲得関数の詳細理論](acquisition/README.md)
 - [候補最適化の詳細理論](optimization/README.md)
 
