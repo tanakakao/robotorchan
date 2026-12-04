@@ -11,9 +11,7 @@ def test_transfer_weights_follow_resolved_regime():
     Y = X.new_zeros((4, 1))
     predictions = X.new_tensor([[0, 2, 1], [0, 2, 1], [2, 0, 1], [2, 0, 1]])
     arrivals = X.new_tensor([0.0, 0.2, 0.9, 1.0])
-    options = dict(
-        available_times=arrivals, half_life=0.1, temperature=0.2, min_target_weight=0.25
-    )
+    options = dict(available_times=arrivals, half_life=0.1, temperature=0.2, min_target_weight=0.25)
     early = temporal_transfer_weights(X, Y, predictions, decision_time=0.8, **options)
     assert early[0] > early[1]
     hidden = Y.clone()
@@ -87,6 +85,4 @@ def test_temporal_taf_fixed_context(q, maximize):
     torch.testing.assert_close(candidate[:, 2], X.new_full((q,), 0.5))
     assert torch.isfinite(value).all()
     with pytest.raises(ValueError, match="target time"):
-        make_temporal_taf(
-            [source], target, weights, reference, target_time=0.7, decision_time=0.4
-        )
+        make_temporal_taf([source], target, weights, reference, target_time=0.7, decision_time=0.4)
