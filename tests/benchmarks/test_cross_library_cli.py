@@ -334,4 +334,6 @@ def test_campaign_and_analysis_canonical_modules(tmp_path: Path) -> None:
         assert {row["library"] for row in csv.DictReader(stream)} == {"random", "sobol"}
     assert (analysis / "paired.csv").is_file()
     assert (analysis / "curves.csv").is_file()
-    assert (analysis / "feasibility.csv").is_file()
+    # Unconstrained problems have no feasibility summary rows.
+    assert all(row["problem_metadata"]["n_constraints"] == 0 for row in records)
+    assert not (analysis / "feasibility.csv").exists()
