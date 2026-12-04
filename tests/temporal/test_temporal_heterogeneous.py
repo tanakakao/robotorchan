@@ -3,7 +3,11 @@ from dataclasses import replace
 import pytest
 import torch
 
-from robotorchan.acquisition.temporal_decoupled import TemporalHeterogeneousInformationGain
+from robotorchan.acquisition.decoupled import qDecoupledParticleKnowledgeGradient
+from robotorchan.acquisition.temporal_decoupled import (
+    TemporalDecoupledParticleKnowledgeGradient,
+    TemporalHeterogeneousInformationGain,
+)
 from robotorchan.models.temporal.heterogeneous import make_temporal_heterogeneous_model
 from robotorchan.optim.temporal_decoupled import optimize_temporal_decoupled
 from robotorchan.temporal.decoupled_history import TemporalEvaluationHistory
@@ -121,3 +125,76 @@ def test_heterogeneous_deadline_information(q):
     assert torch.isfinite(score).all() and cost.item() == q
     assert budget.spent == 0 and budget.reserved == 0
     assert torch.equal(acq.X_evaluation_mask, mask)
+
+
+@pytest.mark.parametrize("q", [1, 2])
+def test_temporal_particle_kg(q):
+    history = archive()
+    torch.manual_seed(19)
+    model = build(history)
+    model[0].fit(optimizer_kwargs={"options": {"maxiter": 2}})
+    for child in model.entries[1:]:
+        child.fit(epochs=2)
+    model.eval()
+    X = history.X
+    target = X.new_tensor([[0.95, 0.2], [0.95, 0.8]])
+    mask = torch.ones(q, 4, dtype=torch.bool)
+
+    def utility(samples):
+        return (
+            samples[0].squeeze(-1)
+            * samples[1][..., 1]
+            * (1 - samples[2][..., 0])
+            * samples[3][..., 2]
+        )
+
+    def arrival(candidate):
+        return candidate[..., 0, None] + candidate.new_tensor([0.01, 0.02, 0.1, 0.3])
+
+    base = qDecoupledParticleKnowledgeGradient(
+        model,
+        target,
+        utility,
+        mask,
+        (0.01, None, None, None),
+        num_particles=16,
+        num_fantasies=4,
+        seed=12,
+        abstain_utility=0.0,
+    )
+    acq = TemporalDecoupledParticleKnowledgeGradient(
+        base, history, decision_time=0.5, deadline=0.85, arrival=arrival
+    )
+    assert acq.pending_mask.tolist() == [[False, True, True, False]]
+    candidate = X.new_tensor([[0.6, 0.3], [0.6, 0.7]])[:q].unsqueeze(0)
+    timely = mask.clone()
+    timely[:, 3] = False
+    joint = torch.cat((history.X[-1:], candidate[0]), dim=0).unsqueeze(0)
+    joint_mask = torch.cat((acq.pending_mask, timely), dim=0)
+    with torch.no_grad():
+        ordinary = base(candidate)
+        torch.testing.assert_close(ordinary, base.incremental_value(candidate, mask))
+        expected = base.incremental_value(joint, joint_mask, n_pending=1)
+        result = acq(candidate)
+        assert result.shape == (1,) and torch.isfinite(result).all()
+        torch.testing.assert_close(result, expected)
+        zero = base.incremental_value(joint, joint_mask, n_pending=q + 1)
+        torch.testing.assert_close(zero, X.new_zeros(1))
+        acq.X_evaluation_mask = timely
+        torch.testing.assert_close(acq(candidate), result)
+        late = candidate.clone()
+        late[..., 0] = 0.95
+        torch.testing.assert_close(acq(late), X.new_zeros(1))
+        changed = history.Y.clone()
+        changed[-1, 1:] = 1000
+        other = TemporalDecoupledParticleKnowledgeGradient(
+            base,
+            replace(history, Y=changed),
+            decision_time=0.5,
+            deadline=0.85,
+            arrival=arrival,
+        )
+        torch.testing.assert_close(other(candidate), result)
+    assert torch.equal(base.X_evaluation_mask, mask)
+    with pytest.raises(ValueError, match="pending row count"):
+        base.incremental_value(joint, joint_mask, n_pending=q + 2)
