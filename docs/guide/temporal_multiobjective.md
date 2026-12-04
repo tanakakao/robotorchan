@@ -59,6 +59,8 @@ q 点の確率積は独立性を仮定した近似であり、最小確率によ
 
 ## 出力別到着・多忠実度・費用予算
 
+数学的背景は [時間制約下の分離評価・多忠実度・異種観測の意思決定](../theory/temporal_decoupled_decision.md) を参照。
+
 [TemporalEvaluationHistory](../../src/robotorchan/temporal/decoupled_history.py)
 は評価開始、完了、出力別到着、評価マスク、出力別費用を区別する。
 入力時刻は評価完了時刻であり、未到着の出力は学習データに含めない。
