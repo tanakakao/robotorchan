@@ -11,7 +11,7 @@ from torch import Tensor
 
 from robotorchan.acquisition.dynamic import make_dynamic_acquisition
 from robotorchan.acquisition.dynamic_lookahead import DynamicKnowledgeGradient
-from robotorchan.acquisition.forecast import ForecastAwareAcquisition
+from robotorchan.acquisition.forecast import ForecastAwareAcquisition, make_forecast_logei
 from robotorchan.models.temporal.dynamic import make_dynamic_gp
 from robotorchan.optim.backends.sampling import (
     sample_candidate_batches,
@@ -459,6 +459,17 @@ def run_dynamic_bo(
                         maximize=maximize,
                         seed=seed + i,
                     )
+                elif method == "ei" and forecast_scenarios is not None:
+                    acq = make_forecast_logei(
+                        model,
+                        pool,
+                        tuple(context_indices),
+                        forecast_scenarios[i],
+                        weights=None if forecast_weights is None else forecast_weights[i],
+                        q=q,
+                        maximize=maximize,
+                        seed=seed + i,
+                    )
                 else:
                     acq = make_dynamic_acquisition(
                         model,
@@ -475,7 +486,6 @@ def run_dynamic_bo(
                             tuple(context_indices),
                             forecast_scenarios[i],
                             weights=None if forecast_weights is None else forecast_weights[i],
-                            log_utility=method == "ei",
                         )
                 candidate, _ = optimize_acqf_at_time(
                     acq,
