@@ -58,9 +58,9 @@ TuRBOState の dim=1、batch_size=2、length=0.4 を指定し、run_dynamic_bo �
 
 ## 6. Forecast-aware BO
 
-第2列を外生環境条件とする場合、context_indices=(2,) とし、contexts は (rounds, 1)、forecast_scenarios は (rounds, scenarios, 1)、forecast_weights は (rounds, scenarios) とする。各シナリオで同じ操作を評価し、重み付き効用を最大化する。method は ucb または ei。重みを省略すると等重み。実評価条件と全シナリオの入力制約を満たす必要がある。
+第2列を外生環境条件とする場合、context_indices=(2,) とし、contexts は (rounds, 1)、forecast_scenarios は (rounds, scenarios, 1)、forecast_weights は (rounds, scenarios) とする。各シナリオで同じ操作を評価し、重み付き効用を最大化する。method は ucb または ei。重みを省略すると等重み。探索時の入力制約は全予測シナリオに対して課す。未知の実現条件に対する実行可能性までは保証しない。
 
-予測値を実測値で置き換えて事後的に評価すると情報漏洩になる。シミュレーションでは contexts を既知の実評価入力として渡すため、未知の実現値を完全に隠した運用シミュレータではない。Forecast EI は実評価条件で構成した共通基準を使用する。
+予測値を実測値で置き換えて事前の候補選択に使うと情報漏洩になる。予測ありの場合、探索時の固定座標には第1予測シナリオを使用し、候補確定後に contexts の実現値へ置換して評価する。Forecast EI は第1予測シナリオで構成した共通基準を使用する。実現値が予測集合外の場合もシミュレーションは評価を行うため、実現制約違反は評価側で記録すること。予測なしの場合は contexts が意思決定時点で既知であることを前提とする。予測シナリオ自体の生成は呼出側の責務であり、意思決定時点までの情報に限定する。
 
 ## 7. Dynamic KG
 
