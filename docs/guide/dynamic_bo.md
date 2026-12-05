@@ -74,6 +74,28 @@ TuRBOState の dim=1、batch_size=2、length=0.4 を指定し、run_dynamic_bo �
 
 Context別に変化する費用を評価する場合は、費用補正をForecastAwareAcquisitionの内側に置く。外側に置くと代表Contextの費用で除算する別の方策となる。操作摂動を使う場合はContext・時間・カテゴリ座標に摂動を加えず、全組合せの物理制約を呼出側で保証する。既存の予測Context制約だけでは摂動後の実行可能性を保証しない。低層APIの組合せであり、Dynamic BOループの多目的化、実費用台帳との接続、確率制約の保証はここでは扱わない。
 
+### Contextual BO / AL の対応範囲
+
+[Notebook 87](../../examples/notebooks/87_temporal_contextual_bo_al.ipynb) は予測Contextを持つ単目的BOと費用考慮型回帰ALの実行例である。以下はPhase 16のContextual統合で提供するAPIと検証範囲であり、全組合せの性能保証ではない。
+
+| 対象 | 対応 | 検証・制限 |
+| --- | --- | --- |
+| 既知Context・将来の既知Context | 固定座標 | 時間・Context・操作を分離 |
+| 未知の将来Context | 有限シナリオ期待効用 | 実現値は候補確定後に使用 |
+| 単目的 UCB / EI | 逐次ループ | q=1/2、遅延、カテゴリContext。EIは有限参照集合のplug-in基準 |
+| 多目的・連続出力制約 | 低層 qLogEHVI | シナリオ別Pareto参照、q=1/2、逐次多目的ループは別契約 |
+| 入力制約 | 全予測シナリオ | include_nominal=False で固定Contextを代入し、カテゴリ操作座標に対する一般の線形制約の禁止を維持 |
+| 操作摂動・費用・遅延 | 低層ラッパー | 効用のWorstCase・費用率。摂動後の物理制約は呼出側の責務 |
+| 回帰AL | 逐次ループ | Conditional IVR、費用、q=1/2、遅延、カテゴリContext |
+| 分類AL | 逐次ループ | 二値・多クラス・順序、entropy / EPIG、q=2の回帰テスト |
+| Trust Region | 単一領域の既存ループ | 連続操作のみ領域制限。複数領域の動的更新は別途扱う |
+| 確率制約 | 未対応 | 有限シナリオの全件制約はchance constraintとは異なる |
+| 未知Contextの予約との共同情報量 | 未対応 | 評価済みPendingのみ条件付け。時刻をまたぐ結合分布は別契約 |
+| Forecast TS / KG | 未対応 | 既知ContextのTS / KGとは区別 |
+| 工程全体の性能評価 | 別工程 | 共通の情報集合・評価予算による比較が必要 |
+
+予測確率0のシナリオは効用計算から除外するが、明示された全シナリオ制約には引き続き含める。これは確率分布の台と保守的な制約集合を別々に指定したものとして解釈する。獲得関数の構築時の参照入力の妥当性は確率0でも必要である。低層APIで予測シナリオを代表Contextとして固定する場合は include_nominal=False を使える。従来の include_nominal=True は予測集合と既知の名目条件を同時に制約する場合に用いる。
+
 ## 7. Dynamic KG
 
 method="kg" とし、lookahead_times に将来判断時刻、lookahead_contexts にその外生条件を渡す。将来時刻は評価より後、かつ観測到着以降であることが必要。num_fantasies を増やすと計算量が増える。有限の将来参照集合に対する一段先の情報価値であり、将来の状態遷移を操作する MPC とは異なる。
