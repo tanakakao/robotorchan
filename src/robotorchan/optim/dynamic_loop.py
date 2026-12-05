@@ -100,7 +100,8 @@ def run_dynamic_bo(
     Time, context and discrete coordinates retain their global bounds.
     With forecasts, proposal search uses the first forecast scenario as a
     fixed placeholder, never the realized context. Realized contexts are used
-    only for simulated evaluation and subsequent arrival-aware diagnostics. KG uses a finite future reference
+    only for simulated evaluation and subsequent arrival-aware diagnostics.
+    KG uses a finite future reference
     set and requires observation arrival no later than its lookahead time.
     """
     if (
@@ -335,7 +336,10 @@ def run_dynamic_bo(
             if retention == "adaptive" and action in ("window_refit", "full_refit"):
                 state, since_reset = CUSUMState(), 0
             search_context = contexts[i] if forecast_scenarios is None else forecast_scenarios[i, 0]
-            fixed = {time_dim: at, **dict(zip(context_indices, search_context.tolist(), strict=True))}
+            fixed = {
+                time_dim: at,
+                **dict(zip(context_indices, search_context.tolist(), strict=True)),
+            }
             for dim, value in fixed.items():
                 if not float(bounds[0, dim]) <= value <= float(bounds[1, dim]):
                     raise ValueError("Scheduled time or context is outside bounds")
