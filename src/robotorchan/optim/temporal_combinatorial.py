@@ -7,10 +7,12 @@ import torch
 from botorch.acquisition.acquisition import AcquisitionFunction
 from torch import Tensor
 
+from robotorchan.optim.base import SearchResult
 from robotorchan.optim.constraints.contracts import CandidateConstraints
 from robotorchan.optim.constraints.evaluation import candidate_is_feasible
 from robotorchan.optim.constraints.validation import validate_candidate_constraints
 from robotorchan.optim.domains.variable_space import MixedVariableSpace
+from robotorchan.optim.strategies.combinatorial import HammingLocalSearchStrategy
 
 
 def optimize_temporal_discrete(
@@ -152,3 +154,124 @@ def optimize_temporal_discrete(
     if best is None or best_value is None:
         raise ValueError("No feasible batch with finite acquisition value")
     return best.detach(), best_value.detach()
+
+
+def optimize_temporal_hamming(
+    acquisition: AcquisitionFunction,
+    initial_points: Tensor,
+    space: MixedVariableSpace,
+    *,
+    decision_time: float,
+    target_time: float,
+    time_dim: int = 0,
+    context_indices: tuple[int, ...] = (),
+    context: Tensor | None = None,
+    evaluated_X: Tensor | None = None,
+    pending_X: Tensor | None = None,
+    exclude_previous_times: bool = False,
+    constraints: CandidateConstraints | None = None,
+    max_steps: int = 100,
+    trust_region_center: Tensor | None = None,
+    trust_region_radius: int | None = None,
+) -> SearchResult:
+    """Search discrete decision coordinates while keeping time and context fixed.
+
+    Restarts and the optional Hamming center are in decision-only coordinates.
+    Archives and constraints use full model coordinates. The existing Hamming
+    strategy performs q=1 local search; joint batch search is not implied.
+    """
+    bounds = space.bounds
+    fixed_dims = (time_dim, *context_indices)
+    if (
+        any(type(i) is not int or not 0 <= i < space.input_dim for i in fixed_dims)
+        or len(set(fixed_dims)) != len(fixed_dims)
+        or time_dim not in space.continuous_dims
+        or len(fixed_dims) >= space.input_dim
+    ):
+        raise ValueError("Expected distinct fixed coordinates and continuous time")
+    if (
+        not math.isfinite(decision_time)
+        or not math.isfinite(target_time)
+        or target_time < decision_time
+    ):
+        raise ValueError("Invalid decision or target time")
+    decisions = tuple(i for i in range(space.input_dim) if i not in fixed_dims)
+    if any(i in space.continuous_dims for i in decisions):
+        raise ValueError("Hamming search requires discrete decision coordinates")
+    if context is None:
+        context = bounds.new_empty(0)
+    if (
+        context.shape != (len(context_indices),)
+        or context.dtype != bounds.dtype
+        or context.device != bounds.device
+        or not torch.isfinite(context).all()
+    ):
+        raise ValueError("Expected aligned fixed context")
+    fixed = {time_dim: target_time, **dict(zip(context_indices, context.tolist(), strict=True))}
+    space.validate_fixed_features(fixed)
+    reduced = MixedVariableSpace(
+        bounds[:, list(decisions)],
+        integer_dims=tuple(j for j, i in enumerate(decisions) if i in space.integer_dims),
+        categorical_values={
+            j: space.categorical_values[i]
+            for j, i in enumerate(decisions)
+            if i in space.categorical_dims
+        },
+    )
+
+    def expand(X: Tensor) -> Tensor:
+        full = X.new_empty((*X.shape[:-1], space.input_dim))
+        full[..., list(decisions)] = X
+        for dim, value in fixed.items():
+            full[..., dim] = value
+        return full
+
+    class FixedAcquisition(AcquisitionFunction):
+        def forward(self, X):
+            values = acquisition(expand(X))
+            if not torch.isfinite(values).all():
+                raise ValueError("Hamming search requires finite acquisition values")
+            return values
+
+    excluded = set()
+    for archive in (evaluated_X, pending_X):
+        if archive is None:
+            continue
+        if (
+            archive.ndim != 2
+            or archive.shape[1] != space.input_dim
+            or archive.dtype != bounds.dtype
+            or archive.device != bounds.device
+            or not torch.isfinite(archive).all()
+        ):
+            raise ValueError("Expected finite aligned exclusion archive")
+        if not exclude_previous_times:
+            archive = archive[archive[:, time_dim] == bounds.new_tensor(target_time)]
+        excluded.update(tuple(row) for row in archive[:, list(decisions)].tolist())
+
+    reduced_constraints = None
+    if constraints is not None and constraints.has_constraints:
+        validate_candidate_constraints(constraints, bounds=bounds, q=1)
+
+        def feasibility(X: Tensor) -> Tensor:
+            feasible = candidate_is_feasible(expand(X).unsqueeze(0), constraints)
+            return feasible.to(X).reshape(()) - 1
+
+        reduced_constraints = CandidateConstraints(
+            nonlinear_inequality_constraints=((feasibility, False),)
+        )
+    search = HammingLocalSearchStrategy(
+        reduced,
+        initial_points,
+        constraints=reduced_constraints,
+        excluded=excluded,
+        max_steps=max_steps,
+        trust_region_center=trust_region_center,
+        trust_region_radius=trust_region_radius,
+    )
+    result = search.optimize(FixedAcquisition(acquisition.model))
+    return SearchResult(
+        candidates=expand(result.candidates),
+        acquisition_value=result.acquisition_value,
+        metadata=result.metadata,
+    )
