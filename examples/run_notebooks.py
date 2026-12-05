@@ -83,6 +83,7 @@ DEFAULT_NOTEBOOKS = [
     "83_dynamic_multiobjective.ipynb",
     "84_temporal_heterogeneous_decoupled.ipynb",
     "85_temporal_transfer_bo.ipynb",
+    "86_temporal_causal_bo.ipynb",
     "cross_library_comparison.ipynb",
     "concrete_strength_optimization.ipynb",
     "superconductor_composition.ipynb",
