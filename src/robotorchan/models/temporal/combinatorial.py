@@ -20,6 +20,8 @@ class TemporalBinaryGraphGP(SingleTaskGP):
     full COMBO inference. Fit and posterior use the standard GP contract.
     """
 
+    supports_fit = True
+
     def __init__(
         self,
         train_X: Tensor,
