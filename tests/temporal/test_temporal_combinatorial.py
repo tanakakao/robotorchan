@@ -11,7 +11,11 @@ from robotorchan.models.temporal.combinatorial import (
 )
 from robotorchan.optim.constraints.contracts import CandidateConstraints
 from robotorchan.optim.domains.variable_space import MixedVariableSpace
-from robotorchan.optim.temporal_combinatorial import optimize_temporal_discrete
+from robotorchan.optim.temporal_active import run_temporal_al
+from robotorchan.optim.temporal_combinatorial import (
+    optimize_temporal_discrete,
+    optimize_temporal_hamming,
+)
 
 
 def data():
@@ -119,3 +123,77 @@ def test_ordered_batches_and_context_exclusion():
         Utility(model), designs, bounds, exclude_previous_times=True, **kwargs
     )
     torch.testing.assert_close(candidate[:, 1], x.new_tensor([0, 1]))
+
+
+def test_temporal_hamming_fixed_context_and_constraints():
+    x, y = data()
+    model = TemporalBinaryGraphGP(x, y)
+
+    class Utility(AcquisitionFunction):
+        def forward(self, X):
+            assert torch.all(X[..., 0] == 0.6)
+            assert torch.all(X[..., 2] == 1)
+            return X[..., 1].sum(-1)
+
+    bounds = x.new_tensor([[0, 0, 0], [1, 4, 1]])
+    space = MixedVariableSpace(bounds, integer_dims=(1,), categorical_values={2: (0, 1)})
+    constraints = CandidateConstraints(
+        inequality_constraints=((torch.tensor([1, 2]), x.new_tensor([-1, 2]), -1.0),)
+    )
+    result = optimize_temporal_hamming(
+        Utility(model),
+        x.new_tensor([[0], [1], [2], [3], [4]]),
+        space,
+        decision_time=0.4,
+        target_time=0.6,
+        context_indices=(2,),
+        context=x.new_tensor([1]),
+        pending_X=x.new_tensor([[0.6, 3, 0]]),
+        evaluated_X=x.new_tensor([[0.2, 2, 1]]),
+        constraints=constraints,
+        trust_region_center=x.new_tensor([0]),
+        trust_region_radius=1,
+    )
+    torch.testing.assert_close(result.candidates, x.new_tensor([[0.6, 2, 1]]))
+    torch.testing.assert_close(result.acquisition_value, x.new_tensor(2))
+
+
+@pytest.mark.parametrize("q", [1, 2])
+def test_sequential_discrete_reservations_and_arrival_window(q):
+    x, y = data()
+    bounds = x.new_tensor([[0, 0, 0], [1, 1, 1]])
+    space = MixedVariableSpace(bounds, integer_dims=(1, 2))
+    seen = []
+
+    class Utility(AcquisitionFunction):
+        def forward(self, X):
+            return (2 * X[..., 1] + X[..., 2]).sum(-1)
+
+    def fit_model(a, b, now):
+        return TemporalBinaryGraphGP(a, b)
+
+    def make_acquisition(model, now, target, pending):
+        seen.append(pending.clone())
+        return Utility(model)
+
+    result = run_temporal_al(
+        x,
+        y,
+        bounds,
+        decision_times=x.new_tensor([0.4, 0.45, 0.85]),
+        target_times=x.new_tensor([0.6, 0.6, 0.9]),
+        available_times=x.new_tensor([0.8, 0.82, 0.95]),
+        initial_available_times=x[:, 0],
+        fit_model=fit_model,
+        make_acquisition=make_acquisition,
+        evaluate=lambda z: z[:, 1:2] + z[:, 2:3] - z[:, :1],
+        variable_space=space,
+        discrete_designs=x[:, 1:],
+        window_size=2,
+        q=q,
+    )
+    assert len(torch.unique(result.candidates[:2].reshape(-1, 3), dim=0)) == 2 * q
+    torch.testing.assert_close(result.candidates[0, :, 1:], result.candidates[2, :, 1:])
+    torch.testing.assert_close(result.training_counts, torch.tensor([2, 2, 2]))
+    assert [len(p) for p in seen] == [0, q, 0]
+    assert torch.all(result.retained_indices[2] >= len(x))
