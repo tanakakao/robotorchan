@@ -120,9 +120,9 @@ def optimize_temporal_discrete(
         if not exclude_previous_times:
             archive = archive[archive[:, time_dim] == choices.new_tensor(target_time)]
         if len(archive):
-            matches = (
-                choices[:, None, list(decisions)] == archive[None, :, list(decisions)]
-            ).all(dim=-1)
+            matches = (choices[:, None, list(decisions)] == archive[None, :, list(decisions)]).all(
+                dim=-1
+            )
             choices = choices[~matches.any(dim=-1)]
     if len(choices) < q:
         raise ValueError("Not enough distinct available designs")
