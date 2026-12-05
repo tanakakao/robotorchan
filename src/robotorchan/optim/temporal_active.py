@@ -15,7 +15,10 @@ from robotorchan.optim.dispatch import OptimizerName
 from robotorchan.optim.domains.variable_space import MixedVariableSpace
 from robotorchan.optim.dynamic import optimize_acqf_at_time
 from robotorchan.optim.forecast_constraints import forecast_candidate_constraints
-from robotorchan.optim.temporal_combinatorial import optimize_temporal_discrete
+from robotorchan.optim.temporal_combinatorial import (
+    optimize_temporal_discrete,
+    optimize_temporal_hamming,
+)
 
 
 @dataclass
@@ -60,6 +63,8 @@ def run_temporal_al(
     discrete_designs: Tensor | None = None,
     exclude_previous_times: bool = False,
     max_discrete_batches: int = 100_000,
+    hamming_restarts: Tensor | None = None,
+    hamming_max_steps: int = 100,
 ) -> TemporalALResult:
     """Simulate sequential learning with delayed labels and pluggable fitted models.
 
@@ -76,6 +81,8 @@ def run_temporal_al(
     A decision-only discrete_designs pool enables exact finite batch search.
     All scheduled rows exclude duplicate decisions at the same target time,
     including reservations whose realized context is not yet known.
+    Alternatively, hamming_restarts enables q=1 local search using a shared
+    decision-only restart pool. The two discrete modes are mutually exclusive.
     """
     if (
         train_X.ndim != 2
@@ -99,6 +106,11 @@ def run_temporal_al(
     time_dim %= d
     if type(q) is not int or q < 1 or num_candidates < 1:
         raise ValueError("Expected positive q and candidate count")
+    if hamming_restarts is not None:
+        if discrete_designs is not None or q != 1 or variable_space is None:
+            raise ValueError("Hamming mode requires q=1, a variable space and no finite pool")
+    if exclude_previous_times and discrete_designs is None and hamming_restarts is None:
+        raise ValueError("Historical exclusions require a discrete search mode")
     if window_size is not None and (type(window_size) is not int or window_size < 1):
         raise ValueError("Window size must be a positive integer")
     if decision_times.ndim != 1 or not len(decision_times):
@@ -216,7 +228,24 @@ def run_temporal_al(
                 round_constraints = forecast_candidate_constraints(
                     constraints, context_indices, scenarios, include_nominal=False
                 )
-        if discrete_designs is not None:
+        if hamming_restarts is not None:
+            result = optimize_temporal_hamming(
+                acquisition,
+                hamming_restarts,
+                variable_space,
+                decision_time=float(clock),
+                target_time=float(target_times[i]),
+                time_dim=time_dim,
+                context_indices=context_indices,
+                context=search_context,
+                evaluated_X=X[arrivals <= clock],
+                pending_X=X[arrivals > clock],
+                exclude_previous_times=exclude_previous_times,
+                constraints=round_constraints,
+                max_steps=hamming_max_steps,
+            )
+            candidate, value = result.candidates, result.acquisition_value
+        elif discrete_designs is not None:
             candidate, value = optimize_temporal_discrete(
                 acquisition,
                 discrete_designs,
