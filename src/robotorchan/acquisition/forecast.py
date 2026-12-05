@@ -73,8 +73,10 @@ class ForecastAwareAcquisition(AcquisitionFunction):
     def forward(self, X: Tensor) -> Tensor:
         if X.ndim < 2 or max(self.context_indices) >= X.shape[-1]:
             raise ValueError("Expected full-input candidates containing forecast coordinates")
-        values = []
+        values, active_weights = [], []
         for i, scenario in enumerate(self.scenarios):
+            if self.weights[i] == 0:
+                continue
             candidate = X.clone()
             candidate[..., list(self.context_indices)] = scenario.to(X)
             acquisition = (
@@ -83,8 +85,9 @@ class ForecastAwareAcquisition(AcquisitionFunction):
                 else self.scenario_acquisitions[i]
             )
             values.append(acquisition(candidate))
+            active_weights.append(self.weights[i])
         utilities = torch.stack(values, dim=-1)
-        weights = self.weights.to(utilities)
+        weights = torch.stack(active_weights).to(utilities)
         if self.log_utility:
             return torch.logsumexp(utilities + weights.log(), dim=-1)
         return (utilities * weights).sum(dim=-1)
