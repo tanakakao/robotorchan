@@ -91,9 +91,7 @@ def test_forecast_logei_matches_scenario_aggregation(q, maximize):
 
 
 def test_forecast_mixed_context_with_delayed_observations():
-    x = torch.tensor(
-        [[0.0, 0.1, 0.0], [0.1, 0.8, 1.0], [0.2, 0.5, 0.0]], dtype=torch.double
-    )
+    x = torch.tensor([[0.0, 0.1, 0.0], [0.1, 0.8, 1.0], [0.2, 0.5, 0.0]], dtype=torch.double)
     y = (x[:, 1:] ** 2).sum(dim=-1, keepdim=True)
     bounds = x.new_tensor([[0.0, 0.0, 0.0], [1.0, 1.0, 1.0]])
     space = MixedVariableSpace(bounds, categorical_values={2: (0.0, 1.0)})
