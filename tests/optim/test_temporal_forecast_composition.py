@@ -111,3 +111,26 @@ def test_forecast_robust_log_cost_composition():
         TemporalRobustAcquisition(
             base, offsets, dimensions=(1,), risk=Expectation(), log_worst_case=True
         )
+
+
+@pytest.mark.parametrize("log_utility", [False, True])
+def test_zero_weight_forecast_does_not_evaluate_utility(log_utility):
+    x = torch.tensor([[0.0, 0.4, 0.0], [0.5, 0.6, 1.0]], dtype=torch.double)
+    model = SingleTaskGP(x, x[:, 1:2])
+
+    class RestrictedUtility(AcquisitionFunction):
+        def forward(self, X):
+            if torch.any(X[..., 2] == 1.0):
+                raise ValueError("Zero-weight context must not be evaluated")
+            return X[..., 1].sum(dim=-1)
+
+    base = RestrictedUtility(model)
+    forecast = ForecastAwareAcquisition(
+        base,
+        (2,),
+        x.new_tensor([[0.0], [1.0]]),
+        weights=x.new_tensor([1.0, 0.0]),
+        log_utility=log_utility,
+    )
+    candidate = x[:1].unsqueeze(0)
+    torch.testing.assert_close(forecast(candidate), base(candidate))
