@@ -136,7 +136,7 @@ def test_forecast_classification_al(classifier, classes, method):
             y,
             bounds,
             decision_times=x.new_tensor([0.3, 0.4, 0.65]),
-            target_times=x.new_tensor([0.5, 0.6, 0.7]),
+            target_times=x.new_tensor([0.5, 0.7, 0.75]),
             available_times=x.new_tensor([0.8, 0.85, 0.9]),
             initial_available_times=x[:, 0],
             fit_model=fit_model,
@@ -158,7 +158,10 @@ def test_forecast_classification_al(classifier, classes, method):
     torch.testing.assert_close(low.candidates[:2, :, :2], high.candidates[:2, :, :2])
     torch.testing.assert_close(low.acquisition_values[:2], high.acquisition_values[:2])
     torch.testing.assert_close(low.training_counts, torch.tensor([6, 6, 6]))
-    assert [len(p) for p in pending_low] == [0, 0, 4]
+    # At the third decision only the first batch has been evaluated.
+    # Three-class EPIG therefore enumerates 3 ** (2 + 2) = 81 states.
+    assert [len(p) for p in pending_low] == [0, 0, 2]
+    assert [len(p) for p in pending_high] == [0, 0, 2]
     assert torch.all(pending_low[2][:2, 2] == 0.0)
     assert torch.all(pending_high[2][:2, 2] == 1.0)
     assert low.outcomes.dtype == y.dtype
