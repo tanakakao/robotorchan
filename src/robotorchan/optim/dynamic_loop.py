@@ -355,7 +355,10 @@ def run_dynamic_bo(
             round_constraints = constraints
             if forecast_scenarios is not None and constraints is not None:
                 round_constraints = forecast_candidate_constraints(
-                    constraints, tuple(context_indices), forecast_scenarios[i], include_nominal=False
+                    constraints,
+                    tuple(context_indices),
+                    forecast_scenarios[i],
+                    include_nominal=False,
                 )
             global_pool = pool
             search_bounds, search_space = bounds, variable_space
