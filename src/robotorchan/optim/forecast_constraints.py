@@ -1,5 +1,6 @@
 """All-scenario feasibility for shared forecast-aware decisions."""
 
+import torch
 from torch import Tensor
 
 from robotorchan.optim.constraints.contracts import CandidateConstraints
@@ -9,16 +10,32 @@ def forecast_candidate_constraints(
     constraints: CandidateConstraints,
     context_indices: tuple[int, ...],
     scenarios: Tensor,
+    *,
+    include_nominal: bool = True,
 ) -> CandidateConstraints:
-    """Preserve realized feasibility and enforce each forecast scenario.
+    """Enforce each forecast scenario, optionally retaining nominal constraints.
 
     Linear constraints are mapped exactly by substituting fixed context
     values into their right-hand sides. Nonlinear constraints are composed
     with the same substitution, preserving pointwise or joint semantics.
+    Disable include_nominal when the fixed placeholder is a forecast scenario;
+    retaining the original constraints is then redundant and can conflict
+    with mixed-space validation of categorical context coordinates.
     """
-    inequalities = list(constraints.inequality_constraints)
-    equalities = list(constraints.equality_constraints)
-    nonlinear = list(constraints.nonlinear_inequality_constraints)
+    if (
+        not context_indices
+        or len(set(context_indices)) != len(context_indices)
+        or any(type(i) is not int or i < 0 for i in context_indices)
+        or scenarios.ndim != 2
+        or not len(scenarios)
+        or scenarios.shape[1] != len(context_indices)
+        or not scenarios.is_floating_point()
+        or not torch.isfinite(scenarios).all()
+    ):
+        raise ValueError("Expected finite scenarios and unique context coordinates")
+    inequalities = list(constraints.inequality_constraints) if include_nominal else []
+    equalities = list(constraints.equality_constraints) if include_nominal else []
+    nonlinear = list(constraints.nonlinear_inequality_constraints) if include_nominal else []
     for scenario in scenarios:
         fixed = dict(zip(context_indices, scenario.tolist(), strict=True))
         for source, destination in (
