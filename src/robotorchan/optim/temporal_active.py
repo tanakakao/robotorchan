@@ -15,6 +15,7 @@ from robotorchan.optim.dispatch import OptimizerName
 from robotorchan.optim.domains.variable_space import MixedVariableSpace
 from robotorchan.optim.dynamic import optimize_acqf_at_time
 from robotorchan.optim.forecast_constraints import forecast_candidate_constraints
+from robotorchan.optim.temporal_combinatorial import optimize_temporal_discrete
 
 
 @dataclass
@@ -56,6 +57,9 @@ def run_temporal_al(
     forecast_scenarios: Tensor | None = None,
     forecast_weights: Tensor | None = None,
     forecast_log_utility: bool = False,
+    discrete_designs: Tensor | None = None,
+    exclude_previous_times: bool = False,
+    max_discrete_batches: int = 100_000,
 ) -> TemporalALResult:
     """Simulate sequential learning with delayed labels and pluggable fitted models.
 
@@ -69,6 +73,9 @@ def run_temporal_al(
     time has passed (their context is assumed observed then). Future pending
     contexts are unknown and excluded, not replaced with oracle values.
     Scenario utilities are averaged before realized context is inserted.
+    A decision-only discrete_designs pool enables exact finite batch search.
+    All scheduled rows exclude duplicate decisions at the same target time,
+    including reservations whose realized context is not yet known.
     """
     if (
         train_X.ndim != 2
@@ -209,23 +216,42 @@ def run_temporal_al(
                 round_constraints = forecast_candidate_constraints(
                     constraints, context_indices, scenarios, include_nominal=False
                 )
-        options = {"raw_samples": num_candidates, **(optimizer_kwargs or {})}
-        if optimizer in {"random", "sobol", "de", "cmaes", "ga", "pso", "hybrid"}:
-            options.setdefault("seed", seed + i)
-        candidate, value = optimize_acqf_at_time(
-            acquisition,
-            bounds,
-            decision_time=float(clock),
-            target_time=float(target_times[i]),
-            time_dim=time_dim,
-            context_indices=context_indices,
-            context=search_context,
-            q=q,
-            optimizer=optimizer,
-            variable_space=variable_space,
-            constraints=round_constraints,
-            **options,
-        )
+        if discrete_designs is not None:
+            candidate, value = optimize_temporal_discrete(
+                acquisition,
+                discrete_designs,
+                bounds,
+                decision_time=float(clock),
+                target_time=float(target_times[i]),
+                time_dim=time_dim,
+                context_indices=context_indices,
+                context=search_context,
+                variable_space=variable_space,
+                evaluated_X=X[arrivals <= clock],
+                pending_X=X[arrivals > clock],
+                exclude_previous_times=exclude_previous_times,
+                constraints=round_constraints,
+                q=q,
+                max_batches=max_discrete_batches,
+            )
+        else:
+            options = {"raw_samples": num_candidates, **(optimizer_kwargs or {})}
+            if optimizer in {"random", "sobol", "de", "cmaes", "ga", "pso", "hybrid"}:
+                options.setdefault("seed", seed + i)
+            candidate, value = optimize_acqf_at_time(
+                acquisition,
+                bounds,
+                decision_time=float(clock),
+                target_time=float(target_times[i]),
+                time_dim=time_dim,
+                context_indices=context_indices,
+                context=search_context,
+                q=q,
+                optimizer=optimizer,
+                variable_space=variable_space,
+                constraints=round_constraints,
+                **options,
+            )
         candidate = candidate.detach()
         if forecast_scenarios is not None:
             candidate = candidate.clone()
