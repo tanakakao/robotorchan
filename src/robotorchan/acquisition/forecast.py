@@ -1,8 +1,14 @@
 """Scenario-weighted acquisition utility for exogenous future contexts."""
 
+from collections.abc import Sequence
+
 import torch
 from botorch.acquisition.acquisition import AcquisitionFunction
-from torch import Tensor
+from botorch.models.model import Model
+from botorch.sampling.normal import SobolQMCNormalSampler
+from torch import Tensor, nn
+
+from robotorchan.acquisition.dynamic import make_dynamic_acquisition
 
 
 class ForecastAwareAcquisition(AcquisitionFunction):
@@ -22,6 +28,7 @@ class ForecastAwareAcquisition(AcquisitionFunction):
         *,
         weights: Tensor | None = None,
         log_utility: bool = False,
+        scenario_acquisitions: Sequence[AcquisitionFunction] | None = None,
     ) -> None:
         super().__init__(model=acquisition.model)
         if (
@@ -46,7 +53,15 @@ class ForecastAwareAcquisition(AcquisitionFunction):
             or not (weights > 0).any()
         ):
             raise ValueError("Expected finite nonnegative scenario weights with positive mass")
+        if scenario_acquisitions is not None and (
+            len(scenario_acquisitions) != len(scenarios)
+            or any(acq.model is not acquisition.model for acq in scenario_acquisitions)
+        ):
+            raise ValueError("Scenario acquisitions must align and share the same model")
         self.acquisition = acquisition
+        self.scenario_acquisitions = (
+            None if scenario_acquisitions is None else nn.ModuleList(scenario_acquisitions)
+        )
         self.context_indices = context_indices
         self.log_utility = log_utility
         self.register_buffer("scenarios", scenarios.detach().clone())
@@ -57,12 +72,77 @@ class ForecastAwareAcquisition(AcquisitionFunction):
         if X.ndim < 2 or max(self.context_indices) >= X.shape[-1]:
             raise ValueError("Expected full-input candidates containing forecast coordinates")
         values = []
-        for scenario in self.scenarios:
+        for i, scenario in enumerate(self.scenarios):
             candidate = X.clone()
             candidate[..., list(self.context_indices)] = scenario.to(X)
-            values.append(self.acquisition(candidate))
+            acquisition = (
+                self.acquisition
+                if self.scenario_acquisitions is None
+                else self.scenario_acquisitions[i]
+            )
+            values.append(acquisition(candidate))
         utilities = torch.stack(values, dim=-1)
         weights = self.weights.to(utilities)
         if self.log_utility:
             return torch.logsumexp(utilities + weights.log(), dim=-1)
         return (utilities * weights).sum(dim=-1)
+
+
+def make_forecast_logei(
+    model: Model,
+    reference_X: Tensor,
+    context_indices: tuple[int, ...],
+    scenarios: Tensor,
+    *,
+    weights: Tensor | None = None,
+    q: int = 1,
+    maximize: bool = True,
+    mc_samples: int = 32,
+    seed: int = 0,
+) -> ForecastAwareAcquisition:
+    """Aggregate native LogEI with a plug-in reference for each forecast scenario.
+
+    The reference design pool must be feasible for all forecast scenarios.
+    Context columns are replaced, while time and decision coordinates are
+    shared. Reference feasibility and target time are caller responsibilities.
+    """
+    if (
+        reference_X.ndim != 2
+        or not len(reference_X)
+        or not reference_X.is_floating_point()
+        or not torch.isfinite(reference_X).all()
+        or not context_indices
+        or len(set(context_indices)) != len(context_indices)
+        or any(type(i) is not int or not 0 <= i < reference_X.shape[1] for i in context_indices)
+        or scenarios.ndim != 2
+        or scenarios.shape[1] != len(context_indices)
+        or not len(scenarios)
+        or scenarios.dtype != reference_X.dtype
+        or scenarios.device != reference_X.device
+        or not torch.isfinite(scenarios).all()
+    ):
+        raise ValueError("Expected aligned reference designs and forecast scenarios")
+    if type(mc_samples) is not int or mc_samples < 1:
+        raise ValueError("mc_samples must be a positive integer")
+    acquisitions = []
+    for scenario in scenarios:
+        reference = reference_X.clone()
+        reference[:, list(context_indices)] = scenario
+        acquisitions.append(
+            make_dynamic_acquisition(
+                model,
+                method="ei",
+                q=q,
+                reference_X=reference,
+                maximize=maximize,
+                sampler=SobolQMCNormalSampler(torch.Size([mc_samples]), seed=seed),
+            )
+        )
+    return ForecastAwareAcquisition(
+        acquisitions[0],
+        context_indices,
+        scenarios,
+        weights=weights,
+        log_utility=True,
+        scenario_acquisitions=acquisitions,
+    )
