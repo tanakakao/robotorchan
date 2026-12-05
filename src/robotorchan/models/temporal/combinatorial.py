@@ -73,11 +73,7 @@ class TemporalBinaryGraphGP(SingleTaskGP):
         observation_noise: bool | Tensor = False,
         posterior_transform=None,
     ):
-        if (
-            X.ndim < 2
-            or X.shape[-1] != len(self.binary_dims) + 1
-            or not torch.isfinite(X).all()
-        ):
+        if X.ndim < 2 or X.shape[-1] != len(self.binary_dims) + 1 or not torch.isfinite(X).all():
             raise ValueError("Expected finite full-input query rows")
         binary = X[..., list(self.binary_dims)]
         if not ((binary == 0) | (binary == 1)).all():
