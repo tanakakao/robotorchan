@@ -41,9 +41,7 @@ def test_context_and_masked_intervention_parity(scm):
         torch.manual_seed(13)
         common = scm.sample_interventions(X, **kwargs)
         torch.manual_seed(13)
-        masked = scm.sample_masked_interventions(
-            X, torch.ones_like(X, dtype=torch.bool), **kwargs
-        )
+        masked = scm.sample_masked_interventions(X, torch.ones_like(X, dtype=torch.bool), **kwargs)
     torch.testing.assert_close(common, masked)
     assert common.shape == (16, 2)
     for context in ({"z": 0.4}, {"x": 0.4}, {"c": float("nan")}):
