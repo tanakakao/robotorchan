@@ -283,8 +283,114 @@ GP-SCMの`propose_gp_scm_intervention`は、`AcquisitionFunction`を利用する
 
 **同じ評価回数と同じ累積コストは異なる条件です。** さらに固定集合GP-BOとCBOでは探索可能な介入集合の種類が異なります。GP-SCMが中間ノードの測定値を利用する点も含め、Notebook 59の図だけで「因果推論が通常GPより優れる」と結論づけてはいけません。SCMには介入と反事実に必要な構造を入力しており、構造推定アルゴリズムの比較ではありません。
 
-## 7. 現状の対応範囲
+## 7. 静的CBOの対応範囲
 
 現在の機能は既知DAG、ユーザー指定の決定論的SCM、確率的GP-SCMによる機構学習と介入サンプリング、連続的なHard intervention、単一目的、集合ごとの独立GP、正の固定介入コストです。GP-SCMのサンプリングでは複数候補Tensorの評価ができますが、Studyと候補最適化は引き続き`q=1`です。DAGの因果方向が誤っている場合や、現実の未観測交絡が支配的な場合の因果効果を保証しません。並列試行、観測データのみからの因果識別、構造探索、候補に依存するコストやカテゴリ変数は実装していません。
 
 詳細な実行手順は[Notebook 58](../../examples/notebooks/58_causal_bayesian_optimization.ipynb)、評価プロトコルは[Benchmark資料](../benchmarks/README.md)を参照してください。
+
+## 8. Temporal Causal BO：時刻付き機構と介入履歴
+
+[理論の第14〜17節](../theory/28_causal_bayesian_optimization.md) と
+[Notebook 86](../../examples/notebooks/86_temporal_causal_bo.ipynb) を併用する。
+静的CBOのAPIは変更せず、時間依存機構を別の低層APIとして扱う。
+
+| 責務 | API | 入出力 |
+| --- | --- | --- |
+| 観測履歴 | TemporalCausalObservation | CausalObservation、評価時刻、到着時刻 |
+| 機構学習 | TemporalGPStructuralCausalModel | 既知DAG、履歴、意思決定時刻 |
+| 介入推論 | sample_interventions / sample_masked_interventions | 介入値、目標時刻、Context、MCサンプル |
+| 獲得関数 | TemporalCausalLogEI | 共同改善量のMC推定値の対数 |
+| 候補探索 | propose_temporal_causal_batch | 介入集合、境界、費用、予算 |
+| 実験管理 | TemporalCausalSession | バッチ単位ask/tellとCostBudget |
+
+実装の入口は[モデル](../../src/robotorchan/causal/temporal.py)、
+[提案器](../../src/robotorchan/causal/temporal_proposal.py)、
+[セッション](../../src/robotorchan/causal/temporal_workflow.py)である。
+
+### 8.1 データの作り方と時刻の役割
+
+時刻はすべて同一単位・原点で指定する。TemporalCausalObservationでは到着時刻が
+評価時刻以上である必要がある。意思決定時刻までに到着した行だけを学習する。
+観測データと介入データを区別し、HardInterventionには実際に操作したノードだけを入れる。
+介入ノード自身の機構はその行を除外するが、子機構には親入力として利用する。
+ノードとその親の測定が揃った非介入記録が機構ごとに必要になる。
+環境の測定値を操作記録として登録しない。
+
+### 8.2 モデル・推論の契約
+
+TemporalGPStructuralCausalModelの引数decision_timeで情報集合を指定する。
+temporal_kernelで指数、RBF、Matérn、RQ、周期、局所周期、線形、
+spectral mixtureの各カーネルを選ぶ。temporal_kernel_optionsには
+選択したカーネルに適合する設定を渡す。内部の時間座標は先頭に固定している。
+空間と時間の積カーネルは各機構で独立に学習する。
+
+fitの後、sample_interventionsに形状 [..., q, d] のTensorを渡すと、
+形状 [*sample_shape, ..., q] の目的値サンプルを得る。
+sample_masked_interventionsは同じ候補形状と [q, d] のbool Maskを要求する。
+dtypeとdeviceはSCMと一致させる。非介入座標はNaNでもよいが、介入座標は有限値である。
+Contextは元のDAGのRootで、目的変数や介入対象とは重複できない。
+observation_noiseはサンプリング時に指定できる。提案器は潜在機構のサンプルを使う。
+返すのは介入分布のサンプルであり、Gaussian Posteriorに置換しない。
+
+### 8.3 候補提案の設定
+
+| 引数 | 意味 |
+| --- | --- |
+| intervention_sets | 許可する介入ノード集合の一覧 |
+| bounds | 介入変数の有限連続範囲 |
+| target_time | 意思決定時刻以降の共通評価時刻 |
+| best_f | 同じ目標時刻・環境に対応する共通基準 |
+| context | 固定する外生Root |
+| q / mixed_sets | バッチサイズ / 行ごとに介入集合を変えるか |
+| raw_samples / mc_samples / seed | 候補数 / MC数 / 再現用シード |
+| max_assignments | 順序付き集合割当て数の上限 |
+| intervention_costs | frozensetをキーとする定額費用 |
+| scenario_cost | 入力依存・共同シナリオ費用 |
+| budget | 新規候補に使用できる未予約予算 |
+| pending_interventions | 同一時刻・環境の既発行介入 |
+
+intervention_costsとscenario_costは排他的である。
+mixed_sets=Trueでは各実験の集合割当てを列挙して、有効な座標だけをSobol探索する。
+TemporalCausalLogEIは有限MC推定の対数であり、標準qLogEIの滑らかな近似とは異なる。
+提案結果はinterventions、target_time、log_expected_improvement、total_cost、
+ranking_score、reservation_costを含む。定額費用の通常経路ではreservation_costが
+Noneとなる場合があり、その場合はtotal_costを予約する。
+提案器単体は予算台帳を変更しない。
+
+### 8.4 費用コールバック
+
+[TemporalScenarioCost](../../src/robotorchan/temporal/cost.py) を再利用する。
+コールバックへのXは [..., q, 1+d] で、先頭に目標時刻、その後に介入変数が
+介入集合の初出順で並ぶ。非介入値はNaN。paid maskは [q, 1] であり、
+変数別介入Maskとは別物である。出力は [s, ..., q, 1] の正の費用Tensor。
+共通のシナリオ軸sで実験間の相関を表現できる。同一入力に対するシナリオは
+固定すること。Contextに依存する費用はコールバックの外部設定として保持する。
+期待費用で順位付けし、予約費用で予算を判定する。経験分位点による予約は
+厳密な予算保証ではない。
+
+### 8.5 非同期セッション
+
+TemporalCausalSessionは初期履歴とCostBudgetを受け取る。
+askは到着済み履歴を学習し、未完了で評価時刻・Contextが同一のバッチを
+追加改善量に含め、新規バッチの費用を予約する。既発行介入のノードは
+新しい候補集合のノードの和集合に含める必要がある。
+異なる目標時刻の未完了実験は予約予算には反映するが、追加EIには含めない。
+
+tellには発行番号、行順に揃えた測定辞書、到着時刻、実績費用を指定する。
+測定辞書には目的値と観測した中間ノードを含める。
+実施した介入値と固定Contextに矛盾する測定は拒否される。
+失敗したバッチは測定値をNoneとして精算し、学習履歴には追加しない。
+発行順と到着順は異なってよいが、セッション操作の時計は非減少とする。
+実績費用が予約を超えても実績を計上する。
+
+### 8.6 使い分けと制限
+
+静的CBOは従来のStudyを用いる。時間変化がある既知DAGで、目標時刻ごとに
+介入条件を最適化する場合はTemporal GP-SCMを用いる。
+このモデルは状態遷移、未知の因果構造探索、内生変数の条件付け、
+異なる時刻のPendingによる情報価値、多目的・カテゴリ介入の因果獲得関数を
+自動的に扱うものではない。非同期セッションはメモリ上のバッチ単位管理で、
+部分tell、永続化、並行書き込みには未対応である。
+Notebook 86ではデータ生成、モデル学習、介入分布の可視化、
+異種介入候補提案、共同費用、非同期精算を順に実行する。

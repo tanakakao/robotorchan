@@ -125,9 +125,20 @@ class qDecoupledKnowledgeGradient(AcquisitionFunction):
         self._validate_mask(mask)
         if mask.shape[0] != X.shape[-2]:
             raise ValueError("evaluation mask must match candidate q")
+        return self.expected_terminal_value(X, mask) - self.current_value
+
+    def expected_terminal_value(self, X: Tensor, mask: Tensor) -> Tensor:
+        """Expected terminal utility after masked observations, without subtraction.
+
+        X must have explicit t-batch axes when batch evaluation is required.
+        This public operation also supports conditional KG baselines.
+        """
+        self._validate_mask(mask)
+        if mask.shape[0] != X.shape[-2]:
+            raise ValueError("evaluation mask must match candidate q")
         fantasy = self.model.fantasize(X=X, sampler=self.sampler, evaluation_mask=mask)
         decision = self.decision_X.expand(*X.shape[:-2], *self.decision_X.shape)
-        return self._terminal_value(fantasy, decision).mean(dim=0) - self.current_value
+        return self._terminal_value(fantasy, decision).mean(dim=0)
 
 
 class qDecoupledExpectedPredictiveInformationGain(AcquisitionFunction):
@@ -379,8 +390,18 @@ class qDecoupledParticleKnowledgeGradient(AcquisitionFunction):
 
     @t_batch_mode_transform()
     def forward(self, X: Tensor) -> Tensor:
-        mask = self.X_evaluation_mask
+        return self.incremental_value(X, self.X_evaluation_mask)
+
+    def incremental_value(self, X: Tensor, mask: Tensor, *, n_pending: int = 0) -> Tensor:
+        """Evaluate joint versus pending-only utility using shared particles and fantasies.
+
+        X has explicit t-batch axes, with pending rows first. A zero pending
+        count recovers ordinary particle KG. Both estimates use the same
+        terminal particles and the same simulated pending observations.
+        """
         q = X.shape[-2]
+        if type(n_pending) is not int or not 0 <= n_pending <= q:
+            raise ValueError("Invalid pending row count")
         if (
             mask.shape != (q, self.model.num_outputs)
             or mask.dtype != torch.bool
@@ -392,6 +413,7 @@ class qDecoupledParticleKnowledgeGradient(AcquisitionFunction):
         joint = torch.cat([X, decision], dim=-2)
         n, f = self.num_particles, self.num_fantasies
         log_weights = X.new_zeros((f, n, *X.shape[:-2]))
+        pending_log_weights = torch.zeros_like(log_weights)
         decision_samples = []
         generator = torch.Generator(device="cpu").manual_seed(self.seed)
         for j, (child, sampler, noise) in enumerate(
@@ -405,6 +427,7 @@ class qDecoupledParticleKnowledgeGradient(AcquisitionFunction):
             if not mask[:, j].any():
                 continue
             selected = samples[..., :q, :][..., mask[:, j], :]
+            pending_count = int(mask[:n_pending, j].sum())
             particles, fantasies = selected[:n], selected[n:]
             if noise is None:
                 uniform = torch.rand(
@@ -419,6 +442,9 @@ class qDecoupledParticleKnowledgeGradient(AcquisitionFunction):
                 likelihood = likelihood.gather(-1, indices).squeeze(-1)
                 log_likelihood = likelihood.clamp_min(torch.finfo(X.dtype).tiny).log()
                 log_weights = log_weights + log_likelihood.sum(dim=-1)
+                pending_log_weights = pending_log_weights + log_likelihood[..., :pending_count].sum(
+                    -1
+                )
             else:
                 epsilon = torch.randn(
                     (f, *([1] * (X.ndim - 2)), fantasies.shape[-2], 1),
@@ -427,11 +453,19 @@ class qDecoupledParticleKnowledgeGradient(AcquisitionFunction):
                 ).to(X)
                 observed = fantasies + noise**0.5 * epsilon
                 residual = observed.unsqueeze(1) - particles.unsqueeze(0)
-                log_weights = log_weights - residual.square().sum(dim=(-2, -1)) / (2 * noise)
+                log_likelihood = -residual.square().sum(dim=-1) / (2 * noise)
+                log_weights = log_weights + log_likelihood.sum(-1)
+                pending_log_weights = pending_log_weights + log_likelihood[..., :pending_count].sum(
+                    -1
+                )
         values = self.utility(decision_samples)
         if values.shape != (n, *X.shape[:-2], len(self.decision_X)):
             raise ValueError("utility must return [particles, *batch, decisions]")
         if not torch.isfinite(values).all():
             raise ValueError("utility must be finite")
         updated = (log_weights.softmax(dim=1).unsqueeze(-1) * values.unsqueeze(0)).sum(dim=1)
-        return self._best(updated).mean(dim=0) - self._best(values.mean(dim=0))
+        if n_pending == 0:
+            return self._best(updated).mean(dim=0) - self._best(values.mean(dim=0))
+        pending_weights = pending_log_weights.softmax(dim=1).unsqueeze(-1)
+        pending_updated = (pending_weights * values.unsqueeze(0)).sum(dim=1)
+        return (self._best(updated) - self._best(pending_updated)).mean(dim=0)

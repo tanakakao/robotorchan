@@ -1,0 +1,152 @@
+"""Joint finite fidelity and evaluation-mask search at a fixed time."""
+
+import math
+from itertools import product
+
+import torch
+from botorch.acquisition.acquisition import AcquisitionFunction, OneShotAcquisitionFunction
+from torch import Tensor
+
+from robotorchan.optim.backends.sampling import (
+    sample_candidate_batches,
+    sample_mixed_candidate_batches,
+)
+from robotorchan.optim.constraints.contracts import CandidateConstraints
+from robotorchan.optim.constraints.evaluation import candidate_is_feasible
+from robotorchan.optim.constraints.validation import validate_candidate_constraints
+from robotorchan.optim.domains.variable_space import MixedVariableSpace
+from robotorchan.temporal.cost import TemporalScenarioCost
+from robotorchan.workflow.cost_budget import CostBudget
+
+
+def optimize_temporal_mixed_fidelity(
+    acquisition: AcquisitionFunction,
+    bounds: Tensor,
+    masks: Tensor,
+    *,
+    decision_time: float,
+    evaluation_time: float,
+    fidelity_dim: int,
+    fidelity_levels: Tensor,
+    output_costs: Tensor | None = None,
+    scenario_cost: TemporalScenarioCost | None = None,
+    budget: CostBudget,
+    time_dim: int = 0,
+    q: int = 1,
+    num_samples: int = 64,
+    max_assignments: int = 256,
+    seed: int | None = None,
+    constraints: CandidateConstraints | None = None,
+    variable_space: MixedVariableSpace | None = None,
+) -> tuple[Tensor, Tensor, Tensor, Tensor]:
+    """Enumerate ordered fidelity/mask assignments and sample design batches.
+
+    All rows share evaluation time, but each row has its own fidelity and mask.
+    Costs use the existing signed-gain convention. This finite Sobol search
+    supports ordinary masked acquisitions, not one-shot auxiliary variables.
+    Budget is checked without reservation or settlement.
+    Scenario costs rank by expected cost and filter by reservation cost.
+    """
+    if isinstance(acquisition, OneShotAcquisitionFunction):
+        raise NotImplementedError("One-shot acquisitions require a dedicated optimizer")
+    if not hasattr(acquisition, "X_evaluation_mask"):
+        raise TypeError("Expected a masked acquisition")
+    if (
+        bounds.ndim != 2
+        or bounds.shape[0] != 2
+        or not bounds.is_floating_point()
+        or not torch.isfinite(bounds).all()
+        or not (bounds[1] > bounds[0]).all()
+        or type(time_dim) is not int
+        or type(fidelity_dim) is not int
+        or not 0 <= time_dim < bounds.shape[-1]
+        or not 0 <= fidelity_dim < bounds.shape[-1]
+        or time_dim == fidelity_dim
+        or not math.isfinite(decision_time)
+        or not math.isfinite(evaluation_time)
+        or evaluation_time < decision_time
+        or not bounds[0, time_dim] <= evaluation_time <= bounds[1, time_dim]
+    ):
+        raise ValueError("Invalid bounds or evaluation coordinates")
+    m = acquisition.model.num_outputs
+    if (output_costs is None) == (scenario_cost is None):
+        raise ValueError("Provide exactly one fixed or scenario cost specification")
+    if output_costs is None:
+        output_costs = bounds.new_ones((len(fidelity_levels), m))
+    if (
+        fidelity_levels.ndim != 1
+        or not len(fidelity_levels)
+        or fidelity_levels.dtype != bounds.dtype
+        or fidelity_levels.device != bounds.device
+        or not torch.isfinite(fidelity_levels).all()
+        or len(fidelity_levels.unique()) != len(fidelity_levels)
+        or (fidelity_levels < bounds[0, fidelity_dim]).any()
+        or (fidelity_levels > bounds[1, fidelity_dim]).any()
+        or masks.ndim != 2
+        or masks.shape[1] != m
+        or not len(masks)
+        or masks.dtype != torch.bool
+        or masks.device != bounds.device
+        or not masks.any(-1).all()
+        or output_costs.shape != (len(fidelity_levels), m)
+        or output_costs.dtype != bounds.dtype
+        or output_costs.device != bounds.device
+        or not torch.isfinite(output_costs).all()
+        or (output_costs <= 0).any()
+    ):
+        raise ValueError("Invalid fidelity levels, masks or output costs")
+    if any(type(n) is not int or n < 1 for n in (q, num_samples, max_assignments)):
+        raise ValueError("Search counts must be positive integers")
+    actions = tuple(product(range(len(fidelity_levels)), range(len(masks))))
+    if len(actions) ** q > max_assignments:
+        raise ValueError("Fidelity/mask assignments exceed max_assignments")
+    if constraints is not None:
+        validate_candidate_constraints(constraints, bounds=bounds, q=q)
+    if variable_space is not None:
+        if not torch.equal(variable_space.bounds, bounds):
+            raise ValueError("Variable space must match bounds")
+        for level in fidelity_levels.tolist():
+            variable_space.validate_fixed_features({time_dim: evaluation_time, fidelity_dim: level})
+        pool = sample_mixed_candidate_batches(variable_space, num_samples, q=q, seed=seed)
+    else:
+        pool = sample_candidate_batches(bounds, num_samples, q, seed=seed)
+    pool[..., time_dim] = evaluation_time
+    original = acquisition.X_evaluation_mask
+    best = None
+    try:
+        with torch.no_grad():
+            for assignment in product(actions, repeat=q):
+                levels, indices = zip(*assignment, strict=True)
+                mask = masks[list(indices)]
+                costs = (output_costs[list(levels)] * mask).sum()
+                if scenario_cost is None and not budget.can_afford(costs.item()):
+                    continue
+                candidates = pool.clone()
+                candidates[..., fidelity_dim] = fidelity_levels[list(levels)]
+                if constraints is not None:
+                    candidates = candidates[candidate_is_feasible(candidates, constraints)]
+                if not len(candidates):
+                    continue
+                expected = reservation = costs.expand(len(candidates))
+                if scenario_cost is not None:
+                    estimate = scenario_cost(candidates, mask)
+                    expected, reservation = estimate.expected, estimate.reservation
+                affordable = reservation <= budget.remaining
+                if not affordable.any():
+                    continue
+                candidates = candidates[affordable]
+                expected, reservation = expected[affordable], reservation[affordable]
+                acquisition.X_evaluation_mask = mask
+                utility = acquisition(candidates)
+                if utility.shape != (len(candidates),) or not torch.isfinite(utility).all():
+                    raise ValueError("Expected finite scalar utility per candidate batch")
+                scores = torch.where(utility >= 0, utility / expected, utility * expected)
+                index = scores.argmax()
+                score = scores[index]
+                if best is None or score.item() > best[2].item():
+                    best = candidates[index], mask.clone(), score, reservation[index]
+    finally:
+        acquisition.X_evaluation_mask = original
+    if best is None:
+        raise ValueError("No affordable feasible fidelity/mask batch")
+    return best
