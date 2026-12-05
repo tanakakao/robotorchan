@@ -8,7 +8,6 @@ from typing import Any
 
 from robotorchan.causal.data import CausalObservation
 from robotorchan.causal.graph import CausalGraph
-from robotorchan.causal.intervention import HardIntervention
 from robotorchan.causal.temporal import TemporalCausalObservation, TemporalGPStructuralCausalModel
 from robotorchan.causal.temporal_proposal import (
     TemporalCausalProposal,
