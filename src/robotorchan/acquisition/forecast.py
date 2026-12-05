@@ -4,11 +4,13 @@ from collections.abc import Sequence
 
 import torch
 from botorch.acquisition.acquisition import AcquisitionFunction
+from botorch.models import ModelListGP
 from botorch.models.model import Model
 from botorch.sampling.normal import SobolQMCNormalSampler
 from torch import Tensor, nn
 
 from robotorchan.acquisition.dynamic import make_dynamic_acquisition
+from robotorchan.acquisition.temporal_multiobjective import make_temporal_logehvi
 
 
 class ForecastAwareAcquisition(AcquisitionFunction):
@@ -136,6 +138,73 @@ def make_forecast_logei(
                 reference_X=reference,
                 maximize=maximize,
                 sampler=SobolQMCNormalSampler(torch.Size([mc_samples]), seed=seed),
+            )
+        )
+    return ForecastAwareAcquisition(
+        acquisitions[0],
+        context_indices,
+        scenarios,
+        weights=weights,
+        log_utility=True,
+        scenario_acquisitions=acquisitions,
+    )
+
+
+def make_forecast_logehvi(
+    model: ModelListGP,
+    reference_X: Tensor,
+    ref_point: Tensor,
+    context_indices: tuple[int, ...],
+    scenarios: Tensor,
+    *,
+    target_time: float,
+    time_dim: int = 0,
+    objective_indices: Sequence[int],
+    constraint_indices: Sequence[int] = (),
+    weights: Tensor | None = None,
+    mc_samples: int = 128,
+    seed: int | None = None,
+) -> ForecastAwareAcquisition:
+    """Expected conditional hypervolume improvement over context scenarios.
+
+    Each scenario has its own predicted Pareto partition; the reference point
+    and nominal decisions are shared. The caller supplies a common feasible
+    input reference pool at target_time. Output constraints use native qLogEHVI.
+    """
+    if (
+        reference_X.ndim != 2
+        or not len(reference_X)
+        or not reference_X.is_floating_point()
+        or not torch.isfinite(reference_X).all()
+        or type(time_dim) is not int
+        or not -reference_X.shape[1] <= time_dim < reference_X.shape[1]
+        or not context_indices
+        or len(set(context_indices)) != len(context_indices)
+        or any(type(i) is not int or not 0 <= i < reference_X.shape[1] for i in context_indices)
+        or time_dim % reference_X.shape[1] in context_indices
+        or scenarios.ndim != 2
+        or scenarios.shape[1] != len(context_indices)
+        or not len(scenarios)
+        or scenarios.dtype != reference_X.dtype
+        or scenarios.device != reference_X.device
+        or not torch.isfinite(scenarios).all()
+    ):
+        raise ValueError("Expected aligned reference designs and non-time forecast coordinates")
+    acquisitions = []
+    for scenario in scenarios:
+        reference = reference_X.clone()
+        reference[:, list(context_indices)] = scenario
+        acquisitions.append(
+            make_temporal_logehvi(
+                model,
+                reference,
+                ref_point,
+                target_time=target_time,
+                time_dim=time_dim,
+                objective_indices=objective_indices,
+                constraint_indices=constraint_indices,
+                mc_samples=mc_samples,
+                seed=seed,
             )
         )
     return ForecastAwareAcquisition(
