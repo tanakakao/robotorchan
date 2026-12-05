@@ -52,7 +52,9 @@ class TemporalCostAwareAcquisition(AcquisitionFunction):
         utility = self.acquisition(X)
         if self.log_utility:
             if torch.isnan(utility).any() or torch.isposinf(utility).any():
-                raise ValueError("Expected log nonnegative utility without NaN or positive infinity")
+                raise ValueError(
+                    "Expected log nonnegative utility without NaN or positive infinity"
+                )
             return utility - self.discount_rate * delay.amax(dim=-1) - cost.log().logsumexp(dim=-1)
         if not torch.isfinite(utility).all() or (utility < 0).any():
             raise ValueError("Expected finite nonnegative learning utility")
