@@ -20,6 +20,7 @@ class TemporalCausalLogEI(AcquisitionFunction):
 
     Uses propagated SCM samples, not a fabricated Gaussian posterior.
     The reference is a common target-time interventional outcome scale.
+    Explicit pending interventions must share target time and context.
     No cross-time pending observations or state transitions are modeled.
     """
 
@@ -38,6 +39,7 @@ class TemporalCausalLogEI(AcquisitionFunction):
         seed: int = 0,
         context: Mapping[str, float] | None = None,
         mask: Tensor | None = None,
+        pending_interventions: Sequence[HardIntervention] = (),
     ) -> None:
         super().__init__(model=None)
         if not isinstance(scm, TemporalGPStructuralCausalModel):
@@ -84,10 +86,28 @@ class TemporalCausalLogEI(AcquisitionFunction):
             raise ValueError("Invalid intervention mask")
         self.register_buffer("mask", None if mask is None else mask.detach().clone())
         self.register_buffer("marker", torch.empty(0, dtype=scm.dtype, device=scm.device))
+        pending = tuple(pending_interventions)
+        if any(
+            not isinstance(item, HardIntervention) or not set(item.values).issubset(nodes)
+            for item in pending
+        ):
+            raise ValueError("Pending interventions must use configured action nodes")
+        pending_values = torch.tensor(
+            [[item.values.get(node, 0.0) for node in nodes] for item in pending],
+            dtype=scm.dtype,
+            device=scm.device,
+        ).reshape(len(pending), len(nodes))
+        pending_mask = torch.tensor(
+            [[node in item.values for node in nodes] for item in pending],
+            dtype=torch.bool,
+            device=scm.device,
+        ).reshape(len(pending), len(nodes))
+        self.register_buffer("pending_values", pending_values)
+        self.register_buffer("pending_mask", pending_mask)
 
     def set_X_pending(self, X_pending: Tensor | None = None) -> None:
         if X_pending is not None:
-            raise NotImplementedError("Temporal causal pending improvement is not supported")
+            raise NotImplementedError("Use explicit same-time pending_interventions, not X_pending")
         super().set_X_pending(None)
 
     def forward(self, X: Tensor) -> Tensor:
@@ -112,12 +132,25 @@ class TemporalCausalLogEI(AcquisitionFunction):
                     sample_shape=torch.Size([self.mc_samples]),
                     context=self.context,
                 )
-                if self.mask is None:
+                if len(self.pending_values):
+                    mask = (
+                        torch.ones_like(candidate, dtype=torch.bool)
+                        if self.mask is None
+                        else self.mask
+                    )
+                    joint = torch.cat((self.pending_values, candidate), dim=0)
+                    joint_mask = torch.cat((self.pending_mask, mask), dim=0)
+                    samples = self.scm.sample_masked_interventions(joint, joint_mask, **kwargs)
+                elif self.mask is None:
                     samples = self.scm.sample_interventions(candidate, **kwargs)
                 else:
                     samples = self.scm.sample_masked_interventions(candidate, self.mask, **kwargs)
             improvement = samples - self.best_f if self.maximize else self.best_f - samples
-            ei = improvement.clamp_min(0).amax(-1).mean()
+            n_pending = len(self.pending_values)
+            gain = improvement[..., n_pending:].clamp_min(0).amax(-1)
+            if n_pending:
+                gain = (gain - improvement[..., :n_pending].clamp_min(0).amax(-1)).clamp_min(0)
+            ei = gain.mean()
             results.append(ei.clamp_min(torch.finfo(ei.dtype).tiny).log())
         return torch.stack(results).reshape(X.shape[:-2])
 
@@ -153,6 +186,7 @@ def propose_temporal_causal_batch(
     mixed_sets: bool = False,
     max_assignments: int = 256,
     scenario_cost: TemporalScenarioCost | None = None,
+    pending_interventions: Sequence[HardIntervention] = (),
 ) -> TemporalCausalProposal:
     """Search each shared intervention set using joint Sobol candidate batches.
 
@@ -165,6 +199,8 @@ def propose_temporal_causal_batch(
     Their paid mask has one column per experiment, not per action node;
     inactive action coordinates are NaN. Rank by expected cost and filter
     by reservation cost. The callback must be deterministic for fixed inputs.
+    Pending interventions must share target time and context; their costs
+    are excluded from new-batch costs. Pass the remaining unreserved budget.
     """
     if type(q) is not int or q < 1 or type(raw_samples) is not int or raw_samples < 1:
         raise ValueError("q and raw_samples must be positive integers")
@@ -199,7 +235,7 @@ def propose_temporal_causal_batch(
     scm.validate_context(context, all_nodes, outcome)
     if type(max_assignments) is not int or max_assignments < 1:
         raise ValueError("max_assignments must be a positive integer")
-    if mixed_sets or scenario_cost is not None:
+    if mixed_sets or scenario_cost is not None or pending_interventions:
         count = len(groups) ** q if mixed_sets else len(groups)
         if count > max_assignments:
             raise ValueError("Intervention assignments exceed max_assignments")
@@ -221,6 +257,7 @@ def propose_temporal_causal_batch(
             context=context,
             mixed_sets=mixed_sets,
             scenario_cost=scenario_cost,
+            pending_interventions=pending_interventions,
         )
     selected = None
     for nodes in groups:
@@ -281,6 +318,7 @@ def _propose_mixed_sets(
     context: Mapping[str, float] | None,
     mixed_sets: bool,
     scenario_cost: TemporalScenarioCost | None,
+    pending_interventions: Sequence[HardIntervention],
 ) -> TemporalCausalProposal:
     selected = None
     limits = torch.tensor(
@@ -309,6 +347,7 @@ def _propose_mixed_sets(
             seed=seed,
             context=context,
             mask=mask,
+            pending_interventions=pending_interventions,
         )
         # Draw only active coordinates; unused entries do not consume
         # Sobol dimensions and are not returned as intervention values.
