@@ -358,3 +358,4 @@ Accuracy・NLL・Brier score・ordinal MAEをCSVへ記録します。
 - [83: 動的多目的・制約付き BO](notebooks/83_dynamic_multiobjective.ipynb)
 - [84: 時間制約下の異種出力・多忠実度実験計画](notebooks/84_temporal_heterogeneous_decoupled.ipynb)：出力別履歴、期限付き EPIG・Particle KG、共同費用シナリオ、予約予算。
 - [85: 時間適応型 Transfer BO](notebooks/85_temporal_transfer_bo.ipynb)：Prequential予測、TAF・RGPEの重み更新、将来時刻の共同バッチ候補提案。
+- [86: 時間依存型 Causal BO](notebooks/86_temporal_causal_bo.ipynb)：時変GP-SCM、外生Context、異種介入、共同費用、非同期ask/tell。
