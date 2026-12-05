@@ -14,7 +14,9 @@ class TemporalRobustAcquisition(AcquisitionFunction):
     across the q batch. Environmental scenarios may be encoded as offsets
     from a fixed nominal context. Risk acts on acquisition utility, not on
     posterior outcome samples. The caller must enforce physical input
-    feasibility in every scenario.
+    feasibility in every scenario. For log utility, log_worst_case=True
+    explicitly uses the monotonicity of log to preserve worst-case semantics.
+    Other risk measures must not be applied to log utility as if it were linear.
     """
 
     def __init__(
@@ -25,6 +27,7 @@ class TemporalRobustAcquisition(AcquisitionFunction):
         dimensions: tuple[int, ...],
         time_dim: int = 0,
         risk: RiskMeasure | None = None,
+        log_worst_case: bool = False,
     ) -> None:
         super().__init__(model=acquisition.model)
         if (
@@ -44,7 +47,10 @@ class TemporalRobustAcquisition(AcquisitionFunction):
         self.acquisition = acquisition
         self.dimensions = dimensions
         self.time_dim = time_dim
+        if log_worst_case and risk is not None and not isinstance(risk, WorstCase):
+            raise ValueError("Log worst-case aggregation requires WorstCase risk")
         self.risk = WorstCase() if risk is None else risk
+        self.log_worst_case = log_worst_case
         self.register_buffer("offsets", offsets.detach().clone())
 
     def forward(self, X: Tensor) -> Tensor:
@@ -55,4 +61,9 @@ class TemporalRobustAcquisition(AcquisitionFunction):
             scenario = X.clone()
             scenario[..., list(self.dimensions)] += offset.to(X)
             values.append(self.acquisition(scenario))
-        return self.risk(torch.stack(values, dim=-1))
+        utilities = torch.stack(values, dim=-1)
+        if self.log_worst_case and (
+            torch.isnan(utilities).any() or torch.isposinf(utilities).any()
+        ):
+            raise ValueError("Expected log utilities without NaN or positive infinity")
+        return self.risk(utilities)

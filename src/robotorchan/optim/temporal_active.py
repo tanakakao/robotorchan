@@ -9,10 +9,13 @@ from botorch.acquisition.acquisition import AcquisitionFunction
 from botorch.models.model import Model
 from torch import Tensor
 
+from robotorchan.acquisition.forecast import ForecastAwareAcquisition
 from robotorchan.optim.constraints.contracts import CandidateConstraints
 from robotorchan.optim.dispatch import OptimizerName
 from robotorchan.optim.domains.variable_space import MixedVariableSpace
 from robotorchan.optim.dynamic import optimize_acqf_at_time
+from robotorchan.optim.forecast_constraints import forecast_candidate_constraints
+from robotorchan.optim.temporal_combinatorial import optimize_temporal_discrete
 
 
 @dataclass
@@ -51,6 +54,12 @@ def run_temporal_al(
     optimizer: OptimizerName = "sobol",
     optimizer_kwargs: dict[str, Any] | None = None,
     select_training: Callable[[Tensor, Tensor, Tensor, float], Tensor] | None = None,
+    forecast_scenarios: Tensor | None = None,
+    forecast_weights: Tensor | None = None,
+    forecast_log_utility: bool = False,
+    discrete_designs: Tensor | None = None,
+    exclude_previous_times: bool = False,
+    max_discrete_batches: int = 100_000,
 ) -> TemporalALResult:
     """Simulate sequential learning with delayed labels and pluggable fitted models.
 
@@ -60,6 +69,13 @@ def run_temporal_al(
     An optional retention callback receives arrived rows, labels, arrival times
     and clock, and returns a boolean mask before the arrival window is applied.
     Evaluation is simulated at proposal time; labels remain hidden until arrival.
+    With forecasts, the callback receives only pending rows whose evaluation
+    time has passed (their context is assumed observed then). Future pending
+    contexts are unknown and excluded, not replaced with oracle values.
+    Scenario utilities are averaged before realized context is inserted.
+    A decision-only discrete_designs pool enables exact finite batch search.
+    All scheduled rows exclude duplicate decisions at the same target time,
+    including reservations whose realized context is not yet known.
     """
     if (
         train_X.ndim != 2
@@ -108,6 +124,12 @@ def run_temporal_al(
         or not (initial_available_times <= decision_times[0]).any()
     ):
         raise ValueError("Invalid chronological observation schedule")
+    if (
+        any(type(i) is not int or not 0 <= i < d for i in context_indices)
+        or len(set(context_indices)) != len(context_indices)
+        or time_dim in context_indices
+    ):
+        raise ValueError("Time and context coordinates must be distinct and valid")
     if contexts is None:
         if context_indices:
             raise ValueError("Context values are required")
@@ -121,6 +143,37 @@ def run_temporal_al(
         raise ValueError("Invalid context schedule")
     if variable_space is not None and not torch.equal(variable_space.bounds, bounds):
         raise ValueError("Variable space bounds must match bounds")
+
+    if forecast_scenarios is not None:
+        if (
+            not context_indices
+            or forecast_scenarios.ndim != 3
+            or forecast_scenarios.shape[0] != len(decision_times)
+            or forecast_scenarios.shape[1] < 1
+            or forecast_scenarios.shape[2] != len(context_indices)
+            or forecast_scenarios.dtype != train_X.dtype
+            or forecast_scenarios.device != train_X.device
+            or not torch.isfinite(forecast_scenarios).all()
+        ):
+            raise ValueError("Invalid forecast context schedule")
+        for scenario in forecast_scenarios.flatten(0, 1):
+            fixed = dict(zip(context_indices, scenario.tolist(), strict=True))
+            for dim, value in fixed.items():
+                if not float(bounds[0, dim]) <= value <= float(bounds[1, dim]):
+                    raise ValueError("Forecast context outside bounds")
+            if variable_space is not None:
+                variable_space.validate_fixed_features(fixed)
+        if forecast_weights is not None and (
+            forecast_weights.shape != forecast_scenarios.shape[:2]
+            or forecast_weights.dtype != train_X.dtype
+            or forecast_weights.device != train_X.device
+            or not torch.isfinite(forecast_weights).all()
+            or (forecast_weights < 0).any()
+            or not (forecast_weights > 0).any(dim=1).all()
+        ):
+            raise ValueError("Invalid forecast scenario weights")
+    elif forecast_weights is not None or forecast_log_utility:
+        raise ValueError("Forecast weights and log utility require scenarios")
 
     X, Y, arrivals = train_X.clone(), train_Y.clone(), initial_available_times.clone()
     candidates, outcomes, counts, values, retained = [], [], [], [], []
@@ -140,28 +193,75 @@ def run_temporal_al(
         if window_size is not None:
             ready = ready[-window_size:]
         retained.append(ready.clone())
-        pending = X[arrivals > clock].detach().clone()
+        pending_mask = arrivals > clock
+        if forecast_scenarios is not None:
+            pending_mask = pending_mask & (X[:, time_dim] <= clock)
+        pending = X[pending_mask].detach().clone()
         model = fit_model(X[ready], Y[ready], float(clock))
         model.eval()
         acquisition = make_acquisition(model, float(clock), float(target_times[i]), pending)
-        options = {"raw_samples": num_candidates, **(optimizer_kwargs or {})}
-        if optimizer in {"random", "sobol", "de", "cmaes", "ga", "pso", "hybrid"}:
-            options.setdefault("seed", seed + i)
-        candidate, value = optimize_acqf_at_time(
-            acquisition,
-            bounds,
-            decision_time=float(clock),
-            target_time=float(target_times[i]),
-            time_dim=time_dim,
-            context_indices=context_indices,
-            context=contexts[i],
-            q=q,
-            optimizer=optimizer,
-            variable_space=variable_space,
-            constraints=constraints,
-            **options,
-        )
+        search_context = contexts[i]
+        round_constraints = constraints
+        if forecast_scenarios is not None:
+            scenarios = forecast_scenarios[i]
+            search_context = scenarios[0]
+            acquisition = ForecastAwareAcquisition(
+                acquisition,
+                context_indices,
+                scenarios,
+                weights=None if forecast_weights is None else forecast_weights[i],
+                log_utility=forecast_log_utility,
+            )
+            if constraints is not None:
+                round_constraints = forecast_candidate_constraints(
+                    constraints, context_indices, scenarios, include_nominal=False
+                )
+        if discrete_designs is not None:
+            candidate, value = optimize_temporal_discrete(
+                acquisition,
+                discrete_designs,
+                bounds,
+                decision_time=float(clock),
+                target_time=float(target_times[i]),
+                time_dim=time_dim,
+                context_indices=context_indices,
+                context=search_context,
+                variable_space=variable_space,
+                evaluated_X=X[arrivals <= clock],
+                pending_X=X[arrivals > clock],
+                exclude_previous_times=exclude_previous_times,
+                constraints=round_constraints,
+                q=q,
+                max_batches=max_discrete_batches,
+            )
+        else:
+            options = {"raw_samples": num_candidates, **(optimizer_kwargs or {})}
+            if optimizer in {"random", "sobol", "de", "cmaes", "ga", "pso", "hybrid"}:
+                options.setdefault("seed", seed + i)
+            candidate, value = optimize_acqf_at_time(
+                acquisition,
+                bounds,
+                decision_time=float(clock),
+                target_time=float(target_times[i]),
+                time_dim=time_dim,
+                context_indices=context_indices,
+                context=search_context,
+                q=q,
+                optimizer=optimizer,
+                variable_space=variable_space,
+                constraints=round_constraints,
+                **options,
+            )
         candidate = candidate.detach()
+        if forecast_scenarios is not None:
+            candidate = candidate.clone()
+            candidate[:, list(context_indices)] = contexts[i]
+            if ((candidate < bounds[0]) | (candidate > bounds[1])).any():
+                raise ValueError("Realized context outside bounds")
+            if variable_space is not None:
+                variable_space.validate_fixed_features(
+                    dict(zip(context_indices, contexts[i].tolist(), strict=True))
+                )
         observed = evaluate(candidate.clone())
         if (
             observed.shape != (q, train_Y.shape[-1])

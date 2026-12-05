@@ -58,9 +58,43 @@ TuRBOState の dim=1、batch_size=2、length=0.4 を指定し、run_dynamic_bo �
 
 ## 6. Forecast-aware BO
 
-第2列を外生環境条件とする場合、context_indices=(2,) とし、contexts は (rounds, 1)、forecast_scenarios は (rounds, scenarios, 1)、forecast_weights は (rounds, scenarios) とする。各シナリオで同じ操作を評価し、重み付き効用を最大化する。method は ucb または ei。重みを省略すると等重み。実評価条件と全シナリオの入力制約を満たす必要がある。
+第2列を外生環境条件とする場合、context_indices=(2,) とし、contexts は (rounds, 1)、forecast_scenarios は (rounds, scenarios, 1)、forecast_weights は (rounds, scenarios) とする。各シナリオで同じ操作を評価し、重み付き効用を最大化する。method は ucb または ei。重みを省略すると等重み。探索時の入力制約は全予測シナリオに対して課す。未知の実現条件に対する実行可能性までは保証しない。
 
-予測値を実測値で置き換えて事後的に評価すると情報漏洩になる。シミュレーションでは contexts を既知の実評価入力として渡すため、未知の実現値を完全に隠した運用シミュレータではない。Forecast EI は実評価条件で構成した共通基準を使用する。
+予測値を実測値で置き換えて事前の候補選択に使うと情報漏洩になる。予測ありの場合、探索時の固定座標には第1予測シナリオを使用し、候補確定後に contexts の実現値へ置換して評価する。Forecast EI は `make_forecast_logei` を使用し、全シナリオで実行可能な共通参照設計を各Contextへ置換した上で、シナリオ別の事後平均最良値を基準とする。q=1 は native LogEI、q>1 は native qLogEI を使用する。最小化にも対応する。カテゴリContextには `MixedVariableSpace` の許容値を指定し、カテゴリの平均値をContextとして使わない。低層APIでは参照集合の時刻・入力制約・カテゴリ妥当性を呼出側で保証する。実現値が予測集合外の場合もシミュレーションは評価を行うため、実現制約違反は評価側で記録すること。予測なしの場合は contexts が意思決定時点で既知であることを前提とする。予測シナリオ自体の生成は呼出側の責務であり、意思決定時点までの情報に限定する。
+
+### 多目的・ロバスト・費用考慮との接続
+
+| 構成 | API | 契約 |
+| --- | --- | --- |
+| 多目的 | `make_forecast_logehvi` | Context別予測Pareto集合、共通HV参照点、連続出力制約、全シナリオで共通の操作 |
+| ロバスト | `TemporalRobustAcquisition` | 操作摂動に対する効用のリスク集約。log効用の最悪値は `log_worst_case=True` |
+| 費用・遅延 | `TemporalCostAwareAcquisition` | 正の点別費用、非負の遅延、log効用には `log_utility=True` |
+
+多目的獲得関数は固定時刻の `optimize_acqf_at_time` と組み合わせる。Contextの固定値には予測シナリオの有効な代表行を使い、入力制約は `forecast_candidate_constraints` で全シナリオに課す。参照設計もその制約を満たす必要がある。目的は最大化に統一し、出力制約は残差が0以下を実行可能とする。
+
+Context別に変化する費用を評価する場合は、費用補正をForecastAwareAcquisitionの内側に置く。外側に置くと代表Contextの費用で除算する別の方策となる。操作摂動を使う場合はContext・時間・カテゴリ座標に摂動を加えず、全組合せの物理制約を呼出側で保証する。既存の予測Context制約だけでは摂動後の実行可能性を保証しない。低層APIの組合せであり、Dynamic BOループの多目的化、実費用台帳との接続、確率制約の保証はここでは扱わない。
+
+### Contextual BO / AL の対応範囲
+
+[Notebook 87](../../examples/notebooks/87_temporal_contextual_bo_al.ipynb) は予測Contextを持つ単目的BOと費用考慮型回帰ALの実行例である。以下はPhase 16のContextual統合で提供するAPIと検証範囲であり、全組合せの性能保証ではない。
+
+| 対象 | 対応 | 検証・制限 |
+| --- | --- | --- |
+| 既知Context・将来の既知Context | 固定座標 | 時間・Context・操作を分離 |
+| 未知の将来Context | 有限シナリオ期待効用 | 実現値は候補確定後に使用 |
+| 単目的 UCB / EI | 逐次ループ | q=1/2、遅延、カテゴリContext。EIは有限参照集合のplug-in基準 |
+| 多目的・連続出力制約 | 低層 qLogEHVI | シナリオ別Pareto参照、q=1/2、逐次多目的ループは別契約 |
+| 入力制約 | 全予測シナリオ | include_nominal=False で固定Contextを代入し、カテゴリ操作座標に対する一般の線形制約の禁止を維持 |
+| 操作摂動・費用・遅延 | 低層ラッパー | 効用のWorstCase・費用率。摂動後の物理制約は呼出側の責務 |
+| 回帰AL | 逐次ループ | Conditional IVR、費用、q=1/2、遅延、カテゴリContext |
+| 分類AL | 逐次ループ | 二値・多クラス・順序、entropy / EPIG、q=2の回帰テスト |
+| Trust Region | 単一領域の既存ループ | 連続操作のみ領域制限。複数領域の動的更新は別途扱う |
+| 確率制約 | 未対応 | 有限シナリオの全件制約はchance constraintとは異なる |
+| 未知Contextの予約との共同情報量 | 未対応 | 評価済みPendingのみ条件付け。時刻をまたぐ結合分布は別契約 |
+| Forecast TS / KG | 未対応 | 既知ContextのTS / KGとは区別 |
+| 工程全体の性能評価 | 別工程 | 共通の情報集合・評価予算による比較が必要 |
+
+予測確率0のシナリオは効用計算から除外するが、明示された全シナリオ制約には引き続き含める。これは確率分布の台と保守的な制約集合を別々に指定したものとして解釈する。獲得関数の構築時の参照入力の妥当性は確率0でも必要である。低層APIで予測シナリオを代表Contextとして固定する場合は include_nominal=False を使える。従来の include_nominal=True は予測集合と既知の名目条件を同時に制約する場合に用いる。
 
 ## 7. Dynamic KG
 

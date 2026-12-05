@@ -73,6 +73,14 @@ evaluate はシミュレーション上の結果を生成するが、到着時�
 結果には候補・観測値・各時刻・学習件数・獲得値・保持行番号が記録される。
 実験装置への非同期ジョブ投入や永続的な実験管理はこのループの責務ではない。
 
+### 予測Contextを用いる逐次AL
+
+`run_temporal_al` に `forecast_scenarios` (rounds, scenarios, context_dim)、任意の `forecast_weights` (rounds, scenarios) を渡すと、既存の獲得関数をシナリオ別に評価し、重み付き効用で候補を選択する。通常の非負情報量は `forecast_log_utility=False`、対数効用を返すコールバックには True を指定する。Contextは全q点に共通で、時間座標とは分離する。カテゴリ値は MixedVariableSpace の許容値に従う。
+
+`contexts` は実現値として候補確定後にのみ使用する。予測ありの場合、未到着入力のうち評価時刻が意思決定時刻以下の行のみを獲得関数に渡す。評価時にContextが観測されるという仮定であり、将来の未実施予約の未知Contextは条件付き情報量の対象外とする。未知Contextの結合予測による予約情報価値は未対応である。学習は引き続き到着済みラベルだけを利用する。
+
+入力制約は全予測シナリオに適用するが、実現値がその外にある場合の制約違反は自動的に防止できない。費用がContextに依存するなら make_acquisition 内で TemporalCostAwareAcquisition を構築する。参照集合と予測シナリオの生成は、意思決定時点までに利用できる情報だけで行う責務が呼出側にある。専用実行例は[Notebook 87](../../examples/notebooks/87_temporal_contextual_bo_al.ipynb)を参照する。
+
 ## 7. 保持方針
 
 [TemporalDriftRetention](../../src/robotorchan/temporal/active_retention.py) は隣接窓の標準化平均差で保持範囲を切り替える。
