@@ -62,6 +62,18 @@ TuRBOState の dim=1、batch_size=2、length=0.4 を指定し、run_dynamic_bo �
 
 予測値を実測値で置き換えて事前の候補選択に使うと情報漏洩になる。予測ありの場合、探索時の固定座標には第1予測シナリオを使用し、候補確定後に contexts の実現値へ置換して評価する。Forecast EI は `make_forecast_logei` を使用し、全シナリオで実行可能な共通参照設計を各Contextへ置換した上で、シナリオ別の事後平均最良値を基準とする。q=1 は native LogEI、q>1 は native qLogEI を使用する。最小化にも対応する。カテゴリContextには `MixedVariableSpace` の許容値を指定し、カテゴリの平均値をContextとして使わない。低層APIでは参照集合の時刻・入力制約・カテゴリ妥当性を呼出側で保証する。実現値が予測集合外の場合もシミュレーションは評価を行うため、実現制約違反は評価側で記録すること。予測なしの場合は contexts が意思決定時点で既知であることを前提とする。予測シナリオ自体の生成は呼出側の責務であり、意思決定時点までの情報に限定する。
 
+### 多目的・ロバスト・費用考慮との接続
+
+| 構成 | API | 契約 |
+| --- | --- | --- |
+| 多目的 | `make_forecast_logehvi` | Context別予測Pareto集合、共通HV参照点、連続出力制約、全シナリオで共通の操作 |
+| ロバスト | `TemporalRobustAcquisition` | 操作摂動に対する効用のリスク集約。log効用の最悪値は `log_worst_case=True` |
+| 費用・遅延 | `TemporalCostAwareAcquisition` | 正の点別費用、非負の遅延、log効用には `log_utility=True` |
+
+多目的獲得関数は固定時刻の `optimize_acqf_at_time` と組み合わせる。Contextの固定値には予測シナリオの有効な代表行を使い、入力制約は `forecast_candidate_constraints` で全シナリオに課す。参照設計もその制約を満たす必要がある。目的は最大化に統一し、出力制約は残差が0以下を実行可能とする。
+
+Context別に変化する費用を評価する場合は、費用補正をForecastAwareAcquisitionの内側に置く。外側に置くと代表Contextの費用で除算する別の方策となる。操作摂動を使う場合はContext・時間・カテゴリ座標に摂動を加えず、全組合せの物理制約を呼出側で保証する。既存の予測Context制約だけでは摂動後の実行可能性を保証しない。低層APIの組合せであり、Dynamic BOループの多目的化、実費用台帳との接続、確率制約の保証はここでは扱わない。
+
 ## 7. Dynamic KG
 
 method="kg" とし、lookahead_times に将来判断時刻、lookahead_contexts にその外生条件を渡す。将来時刻は評価より後、かつ観測到着以降であることが必要。num_fantasies を増やすと計算量が増える。有限の将来参照集合に対する一段先の情報価値であり、将来の状態遷移を操作する MPC とは異なる。
