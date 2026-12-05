@@ -207,7 +207,7 @@ def run_temporal_al(
             )
             if constraints is not None:
                 round_constraints = forecast_candidate_constraints(
-                    constraints, context_indices, scenarios
+                    constraints, context_indices, scenarios, include_nominal=False
                 )
         options = {"raw_samples": num_candidates, **(optimizer_kwargs or {})}
         if optimizer in {"random", "sobol", "de", "cmaes", "ga", "pso", "hybrid"}:
