@@ -56,9 +56,7 @@ def test_recommended_mixed_study_restores_and_proposes_feasible_context_batch() 
     assert choices
     history = tuple(
         Trial(i, {"x": x, "cat": cat, "context": ctx}, TrialState.COMPLETE, x + cat)
-        for i, (x, cat, ctx) in enumerate(
-            [(0.25, 0, 1), (0.5, 2, 2), (0.75, 0, 2), (0.9, 2, 1)]
-        )
+        for i, (x, cat, ctx) in enumerate([(0.25, 0, 1), (0.5, 2, 2), (0.75, 0, 2), (0.9, 2, 1)])
     )
     study = create_study(
         search_space=space,
