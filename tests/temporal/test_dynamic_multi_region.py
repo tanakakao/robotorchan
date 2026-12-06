@@ -7,6 +7,7 @@ from robotorchan.models.temporal.dynamic import make_dynamic_gp
 from robotorchan.optim.constraints.contracts import CandidateConstraints
 from robotorchan.optim.domains.variable_space import MixedVariableSpace
 from robotorchan.optim.trust_region.dynamic_multi import DynamicMultiRegionState
+from robotorchan.optim.trust_region.dynamic_multi_loop import run_dynamic_multi_region
 from robotorchan.optim.trust_region.dynamic_multi_search import propose_dynamic_multi_region
 from robotorchan.optim.trust_region.turbo import TuRBOState
 
@@ -149,3 +150,93 @@ def test_multi_region_mixed_joint_draw_and_fixed_geometry(maximize):
         **kwargs,
     )
     assert not (second.candidates[:, None] == points[None]).all(-1).any()
+
+
+def test_multi_region_forecast_joint_search_and_all_scenario_constraints():
+    x = torch.tensor(
+        [[0, 0.2, 0], [0.1, 0.8, 1], [0.2, 0.4, 0], [0.3, 0.9, 1]],
+        dtype=torch.double,
+    )
+    y = x[:, 1:2] - x[:, 2:3]
+    bounds = x.new_tensor([[0, 0, 0], [1, 1, 1]])
+    model = make_dynamic_gp(x, y, decision_time=0.4).eval()
+    state = DynamicMultiRegionState(
+        regions=(TuRBOState(dim=1), TuRBOState(dim=1)),
+        restart_lengths=(0.8, 0.8),
+    )
+    scenarios = x.new_tensor([[0], [1]])
+    constraints = CandidateConstraints(
+        inequality_constraints=((torch.tensor([1, 2]), x.new_tensor([1, -0.4]), 0.1),)
+    )
+    kwargs = dict(
+        decision_time=0.4,
+        target_time=0.6,
+        context_indices=(2,),
+        context=scenarios[0],
+        forecast_scenarios=scenarios,
+        forecast_weights=x.new_tensor([1, 3]),
+        constraints=constraints,
+        num_candidates=16,
+        seed=42,
+    )
+    proposal = propose_dynamic_multi_region(model, state, bounds, **kwargs)
+    repeat = propose_dynamic_multi_region(model, state, bounds, **kwargs)
+    torch.testing.assert_close(proposal.candidates, repeat.candidates)
+    torch.testing.assert_close(proposal.sampled_score, repeat.sampled_score)
+    assert torch.all(proposal.candidates[:, 1] >= 0.5)
+    assert torch.all(proposal.centers[:, 1] >= 0.5)
+    assert torch.all(proposal.candidates[:, 2] == 0)
+    center = proposal.centers[proposal.region_index : proposal.region_index + 1].clone()
+    with torch.no_grad():
+        first = model.posterior(center).mean.reshape(())
+        center[:, 2] = 1
+        second = model.posterior(center).mean.reshape(())
+    torch.testing.assert_close(x.new_tensor(proposal.reference_value), (first + 3 * second) / 4)
+    kwargs["forecast_weights"] = x.new_tensor([1, 0])
+    zero = propose_dynamic_multi_region(model, state, bounds, **kwargs)
+    assert torch.all(zero.candidates[:, 1] >= 0.5)
+
+
+def test_multi_region_forecast_realized_context_does_not_leak_into_selection():
+    x = torch.tensor(
+        [[0, 0.2, 0], [0.1, 0.8, 1], [0.2, 0.4, 0], [0.3, 0.9, 1]],
+        dtype=torch.double,
+    )
+    y = x[:, 1:2] - x[:, 2:3]
+    bounds = x.new_tensor([[0, 0, 0], [1, 1, 1]])
+    state = DynamicMultiRegionState(
+        regions=(TuRBOState(dim=1), TuRBOState(dim=1)),
+        restart_lengths=(0.8, 0.8),
+    )
+
+    def evaluate(points):
+        return points[:, 1:2] - points[:, 2:3]
+
+    kwargs = dict(
+        state=state,
+        available_times=x.new_tensor([0.9, 1.0]),
+        context_indices=(2,),
+        forecast_scenarios=x.new_tensor([[[0], [1]], [[0], [1]]]),
+        forecast_weights=x.new_tensor([[1, 2], [2, 1]]),
+        fit_steps=2,
+        num_candidates=8,
+        seed=7,
+    )
+    decisions = x.new_tensor([0.4, 0.5])
+    targets = x.new_tensor([0.6, 0.7])
+    first = run_dynamic_multi_region(
+        x, y, bounds, decisions, targets, evaluate, contexts=x.new_zeros((2, 1)), **kwargs
+    )
+    second = run_dynamic_multi_region(
+        x, y, bounds, decisions, targets, evaluate, contexts=x.new_ones((2, 1)), **kwargs
+    )
+    torch.testing.assert_close(first.region_indices, second.region_indices)
+    torch.testing.assert_close(first.region_centers, second.region_centers)
+    torch.testing.assert_close(first.training_counts, second.training_counts)
+    assert first.training_counts.tolist() == [4, 4]
+    for a, b in zip(first.candidates, second.candidates, strict=True):
+        torch.testing.assert_close(a[:, :2], b[:, :2])
+        assert torch.all(a[:, 2] == 0)
+        assert torch.all(b[:, 2] == 1)
+    assert len(first.final_state.pending) == 2
+    assert len(second.final_state.pending) == 2
