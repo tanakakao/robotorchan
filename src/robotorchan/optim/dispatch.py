@@ -40,7 +40,7 @@ from robotorchan.optim.constraints.validation import (
     validate_candidate_constraints,
     validate_mixed_constraint_dimensions,
 )
-from robotorchan.optim.domains.variable_space import MixedVariableSpace
+from robotorchan.optim.domains.variable_space import MixedVariableSpace, enumerate_discrete_features
 
 OptimizerName = Literal[
     "botorch",
@@ -121,10 +121,13 @@ def optimize_acqf(
     if name == "botorch":
         if has_discrete:
             fixed_features_list = backend_options.pop("fixed_features_list", None)
+            max_combinations = backend_options.pop("max_combinations", 1024)
             _reject_backend_options(name, backend_options)
             if fixed_features_list is None:
-                raise ValueError(
-                    "Mixed BoTorch optimization requires optimizer_options['fixed_features_list']."
+                fixed_features_list = enumerate_discrete_features(
+                    variable_space,
+                    fixed_features=fixed_features,
+                    max_combinations=max_combinations,
                 )
             if not isinstance(fixed_features_list, list) or not fixed_features_list:
                 raise ValueError("fixed_features_list must be a nonempty list of dictionaries.")
