@@ -16,7 +16,7 @@ from robotorchan.optim.constraints.contracts import CandidateConstraints
 from robotorchan.optim.domains.variable_space import MixedVariableSpace
 from robotorchan.study.feasibility import is_feasible
 from robotorchan.study.generation import CandidateGenerator
-from robotorchan.study.search_space import SearchSpace
+from robotorchan.study.search_space import ParameterDefinition, SearchSpace
 from robotorchan.study.trial import Trial, TrialState
 from robotorchan.workflow.components import SelectionStatus
 from robotorchan.workflow.problem import ProblemSpec
@@ -451,7 +451,7 @@ class Study:
 
 def create_study(
     *,
-    search_space: SearchSpace | Mapping[str, tuple[float, float]],
+    search_space: SearchSpace | Mapping[str, ParameterDefinition],
     direction: str = "maximize",
     model: str | Callable[..., Any] | None = None,
     model_kwargs: Mapping[str, Any] | None = None,
@@ -470,6 +470,9 @@ def create_study(
     initial_trials: Iterable[Trial] = (),
 ) -> Study:
     """Create a scalar Study, optionally restoring ordered historical trial snapshots."""
+    if not isinstance(search_space, SearchSpace):
+        search_space = SearchSpace(search_space)
+    variable_space = search_space.resolve_variable_space(variable_space)
     if recommendation is not None:
         if output_names:
             raise ValueError("Scalar recommendations do not configure decoupled Study.")
@@ -506,8 +509,6 @@ def create_study(
         model = recommendation.model_name
         acquisition = recommendation.acquisition_name
         optimizer = recommendation.search_strategy_name or recommendation.optimizer_name
-    if not isinstance(search_space, SearchSpace):
-        search_space = SearchSpace(search_space)
     study = Study(
         search_space,
         direction=direction,
