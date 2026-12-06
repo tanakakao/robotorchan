@@ -251,3 +251,69 @@ Contextによって費用が変化する場合、Forecastの内側で費用を�
 
 有限候補の全列挙でも確率的な獲得関数推定の誤差は残る。
 性能優位性、動的regret上界、Hamming探索の大域最適性は保証しない。
+
+## 13. 時間依存型混合変数 BO / AL
+
+### 13.1 入力とモデルの選択
+
+MixedVariableSpace の bounds は時刻・外生条件・忠実度を含む全入力座標で指定する。
+integer_dims と categorical_values は元の入力座標を使う。
+時間は連続次元に限定し、context_indices と重複させない。
+make_dynamic_gp の cat_dims を指定すると既存のMixed GPを利用する。
+この場合は時間も連続共分散の入力であり、time_lengthscale による分離型OU共分散を構築しない。
+整数の距離はモデル内で連続的に扱われるが、候補の整数性は探索側で保証する。
+到着時刻・履歴保持・fit は通常のDynamic GPと同じ契約である。
+
+### 13.2 探索方法の選択
+
+optimize_acqf_at_time の variable_space に混合空間を渡す。
+BoTorch Mixed経路では optimizer_options の fixed_features_list に離散割当を指定する。
+時間と既知Contextの固定値は別途合成されるため、矛盾する割当を渡さない。
+BoTorch Mixedのq>1は逐次構成であり、Sobol・DE・GAの共同qバッチ評価とは区別する。
+検証済みの探索方式は以下の表を参照する。
+
+optimize_temporal_alternating は [temporal_mixed.py](../../src/robotorchan/optim/temporal_mixed.py)
+から利用する。initial_points は操作だけでなく時刻と固定Contextを含む全入力の初期点集合。
+q=1のみを対象とする。num_samples は各連続更新のSobol候補数、
+max_steps は各初期点の最大反復数である。整数の1刻み近傍とカテゴリ遷移を評価し、
+実行可能な厳密改善だけを採用する。SearchResult の metadata 内 utility_history で
+各実行可能Restartの採用効用を確認できる。
+初期点が固定条件に違反する場合はエラー、全初期点が制約違反の場合もエラーとなる。
+等式制約下ではサンプル探索が改善できず初期点を保持することがある。
+
+### 13.3 Multi-Fidelityと部分測定
+
+make_temporal_decoupled_model の cat_dims と fidelity_dims を併用すると
+各出力の到着済み履歴に基づくMixed Multi-Fidelity GPを構築する。
+時間・カテゴリ・忠実度の座標は互いに重複させない。
+忠実度は正規化された0から1の数値を用いる。
+optimize_temporal_mixed_fidelity に variable_space、fidelity_levels、masks、
+output_costsまたはscenario_cost、budgetを渡すことで、
+固定時刻で候補別忠実度・出力マスクを選択できる。
+目標時刻・目標忠実度の参照集合を獲得関数へ渡し、実測候補の忠実度とは区別する。
+このOptimizerは予算の照会のみを行い、予約・精算は呼出側の責務である。
+
+### 13.4 対応範囲と制約
+
+| 機能 | 対応・検証範囲 |
+| --- | --- |
+| 回帰Mixed GP | 到着済み履歴、共同Posterior、標準fit |
+| BoTorch Mixed | q=1/2、離散割当、q>1は逐次構成 |
+| Sobol・DE・GA | q=1/2、共同候補、固定座標、入力制約 |
+| Alternating | q=1、連続Sobolと離散近傍、複数Restart |
+| Forecast・多目的・費用 | 低層qLogEHVIと全Context制約 |
+| Robust BO | 連続摂動・カテゴリ遷移、指定シナリオの物理制約 |
+| 回帰AL | Conditional IVR、q=1/2、遅延、履歴窓 |
+| 分類AL | 二値・多クラス・順序、entropy / EPIG、q=2。カテゴリ専用分類カーネルの検証ではない |
+| 固定Fidelity | Contextと区別した固定座標 |
+| Mixed Multi-Fidelity・Decoupled | 出力別GP、EPIG、q=1/2、候補別忠実度・マスク・費用 |
+| One-shot MFKG | 通常の時間固定探索・Alternatingでは非対応。専用拡張候補Optimizerが必要 |
+| 連続混合空間での予約重複除外 | 自動保証なし。有限列挙とは異なる |
+| その他のMixed backend・任意の合成 | この節の時間依存統合テストの対象外 |
+| Factory・Study・定量比較 | 後続工程 |
+
+通常の時間固定探索にOne-shot獲得関数を渡さない。
+獲得関数ラッパー内にOne-shotを隠しても互換性は得られない。
+カテゴリを連続摂動で変化させず、カテゴリ遷移を使う。
+摂動・Forecastの全組合せに対する制約は利用者が構成する。
+大域最適性、確率制約、実運用の非同期スケジューリングは保証しない。
