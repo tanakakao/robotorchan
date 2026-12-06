@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from typing import Any
 
 import torch
-from botorch.acquisition.acquisition import AcquisitionFunction
+from botorch.acquisition.acquisition import AcquisitionFunction, OneShotAcquisitionFunction
 from torch import Tensor
 
 from robotorchan.optim.constraints.contracts import CandidateConstraints
@@ -34,6 +34,8 @@ def optimize_acqf_at_time(
     trained only on data available at decision_time. Other known context
     may be fixed, while all remaining dimensions are decisions.
     """
+    if isinstance(acq_function, OneShotAcquisitionFunction):
+        raise NotImplementedError("Temporal one-shot acquisitions require dedicated optimization")
     if bounds.ndim != 2 or bounds.shape[0] != 2:
         raise ValueError("bounds must have shape (2, d)")
     d = bounds.shape[-1]
