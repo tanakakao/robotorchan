@@ -186,6 +186,9 @@ benchmarks or exhaustive validation of every conditional combination.
 
 ### Study integration
 
+型付き探索空間は `Continuous`、`Integer`、`Categorical` で定義できます。`SearchSpace.resolve_variable_space()` の結果を `ProblemSpec.from_variable_space(purpose=..., variable_space=...)` に渡すと、既存の continuous / mixed capability 区分を導出します。この区分は離散候補空間の有無を表す粗い分類で、整数のみの場合にも mixed となります。Study の既定 GP 選択はカテゴリの有無に基づきます。Recommendation は明示したモデル選択として扱い、特殊モデル固有の引数は引き続き必要です。[混合変数の探索空間](optimization/mixed-variable-space.md)も参照してください。
+
+
 The existing scalar-objective Study accepts exact model and acquisition factory
 names as well as the original callable constructors. Names are resolved at
 Study construction, before initial trials; training remains in the existing
