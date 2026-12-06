@@ -168,3 +168,114 @@ TAF では target_time と同一時刻の実行可能な reference_X を指定�
 ### 11.4 制限と評価
 
 TAF と RGPE の獲得値は同一尺度ではない。RGPE は混合分布の Gaussian 近似であり、厳密な混合分布や相関タスク GP ではない。時間軸アライメント、時間による順位交絡の補正、多段先読み、異時刻 Pending の共同改善は未対応である。負の転移抑制は保証ではない。ターゲット単独・固定重み・時間適応重みを共通予算で比較し、dynamic regret と予測誤差、実行時間を評価する。Notebook 85 は小規模合成例であり統計的な性能比較ではない。
+
+
+## 12. 時間依存型組合せ BO / AL
+
+数理的背景は[Dynamic BO 理論](../theory/dynamic_bo.md)の時間依存型組合せベイズ最適化を参照する。
+静的な組合せ探索との違いは、評価時刻を操作変数から分離し、観測の到着時刻を学習条件にする点にある。
+
+### 12.1 モデルと有限候補探索
+
+入力を [time, bit1, bit2] の順に配置する例を示す。時刻を含む入力全体と、
+操作のみの候補集合を区別する。モデルは到着済み観測で構築し、fit を明示的に呼ぶ。
+
+```python
+import torch
+
+from robotorchan.acquisition.dynamic import make_dynamic_acquisition
+from robotorchan.models.temporal.combinatorial import make_temporal_binary_graph_gp
+from robotorchan.optim.domains.variable_space import MixedVariableSpace
+from robotorchan.optim.temporal_combinatorial import optimize_temporal_discrete
+
+X = torch.tensor(
+    [[0.0, 0, 0], [0.1, 0, 1], [0.2, 1, 0], [0.3, 1, 1]],
+    dtype=torch.double,
+)
+Y = X[:, 1:2] + X[:, 2:3] - X[:, :1]
+arrivals = X.new_tensor([0.0, 0.1, 0.25, 0.8])
+bounds = X.new_tensor([[0, 0, 0], [1, 1, 1]])
+space = MixedVariableSpace(bounds, integer_dims=(1, 2))
+designs = X[:, 1:].clone()
+model = make_temporal_binary_graph_gp(
+    X, Y, decision_time=0.4, available_times=arrivals,
+)
+model.fit(optimizer_kwargs={"options": {"maxiter": 5}})
+acq = make_dynamic_acquisition(model, method="ucb", q=2)
+candidate, value = optimize_temporal_discrete(
+    acq, designs, bounds,
+    decision_time=0.4, target_time=0.6,
+    variable_space=space, evaluated_X=X[arrivals <= 0.4],
+    pending_X=X[arrivals > 0.4], q=2,
+)
+```
+
+TemporalBinaryGraphGP は時間以外の全座標が二値であることを要求する。
+一般のカテゴリ・整数・連続Contextを含むモデルには make_dynamic_gp の
+cat_dims 等の構造を利用する。有限候補Optimizer自体はモデルの種類に依存しない。
+候補の時刻は探索中に固定され、過去時刻の設計を再評価できる。
+同じ評価時刻・同じ操作の候補はContextの違いにかかわらず除外する。
+exclude_previous_times=True は全時刻で同じ操作の再提案を禁止する。
+繰り返し測定の配分を行うAPIではない。
+
+### 12.2 大規模離散空間
+
+optimize_temporal_hamming は MixedVariableSpace の操作座標だけから部分空間を作り、
+HammingLocalSearchStrategy を使用する。initial_points と trust_region_center は
+操作のみの座標、制約と履歴は元の入力座標で与える。
+複数の実行可能な初期点を指定する。除外済み候補しか初期点にない場合はエラーになる。
+全列挙は順序付きq-batchを評価し、max_batches を超えるとエラーにする。
+Hamming探索は q=1 のみで、局所最大を回避する保証はない。
+metadata の evaluations と steps は探索量の診断に使える。
+
+### 12.3 逐次実験と能動学習
+
+run_temporal_al はモデル生成・学習、獲得関数生成、評価をコールバックで指定する。
+BOでもALでも使用できる。discrete_designs に操作のみの候補集合を渡すと有限列挙、
+hamming_restarts を渡すと q=1 のHamming探索となる。両者は排他的である。
+学習コールバックには到着済みラベルのみ、獲得関数コールバックには
+未到着の既知入力を渡す。forecast_scenarios 使用時は評価前の未知Contextを
+Pending条件付けに渡さないが、操作と予約時刻で重複除外する。
+window_size で学習履歴を制限しても、候補除外用の履歴は維持する。
+このループは評価を提案時に模擬実行し、ラベルを到着まで非公開とする
+オフラインシミュレーションである。実際の非同期ジョブ実行基盤ではない。
+
+### 12.4 離散摂動と物理制約
+
+TemporalBinaryRobustAcquisition の flip_masks は boolean の [S, p] テンソル、
+TemporalCategoricalRobustAcquisition の levels と transitions は
+操作次元をキーとする辞書である。遷移表は [S, K_j] の許容カテゴリコードを持つ。
+例えば levels={1: tensor([0., 2., 5.])} に対し
+transitions={1: tensor([[0., 2., 5.], [2., 0., 5.]])} は恒等変換と
+カテゴリ0・2の交換を表す。各シナリオでq点に共通の変換を適用する。
+時間や固定Contextの次元は摂動対象から除外する。
+
+discrete_scenario_constraints に robust.scenario_inputs と bounds、q、
+元の CandidateConstraints、必要に応じて variable_space を渡すと、
+公称入力および全摂動入力の物理制約を検証する制約を生成できる。
+有限列挙・Hamming探索向けの非微分制約であり、勾配ベースの最適化には使わない。
+RiskMeasure の Expectation、WorstCase 等は獲得効用に適用する。
+対数効用では log_worst_case=True と WorstCase を組み合わせる。
+Contextによって費用が変化する場合、Forecastの内側で費用を補正する。
+離散摂動とForecastを合成する場合は全組合せの物理制約も構成する必要がある。
+
+### 12.5 対応範囲
+
+| 機能 | 対応・検証範囲 |
+| --- | --- |
+| 二値グラフ×時間GP | 標準Exact GP学習、共同Posterior |
+| 有限候補BO | q=1/2の回帰テスト、順序付き点間制約 |
+| Hamming探索 | q=1、複数初期点、低層Trust Region |
+| 逐次探索 | 遅延ラベル、移動窓、予約重複除外 |
+| Forecast・多目的・出力制約・費用 | 有限列挙でqLogEHVIの低層合成を検証 |
+| 回帰AL | 有限候補、Conditional IVR、費用、q=1/2 |
+| 分類AL | 既存分類GP、entropy / EPIG、q=2 |
+| 二値・カテゴリ摂動 | 共通シナリオの効用リスク、全シナリオ入力制約 |
+| 一般カテゴリGraph GP | 未対応。既存Mixed GP等を利用 |
+| q>1 Hamming共同探索 | 未対応 |
+| 独立したバッチ内摂動・確率制約 | 未対応 |
+| 実ジョブの非同期管理・Factory / Study | 別契約 |
+| 性能比較 | 共通情報・予算の定量ベンチマークは後続工程 |
+
+有限候補の全列挙でも確率的な獲得関数推定の誤差は残る。
+性能優位性、動的regret上界、Hamming探索の大域最適性は保証しない。
