@@ -5,6 +5,7 @@ from itertools import pairwise
 import pytest
 import torch
 from botorch.acquisition.acquisition import AcquisitionFunction
+from botorch.acquisition.knowledge_gradient import qMultiFidelityKnowledgeGradient
 from botorch.models import ModelListGP
 
 from robotorchan.acquisition.dynamic import make_dynamic_acquisition
@@ -14,6 +15,7 @@ from robotorchan.acquisition.temporal_robust import (
     TemporalCategoricalRobustAcquisition,
     TemporalRobustAcquisition,
 )
+from robotorchan.models.standard.multi_fidelity import MixedSingleTaskMultiFidelityGP
 from robotorchan.models.standard.single_task import MixedSingleTaskGP
 from robotorchan.models.temporal.dynamic import make_dynamic_gp
 from robotorchan.optim.constraints.contracts import CandidateConstraints
@@ -406,3 +408,19 @@ def test_alternating_keeps_feasible_restart_when_sampling_cannot_improve():
     )
     torch.testing.assert_close(result.candidates, start)
     torch.testing.assert_close(result.acquisition_value, x.new_tensor(0.5))
+
+
+def test_mixed_temporal_one_shot_requires_dedicated_optimizer():
+    x, y, space = mixed_data()
+    model = MixedSingleTaskMultiFidelityGP(x, y, cat_dims=[3], data_fidelities=[4])
+    acquisition = qMultiFidelityKnowledgeGradient(model, num_fantasies=4)
+    with pytest.raises(NotImplementedError, match="one-shot"):
+        optimize_acqf_at_time(
+            acquisition, space.bounds, decision_time=0.6, target_time=0.7, time_dim=1
+        )
+    start = x[:1].clone()
+    start[:, 1] = 0.7
+    with pytest.raises(NotImplementedError, match="one-shot"):
+        optimize_temporal_alternating(
+            acquisition, start, space, decision_time=0.6, target_time=0.7, time_dim=1
+        )
