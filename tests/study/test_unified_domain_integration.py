@@ -85,3 +85,55 @@ def test_restoration_rejects_category_inside_bounds_but_not_allowed() -> None:
             search_space={"cat": Categorical([0, 2])},
             initial_trials=[trial],
         )
+
+
+@pytest.mark.parametrize(
+    "name,definition,values",
+    [
+        ("cat", Categorical([0, 2, 5]), (0, 2, 5)),
+        ("n", Integer(1, 3), (1, 2, 3)),
+    ],
+)
+def test_fully_discrete_botorch_study(name, definition, values) -> None:
+    history = tuple(
+        Trial(i, {name: float(value)}, TrialState.COMPLETE, float(i))
+        for i, value in enumerate(values)
+    )
+    study = create_study(
+        search_space={name: definition},
+        initial_trials=history,
+        n_initial_trials=3,
+        optimizer_kwargs={"raw_samples": 8, "num_restarts": 2},
+        seed=17,
+    )
+    for _ in range(2):
+        trial = study.ask()
+        assert trial.params[name] in values
+        study.tell(trial, float(trial.params[name]))
+    assert len(study.trials) == 5
+
+
+@pytest.mark.parametrize("category", [2.0, 1.0])
+def test_decoupled_proposer_respects_typed_domain(category: float) -> None:
+    def propose(history, bounds, *, q, fixed_features):
+        assert not history
+        assert fixed_features == {1: 1}
+        assert q == 1
+        return bounds.new_tensor([[category, 1.0]]), torch.tensor([[True, False]]), None
+
+    study = create_study(
+        search_space={"cat": Categorical([0, 2]), "n": Integer(1, 3)},
+        context_names=("n",),
+        output_names=("objective", "constraint"),
+        decoupled_proposer=propose,
+    )
+    if category == 1.0:
+        with pytest.raises(ValueError, match="categorical|infeasible"):
+            study.ask(context={"n": 1})
+        assert not study.trials
+    else:
+        trial = study.ask(context={"n": 1})
+        assert trial.params["cat"] == 2.0
+        assert trial.evaluation_mask == ("objective",)
+        completed = study.tell(trial, observations={"objective": 0.5})
+        assert completed.state is TrialState.COMPLETE
