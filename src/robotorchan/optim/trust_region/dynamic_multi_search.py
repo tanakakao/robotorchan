@@ -208,9 +208,7 @@ def propose_dynamic_multi_region(
     )
     pools = []
     for i, box in enumerate(boxes):
-        points = torch.unique(
-            torch.cat((pool(box, seed + i + 1), centers[i : i + 1])), dim=0
-        )
+        points = torch.unique(torch.cat((pool(box, seed + i + 1), centers[i : i + 1])), dim=0)
         if excluded_X is not None and len(excluded_X):
             decisions = [j for j in range(d) if j not in context_indices]
             duplicate = (
