@@ -180,35 +180,7 @@ TAF と RGPE の獲得値は同一尺度ではない。RGPE は混合分布の G
 入力を [time, bit1, bit2] の順に配置する例を示す。時刻を含む入力全体と、
 操作のみの候補集合を区別する。モデルは到着済み観測で構築し、fit を明示的に呼ぶ。
 
-```python
-import torch
-
-from robotorchan.acquisition.dynamic import make_dynamic_acquisition
-from robotorchan.models.temporal.combinatorial import make_temporal_binary_graph_gp
-from robotorchan.optim.domains.variable_space import MixedVariableSpace
-from robotorchan.optim.temporal_combinatorial import optimize_temporal_discrete
-
-X = torch.tensor(
-    [[0.0, 0, 0], [0.1, 0, 1], [0.2, 1, 0], [0.3, 1, 1]],
-    dtype=torch.double,
-)
-Y = X[:, 1:2] + X[:, 2:3] - X[:, :1]
-arrivals = X.new_tensor([0.0, 0.1, 0.25, 0.8])
-bounds = X.new_tensor([[0, 0, 0], [1, 1, 1]])
-space = MixedVariableSpace(bounds, integer_dims=(1, 2))
-designs = X[:, 1:].clone()
-model = make_temporal_binary_graph_gp(
-    X, Y, decision_time=0.4, available_times=arrivals,
-)
-model.fit(optimizer_kwargs={"options": {"maxiter": 5}})
-acq = make_dynamic_acquisition(model, method="ucb", q=2)
-candidate, value = optimize_temporal_discrete(
-    acq, designs, bounds,
-    decision_time=0.4, target_time=0.6,
-    variable_space=space, evaluated_X=X[arrivals <= 0.4],
-    pending_X=X[arrivals > 0.4], q=2,
-)
-```
+モデル構築では make_temporal_binary_graph_gp に観測入力・応答・判断時刻・到着時刻を渡し、fit で学習する。MixedVariableSpace に二値操作次元を整数として登録し、make_dynamic_acquisition で共同獲得関数を構築する。optimize_temporal_discrete には操作のみの候補集合、全入力の bounds、判断時刻と目標時刻、到着済み・未到着の入力履歴、バッチサイズを指定する。実行可能な使用例はNotebook側で扱う。
 
 TemporalBinaryGraphGP は時間以外の全座標が二値であることを要求する。
 一般のカテゴリ・整数・連続Contextを含むモデルには make_dynamic_gp の
