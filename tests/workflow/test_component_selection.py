@@ -44,7 +44,9 @@ def test_mixed_batch_and_candidate_constraints() -> None:
     result = evaluate_components(spec)
     optimizers = {item.name: item for item in result.optimizers}
     assert optimizers["botorch"].status is SelectionStatus.CONDITIONAL
-    assert "requires fixed_features_list" in optimizers["botorch"].reasons
+    assert "requires variable_space or explicit mixed backend assignments" in (
+        optimizers["botorch"].reasons
+    )
     assert optimizers["torch_adam"].status is SelectionStatus.INCOMPATIBLE
 
 
