@@ -181,6 +181,7 @@ def run_dynamic_multi_region(
             and state.regions[index].restart_count == record.generation
         ):
             state = state.restart_region(index)
+
     with torch.random.fork_rng(devices=[X.device.index or 0] if X.is_cuda else []):
         torch.manual_seed(seed)
         for i, (decision, target) in enumerate(zip(decision_times, target_times, strict=True)):
