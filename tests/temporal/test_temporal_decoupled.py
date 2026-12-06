@@ -368,3 +368,45 @@ def test_mixed_design_fidelity_information_budget(q):
     assert budget.spent == 0 and budget.reserved == 1
     with pytest.raises(ValueError, match="Categorical dimensions must exclude"):
         make_temporal_decoupled_model(archive, decision_time=0.5, fidelity_dims=(2,), cat_dims=(2,))
+
+
+@pytest.mark.parametrize("q", [1, 2])
+def test_mixed_fidelity_fixed_context_contract(q):
+    archive = history()
+    X = archive.X
+    acq = deadline_information(archive, 0.9)
+    bounds = X.new_tensor([[0, 0, 0.5], [1, 1, 1]])
+    masks = torch.tensor([[True, False], [False, True]])
+    budget = CostBudget(q + 1.0)
+    budget.reserve("pending", 1.0)
+    kwargs = dict(
+        decision_time=0.5,
+        evaluation_time=0.6,
+        fidelity_dim=2,
+        fidelity_levels=X.new_tensor([0.5, 1.0]),
+        output_costs=X.new_tensor([[1, 1], [3, 3]]),
+        budget=budget,
+        context_indices=(1,),
+        context=X.new_tensor([0.4]),
+        q=q,
+        num_samples=4,
+        seed=23,
+    )
+    points, mask, score, cost = optimize_temporal_mixed_fidelity(acq, bounds, masks, **kwargs)
+    torch.testing.assert_close(points[:, 0], X.new_full((q,), 0.6))
+    torch.testing.assert_close(points[:, 1], X.new_full((q,), 0.4))
+    torch.testing.assert_close(points[:, 2], X.new_full((q,), 0.5))
+    assert mask.sum(-1).eq(1).all()
+    assert torch.isfinite(score)
+    assert cost.item() == q
+    assert budget.spent == 0 and budget.reserved == 1
+    with pytest.raises(ValueError, match="distinct"):
+        optimize_temporal_mixed_fidelity(acq, bounds, masks, **{**kwargs, "context_indices": (2,)})
+    with pytest.raises(ValueError, match="Time must be continuous"):
+        optimize_temporal_mixed_fidelity(
+            acq,
+            bounds,
+            masks,
+            variable_space=MixedVariableSpace(bounds, integer_dims=(0,)),
+            **kwargs,
+        )
