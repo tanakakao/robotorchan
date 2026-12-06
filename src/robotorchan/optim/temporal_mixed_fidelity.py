@@ -32,6 +32,8 @@ def optimize_temporal_mixed_fidelity(
     scenario_cost: TemporalScenarioCost | None = None,
     budget: CostBudget,
     time_dim: int = 0,
+    context_indices: tuple[int, ...] = (),
+    context: Tensor | None = None,
     q: int = 1,
     num_samples: int = 64,
     max_assignments: int = 256,
@@ -41,7 +43,8 @@ def optimize_temporal_mixed_fidelity(
 ) -> tuple[Tensor, Tensor, Tensor, Tensor]:
     """Enumerate ordered fidelity/mask assignments and sample design batches.
 
-    All rows share evaluation time, but each row has its own fidelity and mask.
+    All rows share evaluation time and known context, but each row has its
+    own fidelity and mask.
     Costs use the existing signed-gain convention. This finite Sobol search
     supports ordinary masked acquisitions, not one-shot auxiliary variables.
     Budget is checked without reservation or settlement.
@@ -68,6 +71,24 @@ def optimize_temporal_mixed_fidelity(
         or not bounds[0, time_dim] <= evaluation_time <= bounds[1, time_dim]
     ):
         raise ValueError("Invalid bounds or evaluation coordinates")
+    d = bounds.shape[-1]
+    fixed_dims = (time_dim, fidelity_dim, *context_indices)
+    if len(set(fixed_dims)) != len(fixed_dims) or any(
+        type(i) is not int or not 0 <= i < d for i in fixed_dims
+    ):
+        raise ValueError("Time, fidelity and context coordinates must be distinct and valid")
+    if context is None:
+        context = bounds.new_empty(0)
+    if (
+        context.shape != (len(context_indices),)
+        or context.dtype != bounds.dtype
+        or context.device != bounds.device
+        or not torch.isfinite(context).all()
+    ):
+        raise ValueError("Expected aligned fixed context")
+    dims = list(context_indices)
+    if ((context < bounds[0, dims]) | (context > bounds[1, dims])).any():
+        raise ValueError("Context outside bounds")
     m = acquisition.model.num_outputs
     if (output_costs is None) == (scenario_cost is None):
         raise ValueError("Provide exactly one fixed or scenario cost specification")
@@ -105,12 +126,18 @@ def optimize_temporal_mixed_fidelity(
     if variable_space is not None:
         if not torch.equal(variable_space.bounds, bounds):
             raise ValueError("Variable space must match bounds")
+        if time_dim not in variable_space.continuous_dims:
+            raise ValueError("Time must be continuous")
+        fixed = dict(zip(context_indices, context.tolist(), strict=True))
         for level in fidelity_levels.tolist():
-            variable_space.validate_fixed_features({time_dim: evaluation_time, fidelity_dim: level})
+            variable_space.validate_fixed_features(
+                {**fixed, time_dim: evaluation_time, fidelity_dim: level}
+            )
         pool = sample_mixed_candidate_batches(variable_space, num_samples, q=q, seed=seed)
     else:
         pool = sample_candidate_batches(bounds, num_samples, q, seed=seed)
     pool[..., time_dim] = evaluation_time
+    pool[..., dims] = context
     original = acquisition.X_evaluation_mask
     best = None
     try:
