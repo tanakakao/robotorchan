@@ -10,7 +10,6 @@ from typing import Any
 import torch
 from botorch.acquisition.logei import qLogExpectedImprovement
 
-from robotorchan.models.standard.single_task import SingleTaskGP
 from robotorchan.optim.base import SearchStrategy
 from robotorchan.optim.constraints.contracts import CandidateConstraints
 from robotorchan.optim.domains.variable_space import MixedVariableSpace
@@ -31,7 +30,7 @@ class Study:
         search_space: SearchSpace,
         *,
         direction: str = "maximize",
-        model: str | Callable[..., Any] = SingleTaskGP,
+        model: str | Callable[..., Any] | None = None,
         model_kwargs: Mapping[str, Any] | None = None,
         acquisition: str | Callable[..., Any] = qLogExpectedImprovement,
         acquisition_kwargs: Mapping[str, Any] | None = None,
@@ -512,7 +511,7 @@ def create_study(
     study = Study(
         search_space,
         direction=direction,
-        model=SingleTaskGP if model is None else model,
+        model=model,
         model_kwargs=model_kwargs,
         acquisition=qLogExpectedImprovement if acquisition is None else acquisition,
         acquisition_kwargs=acquisition_kwargs,
