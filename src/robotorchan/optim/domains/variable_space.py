@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from itertools import product
+from math import ceil, floor, prod
 
 import torch
 from torch import Tensor
@@ -131,3 +133,45 @@ class MixedVariableSpace:
                     raise ValueError(
                         f"fixed_features[{dim}] must be one of the categorical values."
                     )
+
+
+def enumerate_discrete_features(
+    space: MixedVariableSpace,
+    *,
+    fixed_features: Mapping[int, float | Tensor] | None = None,
+    max_combinations: int = 1024,
+) -> list[dict[int, float]]:
+    """Enumerate legal discrete assignments after applying fixed coordinates.
+
+    Check cardinality before materializing the Cartesian product. Continuous
+    fixed features are merged by the caller, not enumerated here.
+    """
+    if type(max_combinations) is not int or max_combinations < 1:
+        raise ValueError("max_combinations must be a positive integer.")
+    space.validate_fixed_features(fixed_features)
+    fixed = dict(fixed_features or {})
+    dims = sorted(set(space.integer_dims) | set(space.categorical_dims))
+    choices = []
+    counts = []
+    for dim in dims:
+        if dim in fixed:
+            values = (float(fixed[dim]),)
+            count = 1
+        elif dim in space.integer_dims:
+            lower = ceil(float(space.bounds[0, dim]))
+            upper = floor(float(space.bounds[1, dim]))
+            values = range(lower, upper + 1)
+            count = upper - lower + 1
+        else:
+            values = space.categorical_values[dim]
+            count = len(values)
+        choices.append(values)
+        counts.append(count)
+    cardinality = prod(counts)
+    if cardinality > max_combinations:
+        raise ValueError(
+            f"Automatic discrete enumeration requires {cardinality} combinations, "
+            f"exceeding max_combinations={max_combinations}. "
+            "Supply fixed_features_list, increase the limit, or choose another optimizer."
+        )
+    return [dict(zip(dims, map(float, values), strict=True)) for values in product(*choices)]
