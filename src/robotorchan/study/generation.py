@@ -80,7 +80,7 @@ class CandidateGenerator:
                 or len(supplied) != len(expected)
                 or {dim % d for dim in supplied} != expected
             ):
-                raise ValueError("cat_dims must match the categorical dimensions of variable_space.")
+                raise ValueError("cat_dims must match variable_space categorical dimensions.")
             self.model_kwargs["cat_dims"] = [dim % d for dim in supplied]
         self.acquisition = acquisition
         self.acquisition_kwargs = dict(acquisition_kwargs or {})
