@@ -19,6 +19,7 @@ from robotorchan.optim.domains.variable_space import MixedVariableSpace
 from robotorchan.optim.dynamic import optimize_acqf_at_time
 from robotorchan.optim.forecast_constraints import forecast_candidate_constraints
 from robotorchan.optim.temporal_combinatorial import discrete_scenario_constraints
+from robotorchan.optim.temporal_mixed import optimize_temporal_alternating
 
 
 def mixed_data():
@@ -323,3 +324,83 @@ def test_mixed_category_perturbation_with_fixed_fidelity(q):
     for scenario in robust.scenario_inputs(candidate):
         assert torch.all(scenario[:, 0] - 0.1 * scenario[:, 3] >= -1e-6)
     assert torch.isfinite(value).all()
+
+
+def test_alternating_mixed_feasible_monotone_restarts():
+    x, y, space = mixed_data()
+    model = make_dynamic_gp(x, y, decision_time=0.6, time_dim=1, cat_dims=[3])
+
+    class Utility(AcquisitionFunction):
+        def forward(self, X):
+            assert torch.all(X[..., 1] == 0.7)
+            assert torch.all(X[..., 4] == 1)
+            assert torch.all(X[..., 2] == X[..., 2].round())
+            assert torch.all((X[..., 3] == 0) | (X[..., 3] == 2))
+            return (-(X[..., 0] - 0.75).square() + X[..., 2] + X[..., 3]).sum(-1)
+
+    def physical(z):
+        return z[0] - 0.2 * z[2] - 0.1 * z[3]
+
+    starts = x.new_tensor([[0.25, 0.7, 0, 0, 1], [0.9, 0.7, 0, 2, 1]])
+    constraints = CandidateConstraints(nonlinear_inequality_constraints=((physical, True),))
+    kwargs = dict(
+        decision_time=0.6,
+        target_time=0.7,
+        time_dim=1,
+        context_indices=(4,),
+        context=x.new_tensor([1]),
+        constraints=constraints,
+        max_steps=6,
+        num_samples=64,
+        seed=31,
+    )
+    utility = Utility(model)
+    result = optimize_temporal_alternating(utility, starts, space, **kwargs)
+    repeat = optimize_temporal_alternating(utility, starts, space, **kwargs)
+    torch.testing.assert_close(result.candidates, repeat.candidates)
+    torch.testing.assert_close(result.acquisition_value, repeat.acquisition_value)
+    point = result.candidates[0]
+    assert physical(point) >= 0
+    assert point[2] == 2
+    assert point[3] == 2
+    assert abs(point[0] - 0.75) < 0.05
+    assert len(result.metadata["utility_history"]) == 2
+    for trace in result.metadata["utility_history"]:
+        assert all(a <= b for a, b in zip(trace, trace[1:], strict=False))
+    torch.testing.assert_close(result.acquisition_value, utility(result.candidates).reshape(()))
+    invalid = starts.clone()
+    invalid[:, 1] = 0.6
+    with pytest.raises(ValueError, match="Restart does not preserve"):
+        optimize_temporal_alternating(utility, invalid, space, **kwargs)
+    infeasible = x.new_tensor([[0.0, 0.7, 2, 2, 1]])
+    with pytest.raises(ValueError, match="No feasible alternating restart"):
+        optimize_temporal_alternating(utility, infeasible, space, **kwargs)
+
+
+def test_alternating_keeps_feasible_restart_when_sampling_cannot_improve():
+    x, y, space = mixed_data()
+    model = make_dynamic_gp(x, y, decision_time=0.6, time_dim=1, cat_dims=[3])
+
+    class Utility(AcquisitionFunction):
+        def forward(self, X):
+            return X[..., 0].sum(-1)
+
+    start = x.new_tensor([[0.5, 0.7, 1, 0, 1]])
+    constraints = CandidateConstraints(
+        equality_constraints=((torch.tensor([0]), x.new_tensor([1]), 0.5),),
+    )
+    result = optimize_temporal_alternating(
+        Utility(model),
+        start,
+        space,
+        decision_time=0.6,
+        target_time=0.7,
+        time_dim=1,
+        context_indices=(4,),
+        context=x.new_tensor([1]),
+        constraints=constraints,
+        num_samples=1,
+        seed=11,
+    )
+    torch.testing.assert_close(result.candidates, start)
+    torch.testing.assert_close(result.acquisition_value, x.new_tensor(0.5))
