@@ -76,8 +76,12 @@ def optimize_acqf_botorch(
         num_restarts=num_restarts,
         raw_samples=raw_samples,
         options=resolved_options,
-        inequality_constraints=_or_none(candidate_constraints.inequality_constraints),
-        equality_constraints=_or_none(candidate_constraints.equality_constraints),
+        inequality_constraints=_linear_constraints_for_bounds(
+            candidate_constraints.inequality_constraints, bounds
+        ),
+        equality_constraints=_linear_constraints_for_bounds(
+            candidate_constraints.equality_constraints, bounds
+        ),
         nonlinear_inequality_constraints=_or_none(
             candidate_constraints.nonlinear_inequality_constraints
         ),
@@ -157,8 +161,12 @@ def optimize_acqf_mixed_botorch(
         fixed_features_list=fixed_features_list,
         raw_samples=raw_samples,
         options=resolved_options,
-        inequality_constraints=_or_none(candidate_constraints.inequality_constraints),
-        equality_constraints=_or_none(candidate_constraints.equality_constraints),
+        inequality_constraints=_linear_constraints_for_bounds(
+            candidate_constraints.inequality_constraints, bounds
+        ),
+        equality_constraints=_linear_constraints_for_bounds(
+            candidate_constraints.equality_constraints, bounds
+        ),
         nonlinear_inequality_constraints=_or_none(
             candidate_constraints.nonlinear_inequality_constraints
         ),
@@ -184,6 +192,16 @@ def _options_for_nonlinear_constraints(
     resolved = {} if options is None else dict(options)
     resolved.setdefault("batch_limit", 1)
     return resolved
+
+
+def _linear_constraints_for_bounds(
+    constraints: tuple[LinearConstraint, ...], bounds: Tensor
+) -> list[LinearConstraint] | None:
+    """Align linear constraints to candidate dtype and device without mutation."""
+    return [
+        (indices.to(device=bounds.device), coefficients.to(bounds), rhs)
+        for indices, coefficients, rhs in constraints
+    ] or None
 
 
 def _or_none(values: tuple[Any, ...]) -> list[Any] | None:

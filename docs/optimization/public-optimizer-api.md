@@ -18,7 +18,9 @@ Mixed GA とベクトル値 NSGA-II は `robotorchan.optim.backends` の専用 A
 
 backend の直接利用と低水準引数も公開されています。`MixedVariableSpace` は共通 dispatch の契約であり、低水準引数を置き換えません。曖昧な二重宣言を拒否する backend に両方を渡すとエラーになります。
 
-対応する Random・Sobol・DE・GA・PSO・Hybrid へ変数空間を渡します。勾配 Torch は整数・カテゴリ、PSO はカテゴリを拒否します。`optimizer="botorch"` は連続最適化です。BoTorch の mixed 列挙には `fixed_features_list` が明示される専用 mixed backend を使います。
+対応する Random・Sobol・DE・GA・PSO・Hybrid へ変数空間を渡します。勾配 Torch は整数・カテゴリ、PSO はカテゴリを拒否します。`optimizer="botorch"` は離散次元がない場合は連続最適化、離散次元がある場合は mixed backend に委譲します。`variable_space` から合法な離散割当てを自動列挙します。`optimizer_options={"fixed_features_list": [...]}` で明示的に割当てを指定する場合はそれを優先します。
+
+自動列挙は固定コンテキストを反映した直積を対象とし、既定上限は1024です。`optimizer_options={"max_combinations": 2048}` のように変更できます。上限超過時は停止し、暗黙の切り捨てや optimizer 変更は行いません。専用の `optimize_acqf_mixed_botorch` を直接呼ぶ場合は従来どおり割当てを渡します。q > 1 の標準 mixed 経路はBoTorchの逐次候補生成であり、点間制約やmixed one-shotの汎用解法ではありません。
 
 ## 候補制約
 

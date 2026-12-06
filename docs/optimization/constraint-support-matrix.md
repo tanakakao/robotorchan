@@ -31,8 +31,8 @@
 
 - 候補間制約（inter-point）はjoint q-batchが必要です。逐次最適化では扱えません。
 - BoTorch Mixedは公開`optimize_acqf(..., optimizer="botorch")`から利用できます。
-  離散変数を宣言した`variable_space`と、すべての離散次元を固定する
-  `optimizer_options={"fixed_features_list": [...]}`が必要です。
+  離散変数を宣言した`variable_space`から割当てを自動列挙します。
+  `optimizer_options={"fixed_features_list": [...]}`による明示指定も可能です。
   内部でMixed BoTorch backendに委譲します。inter-point nonlinear制約や、
   一部のq>1 inter-point linear制約は非対応です。
 - Mixedの線形制約でカテゴリ座標を直接参照することはできません。

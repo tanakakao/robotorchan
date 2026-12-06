@@ -12,9 +12,12 @@ SOURCE_RE = re.compile(r"\bsrc/robotorchan/[\w./-]+\.py\b")
 CLASS_RE = re.compile(r"(?m)^class (\w+)")
 LITERATURE_NAMES = {
     "BALD",
+    "Categorical",
+    "Continuous",
     "CVaR",
     "Expectation",
     "GP",
+    "Integer",
     "Kernel",
     "MeanVariance",
     "Model",
@@ -63,10 +66,15 @@ def check_boundaries(root: Path = ROOT) -> list[str]:
     for source in (root / "src" / "robotorchan").rglob("*.py"):
         names.update(CLASS_RE.findall(source.read_text(encoding="utf-8")))
     names -= LITERATURE_NAMES
+    # These domain names are also ordinary mathematical terms in Theory.
+    domain_names = {"Categorical", "Continuous", "Integer"}
     for path in sorted((root / "docs" / "theory").rglob("*.md")):
         text = path.read_text(encoding="utf-8")
         if re.search(r"robotorchan|\b(?:src|tests)/|```python", text):
             failures.append(f"implementation instructions in Theory: {path.relative_to(root)}")
+        for name in sorted(domain_names):
+            if re.search(r"\b" + name + r"\s*\(", text):
+                failures.append(f"concrete class in Theory: {path.relative_to(root)}: {name}")
         for name in sorted(names):
             if re.search(r"\b" + re.escape(name) + r"\b", text):
                 failures.append(f"concrete class in Theory: {path.relative_to(root)}: {name}")

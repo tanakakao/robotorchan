@@ -7578,6 +7578,11 @@
       "reason": "Mathematical foundations of online Gaussian processes, weighted likelihoods, streaming variational inference and drift adaptation."
     },
     {
+      "path": "docs/unified-search-space-design.md",
+      "category": "Design",
+      "reason": "Unified typed search space, mixed Study defaults, BoTorch enumeration and compatibility contracts."
+    },
+    {
       "path": "docs/unified_factory_design.md",
       "category": "Design",
       "reason": "Unified Factory and Capability-based Workflow API design contract and phased implementation gates."

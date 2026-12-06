@@ -10,13 +10,12 @@ from typing import Any
 import torch
 from botorch.acquisition.logei import qLogExpectedImprovement
 
-from robotorchan.models.standard.single_task import SingleTaskGP
 from robotorchan.optim.base import SearchStrategy
 from robotorchan.optim.constraints.contracts import CandidateConstraints
 from robotorchan.optim.domains.variable_space import MixedVariableSpace
 from robotorchan.study.feasibility import is_feasible
 from robotorchan.study.generation import CandidateGenerator
-from robotorchan.study.search_space import SearchSpace
+from robotorchan.study.search_space import ParameterDefinition, SearchSpace
 from robotorchan.study.trial import Trial, TrialState
 from robotorchan.workflow.components import SelectionStatus
 from robotorchan.workflow.problem import ProblemSpec
@@ -31,7 +30,7 @@ class Study:
         search_space: SearchSpace,
         *,
         direction: str = "maximize",
-        model: str | Callable[..., Any] = SingleTaskGP,
+        model: str | Callable[..., Any] | None = None,
         model_kwargs: Mapping[str, Any] | None = None,
         acquisition: str | Callable[..., Any] = qLogExpectedImprovement,
         acquisition_kwargs: Mapping[str, Any] | None = None,
@@ -451,7 +450,7 @@ class Study:
 
 def create_study(
     *,
-    search_space: SearchSpace | Mapping[str, tuple[float, float]],
+    search_space: SearchSpace | Mapping[str, ParameterDefinition],
     direction: str = "maximize",
     model: str | Callable[..., Any] | None = None,
     model_kwargs: Mapping[str, Any] | None = None,
@@ -470,6 +469,9 @@ def create_study(
     initial_trials: Iterable[Trial] = (),
 ) -> Study:
     """Create a scalar Study, optionally restoring ordered historical trial snapshots."""
+    if not isinstance(search_space, SearchSpace):
+        search_space = SearchSpace(search_space)
+    variable_space = search_space.resolve_variable_space(variable_space)
     if recommendation is not None:
         if output_names:
             raise ValueError("Scalar recommendations do not configure decoupled Study.")
@@ -487,9 +489,9 @@ def create_study(
             raise ValueError("Study requires one optimizer or search strategy, not both.")
         if recommendation.optimizer_name is None and recommendation.search_strategy_name is None:
             raise ValueError("recommendation must specify an optimizer or search strategy.")
-        spec = ProblemSpec(
+        spec = ProblemSpec.from_variable_space(
             purpose="bayesian_optimization",
-            input_type="mixed" if variable_space is not None else "continuous",
+            variable_space=variable_space,
             candidate_constrained=constraints is not None and constraints.has_constraints,
         )
         decision = check_compatibility(
@@ -506,12 +508,10 @@ def create_study(
         model = recommendation.model_name
         acquisition = recommendation.acquisition_name
         optimizer = recommendation.search_strategy_name or recommendation.optimizer_name
-    if not isinstance(search_space, SearchSpace):
-        search_space = SearchSpace(search_space)
     study = Study(
         search_space,
         direction=direction,
-        model=SingleTaskGP if model is None else model,
+        model=model,
         model_kwargs=model_kwargs,
         acquisition=qLogExpectedImprovement if acquisition is None else acquisition,
         acquisition_kwargs=acquisition_kwargs,

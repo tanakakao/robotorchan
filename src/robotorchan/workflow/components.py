@@ -357,7 +357,7 @@ def _optimizer(spec: ProblemSpec, name: str) -> ComponentSelection:
     if spec.input_type is InputType.MIXED:
         if name == "botorch":
             caps = BOTORCH_MIXED_OPTIMIZER_CAPABILITIES
-            conditions.append("requires fixed_features_list")
+            conditions.append("requires variable_space or explicit mixed backend assignments")
         elif name == "ga":
             caps = MIXED_GENETIC_ALGORITHM_OPTIMIZER_CAPABILITIES
         elif name == "cmaes":

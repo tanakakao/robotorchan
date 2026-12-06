@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from importlib import import_module
 from inspect import signature
+from math import ceil, floor
 from typing import Any
 
 import torch
@@ -13,7 +14,7 @@ from torch import Tensor
 from torch.quasirandom import SobolEngine
 
 from robotorchan.acquisition.factory import get_acquisition_class
-from robotorchan.models.standard.single_task import SingleTaskGP
+from robotorchan.models.standard.single_task import MixedSingleTaskGP, SingleTaskGP
 from robotorchan.optim.base import SearchStrategy
 from robotorchan.optim.capabilities import OPTIMIZER_CAPABILITIES
 from robotorchan.optim.constraints.contracts import CandidateConstraints
@@ -33,7 +34,7 @@ class CandidateGenerator:
         space: SearchSpace,
         *,
         direction: str = "maximize",
-        model: str | Callable[..., Any] = SingleTaskGP,
+        model: str | Callable[..., Any] | None = None,
         model_kwargs: Mapping[str, Any] | None = None,
         acquisition: str | Callable[..., Any] = qLogExpectedImprovement,
         acquisition_kwargs: Mapping[str, Any] | None = None,
@@ -48,6 +49,14 @@ class CandidateGenerator:
             raise ValueError("direction must be 'maximize' or 'minimize'.")
         if n_initial_trials < 1:
             raise ValueError("n_initial_trials must be at least 1.")
+        self.space = space
+        self.variable_space = space.resolve_variable_space(variable_space)
+        if model is None:
+            model = (
+                MixedSingleTaskGP
+                if self.variable_space is not None and self.variable_space.categorical_dims
+                else SingleTaskGP
+            )
         if isinstance(model, str):
             model = import_module("robotorchan.models").get_model_class(model)
         if isinstance(acquisition, str):
@@ -56,16 +65,24 @@ class CandidateGenerator:
             raise TypeError("model and acquisition must be registered names or callable.")
         if not isinstance(optimizer, (str, SearchStrategy)):
             raise TypeError("optimizer must be a backend name or SearchStrategy.")
-        self.space = space
-        if variable_space is not None:
-            bounds = torch.tensor(list(space.bounds.values()), dtype=torch.double).T
-            if not torch.allclose(variable_space.bounds.to(dtype=bounds.dtype), bounds):
-                raise ValueError("variable_space bounds must match Study bounds.")
-        self.variable_space = variable_space
         self.constraints = constraints
         self.direction = direction
         self.model = model
         self.model_kwargs = dict(model_kwargs or {})
+        if model is MixedSingleTaskGP and self.variable_space is not None:
+            expected = set(self.variable_space.categorical_dims)
+            if not expected:
+                raise ValueError("MixedSingleTaskGP requires categorical dimensions.")
+            supplied = self.model_kwargs.get("cat_dims", sorted(expected))
+            d = len(space.bounds)
+            if (
+                not isinstance(supplied, (tuple, list))
+                or any(type(dim) is not int or not -d <= dim < d for dim in supplied)
+                or len(supplied) != len(expected)
+                or {dim % d for dim in supplied} != expected
+            ):
+                raise ValueError("cat_dims must match variable_space categorical dimensions.")
+            self.model_kwargs["cat_dims"] = [dim % d for dim in supplied]
         self.acquisition = acquisition
         self.acquisition_kwargs = dict(acquisition_kwargs or {})
         self.optimizer_kwargs = dict(optimizer_kwargs or {})
@@ -128,7 +145,10 @@ class CandidateGenerator:
                 proposal = bounds[0] + (bounds[1] - bounds[0]) * points
                 if self.variable_space is not None:
                     for dim in self.variable_space.integer_dims:
-                        proposal[:, dim] = proposal[:, dim].round()
+                        lower = ceil(float(bounds[0, dim]))
+                        upper = floor(float(bounds[1, dim]))
+                        index = (points[:, dim] * (upper - lower + 1)).floor()
+                        proposal[:, dim] = lower + index.clamp(max=upper - lower)
                     for dim, values in self.variable_space.categorical_values.items():
                         index = torch.clamp(
                             (points[:, dim] * len(values)).long(), max=len(values) - 1

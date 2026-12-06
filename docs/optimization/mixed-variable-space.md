@@ -31,4 +31,25 @@ metadata は平坦化した q-batch 座標ではなく公開特徴次元ごと�
 
 この契約は合法な値を定め、探索手法は定めません。カテゴリ変異や構造化次元の扱いは backend の capability と runtime 検証に従います。対応状況は [DE](differential-evolution.md) など各 backend の説明を参照してください。
 
-BoTorch の `fixed_features_list` を置き換えません。`MixedSpaceStrategy` は BoTorch による列挙経路です。共通の変数空間から backend 固有表現を導出・検証する場合も、BoTorch の制約の意味を変えません。
+名前付き `optimizer="botorch"` では `variable_space` の離散次元から `fixed_features_list` を自動導出できます。明示した割当ては優先されます。直接の mixed backend や専用 Strategy の引数契約は維持します。`MixedSpaceStrategy` は BoTorch による列挙経路です。共通の変数空間から backend 固有表現を導出・検証する場合も、BoTorch の制約の意味を変えません。
+
+## Studyでの型付き探索空間
+
+Studyでは名前と型をまとめて定義できます。
+
+```python
+from robotorchan.study import Categorical, Continuous, Integer, SearchSpace, create_study
+
+space = SearchSpace(
+    {
+        "x": Continuous(0, 1),
+        "count": Integer(1, 4),
+        "material": Categorical([0, 2, 5]),
+    }
+)
+study = create_study(search_space=space, optimizer="botorch")
+```
+
+カテゴリが存在する場合は既定の MixedSingleTaskGP と cat_dims が導出されます。整数のみの場合は SingleTaskGP を使用します。明示モデルは優先し、特殊モデルの固有引数は利用者が設定します。従来の上下限タプルと明示 MixedVariableSpace も利用可能です。型付き定義と明示した変数空間が矛盾する場合はエラーになります。カテゴリは有限な数値コードのみで、文字列や単一水準の型付き変数は未対応です。
+
+実行例は [Study Notebook](../../examples/notebooks/46_study_ask_tell_mixed_q_batch.ipynb) を参照してください。

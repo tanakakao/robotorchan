@@ -18,9 +18,8 @@ $$
 \alpha(x_{\mathrm{continuous}},c).
 $$
 
-固定するカテゴリ値は fixed_features_list として渡される。
-これは11種類の named optimizer を選択する optimize_acqf(optimizer=" botorch") とは異なり、
-後者は mixed MixedVariableSpace を明示的に拒否する。数式は探索方針の概念化であり、BoTorch内部の全枝刈りやq-batch処理の完全な再記述ではない。
+固定するカテゴリ値は fixed_features_list として上流へ渡される。
+名前付き optimizer="botorch" は MixedVariableSpace に離散次元があれば専用mixed backendへ分岐し、明示的な割当てがなければ合法な整数・カテゴリ値の直積を生成する。固定コンテキストを適用してから組み合わせ数を確認し、既定上限1024を超える場合はエラーとする。数式は探索方針の概念化であり、BoTorch内部の全枝刈りやq-batch処理の完全な再記述ではない。
 
 - **native mixed**
   実装入口：backends/botorch.py::optimize_acqf_mixed_botorch
@@ -28,7 +27,7 @@ $$
 
 - **mixed GA**
   実装入口：dispatch.pyの optimizer="ga" と MixedVariableSpace
-  主要な制約：is_mixedならmixed_genetic_algorithm.pyに分岐
+  主要な制約：離散次元があればmixed_genetic_algorithm.pyに分岐
 
 - **mixed one-shot**
   実装入口：one_shot/mixed.py::optimize_mixed_one_shot_acqf

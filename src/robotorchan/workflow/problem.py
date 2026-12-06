@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 
 from robotorchan.models.capabilities import InputType, TaskType
+from robotorchan.optim.domains.variable_space import MixedVariableSpace
 
 
 class ProblemPurpose(StrEnum):
@@ -48,6 +49,23 @@ class ProblemSpec:
     candidate_constrained: bool = False
     decoupled: bool = False
     masked_pending: bool = False
+
+    @classmethod
+    def from_variable_space(
+        cls,
+        *,
+        purpose: ProblemPurpose,
+        variable_space: MixedVariableSpace | None = None,
+        **kwargs,
+    ) -> "ProblemSpec":
+        """Infer the existing domain capability flag from normalized coordinates."""
+        has_discrete = variable_space is not None and bool(
+            variable_space.integer_dims or variable_space.categorical_dims
+        )
+        input_type = InputType.MIXED if has_discrete else InputType.CONTINUOUS
+        if "input_type" in kwargs and InputType(kwargs.pop("input_type")) is not input_type:
+            raise ValueError("input_type conflicts with variable_space.")
+        return cls(purpose=purpose, input_type=input_type, **kwargs)
 
     def __post_init__(self) -> None:
         """Validate purpose-specific fields."""
