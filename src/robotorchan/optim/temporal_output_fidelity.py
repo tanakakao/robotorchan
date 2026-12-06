@@ -7,10 +7,14 @@ import torch
 from botorch.acquisition.acquisition import AcquisitionFunction, OneShotAcquisitionFunction
 from torch import Tensor
 
-from robotorchan.optim.backends.sampling import sample_candidate_batches
+from robotorchan.optim.backends.sampling import (
+    sample_candidate_batches,
+    sample_mixed_candidate_batches,
+)
 from robotorchan.optim.constraints.contracts import CandidateConstraints
 from robotorchan.optim.constraints.evaluation import candidate_is_feasible
 from robotorchan.optim.constraints.validation import validate_candidate_constraints
+from robotorchan.optim.domains.variable_space import MixedVariableSpace
 from robotorchan.temporal.cost import TemporalScenarioCost
 from robotorchan.workflow.cost_budget import CostBudget
 
@@ -28,11 +32,14 @@ def optimize_temporal_output_fidelity(
     scenario_cost: TemporalScenarioCost | None = None,
     budget: CostBudget,
     time_dim: int = 0,
+    context_indices: tuple[int, ...] = (),
+    context: Tensor | None = None,
     q: int = 1,
     num_samples: int = 32,
     max_assignments: int = 256,
     seed: int | None = None,
     constraints: CandidateConstraints | None = None,
+    variable_space: MixedVariableSpace | None = None,
 ) -> tuple[Tensor, Tensor, Tensor, Tensor, Tensor]:
     """Return shared designs, paid masks, per-output fidelities, score and reservation cost.
 
@@ -41,6 +48,7 @@ def optimize_temporal_output_fidelity(
     on a one-hot masked row with its actual fidelity. Input constraints apply
     to the expanded rows, not the shared design placeholders; interpoint
     constraints are unsupported because the number of expanded rows varies.
+    Time and known context are shared by all physical and expanded rows.
     Scenario costs rank by expected cost and filter by reservation cost.
     """
     if isinstance(acquisition, OneShotAcquisitionFunction):
@@ -64,6 +72,24 @@ def optimize_temporal_output_fidelity(
         or not bounds[0, time_dim] <= evaluation_time <= bounds[1, time_dim]
     ):
         raise ValueError("Invalid evaluation coordinates")
+    d = bounds.shape[-1]
+    fixed_dims = (time_dim, fidelity_dim, *context_indices)
+    if len(set(fixed_dims)) != len(fixed_dims) or any(
+        type(i) is not int or not 0 <= i < d for i in fixed_dims
+    ):
+        raise ValueError("Time, fidelity and context coordinates must be distinct and valid")
+    if context is None:
+        context = bounds.new_empty(0)
+    if (
+        context.shape != (len(context_indices),)
+        or context.dtype != bounds.dtype
+        or context.device != bounds.device
+        or not torch.isfinite(context).all()
+    ):
+        raise ValueError("Expected aligned fixed context")
+    dims = list(context_indices)
+    if ((context < bounds[0, dims]) | (context > bounds[1, dims])).any():
+        raise ValueError("Context outside bounds")
     m = acquisition.model.num_outputs
     if (output_costs is None) == (scenario_cost is None):
         raise ValueError("Provide exactly one fixed or scenario cost specification")
@@ -101,7 +127,11 @@ def optimize_temporal_output_fidelity(
     if constraints is not None:
         linear = (*constraints.inequality_constraints, *constraints.equality_constraints)
         if any(indices.ndim != 1 for indices, _, _ in linear) or any(
-            not intra for _, intra in constraints.nonlinear_inequality_constraints
+            not intra
+            for _, intra in (
+                *constraints.nonlinear_inequality_constraints,
+                *constraints.nonlinear_equality_constraints,
+            )
         ):
             raise NotImplementedError("Interpoint constraints on expanded rows are unsupported")
         validate_candidate_constraints(constraints, bounds=bounds, q=1)
@@ -113,8 +143,21 @@ def optimize_temporal_output_fidelity(
             fidelity[outputs] = fidelity_levels[list(levels)]
             cost = output_costs[list(levels), outputs].sum()
             actions.append((mask, fidelity, cost))
-    pool = sample_candidate_batches(bounds, num_samples, q, seed=seed)
+    if variable_space is None:
+        pool = sample_candidate_batches(bounds, num_samples, q, seed=seed)
+    else:
+        if not torch.equal(variable_space.bounds, bounds):
+            raise ValueError("Variable space must match bounds")
+        if time_dim not in variable_space.continuous_dims:
+            raise ValueError("Time must be continuous")
+        fixed = dict(zip(context_indices, context.tolist(), strict=True))
+        for level in fidelity_levels.tolist():
+            variable_space.validate_fixed_features(
+                {**fixed, time_dim: evaluation_time, fidelity_dim: level}
+            )
+        pool = sample_mixed_candidate_batches(variable_space, num_samples, q=q, seed=seed)
     pool[..., time_dim] = evaluation_time
+    pool[..., dims] = context
     pool[..., fidelity_dim] = fidelity_levels[0]
     original = acquisition.X_evaluation_mask
     best = None
