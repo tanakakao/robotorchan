@@ -319,3 +319,78 @@ output_costsまたはscenario_cost、budgetを渡すことで、
 カテゴリを連続摂動で変化させず、カテゴリ遷移を使う。
 摂動・Forecastの全組合せに対する制約は利用者が構成する。
 大域最適性、確率制約、実運用の非同期スケジューリングは保証しない。
+
+## 14. Dynamic TuRBO-1 / 複数領域探索
+
+### 14.1 状態と逐次ループ
+
+単一領域は既存の run_dynamic_bo に trust_region を指定する。
+複数領域は [dynamic_multi.py](../../src/robotorchan/optim/trust_region/dynamic_multi.py)
+の DynamicMultiRegionState に TuRBOState のタプルと restart_lengths を指定する。
+dim は時間・Context・離散座標を除いた連続操作の次元数であり、全領域で共通とする。
+batch_size は領域別に指定できる。
+run_dynamic_multi_region は [dynamic_multi_loop.py](../../src/robotorchan/optim/trust_region/dynamic_multi_loop.py)
+から利用する。初期観測と到着時刻、判断時刻、評価時刻、評価関数を指定する。
+初期状態には予約済み提案を含めない。
+
+結果の candidates と outcomes は領域別バッチサイズに対応するテンソルのタプル。
+region_indices、region_lengths、region_centers、region_generations、
+reference_values は各判断ラウンドの診断である。
+training_counts、drift_scores、retention_actions で学習履歴と適応保持を確認する。
+final_state は最終判断時刻時点の状態であり、それ以降の未到着予約を保持する。
+実運用の非同期スケジューラや再開可能なジョブ管理機構ではない。
+
+### 14.2 候補探索とForecast
+
+propose_dynamic_multi_region は [dynamic_multi_search.py](../../src/robotorchan/optim/trust_region/dynamic_multi_search.py)
+にある。学習済みの単一出力モデル、状態、全入力bounds、判断時刻、評価時刻を渡す。
+previous_centers と previous_generations は直前の提案時の中心と世代を対で指定する。
+excluded_X は同一時刻・同一操作の除外履歴であり、Contextの相違は重複判定に含めない。
+num_candidates は各候補プールのサンプル数で、領域数とは別の予算である。
+
+既知Contextは context_indices と context で固定する。
+予測Contextでは forecast_scenarios と forecast_weights を指定し、
+低層APIの context には第1シナリオを渡す。
+逐次ループでは contexts に実現値、forecast_scenarios に各ラウンドの予測値を渡す。
+候補確定前に実現値を探索に使用しない。
+全予測シナリオの点別制約を満たす候補のみを選ぶ。
+実現値が予測集合外なら制約違反を評価側で記録する。
+
+### 14.3 汎用獲得関数経路
+
+低層APIの acquisition_factory は領域番号とバッチサイズから
+獲得関数を返すコールバックである。省略すると共同Thompson Samplingとなる。
+指定時は各領域で共同バッチをサンプルし、獲得値が最大のバッチを選ぶ。
+返却値の sampled_score はこの経路では獲得関数値を表す。
+領域中心は引き続き単一出力モデルの対象時刻事後平均で計算する。
+Forecastと汎用獲得関数を併用する際は、獲得関数側でシナリオ集約を行う。
+異なる領域の効用尺度を揃え、対数値と線形値を混ぜない。
+Robustラッパー使用時の摂動後制約は呼出側で構成する。
+直接One-shot獲得関数を渡すことはできない。
+汎用経路は低層探索のみで、逐次ループの領域更新は目的値改善に基づく。
+
+### 14.4 対応マトリクス
+
+| 対象 | 対応範囲 |
+| --- | --- |
+| 単一領域 | 既存Dynamic BOループ |
+| 複数領域 | 共通GP、領域別状態・再起動、バッチ単位配分 |
+| 遅延観測 | 到着順・世代別更新、予約IDの二重処理防止 |
+| 履歴保持 | 件数、経過時間、既知観測分散の時間割引 |
+| ドリフト | 領域別CUSUM、適応保持、任意の領域再起動 |
+| Mixed・既知Context | 連続操作のみ領域縮小、離散座標を全域維持 |
+| Forecast TS | 共同サンプル、シナリオ加重、全シナリオ制約 |
+| 汎用共同獲得関数 | 低層コールバック、有限バッチサンプリング |
+| 回帰AL | Conditional IVRの低層接続、Pending条件付け |
+| Robust・費用考慮 | LogEI系の低層合成、摂動制約は利用者の責務 |
+| One-shot KG / MFKG | 非対応 |
+| 多目的・分類・部分観測専用の領域更新 | 未対応 |
+| 点間制約・確率制約 | 未対応 |
+| 原著TuRBO-mの独立局所GP・点単位配分 | 本方式とは異なる |
+| 実ジョブ管理・Factory / Study・定量性能比較 | 後続工程 |
+
+領域長の更新は観測目的値と同時刻比較基準に基づく。
+回帰ALの低層候補選択ができることは、AL専用の状態更新則を
+実装したことを意味しない。
+共通GP方式には独立局所GPによる計算量削減の保証はなく、
+性能優位性や動的regret上界も主張しない。
