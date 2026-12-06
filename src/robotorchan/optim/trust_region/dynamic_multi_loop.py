@@ -49,6 +49,8 @@ def run_dynamic_multi_region(
     time_dim: int = 0,
     context_indices: tuple[int, ...] = (),
     contexts: Tensor | None = None,
+    forecast_scenarios: Tensor | None = None,
+    forecast_weights: Tensor | None = None,
     variable_space: MixedVariableSpace | None = None,
     constraints: CandidateConstraints | None = None,
     max_count: int | None = None,
@@ -76,6 +78,8 @@ def run_dynamic_multi_region(
     Optional region-specific CUSUM uses proposal-time predictive moments.
     Policy actions change history retention, not the frequency of GP fits.
     Drift-triggered restarts are opt-in and preserve the shared GP archive.
+    Forecast selection never uses realized context. After selection, the
+    frozen model supplies the center reference at the realized context.
     """
     if (
         train_X.ndim != 2
@@ -149,6 +153,43 @@ def run_dynamic_multi_region(
         or not torch.isfinite(contexts).all()
     ):
         raise ValueError("Expected aligned known contexts")
+    if forecast_scenarios is not None:
+        if (
+            forecast_scenarios.ndim != 3
+            or forecast_scenarios.shape[0] != len(decision_times)
+            or not forecast_scenarios.shape[1]
+            or forecast_scenarios.shape[2] != len(context_indices)
+            or not context_indices
+            or forecast_scenarios.dtype != train_X.dtype
+            or forecast_scenarios.device != train_X.device
+            or not torch.isfinite(forecast_scenarios).all()
+        ):
+            raise ValueError("Expected aligned forecast scenario schedule")
+        if forecast_weights is not None and (
+            forecast_weights.shape != forecast_scenarios.shape[:2]
+            or forecast_weights.dtype != train_X.dtype
+            or forecast_weights.device != train_X.device
+            or not torch.isfinite(forecast_weights).all()
+            or (forecast_weights < 0).any()
+            or not (forecast_weights > 0).any(dim=1).all()
+        ):
+            raise ValueError("Expected aligned forecast weight schedule")
+    elif forecast_weights is not None:
+        raise ValueError("Forecast weights require scenarios")
+    if (
+        any(type(j) is not int or not 0 <= j < train_X.shape[-1] for j in context_indices)
+        or len(set(context_indices)) != len(context_indices)
+        or time_dim in context_indices
+    ):
+        raise ValueError("Invalid context coordinates")
+    dims = list(context_indices)
+    if ((contexts < bounds[0, dims]) | (contexts > bounds[1, dims])).any():
+        raise ValueError("Realized context outside bounds")
+    if variable_space is not None:
+        for row in contexts:
+            variable_space.validate_fixed_features(
+                dict(zip(context_indices, row.tolist(), strict=True))
+            )
     cats = list(variable_space.categorical_dims) if variable_space is not None else None
     X, Y, A = train_X.clone(), train_Y.clone(), initial_arrivals.clone()
     pending = []
@@ -229,7 +270,9 @@ def run_dynamic_multi_region(
                 target_time=at,
                 time_dim=time_dim,
                 context_indices=context_indices,
-                context=contexts[i],
+                context=contexts[i] if forecast_scenarios is None else forecast_scenarios[i, 0],
+                forecast_scenarios=None if forecast_scenarios is None else forecast_scenarios[i],
+                forecast_weights=None if forecast_weights is None else forecast_weights[i],
                 variable_space=variable_space,
                 constraints=constraints,
                 previous_centers=previous_centers,
@@ -242,18 +285,26 @@ def run_dynamic_multi_region(
             proposal_id = str(i)
             previous_centers = proposal.centers
             previous_generations = tuple(region.restart_count for region in state.regions)
+            actual = proposal.candidates.clone()
+            reference = proposal.reference_value
+            if forecast_scenarios is not None:
+                actual[:, dims] = contexts[i]
+                center = proposal.centers[proposal.region_index : proposal.region_index + 1].clone()
+                center[:, dims] = contexts[i]
+                with torch.no_grad():
+                    reference = float(model.posterior(center).mean.item())
             state = state.reserve(
                 proposal_id,
                 region_index=proposal.region_index,
                 decision_time=now,
                 evaluation_time=at,
-                reference_value=proposal.reference_value,
+                reference_value=reference,
             )
             with torch.no_grad():
-                prediction = model.posterior(proposal.candidates)
+                prediction = model.posterior(actual)
                 mean = prediction.mean
                 variance = prediction.variance + noise_variance
-                observed = evaluate(proposal.candidates.clone())
+                observed = evaluate(actual.clone())
             if (
                 observed.shape != (len(proposal.candidates), 1)
                 or observed.dtype != X.dtype
@@ -265,14 +316,14 @@ def run_dynamic_multi_region(
             residuals, _ = predictive_residuals(observed, mean, variance)
             pending.append((arrival, proposal_id, observed.detach().clone(), residuals))
             counts.append(len(model.raw_train_X))
-            candidates.append(proposal.candidates)
+            candidates.append(actual)
             outcomes.append(observed)
             indices.append(proposal.region_index)
             lengths.append(X.new_tensor([region.length for region in state.regions]))
             centers.append(proposal.centers)
             generations.append(previous_generations)
-            references.append(proposal.reference_value)
-            X = torch.cat((X, proposal.candidates))
+            references.append(reference)
+            X = torch.cat((X, actual))
             Y = torch.cat((Y, observed))
             A = torch.cat((A, arrivals[i].expand(len(observed))))
             # Immediate arrivals belong to the current decision clock.
