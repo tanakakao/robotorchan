@@ -3,6 +3,7 @@ import torch
 from botorch.acquisition.acquisition import AcquisitionFunction
 from botorch.models import SingleTaskGP
 
+from robotorchan.optim.domains.variable_space import MixedVariableSpace
 from robotorchan.optim.temporal_mixed_fidelity import optimize_temporal_mixed_fidelity
 from robotorchan.optim.temporal_output_fidelity import optimize_temporal_output_fidelity
 from robotorchan.temporal.cost import TemporalScenarioCost
@@ -87,3 +88,71 @@ def test_invalid_selected_scenario_cost():
     cost = TemporalScenarioCost(lambda candidate, paid: candidate.new_zeros(1, 1, 1))
     with pytest.raises(ValueError, match="finite and positive"):
         cost(X, mask)
+
+
+@pytest.mark.parametrize("q", [1, 2])
+def test_output_fidelity_mixed_context_and_reservation_lifecycle(q):
+    X = torch.tensor(
+        [[0.1, 0.2, 0.5, 0, 0], [0.3, 0.8, 1.0, 2, 2]], dtype=torch.double
+    )
+    model = SingleTaskGP(X, X[:, 1:2]).eval()
+    acq = MaskedUtility(model)
+    original = acq.X_evaluation_mask.clone()
+    bounds = X.new_tensor([[0, 0, 0.5, 0, 0], [1, 1, 1, 2, 2]])
+    space = MixedVariableSpace(bounds, integer_dims=(3,), categorical_values={4: (0, 2)})
+    masks = torch.tensor([[True]])
+    budget = CostBudget(2.0 * q + 1)
+    budget.reserve("pending", 1.0)
+
+    def scenarios(candidate, paid):
+        assert torch.all(candidate[..., 0] == 0.6)
+        assert torch.all(candidate[..., 3] == candidate[..., 3].round())
+        assert torch.all(candidate[..., 4] == 2)
+        low = torch.ones_like(candidate[..., 2:3])
+        high = torch.where(candidate[..., 2:3] > 0.75, 5.0, 2.0)
+        return torch.stack((low, high)).masked_fill(~paid, torch.nan)
+
+    cost = TemporalScenarioCost(scenarios, confidence=1.0)
+    kwargs = dict(
+        decision_time=0.5,
+        evaluation_time=0.6,
+        fidelity_dim=2,
+        fidelity_levels=X.new_tensor([0.5, 1.0]),
+        context_indices=(4,),
+        context=X.new_tensor([2]),
+        scenario_cost=cost,
+        budget=budget,
+        variable_space=space,
+        q=q,
+        num_samples=8,
+        seed=19,
+    )
+    design, mask, fidelity, score, reservation = optimize_temporal_output_fidelity(
+        acq, bounds, masks, **kwargs
+    )
+    assert mask.all()
+    assert torch.all(fidelity == 0.5)
+    assert torch.all(design[:, 4] == 2)
+    assert torch.all(design[:, 3] == design[:, 3].round())
+    assert reservation.item() == 2 * q
+    assert torch.isfinite(score)
+    assert torch.equal(acq.X_evaluation_mask, original)
+    assert budget.spent == 0 and budget.reserved == 1
+    budget.reserve("selected", reservation.item())
+    with pytest.raises(ValueError, match="No affordable feasible"):
+        optimize_temporal_output_fidelity(acq, bounds, masks, **kwargs)
+    assert torch.equal(acq.X_evaluation_mask, original)
+    budget.settle("selected", 1.5 * q)
+    assert budget.spent == 1.5 * q and budget.reserved == 1
+    with pytest.raises(KeyError):
+        budget.settle("selected", 1.5 * q)
+    assert budget.spent == 1.5 * q
+    with pytest.raises(ValueError, match="distinct"):
+        optimize_temporal_output_fidelity(acq, bounds, masks, **{**kwargs, "context_indices": (2,)})
+    with pytest.raises(ValueError, match="Time must be continuous"):
+        optimize_temporal_output_fidelity(
+            acq,
+            bounds,
+            masks,
+            **{**kwargs, "variable_space": MixedVariableSpace(bounds, integer_dims=(0,))},
+        )
