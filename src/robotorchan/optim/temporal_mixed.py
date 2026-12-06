@@ -3,7 +3,7 @@
 import math
 
 import torch
-from botorch.acquisition.acquisition import AcquisitionFunction
+from botorch.acquisition.acquisition import AcquisitionFunction, OneShotAcquisitionFunction
 from torch import Tensor
 
 from robotorchan.optim.base import SearchResult
@@ -37,6 +37,8 @@ def optimize_temporal_alternating(
     with all discrete coordinates fixed. Strict improvement is required.
     This is a local, derivative-free heuristic, not joint q-batch search.
     """
+    if isinstance(acquisition, OneShotAcquisitionFunction):
+        raise NotImplementedError("Alternating search does not support one-shot acquisitions")
     bounds = space.bounds
     fixed_dims = (time_dim, *context_indices)
     if (
