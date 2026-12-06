@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from importlib import import_module
 from inspect import signature
+from math import ceil, floor
 from typing import Any
 
 import torch
@@ -144,7 +145,10 @@ class CandidateGenerator:
                 proposal = bounds[0] + (bounds[1] - bounds[0]) * points
                 if self.variable_space is not None:
                     for dim in self.variable_space.integer_dims:
-                        proposal[:, dim] = proposal[:, dim].round()
+                        lower = ceil(float(bounds[0, dim]))
+                        upper = floor(float(bounds[1, dim]))
+                        index = (points[:, dim] * (upper - lower + 1)).floor()
+                        proposal[:, dim] = lower + index.clamp(max=upper - lower)
                     for dim, values in self.variable_space.categorical_values.items():
                         index = torch.clamp(
                             (points[:, dim] * len(values)).long(), max=len(values) - 1
