@@ -53,19 +53,24 @@ class TemporalRobustAcquisition(AcquisitionFunction):
         self.log_worst_case = log_worst_case
         self.register_buffer("offsets", offsets.detach().clone())
 
-    def forward(self, X: Tensor) -> Tensor:
+    def scenario_inputs(self, X: Tensor) -> tuple[Tensor, ...]:
+        """Return full-input batches after each continuous perturbation."""
         if X.ndim < 2 or max(self.time_dim, *self.dimensions) >= X.shape[-1]:
             raise ValueError("Invalid full-input candidate shape")
         values = []
         for offset in self.offsets:
             scenario = X.clone()
             scenario[..., list(self.dimensions)] += offset.to(X)
-            values.append(self.acquisition(scenario))
-        utilities = torch.stack(values, dim=-1)
-        if self.log_worst_case and (
-            torch.isnan(utilities).any() or torch.isposinf(utilities).any()
-        ):
-            raise ValueError("Expected log utilities without NaN or positive infinity")
+            values.append(scenario)
+        return tuple(values)
+
+    def forward(self, X: Tensor) -> Tensor:
+        utilities = torch.stack([self.acquisition(z) for z in self.scenario_inputs(X)], dim=-1)
+        if self.log_worst_case:
+            if torch.isnan(utilities).any() or torch.isposinf(utilities).any():
+                raise ValueError("Expected log utilities without NaN or positive infinity")
+        elif not torch.isfinite(utilities).all():
+            raise ValueError("Expected finite scenario utilities")
         return self.risk(utilities)
 
 
