@@ -58,9 +58,7 @@ def optimize_temporal_safe_acqf(
         ):
             raise ValueError("Invalid forecast safety scenarios")
         dims = list(context_indices)
-        if (
-            (forecast_scenarios < bounds[0, dims]) | (forecast_scenarios > bounds[1, dims])
-        ).any():
+        if ((forecast_scenarios < bounds[0, dims]) | (forecast_scenarios > bounds[1, dims])).any():
             raise ValueError("Forecast context outside bounds")
         if context is None:
             context = forecast_scenarios[0]
