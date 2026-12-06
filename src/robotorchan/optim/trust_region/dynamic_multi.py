@@ -7,7 +7,7 @@ import torch
 from torch import Tensor
 
 from robotorchan.optim.trust_region.dynamic import update_dynamic_trust_region
-from robotorchan.optim.trust_region.turbo import TuRBOState
+from robotorchan.optim.trust_region.turbo import TuRBOState, restart_turbo_state
 
 
 @dataclass(frozen=True)
@@ -134,3 +134,15 @@ class DynamicMultiRegionState:
             completed=(*self.completed, proposal_id),
             clock=arrival_time,
         )
+
+
+    def restart_region(self, region_index: int) -> "DynamicMultiRegionState":
+        """Force a new generation while retaining outstanding reservations."""
+        if type(region_index) is not int or not 0 <= region_index < len(self.regions):
+            raise ValueError("Invalid region index")
+        regions = list(self.regions)
+        regions[region_index] = restart_turbo_state(
+            replace(regions[region_index], restart_triggered=True),
+            length=self.restart_lengths[region_index],
+        )
+        return replace(self, regions=tuple(regions))
