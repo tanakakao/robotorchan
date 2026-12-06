@@ -5,10 +5,12 @@ import torch
 from botorch.acquisition.acquisition import AcquisitionFunction
 
 from robotorchan.acquisition.dynamic import make_dynamic_acquisition
+from robotorchan.acquisition.temporal_robust import TemporalBinaryRobustAcquisition
 from robotorchan.models.temporal.combinatorial import (
     TemporalBinaryGraphGP,
     make_temporal_binary_graph_gp,
 )
+from robotorchan.objectives.risk import Expectation
 from robotorchan.optim.constraints.contracts import CandidateConstraints
 from robotorchan.optim.domains.variable_space import MixedVariableSpace
 from robotorchan.optim.temporal_active import run_temporal_al
@@ -198,3 +200,47 @@ def test_sequential_discrete_reservations_and_arrival_window(q, search):
     torch.testing.assert_close(result.training_counts, torch.tensor([2, 2, 2]))
     assert [len(p) for p in seen] == [0, q, 0]
     assert torch.all(result.retained_indices[2] >= len(x))
+
+
+@pytest.mark.parametrize("q", [1, 2])
+@pytest.mark.parametrize("mean_risk", [False, True])
+def test_binary_robust_graph_acquisition(q, mean_risk):
+    x, y = data()
+    model = TemporalBinaryGraphGP(x, y).eval()
+    reference = x.clone()
+    reference[:, 0] = 0.6
+    masks = torch.tensor([[False, False], [True, False], [False, True]])
+    base = make_dynamic_acquisition(model, method="ucb", q=q)
+    risk = Expectation() if mean_risk else None
+    robust = TemporalBinaryRobustAcquisition(base, masks, dimensions=(1, 2), risk=risk)
+    candidate = reference[:q].unsqueeze(0)
+    expected_values = []
+    for mask in masks:
+        perturbed = candidate.clone()
+        perturbed[..., 1:] = torch.where(mask, 1 - candidate[..., 1:], candidate[..., 1:])
+        expected_values.append(base(perturbed))
+    expected = torch.stack(expected_values, dim=-1)
+    expected = expected.mean(-1) if mean_risk else expected.amin(-1)
+    torch.testing.assert_close(robust(candidate), expected)
+    bounds = x.new_tensor([[0, 0, 0], [1, 1, 1]])
+    proposed, value = optimize_temporal_discrete(
+        robust,
+        x[:, 1:],
+        bounds,
+        decision_time=0.4,
+        target_time=0.6,
+        q=q,
+    )
+    assert torch.all(proposed[:, 0] == 0.6)
+    assert len(torch.unique(proposed, dim=0)) == q
+    assert torch.isfinite(value)
+    invalid = candidate.clone()
+    invalid[..., 1] = 0.5
+    with pytest.raises(ValueError, match="binary"):
+        robust(invalid)
+    with pytest.raises(ValueError, match="non-time"):
+        TemporalBinaryRobustAcquisition(base, masks, dimensions=(0, 1))
+    with pytest.raises(ValueError, match="WorstCase"):
+        TemporalBinaryRobustAcquisition(
+            base, masks, dimensions=(1, 2), risk=Expectation(), log_worst_case=True
+        )
