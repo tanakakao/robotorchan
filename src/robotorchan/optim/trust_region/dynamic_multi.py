@@ -135,7 +135,6 @@ class DynamicMultiRegionState:
             clock=arrival_time,
         )
 
-
     def restart_region(self, region_index: int) -> "DynamicMultiRegionState":
         """Force a new generation while retaining outstanding reservations."""
         if type(region_index) is not int or not 0 <= region_index < len(self.regions):
