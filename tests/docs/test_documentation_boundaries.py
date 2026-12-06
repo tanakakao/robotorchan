@@ -45,6 +45,19 @@ class BoundaryTests(unittest.TestCase):
             failures = check_boundaries(root)
         self.assertEqual(len(failures), 4)
 
+    def test_domain_terms_allowed_but_constructor_calls_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path = root / "docs/theory/domains.md"
+            path.parent.mkdir(parents=True)
+            path.write_text("Categorical, Continuous and Integer variables.", encoding="utf-8")
+            self.assertEqual(check_boundaries(root), [])
+            path.write_text("Use Categorical([0, 1]).", encoding="utf-8")
+            self.assertEqual(
+                check_boundaries(root),
+                ["concrete class in Theory: docs/theory/domains.md: Categorical"],
+            )
+
     def test_mathematical_method_names_are_allowed(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
