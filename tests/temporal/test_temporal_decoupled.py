@@ -410,3 +410,79 @@ def test_mixed_fidelity_fixed_context_contract(q):
             variable_space=MixedVariableSpace(bounds, integer_dims=(0,)),
             **kwargs,
         )
+
+
+@pytest.mark.parametrize(
+    "optimizer", [optimize_temporal_mixed_fidelity, optimize_temporal_output_fidelity]
+)
+def test_deadline_information_does_not_waive_paid_output_cost(optimizer):
+    archive = history()
+    X = archive.X
+    acq = deadline_information(archive, 0.7)
+    masks = torch.tensor([[True, True]])
+    original = acq.X_evaluation_mask.clone()
+    bounds = X.new_tensor([[0, 0, 0.5], [1, 1, 1]])
+    budget = CostBudget(4.0)
+    budget.reserve("pending", 1.0)
+    kwargs = dict(
+        decision_time=0.5,
+        evaluation_time=0.6,
+        fidelity_dim=2,
+        fidelity_levels=X.new_tensor([0.5]),
+        output_costs=X.new_tensor([[1, 2]]),
+        budget=budget,
+        num_samples=4,
+        seed=17,
+    )
+    result = optimizer(acq, bounds, masks, **kwargs)
+    if optimizer is optimize_temporal_output_fidelity:
+        design, paid, fidelity, score, cost = result
+        rows, outputs = torch.where(paid)
+        points = design[rows].clone()
+        points[:, 2] = fidelity[rows, outputs]
+        paid_expanded = torch.eye(2, dtype=torch.bool)[outputs]
+    else:
+        points, paid, score, cost = result
+        paid_expanded = paid
+    assert paid.all()
+    assert cost.item() == 3.0
+    assert budget.spent == 0 and budget.reserved == 1
+    assert torch.equal(acq.X_evaluation_mask, original)
+    acq.X_evaluation_mask = paid_expanded
+    timely = acq.timely_mask(points)
+    assert timely.sum().item() == 1
+    assert timely[..., 0].any() and not timely[..., 1].any()
+    torch.testing.assert_close(score, acq(points).reshape(()) / cost)
+    acq.X_evaluation_mask = original
+    budget.reserve("new", cost.item())
+    with pytest.raises(ValueError, match="No affordable feasible"):
+        optimizer(acq, bounds, masks, **kwargs)
+    assert torch.equal(acq.X_evaluation_mask, original)
+    budget.settle("new", cost.item())
+    assert budget.spent == 3.0 and budget.reserved == 1.0
+
+
+def test_deadline_pending_launch_and_inclusive_clock_boundaries():
+    archive = history()
+    X = archive.X
+    future_X = X.new_tensor([[0.6, 0.9, 0.5]])
+    future = replace(
+        archive,
+        X=torch.cat((X, future_X)),
+        Y=torch.cat((archive.Y, X.new_tensor([[1000, -1000]]))),
+        mask=torch.cat((archive.mask, torch.tensor([[True, True]]))),
+        start_times=torch.cat((archive.start_times, X.new_tensor([0.55]))),
+        end_times=torch.cat((archive.end_times, X.new_tensor([0.6]))),
+        arrival_times=torch.cat((archive.arrival_times, X.new_tensor([[0.7, 0.8]]))),
+        costs=torch.cat((archive.costs, X.new_ones((1, 2)))),
+    )
+    acq = deadline_information(archive, 0.8)
+    other = deadline_information(future, 0.8)
+    torch.testing.assert_close(acq.pending_inputs, other.pending_inputs)
+    assert torch.equal(acq.pending_mask, other.pending_mask)
+    assert acq.pending_mask.tolist() == [[False, True]]
+    points = X.new_tensor([[[0.6, 0.4, 0.5]]])
+    torch.testing.assert_close(acq(points), other(points))
+    assert acq.timely_mask(points).all()
+    assert future.resolved(0.8)[-1].all()
+    assert not future.resolved(0.5)[-1].any()
