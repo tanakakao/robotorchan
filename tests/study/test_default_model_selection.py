@@ -17,11 +17,7 @@ from robotorchan.study.generation import CandidateGenerator
         ({"x": (0, 1), "n": Integer(0, 3)}, SingleTaskGP, None),
         ({"cat": Categorical([0, 1])}, MixedSingleTaskGP, [0]),
         ({"x": (0, 1), "cat": Categorical([0, 1])}, MixedSingleTaskGP, [1]),
-        (
-            {"cat": Categorical([0, 2]), "n": Integer(0, 3)},
-            MixedSingleTaskGP,
-            [0],
-        ),
+        ({"cat": Categorical([0, 2]), "n": Integer(0, 3)}, MixedSingleTaskGP, [0]),
         (
             {"a": Categorical([0, 1]), "x": (0, 1), "b": Categorical([0, 2])},
             MixedSingleTaskGP,
@@ -74,9 +70,7 @@ def test_custom_model_arguments_are_not_injected() -> None:
     def custom_model(train_x, train_y):
         return SingleTaskGP(train_x, train_y)
 
-    generator = CandidateGenerator(
-        SearchSpace({"cat": Categorical([0, 1])}), model=custom_model
-    )
+    generator = CandidateGenerator(SearchSpace({"cat": Categorical([0, 1])}), model=custom_model)
     assert generator.model is custom_model
     assert generator.model_kwargs == {}
 
