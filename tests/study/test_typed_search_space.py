@@ -9,18 +9,14 @@ from robotorchan.study import Categorical, Continuous, Integer, SearchSpace, Stu
 
 def test_typed_space_preserves_order_and_numeric_codes() -> None:
     codes = [8, -2, 3]
-    space = SearchSpace(
-        {"cat": Categorical(codes), "x": Continuous(0, 1), "n": Integer(2, 5)}
-    )
+    space = SearchSpace({"cat": Categorical(codes), "x": Continuous(0, 1), "n": Integer(2, 5)})
     codes.append(99)
     assert list(space.bounds) == ["cat", "x", "n"]
     domain = space.resolve_variable_space()
     assert domain is not None
     assert domain.integer_dims == (2,)
     assert domain.categorical_values == {0: (8.0, -2.0, 3.0)}
-    assert torch.equal(
-        domain.bounds, torch.tensor([[-2, 0, 2], [8, 1, 5]], dtype=torch.double)
-    )
+    assert torch.equal(domain.bounds, torch.tensor([[-2, 0, 2], [8, 1, 5]], dtype=torch.double))
     space.validate({"cat": 3, "x": 0.5, "n": 4})
     with pytest.raises(ValueError, match="categorical"):
         space.validate({"cat": 0, "x": 0.5, "n": 4})
@@ -55,9 +51,9 @@ def test_legacy_and_explicit_domains() -> None:
         torch.tensor([[0, 0], [1, 3]], dtype=torch.double),
         categorical_values={1: (0, 3)},
     )
-    assert legacy.resolve_variable_space(domain).categorical_values == {1: (0, 3)}
+    assert legacy.resolve_variable_space(domain) is domain
     typed = SearchSpace({"x": Continuous(0, 1), "cat": Categorical([0, 3])})
-    assert typed.resolve_variable_space(domain).categorical_values == {1: (0, 3)}
+    assert typed.resolve_variable_space(domain) is domain
     contradictory = SearchSpace({"x": (0, 1), "cat": Integer(0, 3)})
     with pytest.raises(ValueError, match="conflicts"):
         contradictory.resolve_variable_space(domain)
