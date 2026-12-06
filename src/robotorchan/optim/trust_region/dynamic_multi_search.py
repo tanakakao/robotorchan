@@ -43,6 +43,8 @@ def propose_dynamic_multi_region(
     context: Tensor | None = None,
     variable_space: MixedVariableSpace | None = None,
     constraints: CandidateConstraints | None = None,
+    forecast_scenarios: Tensor | None = None,
+    forecast_weights: Tensor | None = None,
     previous_centers: Tensor | None = None,
     previous_generations: tuple[int, ...] | None = None,
     excluded_X: Tensor | None = None,
@@ -58,7 +60,8 @@ def propose_dynamic_multi_region(
     All regions compete using the mean sampled utility of their best
     distinct local batch. This is not the original pointwise TuRBO-m
     allocation rule: whole batches preserve region-local update contracts.
-    Only known context and pointwise constraints are supported.
+    Forecast scenarios use weighted joint latent draws and all-scenario
+    pointwise feasibility. Context is a representative fixed input.
     """
     if (
         bounds.ndim != 2
@@ -103,6 +106,50 @@ def propose_dynamic_multi_region(
             raise ValueError("Invalid variable space or time coordinate")
         variable_space.validate_fixed_features(dict(zip(fixed, values.tolist(), strict=True)))
         structured = variable_space.integer_dims + variable_space.categorical_dims
+    scenarios = forecast_scenarios
+    weights = forecast_weights
+    if scenarios is None:
+        if weights is not None:
+            raise ValueError("Forecast weights require scenarios")
+    else:
+        if (
+            not context_indices
+            or scenarios.ndim != 2
+            or not len(scenarios)
+            or scenarios.shape[1] != len(context_indices)
+            or scenarios.dtype != bounds.dtype
+            or scenarios.device != bounds.device
+            or not torch.isfinite(scenarios).all()
+            or not torch.equal(context, scenarios[0])
+        ):
+            raise ValueError("Expected aligned forecast scenarios and first-scenario context")
+        dims = list(context_indices)
+        if ((scenarios < bounds[0, dims]) | (scenarios > bounds[1, dims])).any():
+            raise ValueError("Forecast context outside bounds")
+        if variable_space is not None:
+            for scenario in scenarios:
+                variable_space.validate_fixed_features(
+                    dict(zip(context_indices, scenario.tolist(), strict=True))
+                )
+        if weights is None:
+            weights = bounds.new_ones(len(scenarios))
+        if (
+            weights.shape != (len(scenarios),)
+            or weights.dtype != bounds.dtype
+            or weights.device != bounds.device
+            or not torch.isfinite(weights).all()
+            or (weights < 0).any()
+            or not (weights > 0).any()
+        ):
+            raise ValueError("Expected finite nonnegative forecast weights with positive mass")
+        weights = weights / weights.max()
+        weights = weights / weights.sum()
+
+    def scenario_inputs(points: Tensor, scenario: Tensor) -> Tensor:
+        inputs = points.clone()
+        inputs[:, list(context_indices)] = scenario
+        return inputs
+
     held = tuple(sorted(set(fixed) | set(structured)))
     active = [i for i in range(d) if i not in held]
     if not active or any(region.dim != len(active) for region in state.regions):
@@ -145,7 +192,15 @@ def propose_dynamic_multi_region(
         points = points.squeeze(1)
         points[:, list(fixed)] = values
         if constraints is not None:
-            points = points[candidate_is_feasible(points[:, None, :], constraints)]
+            if scenarios is None:
+                points = points[candidate_is_feasible(points[:, None, :], constraints)]
+            else:
+                feasible = torch.ones(len(points), dtype=torch.bool, device=points.device)
+                for scenario in scenarios:
+                    feasible &= candidate_is_feasible(
+                        scenario_inputs(points, scenario)[:, None, :], constraints
+                    )
+                points = points[feasible]
         return torch.unique(points, dim=0)
 
     global_pool = pool(bounds, seed)
@@ -155,7 +210,16 @@ def propose_dynamic_multi_region(
     widths = bounds[1, active] - bounds[0, active]
     normalized = (global_pool[:, active] - bounds[0, active]) / widths
     with torch.no_grad():
-        means = model.posterior(global_pool).mean.squeeze(-1)
+        if scenarios is None:
+            means = model.posterior(global_pool).mean.squeeze(-1)
+        else:
+            means = torch.stack(
+                [
+                    model.posterior(scenario_inputs(global_pool, scenario)).mean.squeeze(-1)
+                    for scenario in scenarios
+                ]
+            )
+            means = (means * weights[:, None]).sum(0)
     if means.shape != (len(global_pool),) or not torch.isfinite(means).all():
         raise ValueError("Expected finite scalar posterior means")
     ranking = means if maximize else -means
@@ -224,7 +288,13 @@ def propose_dynamic_multi_region(
     with torch.random.fork_rng(devices=[bounds.device.index or 0] if bounds.is_cuda else []):
         torch.manual_seed(seed)
         with torch.no_grad():
-            draw = model.posterior(union).rsample(torch.Size([1])).reshape(-1)
+            if scenarios is None:
+                draw = model.posterior(union).rsample(torch.Size([1])).reshape(-1)
+            else:
+                joint = torch.cat([scenario_inputs(union, scenario) for scenario in scenarios])
+                unique, mapping = torch.unique(joint, dim=0, return_inverse=True)
+                samples = model.posterior(unique).rsample(torch.Size([1])).reshape(-1)
+                draw = (samples[mapping].reshape(len(scenarios), -1) * weights[:, None]).sum(0)
     if draw.shape != (len(union),) or not torch.isfinite(draw).all():
         raise ValueError("Expected finite joint posterior draw")
     signed = draw if maximize else -draw
