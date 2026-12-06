@@ -76,17 +76,21 @@ def test_custom_model_arguments_are_not_injected() -> None:
 
 
 @pytest.mark.parametrize("direct", [False, True])
-def test_study_fits_default_mixed_model_and_proposes(direct: bool) -> None:
-    definitions = {"x": (0, 1), "cat": Categorical([0, 1])}
+@pytest.mark.parametrize("manual_configs", [False, True])
+def test_study_fits_default_mixed_model_and_proposes(direct: bool, manual_configs: bool) -> None:
+    definitions = {"x": (0, 1), "cat": Categorical([0, 1, 2])}
     kwargs = {
         "seed": 17,
         "n_initial_trials": 4,
         "optimizer_kwargs": {
             "raw_samples": 16,
             "num_restarts": 2,
-            "optimizer_options": {"fixed_features_list": [{1: 0.0}, {1: 1.0}]},
         },
     }
+    if manual_configs:
+        kwargs["optimizer_kwargs"]["optimizer_options"] = {
+            "fixed_features_list": [{1: 0.0}, {1: 1.0}, {1: 2.0}]
+        }
     study = (
         Study(SearchSpace(definitions), **kwargs)
         if direct
@@ -94,11 +98,11 @@ def test_study_fits_default_mixed_model_and_proposes(direct: bool) -> None:
     )
     study.optimize(
         lambda trial: -((trial.params["x"] - 0.4) ** 2) + trial.params["cat"],
-        n_trials=5,
+        n_trials=6,
     )
-    assert len(study.trials) == 5
+    assert len(study.trials) == 6
     assert study.best_value is not None
-    assert all(t.params["cat"] in (0, 1) for t in study.trials)
+    assert all(t.params["cat"] in (0, 1, 2) for t in study.trials)
 
 
 @pytest.mark.parametrize(
