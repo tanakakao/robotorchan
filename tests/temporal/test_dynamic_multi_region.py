@@ -2,7 +2,9 @@
 
 import pytest
 import torch
+from botorch.acquisition.acquisition import AcquisitionFunction
 
+from robotorchan.acquisition.temporal_active import TemporalConditionalVarianceReduction
 from robotorchan.models.temporal.dynamic import make_dynamic_gp
 from robotorchan.optim.constraints.contracts import CandidateConstraints
 from robotorchan.optim.domains.variable_space import MixedVariableSpace
@@ -240,3 +242,68 @@ def test_multi_region_forecast_realized_context_does_not_leak_into_selection():
         assert torch.all(b[:, 2] == 1)
     assert len(first.final_state.pending) == 2
     assert len(second.final_state.pending) == 2
+
+
+def test_multi_region_joint_acquisition_factory():
+    x = torch.tensor([[0, 0.2], [0.1, 0.8], [0.2, 0.4]], dtype=torch.double)
+    bounds = x.new_tensor([[0, 0], [1, 1]])
+    model = make_dynamic_gp(x, x[:, 1:2], decision_time=0.4).eval()
+    state = DynamicMultiRegionState(
+        regions=(TuRBOState(dim=1, batch_size=2), TuRBOState(dim=1, batch_size=2)),
+        restart_lengths=(0.8, 0.8),
+    )
+    evaluated = []
+
+    class Utility(AcquisitionFunction):
+        def forward(self, X):
+            assert X.shape[-2:] == (2, 2)
+            assert torch.all(X[..., 0] == 0.6)
+            assert torch.all(X[:, 0, 1] != X[:, 1, 1])
+            evaluated.append(X.clone())
+            return (X[:, 0, 1] - X[:, 1, 1]).abs()
+
+    proposal = propose_dynamic_multi_region(
+        model,
+        state,
+        bounds,
+        decision_time=0.4,
+        target_time=0.6,
+        acquisition_factory=lambda i, q: Utility(model),
+        num_candidates=16,
+        seed=23,
+    )
+    assert len(evaluated) == 2
+    scores = torch.cat([(b[:, 0, 1] - b[:, 1, 1]).abs() for b in evaluated])
+    torch.testing.assert_close(proposal.sampled_score, scores.max())
+    assert proposal.candidates.shape == (2, 2)
+
+
+def test_multi_region_conditional_variance_reduction():
+    x = torch.tensor([[0, 0.2], [0.1, 0.8], [0.2, 0.4]], dtype=torch.double)
+    bounds = x.new_tensor([[0, 0], [1, 1]])
+    model = make_dynamic_gp(x, x[:, 1:2], decision_time=0.4).eval()
+    state = DynamicMultiRegionState(
+        regions=(TuRBOState(dim=1, batch_size=2), TuRBOState(dim=1, batch_size=2)),
+        restart_lengths=(0.8, 0.8),
+    )
+    reference = x.new_tensor([[0.9, 0.2], [0.9, 0.8]])
+    pending = x.new_tensor([[0.5, 0.4]])
+    acq = TemporalConditionalVarianceReduction(
+        model, reference, observation_variance=0.05, X_pending=pending
+    )
+    proposal = propose_dynamic_multi_region(
+        model,
+        state,
+        bounds,
+        decision_time=0.4,
+        target_time=0.6,
+        acquisition_factory=lambda i, q: acq,
+        excluded_X=pending,
+        num_candidates=8,
+        seed=19,
+    )
+    torch.testing.assert_close(
+        proposal.sampled_score, acq(proposal.candidates.unsqueeze(0)).reshape(())
+    )
+    assert torch.isfinite(proposal.sampled_score)
+    assert proposal.sampled_score >= 0
