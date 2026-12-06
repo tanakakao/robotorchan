@@ -25,7 +25,8 @@ from robotorchan.optim.temporal_active import run_temporal_al
 
 
 @pytest.mark.parametrize("q", [1, 2])
-def test_forecast_al_hides_future_pending_context(q):
+@pytest.mark.parametrize("finite", [False, True])
+def test_forecast_al_hides_future_pending_context(q, finite):
     x = torch.tensor([[0.0, 0.1, 0.0], [0.1, 0.8, 1.0], [0.2, 0.5, 0.0]], dtype=torch.double)
     y = x[:, 1:2] + x[:, 2:3]
     bounds = x.new_tensor([[0.0, 0.0, 0.0], [1.0, 1.0, 1.0]])
@@ -63,6 +64,9 @@ def test_forecast_al_hides_future_pending_context(q):
             variable_space=space,
             constraints=constraints,
             q=q,
+            discrete_designs=x.new_tensor([[0.0], [0.25], [0.5], [0.75], [1.0]])
+            if finite
+            else None,
             num_candidates=32,
             seed=13,
         )
@@ -90,7 +94,8 @@ def test_forecast_al_hides_future_pending_context(q):
     ],
 )
 @pytest.mark.parametrize("method", ["entropy", "epig"])
-def test_forecast_classification_al(classifier, classes, method):
+@pytest.mark.parametrize("finite", [False, True])
+def test_forecast_classification_al(classifier, classes, method, finite):
     x = torch.tensor(
         [
             [0.0, 0.1, 0.0],
@@ -148,6 +153,7 @@ def test_forecast_classification_al(classifier, classes, method):
             forecast_weights=x.new_tensor([[0.3, 0.7]] * 3),
             variable_space=space,
             q=2,
+            discrete_designs=x.new_tensor([[0.0], [0.5], [1.0]]) if finite else None,
             num_candidates=8,
             seed=17,
         )
