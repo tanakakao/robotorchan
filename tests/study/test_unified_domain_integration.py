@@ -128,7 +128,7 @@ def test_decoupled_proposer_respects_typed_domain(category: float) -> None:
         decoupled_proposer=propose,
     )
     if category == 1.0:
-        with pytest.raises(ValueError, match="categorical|infeasible"):
+        with pytest.raises(ValueError, match=r"categorical|infeasible"):
             study.ask(context={"n": 1})
         assert not study.trials
     else:
