@@ -158,8 +158,8 @@ def test_temporal_hamming_fixed_context_and_constraints():
     torch.testing.assert_close(result.acquisition_value, x.new_tensor(2))
 
 
-@pytest.mark.parametrize("q", [1, 2])
-def test_sequential_discrete_reservations_and_arrival_window(q):
+@pytest.mark.parametrize("q,search", [(1, "finite"), (2, "finite"), (1, "hamming")])
+def test_sequential_discrete_reservations_and_arrival_window(q, search):
     x, y = data()
     bounds = x.new_tensor([[0, 0, 0], [1, 1, 1]])
     space = MixedVariableSpace(bounds, integer_dims=(1, 2))
@@ -188,7 +188,8 @@ def test_sequential_discrete_reservations_and_arrival_window(q):
         make_acquisition=make_acquisition,
         evaluate=lambda z: z[:, 1:2] + z[:, 2:3] - z[:, :1],
         variable_space=space,
-        discrete_designs=x[:, 1:],
+        discrete_designs=x[:, 1:] if search == "finite" else None,
+        hamming_restarts=x[:, 1:] if search == "hamming" else None,
         window_size=2,
         q=q,
     )
