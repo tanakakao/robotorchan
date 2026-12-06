@@ -254,6 +254,8 @@ Contextによって費用が変化する場合、Forecastの内側で費用を�
 
 ## 13. 時間依存型混合変数 BO / AL
 
+[Notebook 89](../../examples/notebooks/89_temporal_mixed_bo_al.ipynb) にモデル学習、共同BO、Alternating探索、遅延観測ALの実行例がある。
+
 ### 13.1 入力とモデルの選択
 
 MixedVariableSpace の bounds は時刻・外生条件・忠実度を含む全入力座標で指定する。
