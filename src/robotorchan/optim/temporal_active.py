@@ -106,9 +106,10 @@ def run_temporal_al(
     time_dim %= d
     if type(q) is not int or q < 1 or num_candidates < 1:
         raise ValueError("Expected positive q and candidate count")
-    if hamming_restarts is not None:
-        if discrete_designs is not None or q != 1 or variable_space is None:
-            raise ValueError("Hamming mode requires q=1, a variable space and no finite pool")
+    if hamming_restarts is not None and (
+        discrete_designs is not None or q != 1 or variable_space is None
+    ):
+        raise ValueError("Hamming mode requires q=1, a variable space and no finite pool")
     if exclude_previous_times and discrete_designs is None and hamming_restarts is None:
         raise ValueError("Historical exclusions require a discrete search mode")
     if window_size is not None and (type(window_size) is not int or window_size < 1):
