@@ -322,6 +322,8 @@ output_costsまたはscenario_cost、budgetを渡すことで、
 
 ## 14. Dynamic TuRBO-1 / 複数領域探索
 
+[Notebook 90](../../examples/notebooks/90_dynamic_multi_region_bo.ipynb) にForecast対応の複数領域探索、遅延観測付き逐次ループ、領域中心・長さの可視化、Conditional IVRの実行例がある。
+
 ### 14.1 状態と逐次ループ
 
 単一領域は既存の run_dynamic_bo に trust_region を指定する。
