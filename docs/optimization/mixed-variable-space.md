@@ -40,11 +40,13 @@ Studyでは名前と型をまとめて定義できます。
 ```python
 from robotorchan.study import Categorical, Continuous, Integer, SearchSpace, create_study
 
-space = SearchSpace({
-    "x": Continuous(0, 1),
-    "count": Integer(1, 4),
-    "material": Categorical([0, 2, 5]),
-})
+space = SearchSpace(
+    {
+        "x": Continuous(0, 1),
+        "count": Integer(1, 4),
+        "material": Categorical([0, 2, 5]),
+    }
+)
 study = create_study(search_space=space, optimizer="botorch")
 ```
 
