@@ -13,6 +13,7 @@ from robotorchan.objectives.risk import Expectation
 from robotorchan.optim.constraints.contracts import CandidateConstraints
 from robotorchan.optim.dynamic import optimize_acqf_at_time
 from robotorchan.optim.forecast_constraints import forecast_candidate_constraints
+from robotorchan.optim.temporal_combinatorial import optimize_temporal_discrete
 
 
 class LogUtility(AcquisitionFunction):
@@ -134,3 +135,51 @@ def test_zero_weight_forecast_does_not_evaluate_utility(log_utility):
     )
     candidate = x[:1].unsqueeze(0)
     torch.testing.assert_close(forecast(candidate), base(candidate))
+
+
+@pytest.mark.parametrize("q", [1, 2])
+def test_forecast_constrained_multiobjective_finite_designs(q):
+    x = torch.tensor([[0.0, 0.0, 0.0], [0.2, 1.0, 1.0], [0.4, 0.5, 0.0]], dtype=torch.double)
+    model = ModelListGP(
+        SingleTaskGP(x, x[:, 1:2]),
+        SingleTaskGP(x, 1 - x[:, 1:2] + x[:, 2:3]),
+        SingleTaskGP(x, x[:, 1:2] - 0.8),
+    ).eval()
+    reference = x.clone()
+    reference[:, 0] = 0.5
+    scenarios = x.new_tensor([[0.0], [1.0]])
+    acquisition = make_forecast_logehvi(
+        model,
+        reference,
+        x.new_tensor([-1.0, -1.0]),
+        (2,),
+        scenarios,
+        target_time=0.5,
+        objective_indices=(0, 1),
+        constraint_indices=(2,),
+        mc_samples=16,
+        seed=21,
+    )
+    cost = TemporalCostAwareAcquisition(acquisition, cost=lambda z: 1 + z[..., 1], log_utility=True)
+    bounds = x.new_tensor([[0, 0, 0], [1, 1, 1]])
+    constraints = CandidateConstraints(
+        inequality_constraints=((torch.tensor([1, 2]), x.new_tensor([1.0, -0.2]), 0.0),)
+    )
+    candidate, value = optimize_temporal_discrete(
+        cost,
+        x.new_tensor([[0.0], [0.5], [1.0]]),
+        bounds,
+        decision_time=0.4,
+        target_time=0.5,
+        context_indices=(2,),
+        context=scenarios[0],
+        constraints=forecast_candidate_constraints(
+            constraints, (2,), scenarios, include_nominal=False
+        ),
+        q=q,
+    )
+    assert torch.all(candidate[:, 0] == 0.5)
+    assert torch.all(candidate[:, 2] == 0)
+    assert torch.all(candidate[:, 1] >= 0.5)
+    assert len(torch.unique(candidate, dim=0)) == q
+    assert torch.isfinite(value)
