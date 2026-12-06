@@ -1,6 +1,6 @@
 # Unified Search Space & Mixed Variable Integration
 
-## Scope and current implementation
+## Scope and baseline implementation (before Phase 1)
 
 This design addresses redundant mixed-domain declarations in Study and the default GP selection. It does not replace BoTorch, GPyTorch, existing optimizers, or specialized models.
 
@@ -12,7 +12,7 @@ This design addresses redundant mixed-domain declarations in Study and the defau
 - `src/robotorchan/optim/factory.py` and `dispatch.py`: BoTorch mixed route requires optimizer_options.fixed_features_list with every discrete coordinate fixed; ordinary continuous route is independent. Context-fixed values are merged in dispatch; conflicts currently raise.
 - `tests/study/test_batch_mixed.py`: covers initial mixed candidates and mismatch validation; add actual post-initial model-based regression rather than relying on initial sampling alone.
 
-## Target public API (proposed, not yet implemented)
+## Target public API (implemented in Phases 2–4)
 
 ```python
 from robotorchan.study import Continuous, Integer, Categorical, create_study
@@ -42,7 +42,7 @@ Explicit models (including SingleTaskGP on numeric codes) and recommendations wi
 
 Use existing mixed dispatcher and public BoTorch API. Detect discrete dimensions by integer_dims or categorical_dims, not is_mixed. If a mixed BoTorch call lacks fixed_features_list, enumerate the Cartesian product of legal integer and categorical values, covering every discrete dimension. Use ceil/floor for legacy integer bounds. Apply context-fixed discrete values before calculating cardinality; merge continuous context through existing validation. For manually supplied lists preserve subset/order semantics and existing conflict validation; do not overwrite. No generation for continuous-only calls or other optimizer backends.
 
-Guard cardinality before materializing any product. Proposed default maximum automatic configurations: 1024 (configurable positive integer, to be tested; not a performance guarantee). Exceeding cap raises an actionable error with cardinality, manual subset or alternative backend guidance. No implicit truncation or optimizer switch. Avoid mutating nested optimizer_options. Explicit lists retain existing semantics. Verify purely discrete, q>1, constrained, contextual and all-fixed behavior against supported backend contracts; clearly reject unsupported combinations rather than claiming universal support.
+Guard cardinality before materializing any product. Default maximum automatic configurations: 1024 (configurable positive integer; not a performance guarantee). Exceeding cap raises an actionable error with cardinality, manual subset or alternative backend guidance. No implicit truncation or optimizer switch. Avoid mutating nested optimizer_options. Explicit lists retain existing semantics. Verify purely discrete, q>1, constrained, contextual and all-fixed behavior against supported backend contracts; clearly reject unsupported combinations rather than claiming universal support.
 
 ## Integration
 
@@ -59,4 +59,4 @@ Use one domain normalization path at Study construction; use normalized metadata
 
 Acceptance is runtime validation, not only constructor tests: all candidates satisfy declared domains, finite model/acquisition values where applicable, expected trial states and best result, no user configuration mutation, no regression of explicit choices. Stochastic optimization quality is evaluated separately; do not assert exact optimum from a handful of trials.
 
-Phase 1 changes documentation only; no runtime feature is claimed implemented or tested by this document.
+The baseline audit above describes the pre-development state. Phases 2–5 are implemented and passed CI at commit fb17ed7ba8b1462271b2a66aa535a763c564eeb6. Phase 6 updates Notebook 46 and existing user documentation and adds all-discrete and decoupled proposal validation tests. Phase 6 acceptance remains subject to CI. The standard mixed BoTorch q-batch path uses sequential candidate selection, not general joint discrete or mixed one-shot optimization. Decoupled custom proposers retain ownership of their model, acquisition and optimizer configuration; Study validates returned candidates. Numeric category codes and explicit specialized model arguments remain the supported boundary.
