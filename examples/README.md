@@ -361,3 +361,4 @@ Accuracy・NLL・Brier score・ordinal MAEをCSVへ記録します。
 - [86: 時間依存型 Causal BO](notebooks/86_temporal_causal_bo.ipynb)：時変GP-SCM、外生Context、異種介入、共同費用、非同期ask/tell。
 - [87: Temporal Contextual BO and AL](notebooks/87_temporal_contextual_bo_al.ipynb)：予測Context、シナリオ別EI、費用考慮型AL、遅延観測。
 - [88: Temporal Combinatorial BO and AL](notebooks/88_temporal_combinatorial_bo_al.ipynb)：二値グラフGP、有限候補・Hamming探索、離散摂動、遅延観測AL。
+- [89: Temporal Mixed BO and AL](notebooks/89_temporal_mixed_bo_al.ipynb)：混合GP、固定時刻の共同BO、Alternating探索、Forecast・費用考慮型AL。
