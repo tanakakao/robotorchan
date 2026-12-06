@@ -1,6 +1,7 @@
 """Finite-design optimization at an exogenous evaluation time."""
 
 import math
+from collections.abc import Callable
 from itertools import islice, permutations
 
 import torch
@@ -275,3 +276,47 @@ def optimize_temporal_hamming(
         acquisition_value=result.acquisition_value,
         metadata=result.metadata,
     )
+
+
+def discrete_scenario_constraints(
+    scenario_inputs: Callable[[Tensor], tuple[Tensor, ...]],
+    bounds: Tensor,
+    *,
+    q: int,
+    constraints: CandidateConstraints | None = None,
+    variable_space: MixedVariableSpace | None = None,
+) -> CandidateConstraints:
+    """Require nominal and every perturbed batch to satisfy input constraints.
+
+    Intended for derivative-free discrete search. The transform must return
+    full-input batches and preserve shape, dtype and device. Invalid scenario
+    inputs are rejected before evaluating the acquisition.
+    """
+    validate_candidate_constraints(constraints, bounds=bounds, q=q)
+    if variable_space is not None and not torch.equal(variable_space.bounds, bounds):
+        raise ValueError("Variable space bounds must match")
+
+    def feasible(X: Tensor) -> Tensor:
+        if X.shape != (q, bounds.shape[-1]):
+            raise ValueError("Expected full-input q-batch")
+        scenarios = scenario_inputs(X)
+        if not scenarios:
+            raise ValueError("Expected at least one perturbation scenario")
+        for z in (X, *scenarios):
+            if X.shape != z.shape or X.dtype != z.dtype or X.device != z.device:
+                raise ValueError("Scenario batches must preserve input contract")
+            if (
+                not torch.isfinite(z).all()
+                or ((z < bounds[0]) | (z > bounds[1])).any()
+                or not candidate_is_feasible(z, constraints)
+            ):
+                return X.new_tensor(-1.0)
+            if variable_space is not None:
+                for row in z:
+                    try:
+                        variable_space.validate_fixed_features(dict(enumerate(row.tolist())))
+                    except ValueError:
+                        return X.new_tensor(-1.0)
+        return X.new_tensor(0.0)
+
+    return CandidateConstraints(nonlinear_inequality_constraints=((feasible, False),))
