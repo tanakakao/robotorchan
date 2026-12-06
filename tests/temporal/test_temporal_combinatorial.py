@@ -5,7 +5,10 @@ import torch
 from botorch.acquisition.acquisition import AcquisitionFunction
 
 from robotorchan.acquisition.dynamic import make_dynamic_acquisition
-from robotorchan.acquisition.temporal_robust import TemporalBinaryRobustAcquisition
+from robotorchan.acquisition.temporal_robust import (
+    TemporalBinaryRobustAcquisition,
+    TemporalCategoricalRobustAcquisition,
+)
 from robotorchan.models.temporal.combinatorial import (
     TemporalBinaryGraphGP,
     make_temporal_binary_graph_gp,
@@ -15,6 +18,7 @@ from robotorchan.optim.constraints.contracts import CandidateConstraints
 from robotorchan.optim.domains.variable_space import MixedVariableSpace
 from robotorchan.optim.temporal_active import run_temporal_al
 from robotorchan.optim.temporal_combinatorial import (
+    discrete_scenario_constraints,
     optimize_temporal_discrete,
     optimize_temporal_hamming,
 )
@@ -243,4 +247,70 @@ def test_binary_robust_graph_acquisition(q, mean_risk):
     with pytest.raises(ValueError, match="WorstCase"):
         TemporalBinaryRobustAcquisition(
             base, masks, dimensions=(1, 2), risk=Expectation(), log_worst_case=True
+        )
+
+
+@pytest.mark.parametrize("q", [1, 2])
+def test_categorical_transition_scenarios_and_constraints(q):
+    x, y = data()
+
+    class Utility(AcquisitionFunction):
+        def forward(self, X):
+            assert torch.all(X[..., 0] == 0.6)
+            assert torch.all(X[..., 2] == 1)
+            return X[..., 1].sum(-1)
+
+    bounds = x.new_tensor([[0, 0, 0], [1, 5, 1]])
+    space = MixedVariableSpace(bounds, categorical_values={1: (0, 2, 3, 5)})
+    levels = {1: x.new_tensor([0, 2, 3, 5])}
+    transitions = {1: x.new_tensor([[0, 2, 3, 5], [0, 3, 2, 0]])}
+    robust = TemporalCategoricalRobustAcquisition(
+        Utility(TemporalBinaryGraphGP(x, y)), levels, transitions
+    )
+    query = x.new_tensor([[0.6, 2, 1], [0.6, 3, 1]])[:q]
+    normal, perturbed = robust.scenario_inputs(query)
+    torch.testing.assert_close(normal, query)
+    torch.testing.assert_close(perturbed[:, 1], x.new_tensor([3, 2])[:q])
+    torch.testing.assert_close(perturbed[:, [0, 2]], query[:, [0, 2]])
+    expected = torch.minimum(normal[:, 1].sum(), perturbed[:, 1].sum())
+    torch.testing.assert_close(robust(query), expected)
+    physical = CandidateConstraints(
+        inequality_constraints=((torch.tensor([1]), x.new_tensor([1]), 1.0),)
+    )
+    constraints = discrete_scenario_constraints(
+        robust.scenario_inputs, bounds, q=q, constraints=physical, variable_space=space
+    )
+    candidate, value = optimize_temporal_discrete(
+        robust,
+        levels[1].unsqueeze(-1),
+        bounds,
+        decision_time=0.4,
+        target_time=0.6,
+        context_indices=(2,),
+        context=x.new_tensor([1]),
+        variable_space=space,
+        constraints=constraints,
+        q=q,
+    )
+    assert torch.all((candidate[:, 1] == 2) | (candidate[:, 1] == 3))
+    torch.testing.assert_close(value, x.new_tensor(2 if q == 1 else 5))
+    if q == 1:
+        result = optimize_temporal_hamming(
+            robust,
+            levels[1].unsqueeze(-1),
+            space,
+            decision_time=0.4,
+            target_time=0.6,
+            context_indices=(2,),
+            context=x.new_tensor([1]),
+            constraints=constraints,
+        )
+        torch.testing.assert_close(result.acquisition_value, value)
+    invalid = query.clone()
+    invalid[:, 1] = 1
+    with pytest.raises(ValueError, match="unknown category"):
+        robust(invalid)
+    with pytest.raises(ValueError, match="transition tables"):
+        TemporalCategoricalRobustAcquisition(
+            robust.acquisition, levels, {1: x.new_tensor([[0, 1, 3, 5]])}
         )
