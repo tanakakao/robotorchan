@@ -1,5 +1,7 @@
 """Mixed temporal model and optimizer integration on original input coordinates."""
 
+from itertools import pairwise
+
 import pytest
 import torch
 from botorch.acquisition.acquisition import AcquisitionFunction
@@ -366,7 +368,7 @@ def test_alternating_mixed_feasible_monotone_restarts():
     assert abs(point[0] - 0.75) < 0.05
     assert len(result.metadata["utility_history"]) == 2
     for trace in result.metadata["utility_history"]:
-        assert all(a <= b for a, b in zip(trace, trace[1:], strict=False))
+        assert all(a <= b for a, b in pairwise(trace))
     torch.testing.assert_close(result.acquisition_value, utility(result.candidates).reshape(()))
     invalid = starts.clone()
     invalid[:, 1] = 0.6
