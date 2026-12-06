@@ -28,9 +28,7 @@ def test_fractional_legacy_integer_bounds() -> None:
 def test_problem_spec_infers_domain_and_checks_conflicts() -> None:
     space = SearchSpace({"cat": Categorical([0, 2])})
     domain = space.resolve_variable_space()
-    spec = ProblemSpec.from_variable_space(
-        purpose="bayesian_optimization", variable_space=domain
-    )
+    spec = ProblemSpec.from_variable_space(purpose="bayesian_optimization", variable_space=domain)
     assert spec.input_type is InputType.MIXED
     assert ProblemSpec.from_variable_space(purpose="bayesian_optimization").input_type is (
         InputType.CONTINUOUS
