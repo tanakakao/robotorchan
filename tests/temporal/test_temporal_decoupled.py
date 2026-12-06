@@ -367,6 +367,4 @@ def test_mixed_design_fidelity_information_budget(q):
     assert torch.equal(acquisition.X_evaluation_mask, masks[:1])
     assert budget.spent == 0 and budget.reserved == 1
     with pytest.raises(ValueError, match="Categorical dimensions must exclude"):
-        make_temporal_decoupled_model(
-            archive, decision_time=0.5, fidelity_dims=(2,), cat_dims=(2,)
-        )
+        make_temporal_decoupled_model(archive, decision_time=0.5, fidelity_dims=(2,), cat_dims=(2,))
