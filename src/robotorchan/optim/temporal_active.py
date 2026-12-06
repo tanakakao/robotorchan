@@ -154,8 +154,20 @@ def run_temporal_al(
         or not torch.isfinite(contexts).all()
     ):
         raise ValueError("Invalid context schedule")
-    if variable_space is not None and not torch.equal(variable_space.bounds, bounds):
-        raise ValueError("Variable space bounds must match bounds")
+    if ((target_times < bounds[0, time_dim]) | (target_times > bounds[1, time_dim])).any():
+        raise ValueError("Target time outside bounds")
+    dims = list(context_indices)
+    if ((contexts < bounds[0, dims]) | (contexts > bounds[1, dims])).any():
+        raise ValueError("Context outside bounds")
+    if variable_space is not None:
+        if not torch.equal(variable_space.bounds, bounds):
+            raise ValueError("Variable space bounds must match bounds")
+        if time_dim not in variable_space.continuous_dims:
+            raise ValueError("Time must be continuous")
+        for row in contexts:
+            variable_space.validate_fixed_features(
+                dict(zip(context_indices, row.tolist(), strict=True))
+            )
 
     if forecast_scenarios is not None:
         if (
