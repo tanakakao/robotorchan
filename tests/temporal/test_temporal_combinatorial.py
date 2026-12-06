@@ -3,6 +3,7 @@
 import pytest
 import torch
 from botorch.acquisition.acquisition import AcquisitionFunction
+from botorch.acquisition.knowledge_gradient import qKnowledgeGradient
 
 from robotorchan.acquisition.dynamic import make_dynamic_acquisition
 from robotorchan.acquisition.temporal_robust import (
@@ -314,3 +315,59 @@ def test_categorical_transition_scenarios_and_constraints(q):
         TemporalCategoricalRobustAcquisition(
             robust.acquisition, levels, {1: x.new_tensor([[0, 1, 3, 5]])}
         )
+
+
+def test_temporal_discrete_and_hamming_reject_one_shot():
+    x, y = data()
+    model = TemporalBinaryGraphGP(x, y).eval()
+    acquisition = qKnowledgeGradient(model, num_fantasies=4)
+    bounds = x.new_tensor([[0, 0, 0], [1, 1, 1]])
+    space = MixedVariableSpace(bounds, integer_dims=(1, 2))
+    kwargs = dict(decision_time=0.4, target_time=0.6)
+    with pytest.raises(NotImplementedError, match="one-shot"):
+        optimize_temporal_discrete(acquisition, x[:, 1:], bounds, **kwargs)
+    with pytest.raises(NotImplementedError, match="one-shot"):
+        optimize_temporal_hamming(acquisition, x[:, 1:], space, **kwargs)
+
+
+@pytest.mark.parametrize("search", ["finite", "hamming"])
+def test_forecast_reservations_ignore_unobserved_realized_context(search):
+    x, y = data()
+    bounds = x.new_tensor([[0, 0, 0], [1, 1, 1]])
+    space = MixedVariableSpace(bounds, integer_dims=(1, 2))
+    designs = x.new_tensor([[0], [1]])
+    seen = []
+
+    class Utility(AcquisitionFunction):
+        def forward(self, X):
+            return (X[..., 1] + X[..., 2]).sum(-1)
+
+    def fit_model(a, b, now):
+        return TemporalBinaryGraphGP(a, b)
+
+    def make_acquisition(model, now, target, pending):
+        seen.append(pending.clone())
+        return Utility(model)
+
+    result = run_temporal_al(
+        x,
+        y,
+        bounds,
+        decision_times=x.new_tensor([0.4, 0.45, 0.7]),
+        target_times=x.new_tensor([0.6, 0.6, 0.9]),
+        available_times=x.new_tensor([0.8, 0.85, 0.95]),
+        initial_available_times=x[:, 0],
+        fit_model=fit_model,
+        make_acquisition=make_acquisition,
+        evaluate=lambda z: z[:, 1:2] + z[:, 2:3] - z[:, :1],
+        variable_space=space,
+        context_indices=(2,),
+        contexts=x.new_tensor([[1], [0], [1]]),
+        forecast_scenarios=x.new_tensor([[[0], [1]]] * 3),
+        discrete_designs=designs if search == "finite" else None,
+        hamming_restarts=designs if search == "hamming" else None,
+    )
+    torch.testing.assert_close(result.candidates[:, 0, 1], x.new_tensor([1, 0, 1]))
+    assert [len(p) for p in seen] == [0, 0, 2]
+    assert result.training_counts.tolist() == [4, 4, 4]
+    torch.testing.assert_close(seen[2][:, 2], x.new_tensor([1, 0]))
