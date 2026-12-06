@@ -8,13 +8,17 @@ from botorch.models import ModelListGP
 from robotorchan.acquisition.dynamic import make_dynamic_acquisition
 from robotorchan.acquisition.forecast import ForecastAwareAcquisition, make_forecast_logehvi
 from robotorchan.acquisition.temporal_cost import TemporalCostAwareAcquisition
-from robotorchan.acquisition.temporal_robust import TemporalRobustAcquisition
+from robotorchan.acquisition.temporal_robust import (
+    TemporalCategoricalRobustAcquisition,
+    TemporalRobustAcquisition,
+)
 from robotorchan.models.standard.single_task import MixedSingleTaskGP
 from robotorchan.models.temporal.dynamic import make_dynamic_gp
 from robotorchan.optim.constraints.contracts import CandidateConstraints
 from robotorchan.optim.domains.variable_space import MixedVariableSpace
 from robotorchan.optim.dynamic import optimize_acqf_at_time
 from robotorchan.optim.forecast_constraints import forecast_candidate_constraints
+from robotorchan.optim.temporal_combinatorial import discrete_scenario_constraints
 
 
 def mixed_data():
@@ -222,4 +226,100 @@ def test_mixed_continuous_perturbations_and_forecast(q):
         seed=12,
     )
     assert torch.all((candidate[:, 0] >= 0.15) & (candidate[:, 0] <= 0.85))
+    assert torch.isfinite(value).all()
+
+
+@pytest.mark.parametrize("q", [1, 2])
+@pytest.mark.parametrize("optimizer", ["de", "ga"])
+def test_mixed_evolutionary_fixed_coordinates(q, optimizer):
+    x, y, space = mixed_data()
+    model = make_dynamic_gp(x, y, decision_time=0.6, time_dim=1, cat_dims=[3])
+
+    class Utility(AcquisitionFunction):
+        def forward(self, X):
+            assert torch.all(X[..., 1] == 0.7)
+            assert torch.all(X[..., 4] == 1)
+            assert torch.all(X[..., 2] == X[..., 2].round())
+            assert torch.all((X[..., 3] == 0) | (X[..., 3] == 2))
+            return (X[..., 0] + X[..., 2] + X[..., 3]).sum(-1)
+
+    options = (
+        {"options": {"maxiter": 2, "popsize": 4}}
+        if optimizer == "de"
+        else {"population_size": 32, "generations": 3}
+    )
+    candidate, value = optimize_acqf_at_time(
+        Utility(model),
+        space.bounds,
+        decision_time=0.6,
+        target_time=0.7,
+        time_dim=1,
+        context_indices=(4,),
+        context=x.new_tensor([1]),
+        variable_space=space,
+        optimizer=optimizer,
+        optimizer_options=options,
+        constraints=CandidateConstraints(
+            inequality_constraints=((torch.tensor([0]), x.new_tensor([1]), 0.1),)
+        ),
+        q=q,
+        seed=19,
+    )
+    assert candidate.shape == (q, 5)
+    assert torch.all(candidate[:, 0] >= 0.1 - 1e-6)
+    assert torch.isfinite(value).all()
+
+
+@pytest.mark.parametrize("q", [1, 2])
+def test_mixed_category_perturbation_with_fixed_fidelity(q):
+    x, y, space = mixed_data()
+    # Append a separate, explicitly fixed fidelity coordinate.
+    x = torch.cat((x, x[:, :1]), dim=1)
+    bounds = torch.cat((space.bounds, x.new_tensor([[0], [1]])), dim=1)
+    space = MixedVariableSpace(bounds, integer_dims=(2,), categorical_values={3: (0, 2)})
+    model = make_dynamic_gp(x, y, decision_time=0.6, time_dim=1, cat_dims=[3])
+
+    class Utility(AcquisitionFunction):
+        def forward(self, X):
+            assert torch.all(X[..., 1] == 0.7)
+            assert torch.all(X[..., 4] == 1)
+            assert torch.all(X[..., 5] == 0.5)
+            assert torch.all(X[..., 2] == X[..., 2].round())
+            assert torch.all((X[..., 3] == 0) | (X[..., 3] == 2))
+            return (X[..., 0] + X[..., 3]).sum(-1)
+
+    robust = TemporalCategoricalRobustAcquisition(
+        Utility(model),
+        {3: x.new_tensor([0, 2])},
+        {3: x.new_tensor([[0, 2], [2, 0]])},
+        time_dim=1,
+    )
+
+    def physical(z):
+        return z[0] - 0.1 * z[3]
+
+    constraints = discrete_scenario_constraints(
+        robust.scenario_inputs,
+        bounds,
+        q=q,
+        constraints=CandidateConstraints(nonlinear_inequality_constraints=((physical, True),)),
+        variable_space=space,
+    )
+    candidate, value = optimize_acqf_at_time(
+        robust,
+        bounds,
+        decision_time=0.6,
+        target_time=0.7,
+        time_dim=1,
+        context_indices=(4, 5),
+        context=x.new_tensor([1, 0.5]),
+        variable_space=space,
+        constraints=constraints,
+        optimizer="sobol",
+        q=q,
+        raw_samples=32,
+        seed=23,
+    )
+    for scenario in robust.scenario_inputs(candidate):
+        assert torch.all(scenario[:, 0] - 0.1 * scenario[:, 3] >= -1e-6)
     assert torch.isfinite(value).all()
