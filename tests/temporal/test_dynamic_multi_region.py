@@ -3,8 +3,13 @@
 import pytest
 import torch
 from botorch.acquisition.acquisition import AcquisitionFunction
+from botorch.acquisition.knowledge_gradient import qKnowledgeGradient
+from botorch.sampling.normal import SobolQMCNormalSampler
 
+from robotorchan.acquisition.dynamic import make_dynamic_acquisition
 from robotorchan.acquisition.temporal_active import TemporalConditionalVarianceReduction
+from robotorchan.acquisition.temporal_cost import TemporalCostAwareAcquisition
+from robotorchan.acquisition.temporal_robust import TemporalRobustAcquisition
 from robotorchan.models.temporal.dynamic import make_dynamic_gp
 from robotorchan.optim.constraints.contracts import CandidateConstraints
 from robotorchan.optim.domains.variable_space import MixedVariableSpace
@@ -307,3 +312,71 @@ def test_multi_region_conditional_variance_reduction():
     )
     assert torch.isfinite(proposal.sampled_score)
     assert proposal.sampled_score >= 0
+
+
+@pytest.mark.parametrize("q", [1, 2])
+def test_multi_region_robust_cost_aware_logei(q):
+    x = torch.tensor([[0, 0.2], [0.1, 0.8], [0.2, 0.4]], dtype=torch.double)
+    bounds = x.new_tensor([[0, 0], [1, 1]])
+    model = make_dynamic_gp(x, x[:, 1:2], decision_time=0.4).eval()
+    state = DynamicMultiRegionState(
+        regions=(TuRBOState(dim=1, batch_size=q), TuRBOState(dim=1, batch_size=q)),
+        restart_lengths=(0.8, 0.8),
+    )
+    reference = x.new_tensor([[0.6, 0.2], [0.6, 0.8]])
+    constraints = CandidateConstraints(
+        inequality_constraints=(
+            (torch.tensor([1]), x.new_tensor([1]), 0.1),
+            (torch.tensor([1]), x.new_tensor([-1]), -0.9),
+        )
+    )
+    base = make_dynamic_acquisition(
+        model,
+        method="ei",
+        q=q,
+        reference_X=reference,
+        sampler=SobolQMCNormalSampler(torch.Size([16]), seed=7),
+    )
+    robust = TemporalRobustAcquisition(
+        base, x.new_tensor([[-0.05], [0.05]]), dimensions=(1,), log_worst_case=True
+    )
+    acquisition = TemporalCostAwareAcquisition(
+        robust, cost=lambda points: 1 + points[..., 1], log_utility=True
+    )
+    proposal = propose_dynamic_multi_region(
+        model,
+        state,
+        bounds,
+        decision_time=0.4,
+        target_time=0.6,
+        constraints=constraints,
+        acquisition_factory=lambda i, size: acquisition,
+        num_candidates=8,
+        seed=17,
+    )
+    points = proposal.candidates
+    assert points.shape == (q, 2)
+    assert torch.all(points[:, 0] == 0.6)
+    assert torch.all((points[:, 1] >= 0.1) & (points[:, 1] <= 0.9))
+    torch.testing.assert_close(proposal.sampled_score, acquisition(points.unsqueeze(0)).reshape(()))
+
+
+def test_multi_region_rejects_one_shot_acquisition():
+    x = torch.tensor([[0, 0.2], [0.1, 0.8], [0.2, 0.4]], dtype=torch.double)
+    bounds = x.new_tensor([[0, 0], [1, 1]])
+    model = make_dynamic_gp(x, x[:, 1:2], decision_time=0.4).eval()
+    state = DynamicMultiRegionState(
+        regions=(TuRBOState(dim=1),),
+        restart_lengths=(0.8,),
+    )
+    acquisition = qKnowledgeGradient(model, num_fantasies=4)
+    with pytest.raises(NotImplementedError, match="one-shot"):
+        propose_dynamic_multi_region(
+            model,
+            state,
+            bounds,
+            decision_time=0.4,
+            target_time=0.6,
+            acquisition_factory=lambda i, q: acquisition,
+            num_candidates=8,
+        )
