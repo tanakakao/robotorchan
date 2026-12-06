@@ -5,7 +5,7 @@ from collections.abc import Callable
 from itertools import islice, permutations
 
 import torch
-from botorch.acquisition.acquisition import AcquisitionFunction
+from botorch.acquisition.acquisition import AcquisitionFunction, OneShotAcquisitionFunction
 from torch import Tensor
 
 from robotorchan.optim.base import SearchResult
@@ -48,6 +48,8 @@ def optimize_temporal_discrete(
     permutation budget. No large-space search or asynchronous scheduling
     is implied.
     """
+    if isinstance(acquisition, OneShotAcquisitionFunction):
+        raise NotImplementedError("Temporal one-shot acquisitions require dedicated optimization")
     if (
         bounds.ndim != 2
         or bounds.shape[0] != 2
@@ -181,6 +183,8 @@ def optimize_temporal_hamming(
     Archives and constraints use full model coordinates. The existing Hamming
     strategy performs q=1 local search; joint batch search is not implied.
     """
+    if isinstance(acquisition, OneShotAcquisitionFunction):
+        raise NotImplementedError("Temporal one-shot acquisitions require dedicated optimization")
     bounds = space.bounds
     fixed_dims = (time_dim, *context_indices)
     if (
