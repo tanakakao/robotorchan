@@ -489,9 +489,9 @@ def create_study(
             raise ValueError("Study requires one optimizer or search strategy, not both.")
         if recommendation.optimizer_name is None and recommendation.search_strategy_name is None:
             raise ValueError("recommendation must specify an optimizer or search strategy.")
-        spec = ProblemSpec(
+        spec = ProblemSpec.from_variable_space(
             purpose="bayesian_optimization",
-            input_type="mixed" if variable_space is not None else "continuous",
+            variable_space=variable_space,
             candidate_constrained=constraints is not None and constraints.has_constraints,
         )
         decision = check_compatibility(
