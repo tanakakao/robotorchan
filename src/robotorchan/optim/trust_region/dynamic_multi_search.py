@@ -1,9 +1,11 @@
 """Finite-pool dynamic multi-region search with joint posterior allocation."""
 
 import math
+from collections.abc import Callable
 from dataclasses import dataclass
 
 import torch
+from botorch.acquisition.acquisition import AcquisitionFunction, OneShotAcquisitionFunction
 from botorch.models.model import Model
 from torch import Tensor
 
@@ -51,6 +53,7 @@ def propose_dynamic_multi_region(
     num_candidates: int = 64,
     seed: int = 0,
     maximize: bool = True,
+    acquisition_factory: Callable[[int, int], AcquisitionFunction] | None = None,
 ) -> DynamicRegionProposal:
     """Select one whole region-local batch using a shared posterior draw.
 
@@ -62,6 +65,9 @@ def propose_dynamic_multi_region(
     allocation rule: whole batches preserve region-local update contracts.
     Forecast scenarios use weighted joint latent draws and all-scenario
     pointwise feasibility. Context is a representative fixed input.
+    An optional acquisition factory ranks actual joint batches rather than
+    posterior samples. Its outputs must share a utility scale across regions;
+    forecast aggregation, if needed, belongs to the factory.
     """
     if (
         bounds.ndim != 2
@@ -282,6 +288,36 @@ def propose_dynamic_multi_region(
         pools.append(points)
     if not any(len(p) >= r.batch_size for p, r in zip(pools, state.regions, strict=True)):
         raise ValueError("No region has enough feasible distinct candidates")
+    if acquisition_factory is not None:
+        best = None
+        for i, (points, region) in enumerate(zip(pools, state.regions, strict=True)):
+            q = region.batch_size
+            if len(points) < q:
+                continue
+            acquisition = acquisition_factory(i, q)
+            if isinstance(acquisition, OneShotAcquisitionFunction):
+                raise NotImplementedError(
+                    "Multi-region search does not support one-shot acquisitions"
+                )
+            generator = torch.Generator(device=points.device).manual_seed(seed + i)
+            indices = torch.stack(
+                [
+                    torch.randperm(len(points), generator=generator, device=points.device)[:q]
+                    for _ in range(num_candidates)
+                ]
+            )
+            batches = points[indices]
+            with torch.no_grad():
+                scores = acquisition(batches)
+            if scores.shape != (len(batches),) or not torch.isfinite(scores).all():
+                raise ValueError("Expected finite scalar acquisition per joint batch")
+            index = scores.argmax()
+            score = scores[index]
+            if best is None or score > best.sampled_score:
+                best = DynamicRegionProposal(
+                    i, batches[index], float(means[selected[i]]), centers, boxes, score
+                )
+        return best
     # Evaluate a single joint draw over the union, including overlapping
     # pools only once so identical points have identical sampled utility.
     union, inverse = torch.unique(torch.cat(pools), dim=0, return_inverse=True)
