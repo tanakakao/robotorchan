@@ -180,7 +180,7 @@ TAF と RGPE の獲得値は同一尺度ではない。RGPE は混合分布の G
 入力を [time, bit1, bit2] の順に配置する例を示す。時刻を含む入力全体と、
 操作のみの候補集合を区別する。モデルは到着済み観測で構築し、fit を明示的に呼ぶ。
 
-モデル構築では make_temporal_binary_graph_gp に観測入力・応答・判断時刻・到着時刻を渡し、fit で学習する。MixedVariableSpace に二値操作次元を整数として登録し、make_dynamic_acquisition で共同獲得関数を構築する。optimize_temporal_discrete には操作のみの候補集合、全入力の bounds、判断時刻と目標時刻、到着済み・未到着の入力履歴、バッチサイズを指定する。実行可能な使用例はNotebook側で扱う。
+モデル構築では make_temporal_binary_graph_gp に観測入力・応答・判断時刻・到着時刻を渡し、fit で学習する。MixedVariableSpace に二値操作次元を整数として登録し、make_dynamic_acquisition で共同獲得関数を構築する。optimize_temporal_discrete には操作のみの候補集合、全入力の bounds、判断時刻と目標時刻、到着済み・未到着の入力履歴、バッチサイズを指定する。実行可能な使用例は [Notebook 88](../../examples/notebooks/88_temporal_combinatorial_bo_al.ipynb) を参照する。
 
 TemporalBinaryGraphGP は時間以外の全座標が二値であることを要求する。
 一般のカテゴリ・整数・連続Contextを含むモデルには make_dynamic_gp の
