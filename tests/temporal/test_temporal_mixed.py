@@ -1,0 +1,121 @@
+"""Mixed temporal model and optimizer integration on original input coordinates."""
+
+import pytest
+import torch
+from botorch.acquisition.acquisition import AcquisitionFunction
+
+from robotorchan.acquisition.dynamic import make_dynamic_acquisition
+from robotorchan.models.standard.single_task import MixedSingleTaskGP
+from robotorchan.models.temporal.dynamic import make_dynamic_gp
+from robotorchan.optim.constraints.contracts import CandidateConstraints
+from robotorchan.optim.domains.variable_space import MixedVariableSpace
+from robotorchan.optim.dynamic import optimize_acqf_at_time
+
+
+def mixed_data():
+    x = torch.tensor(
+        [
+            [0.1, 0.0, 0, 0, 0],
+            [0.4, 0.1, 1, 2, 1],
+            [0.8, 0.2, 2, 0, 0],
+            [0.2, 0.3, 0, 2, 1],
+            [0.6, 0.4, 1, 0, 1],
+            [0.9, 0.5, 2, 2, 0],
+        ],
+        dtype=torch.double,
+    )
+    y = x[:, :1] + x[:, 2:3] - x[:, 1:2] + 0.2 * x[:, 3:4]
+    bounds = x.new_tensor([[0, 0, 0, 0, 0], [1, 1, 2, 2, 1]])
+    space = MixedVariableSpace(bounds, integer_dims=(2,), categorical_values={3: (0, 2)})
+    return x, y, space
+
+
+def test_native_mixed_temporal_posterior_uses_arrived_history():
+    x, y, _ = mixed_data()
+    arrivals = x.new_tensor([0.0, 0.1, 0.2, 0.3, 0.8, 0.9])
+    altered = y.clone()
+    altered[4:] = 1000
+    kwargs = {"decision_time": 0.6, "time_dim": 1, "cat_dims": [3], "available_times": arrivals}
+    model = make_dynamic_gp(x, y, **kwargs)
+    other = make_dynamic_gp(x, altered, **kwargs)
+    assert isinstance(model, MixedSingleTaskGP)
+    torch.testing.assert_close(model.raw_train_X, x[:4])
+    torch.testing.assert_close(model.raw_train_Y, other.raw_train_Y)
+    model.fit(optimizer_kwargs={"options": {"maxiter": 3}})
+    query = x[:2].clone()
+    query[:, 1] = 0.7
+    posterior = model.posterior(query.unsqueeze(0))
+    assert posterior.mean.shape == (1, 2, 1)
+    assert torch.isfinite(posterior.variance).all()
+    with pytest.raises(ValueError, match="Time must be continuous"):
+        make_dynamic_gp(x, y, decision_time=0.6, time_dim=1, cat_dims=[1])
+
+
+@pytest.mark.parametrize("q", [1, 2])
+@pytest.mark.parametrize("optimizer", ["botorch", "sobol"])
+def test_fixed_time_mixed_native_acquisition(q, optimizer):
+    torch.manual_seed(17)
+    x, y, space = mixed_data()
+    model = make_dynamic_gp(x, y, decision_time=0.6, time_dim=1, cat_dims=[3]).eval()
+    acq = make_dynamic_acquisition(model, method="ucb", q=q)
+    kwargs = {}
+    if optimizer == "botorch":
+        kwargs["optimizer_options"] = {
+            "fixed_features_list": [{2: i, 3: c} for i in range(3) for c in (0, 2)]
+        }
+        kwargs["options"] = {"maxiter": 5}
+    else:
+        kwargs["seed"] = 17
+    constraints = CandidateConstraints(
+        inequality_constraints=((torch.tensor([0, 2]), x.new_tensor([1, -0.1]), 0.0),)
+    )
+    candidate, value = optimize_acqf_at_time(
+        acq,
+        space.bounds,
+        decision_time=0.6,
+        target_time=0.7,
+        time_dim=1,
+        context_indices=(4,),
+        context=x.new_tensor([1]),
+        variable_space=space,
+        constraints=constraints,
+        optimizer=optimizer,
+        q=q,
+        num_restarts=2,
+        raw_samples=16,
+        **kwargs,
+    )
+    assert candidate.shape == (q, 5)
+    torch.testing.assert_close(candidate[:, 1], x.new_full((q,), 0.7))
+    torch.testing.assert_close(candidate[:, 4], x.new_ones(q))
+    assert torch.all(candidate[:, 2] == candidate[:, 2].round())
+    assert torch.all((candidate[:, 3] == 0) | (candidate[:, 3] == 2))
+    assert torch.all(candidate[:, 0] - 0.1 * candidate[:, 2] >= -1e-6)
+    assert torch.isfinite(value).all()
+
+
+def test_mixed_fixed_coordinate_conflicts():
+    x, y, space = mixed_data()
+    model = make_dynamic_gp(x, y, decision_time=0.6, time_dim=1, cat_dims=[3])
+
+    class Utility(AcquisitionFunction):
+        def forward(self, X):
+            return X[..., 0].sum(-1)
+
+    acq = Utility(model)
+    kwargs = {"decision_time": 0.6, "target_time": 0.7, "time_dim": 1}
+    with pytest.raises(ValueError, match="Time must be continuous"):
+        optimize_acqf_at_time(
+            acq,
+            space.bounds,
+            variable_space=MixedVariableSpace(space.bounds, integer_dims=(1,)),
+            **kwargs,
+        )
+    with pytest.raises(ValueError, match="Conflicting fixed feature"):
+        optimize_acqf_at_time(
+            acq,
+            space.bounds,
+            variable_space=space,
+            optimizer_options={"fixed_features_list": [{1: 0.2, 2: 1, 3: 0}]},
+            **kwargs,
+        )
