@@ -75,9 +75,7 @@ class SearchSpace:
     """
 
     bounds: Mapping[str, ParameterDefinition]
-    definitions: Mapping[str, Continuous | Integer | Categorical] = field(
-        init=False, repr=False
-    )
+    definitions: Mapping[str, Continuous | Integer | Categorical] = field(init=False, repr=False)
 
     def __post_init__(self) -> None:
         normalized = {}
@@ -110,9 +108,8 @@ class SearchSpace:
         integers = []
         categories = {}
         if variable_space is not None:
-            if (
-                variable_space.bounds.shape != bounds.shape
-                or not torch.allclose(variable_space.bounds.to(bounds), bounds)
+            if variable_space.bounds.shape != bounds.shape or not torch.allclose(
+                variable_space.bounds.to(bounds), bounds
             ):
                 raise ValueError("variable_space bounds must match Study bounds.")
             integers = list(variable_space.integer_dims)
@@ -123,15 +120,17 @@ class SearchSpace:
                 continue
             if variable_space is not None:
                 compatible = (
-                    isinstance(definition, Continuous)
-                    and dim not in integers
-                    and dim not in categories
-                ) or (
-                    isinstance(definition, Integer) and dim in integers
-                ) or (
-                    isinstance(definition, Categorical)
-                    and dim in categories
-                    and set(definition.values) == set(categories[dim])
+                    (
+                        isinstance(definition, Continuous)
+                        and dim not in integers
+                        and dim not in categories
+                    )
+                    or (isinstance(definition, Integer) and dim in integers)
+                    or (
+                        isinstance(definition, Categorical)
+                        and dim in categories
+                        and set(definition.values) == set(categories[dim])
+                    )
                 )
                 if not compatible:
                     raise ValueError(f"variable_space conflicts with typed parameter {name!r}.")
@@ -139,7 +138,9 @@ class SearchSpace:
                 integers.append(dim)
             elif isinstance(definition, Categorical):
                 categories[dim] = definition.values
-        if variable_space is None and not integers and not categories:
+        if variable_space is not None:
+            return variable_space
+        if not integers and not categories:
             return None
         return MixedVariableSpace(bounds, tuple(integers), categories)
 
