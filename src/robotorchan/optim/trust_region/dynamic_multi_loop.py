@@ -12,6 +12,7 @@ from robotorchan.optim.constraints.contracts import CandidateConstraints
 from robotorchan.optim.domains.variable_space import MixedVariableSpace
 from robotorchan.optim.trust_region.dynamic_multi import DynamicMultiRegionState
 from robotorchan.optim.trust_region.dynamic_multi_search import propose_dynamic_multi_region
+from robotorchan.temporal.drift import CUSUMState, RetrainingPolicy, predictive_residuals
 
 
 @dataclass(frozen=True)
@@ -30,6 +31,8 @@ class DynamicMultiRegionResult:
     region_generations: Tensor
     reference_values: Tensor
     final_state: DynamicMultiRegionState
+    drift_scores: Tensor
+    retention_actions: tuple[str, ...]
 
 
 def run_dynamic_multi_region(
@@ -54,6 +57,11 @@ def run_dynamic_multi_region(
     noise_variance: float = 0.01,
     time_lengthscale: float = 0.2,
     fit_steps: int = 5,
+    drift_policy: RetrainingPolicy | None = None,
+    drift_window_size: int = 20,
+    drift_half_life: float = 0.2,
+    drift_allowance: float = 0.5,
+    restart_on_drift: bool = False,
     num_candidates: int = 64,
     maximize: bool = True,
     seed: int = 0,
@@ -65,6 +73,9 @@ def run_dynamic_multi_region(
     sizes across regions. The final state is as of the last decision, not
     the last arrival. Future results remain reserved. This API starts from
     a fresh reservation ledger; it is not a resumable execution service.
+    Optional region-specific CUSUM uses proposal-time predictive moments.
+    Policy actions change history retention, not the frequency of GP fits.
+    Drift-triggered restarts are opt-in and preserve the shared GP archive.
     """
     if (
         train_X.ndim != 2
@@ -119,6 +130,16 @@ def run_dynamic_multi_region(
         or fit_steps < 1
     ):
         raise ValueError("Invalid fitting budget or physical observation variance")
+    if (
+        type(drift_window_size) is not int
+        or drift_window_size < 1
+        or not math.isfinite(drift_half_life)
+        or drift_half_life <= 0
+        or not math.isfinite(drift_allowance)
+        or drift_allowance < 0
+        or (restart_on_drift and drift_policy is None)
+    ):
+        raise ValueError("Invalid drift policy configuration")
     if contexts is None:
         contexts = train_X.new_empty(len(decision_times), 0)
     if (
@@ -134,14 +155,53 @@ def run_dynamic_multi_region(
     candidates, outcomes, indices, counts = [], [], [], []
     lengths, centers, generations, references = [], [], [], []
     previous_centers, previous_generations = None, None
+    diagnostics = [CUSUMState() for _ in state.regions]
+    since_reset = 0
+    drift_scores, actions = [], []
+
+    def resolve(proposal_id, values, residuals, arrival):
+        nonlocal state, since_reset
+        record = dict(state.pending)[proposal_id]
+        index = record.region_index
+        current = record.generation == state.regions[index].restart_count
+        state = state.complete(proposal_id, values, arrival_time=arrival, maximize=maximize)
+        if drift_policy is None:
+            return
+        since_reset += len(values)
+        if not current:
+            return
+        for residual in residuals.flatten().tolist():
+            diagnostics[index], _ = diagnostics[index].update(
+                residual, allowance=drift_allowance, threshold=drift_policy.retrain_threshold
+            )
+        if (
+            restart_on_drift
+            and max(diagnostics[index].positive, diagnostics[index].negative)
+            >= drift_policy.retrain_threshold
+            and state.regions[index].restart_count == record.generation
+        ):
+            state = state.restart_region(index)
     with torch.random.fork_rng(devices=[X.device.index or 0] if X.is_cuda else []):
         torch.manual_seed(seed)
         for i, (decision, target) in enumerate(zip(decision_times, target_times, strict=True)):
             now, at = float(decision), float(target)
             ready = sorted((r for r in pending if r[0] <= now), key=lambda r: r[0])
             pending = [r for r in pending if r[0] > now]
-            for arrival, proposal_id, values in ready:
-                state = state.complete(proposal_id, values, arrival_time=arrival, maximize=maximize)
+            for arrival, proposal_id, values, residuals in ready:
+                resolve(proposal_id, values, residuals, arrival)
+            scores = [max(item.positive, item.negative) for item in diagnostics]
+            action = (
+                "fixed"
+                if drift_policy is None
+                else drift_policy.decide(max(scores), observations_since_fit=since_reset)
+            )
+            count, decay = max_count, half_life
+            if action in ("forget", "window_refit"):
+                count = drift_window_size if count is None else min(count, drift_window_size)
+            if action == "forget":
+                decay = drift_half_life if decay is None else min(decay, drift_half_life)
+            drift_scores.append(X.new_tensor(scores))
+            actions.append(action)
             model = make_dynamic_gp(
                 X,
                 Y,
@@ -151,12 +211,15 @@ def run_dynamic_multi_region(
                 train_Yvar=torch.full_like(Y, noise_variance),
                 time_lengthscale=time_lengthscale,
                 cat_dims=cats,
-                max_count=max_count,
+                max_count=count,
                 max_age=max_age,
-                half_life=half_life,
+                half_life=decay,
             )
             model.fit(optimizer_kwargs={"options": {"maxiter": fit_steps}})
             model.eval()
+            if action in ("window_refit", "full_refit"):
+                diagnostics = [CUSUMState() for _ in state.regions]
+                since_reset = 0
             proposal = propose_dynamic_multi_region(
                 model,
                 state,
@@ -186,6 +249,9 @@ def run_dynamic_multi_region(
                 reference_value=proposal.reference_value,
             )
             with torch.no_grad():
+                prediction = model.posterior(proposal.candidates)
+                mean = prediction.mean
+                variance = prediction.variance + noise_variance
                 observed = evaluate(proposal.candidates.clone())
             if (
                 observed.shape != (len(proposal.candidates), 1)
@@ -195,7 +261,8 @@ def run_dynamic_multi_region(
             ):
                 raise ValueError("Evaluation must return aligned finite scalar outcomes")
             arrival = float(arrivals[i])
-            pending.append((arrival, proposal_id, observed.detach().clone()))
+            residuals, _ = predictive_residuals(observed, mean, variance)
+            pending.append((arrival, proposal_id, observed.detach().clone(), residuals))
             counts.append(len(model.raw_train_X))
             candidates.append(proposal.candidates)
             outcomes.append(observed)
@@ -209,9 +276,7 @@ def run_dynamic_multi_region(
             A = torch.cat((A, arrivals[i].expand(len(observed))))
             # Immediate arrivals belong to the current decision clock.
             if arrival == now:
-                state = state.complete(
-                    proposal_id, observed, arrival_time=arrival, maximize=maximize
-                )
+                resolve(proposal_id, observed, residuals, arrival)
                 pending.pop()
     return DynamicMultiRegionResult(
         candidates=tuple(candidates),
@@ -226,4 +291,6 @@ def run_dynamic_multi_region(
         region_generations=torch.tensor(generations, dtype=torch.long, device=X.device),
         reference_values=X.new_tensor(references),
         final_state=state,
+        drift_scores=torch.stack(drift_scores),
+        retention_actions=tuple(actions),
     )
