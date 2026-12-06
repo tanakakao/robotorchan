@@ -93,7 +93,7 @@ def test_study_fits_default_mixed_model_and_proposes(direct: bool) -> None:
         else create_study(search_space=definitions, **kwargs)
     )
     study.optimize(
-        lambda trial: -(trial.params["x"] - 0.4) ** 2 + trial.params["cat"],
+        lambda trial: -((trial.params["x"] - 0.4) ** 2) + trial.params["cat"],
         n_trials=5,
     )
     assert len(study.trials) == 5
