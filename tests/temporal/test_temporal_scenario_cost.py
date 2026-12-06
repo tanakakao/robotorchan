@@ -92,9 +92,7 @@ def test_invalid_selected_scenario_cost():
 
 @pytest.mark.parametrize("q", [1, 2])
 def test_output_fidelity_mixed_context_and_reservation_lifecycle(q):
-    X = torch.tensor(
-        [[0.1, 0.2, 0.5, 0, 0], [0.3, 0.8, 1.0, 2, 2]], dtype=torch.double
-    )
+    X = torch.tensor([[0.1, 0.2, 0.5, 0, 0], [0.3, 0.8, 1.0, 2, 2]], dtype=torch.double)
     model = SingleTaskGP(X, X[:, 1:2]).eval()
     acq = MaskedUtility(model)
     original = acq.X_evaluation_mask.clone()
