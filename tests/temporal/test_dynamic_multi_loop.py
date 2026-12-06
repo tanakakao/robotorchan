@@ -6,6 +6,7 @@ import torch
 from robotorchan.optim.trust_region.dynamic_multi import DynamicMultiRegionState
 from robotorchan.optim.trust_region.dynamic_multi_loop import run_dynamic_multi_region
 from robotorchan.optim.trust_region.turbo import TuRBOState
+from robotorchan.temporal.drift import RetrainingPolicy
 
 
 @pytest.mark.parametrize("half_life", [None, 0.2])
@@ -86,3 +87,45 @@ def test_unarrived_initial_labels_do_not_affect_proposal():
     torch.testing.assert_close(first.reference_values, second.reference_values)
     assert first.training_counts.tolist() == [2]
     assert first.final_state == second.final_state
+
+
+@pytest.mark.parametrize("restart_on_drift", [False, True])
+def test_region_drift_only_after_arrival(restart_on_drift):
+    x = torch.tensor([[0, 0.2], [0.1, 0.8], [0.2, 0.4]], dtype=torch.double)
+    y = x[:, 1:].clone()
+    state = DynamicMultiRegionState(
+        regions=(
+            TuRBOState(dim=1, success_tolerance=10),
+            TuRBOState(dim=1, success_tolerance=10),
+        ),
+        restart_lengths=(0.8, 0.8),
+    )
+
+    def evaluate(z):
+        return z.new_full((len(z), 1), 100.0)
+
+    result = run_dynamic_multi_region(
+        x,
+        y,
+        x.new_tensor([[0, 0], [1, 1]]),
+        x.new_tensor([0.3, 0.4, 0.7]),
+        x.new_tensor([0.35, 0.5, 0.8]),
+        evaluate,
+        state=state,
+        available_times=x.new_tensor([0.6, 0.9, 1.0]),
+        drift_policy=RetrainingPolicy(warning_threshold=1, retrain_threshold=2),
+        drift_window_size=2,
+        restart_on_drift=restart_on_drift,
+        fit_steps=2,
+        num_candidates=8,
+        seed=17,
+    )
+    region = int(result.region_indices[0])
+    assert result.retention_actions == ("update", "update", "window_refit")
+    assert result.training_counts.tolist() == [3, 3, 2]
+    assert result.drift_scores[:2].eq(0).all()
+    assert result.drift_scores[2, region] >= 2
+    assert result.drift_scores[2, 1 - region] == 0
+    assert result.region_generations[2, region] == int(restart_on_drift)
+    assert result.region_generations[2, 1 - region] == 0
+    assert result.final_state.completed == ("0",)
