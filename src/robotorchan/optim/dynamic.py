@@ -58,6 +58,8 @@ def optimize_acqf_at_time(
         or context.device != bounds.device
     ):
         raise ValueError("Context must align with bounds and context indices")
+    if variable_space is not None and time_dim not in variable_space.continuous_dims:
+        raise ValueError("Time must be continuous")
     decisions = tuple(i for i in range(d) if i not in indices)
     search = ContextualOptimizer(
         decision_indices=decisions,
