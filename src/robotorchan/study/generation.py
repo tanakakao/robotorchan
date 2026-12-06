@@ -57,11 +57,7 @@ class CandidateGenerator:
         if not isinstance(optimizer, (str, SearchStrategy)):
             raise TypeError("optimizer must be a backend name or SearchStrategy.")
         self.space = space
-        if variable_space is not None:
-            bounds = torch.tensor(list(space.bounds.values()), dtype=torch.double).T
-            if not torch.allclose(variable_space.bounds.to(dtype=bounds.dtype), bounds):
-                raise ValueError("variable_space bounds must match Study bounds.")
-        self.variable_space = variable_space
+        self.variable_space = space.resolve_variable_space(variable_space)
         self.constraints = constraints
         self.direction = direction
         self.model = model
