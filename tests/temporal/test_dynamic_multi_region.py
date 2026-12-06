@@ -3,7 +3,11 @@
 import pytest
 import torch
 
+from robotorchan.models.temporal.dynamic import make_dynamic_gp
+from robotorchan.optim.constraints.contracts import CandidateConstraints
+from robotorchan.optim.domains.variable_space import MixedVariableSpace
 from robotorchan.optim.trust_region.dynamic_multi import DynamicMultiRegionState
+from robotorchan.optim.trust_region.dynamic_multi_search import propose_dynamic_multi_region
 from robotorchan.optim.trust_region.turbo import TuRBOState
 
 
@@ -81,3 +85,67 @@ def test_region_reservation_validation_and_minimization():
         updated.reserve(
             "a", region_index=0, decision_time=0.6, evaluation_time=0.7, reference_value=2
         )
+
+
+@pytest.mark.parametrize("maximize", [True, False])
+def test_multi_region_mixed_joint_draw_and_fixed_geometry(maximize):
+    x = torch.tensor(
+        [[0, 0.1, 0, 0, 0], [0.1, 0.8, 1, 2, 1], [0.2, 0.4, 2, 0, 0]],
+        dtype=torch.double,
+    )
+    y = x[:, 1:2] + 0.1 * x[:, 2:3]
+    bounds = x.new_tensor([[0, 0, 0, 0, 0], [1, 1, 2, 2, 1]])
+    space = MixedVariableSpace(bounds, integer_dims=(2,), categorical_values={3: (0, 2)})
+    model = make_dynamic_gp(x, y, decision_time=0.4, cat_dims=[3]).eval()
+    state = DynamicMultiRegionState(
+        regions=(TuRBOState(dim=1, batch_size=1), TuRBOState(dim=1, batch_size=2)),
+        restart_lengths=(0.8, 0.8),
+    )
+    constraints = CandidateConstraints(
+        inequality_constraints=((torch.tensor([1]), x.new_tensor([1]), 0.1),)
+    )
+    kwargs = dict(
+        decision_time=0.4,
+        target_time=0.6,
+        context_indices=(4,),
+        context=x.new_tensor([1]),
+        variable_space=space,
+        constraints=constraints,
+        num_candidates=16,
+        seed=23,
+        maximize=maximize,
+    )
+    first = propose_dynamic_multi_region(model, state, bounds, **kwargs)
+    repeat = propose_dynamic_multi_region(model, state, bounds, **kwargs)
+    assert first.region_index == repeat.region_index
+    torch.testing.assert_close(first.candidates, repeat.candidates)
+    torch.testing.assert_close(first.sampled_score, repeat.sampled_score)
+    assert first.centers.shape == (2, 5)
+    assert torch.unique(first.centers, dim=0).shape[0] == 2
+    points = first.candidates
+    assert len(points) == state.regions[first.region_index].batch_size
+    assert torch.all(points[:, 0] == 0.6)
+    assert torch.all(points[:, 4] == 1)
+    assert torch.all(points[:, 1] >= 0.1)
+    assert torch.all(points[:, 2] == points[:, 2].round())
+    assert torch.all((points[:, 3] == 0) | (points[:, 3] == 2))
+    held = [0, 2, 3, 4]
+    torch.testing.assert_close(first.local_bounds[:, :, held], bounds[:, held].expand(2, -1, -1))
+    local = first.local_bounds[first.region_index]
+    assert ((points >= local[0]) & (points <= local[1])).all()
+    torch.testing.assert_close(
+        x.new_tensor(first.reference_value),
+        model.posterior(first.centers[first.region_index : first.region_index + 1])
+        .mean.detach()
+        .reshape(()),
+    )
+    second = propose_dynamic_multi_region(
+        model,
+        state,
+        bounds,
+        previous_centers=first.centers,
+        previous_generations=(0, 0),
+        excluded_X=points,
+        **kwargs,
+    )
+    assert not (second.candidates[:, None] == points[None]).all(-1).any()
