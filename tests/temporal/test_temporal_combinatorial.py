@@ -15,6 +15,7 @@ from robotorchan.models.temporal.combinatorial import (
     make_temporal_binary_graph_gp,
 )
 from robotorchan.objectives.risk import Expectation
+from robotorchan.optim import create_optimizer
 from robotorchan.optim.constraints.contracts import CandidateConstraints
 from robotorchan.optim.domains.variable_space import MixedVariableSpace
 from robotorchan.optim.temporal_active import run_temporal_al
@@ -122,6 +123,10 @@ def test_ordered_batches_and_context_exclusion():
         "q": 2,
     }
     candidate, value = optimize_temporal_discrete(Utility(model), designs, bounds, **kwargs)
+    configured = create_optimizer("optimize_temporal_discrete", **kwargs)
+    actual, score = configured(Utility(model), designs, bounds)
+    torch.testing.assert_close(actual, candidate)
+    torch.testing.assert_close(score, value)
     torch.testing.assert_close(candidate, x.new_tensor([[0.5, 1, 1], [0.5, 2, 1]]))
     torch.testing.assert_close(value, x.new_tensor(3))
     with pytest.raises(ValueError, match="max_batches"):
@@ -147,10 +152,8 @@ def test_temporal_hamming_fixed_context_and_constraints():
     constraints = CandidateConstraints(
         inequality_constraints=((torch.tensor([1, 2]), x.new_tensor([-1, 2]), -1.0),)
     )
-    result = optimize_temporal_hamming(
-        Utility(model),
-        x.new_tensor([[0], [1], [2], [3], [4]]),
-        space,
+    starts = x.new_tensor([[0], [1], [2], [3], [4]])
+    kwargs = dict(
         decision_time=0.4,
         target_time=0.6,
         context_indices=(2,),
@@ -161,6 +164,12 @@ def test_temporal_hamming_fixed_context_and_constraints():
         trust_region_center=x.new_tensor([0]),
         trust_region_radius=1,
     )
+    result = optimize_temporal_hamming(Utility(model), starts, space, **kwargs)
+    configured = create_optimizer("optimize_temporal_hamming", **kwargs)
+    actual = configured(Utility(model), starts, space)
+    torch.testing.assert_close(actual.candidates, result.candidates)
+    torch.testing.assert_close(actual.acquisition_value, result.acquisition_value)
+    assert actual.metadata == result.metadata
     torch.testing.assert_close(result.candidates, x.new_tensor([[0.6, 2, 1]]))
     torch.testing.assert_close(result.acquisition_value, x.new_tensor(2))
 
