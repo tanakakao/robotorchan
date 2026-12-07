@@ -1,5 +1,8 @@
 """Standard factory discovery of temporal acquisition constructors."""
 
+from dataclasses import FrozenInstanceError
+from pathlib import Path
+
 import pytest
 import torch
 
@@ -19,6 +22,7 @@ from robotorchan.models import (
     list_model_builders,
     list_models,
 )
+from robotorchan.models.factory import get_model_builder_registry_entry
 from robotorchan.models.temporal.combinatorial import TemporalBinaryGraphGP
 from robotorchan.models.temporal.dynamic import make_dynamic_gp
 from robotorchan.models.temporal.state_space import StateSpaceMaternGP
@@ -168,3 +172,29 @@ def test_unknown_builder_rejected_and_class_resolution_unchanged():
         get_model_builder("not_a_builder")
     assert get_model_class("TemporalBinaryGraphGP") is TemporalBinaryGraphGP
     assert get_model_builder("make_dynamic_gp") is make_dynamic_gp
+
+
+@pytest.mark.parametrize("name", list_model_builders())
+def test_temporal_builder_registry_contract(name):
+    entry = get_model_builder_registry_entry(name)
+    builder = get_model_builder(name)
+    assert entry.name == name
+    assert entry.module == builder.__module__
+    assert entry.input_contract and entry.output_contract and entry.history_contract
+    assert entry.limitations
+    root = Path(__file__).resolve().parents[2]
+    for path in (entry.documentation.guide, entry.documentation.theory, entry.documentation.notebook):
+        assert (root / path).is_file()
+    with pytest.raises(FrozenInstanceError):
+        entry.name = "other"
+
+
+def test_builder_registry_distinguishes_arrival_and_caller_filtering():
+    dynamic = get_model_builder_registry_entry("make_dynamic_gp")
+    sparse = get_model_builder_registry_entry("make_temporal_svgp")
+    heterogeneous = get_model_builder_registry_entry("make_temporal_heterogeneous_model")
+    assert dynamic.history_contract == "filtered by decision time"
+    assert sparse.history_contract == "caller-filtered"
+    assert heterogeneous.history_contract == "output-specific resolved history"
+    with pytest.raises(KeyError):
+        get_model_builder_registry_entry("unknown")
