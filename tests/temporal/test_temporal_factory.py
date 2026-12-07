@@ -471,3 +471,48 @@ def test_dynamic_thompson_factory_equivalence(q, maximize):
     invalid[0, 0] = 0.5
     with pytest.raises(ValueError, match="requested target time"):
         propose(model, invalid)
+
+
+@pytest.mark.parametrize(
+    "optimizer", ["optimize_temporal_mixed_fidelity", "optimize_temporal_output_fidelity"]
+)
+@pytest.mark.parametrize("multi_fidelity", [True, False])
+def test_temporal_fidelity_optimizer_compatibility(optimizer, multi_fidelity):
+    spec = ProblemSpec(
+        purpose="active_learning",
+        output_type="multi",
+        decoupled=True,
+        masked_pending=True,
+        multi_fidelity=multi_fidelity,
+        candidate_constrained=True,
+        q=2,
+    )
+    result = check_compatibility(
+        spec,
+        model="ModelListGP",
+        acquisition="TemporalDecoupledInformationGain",
+        optimizer=optimizer,
+    )
+    if multi_fidelity:
+        assert result.status is SelectionStatus.CONDITIONAL, result.reasons
+        assert any("derivative-free" in condition for condition in result.conditions)
+        if optimizer == "optimize_temporal_output_fidelity":
+            assert any("no interpoint constraints" in item for item in result.conditions)
+    else:
+        assert result.status is SelectionStatus.INCOMPATIBLE
+        assert any("multi-fidelity" in reason for reason in result.reasons)
+
+
+@pytest.mark.parametrize(
+    "optimizer", ["optimize_temporal_mixed_fidelity", "optimize_temporal_output_fidelity"]
+)
+def test_temporal_fidelity_optimizer_rejects_scalar_workflow(optimizer):
+    spec = ProblemSpec(purpose="bayesian_optimization", multi_fidelity=True)
+    result = check_compatibility(
+        spec,
+        model="SingleTaskGP",
+        acquisition="qLogExpectedImprovement",
+        optimizer=optimizer,
+    )
+    assert result.status is SelectionStatus.INCOMPATIBLE
+    assert any("decoupled evaluations" in reason for reason in result.reasons)
