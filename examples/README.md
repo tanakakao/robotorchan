@@ -363,3 +363,4 @@ Accuracy・NLL・Brier score・ordinal MAEをCSVへ記録します。
 - [88: Temporal Combinatorial BO and AL](notebooks/88_temporal_combinatorial_bo_al.ipynb)：二値グラフGP、有限候補・Hamming探索、離散摂動、遅延観測AL。
 - [89: Temporal Mixed BO and AL](notebooks/89_temporal_mixed_bo_al.ipynb)：混合GP、固定時刻の共同BO、Alternating探索、Forecast・費用考慮型AL。
 - [90: Dynamic Multi-region Trust Region BO](notebooks/90_dynamic_multi_region_bo.ipynb)：複数領域、共同Thompson Sampling、Forecast、遅延観測・回帰AL。
+- [91: Temporal Model / Acquisition Factory](notebooks/91_temporal_factory.ipynb)：Builder検索・到着済み履歴・事後予測・将来時刻BO・Pending-aware AL・Mixed・状態空間予測。
