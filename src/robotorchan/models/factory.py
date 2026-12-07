@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import inspect
+from collections.abc import Callable
 from importlib import import_module
 from types import ModuleType
+from typing import Any
 
 from robotorchan.models.registry import MODEL_REGISTRY
 
@@ -116,3 +118,34 @@ def resolve_model_class(name: str, constructors: dict[str, type]) -> type:
         return constructors[name]
     except KeyError as error:
         raise KeyError(f"Unknown model {name!r}. Use list_models() for available names.") from error
+
+
+# Builders return existing model types and retain their original data contracts.
+# Keep them separate from class discovery and static class capabilities.
+_TEMPORAL_BUILDERS = {
+    "make_dynamic_gp": "robotorchan.models.temporal.dynamic",
+    "make_dynamic_model_list": "robotorchan.models.temporal.multiobjective",
+    "make_temporal_decoupled_model": "robotorchan.models.temporal.decoupled",
+    "make_temporal_heterogeneous_model": "robotorchan.models.temporal.heterogeneous",
+    "make_temporal_binary_graph_gp": "robotorchan.models.temporal.combinatorial",
+    "make_temporal_ski_gp": "robotorchan.models.temporal.scalable",
+    "make_temporal_svgp": "robotorchan.models.temporal.scalable",
+    "make_temporal_multioutput_svgp": "robotorchan.models.temporal.scalable",
+    "make_temporal_local_gp": "robotorchan.models.temporal.scalable",
+    "make_temporal_weighted_gp": "robotorchan.models.temporal.weighted",
+    "make_multioutput_streaming_gp": "robotorchan.models.temporal.online_multioutput",
+}
+
+
+def list_model_builders() -> tuple[str, ...]:
+    """List named model builders separately from concrete model classes."""
+    return tuple(sorted(_TEMPORAL_BUILDERS))
+
+
+def get_model_builder(name: str, /) -> Callable[..., Any]:
+    """Resolve the original builder without importing unrelated model modules."""
+    try:
+        module = _TEMPORAL_BUILDERS[name]
+    except KeyError as error:
+        raise KeyError(f"Unknown model builder {name!r}. Use list_model_builders().") from error
+    return getattr(import_module(module), name)
