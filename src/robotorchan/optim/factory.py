@@ -66,6 +66,27 @@ _LAZY_SPECIALISTS = {
     "optimize_temporal_safe_acqf": "robotorchan.optim.temporal_safe",
 }
 
+# Model-driven proposals deliberately stay outside acquisition-only optimizers.
+# Their return types and state arguments must not be coerced to SearchResult.
+_MODEL_PROPOSALS = {
+    "select_dynamic_thompson_candidates": "robotorchan.optim.dynamic_sampling",
+    "propose_dynamic_multi_region": "robotorchan.optim.trust_region.dynamic_multi_search",
+}
+
+
+def list_model_proposals() -> tuple[str, ...]:
+    """List model-driven candidate generators, separate from scalar optimizers."""
+    return tuple(sorted(_MODEL_PROPOSALS))
+
+
+def create_model_proposal(name: str, /, **kwargs: Any) -> Callable[..., Any]:
+    """Configure a native model-driven proposal without altering state or outputs."""
+    if name not in _MODEL_PROPOSALS:
+        raise ValueError(f"Unknown model proposal {name!r}. Use list_model_proposals().")
+    function = getattr(import_module(_MODEL_PROPOSALS[name]), name)
+    signature(function).bind_partial(**kwargs)
+    return partial(function, **kwargs)
+
 
 def list_optimizers() -> tuple[str, ...]:
     """List scalar dispatcher names and dedicated optimizer entry points."""
