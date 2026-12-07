@@ -73,6 +73,16 @@ from robotorchan.acquisition.factory import (
 from robotorchan.acquisition.non_gp import make_non_gp_acquisition, validate_non_gp_acquisition
 from robotorchan.acquisition.registry import get_acquisition_registry_entry
 from robotorchan.acquisition.sampling import select_thompson_candidates
+from robotorchan.acquisition.temporal_active import (
+    TemporalConditionalInformationGain,
+    TemporalConditionalLevelSetReduction,
+    TemporalConditionalVarianceReduction,
+    TemporalInformationGain,
+    TemporalIntegratedVarianceReduction,
+    TemporalLevelSetReduction,
+    TemporalUncertainty,
+)
+from robotorchan.acquisition.temporal_classification import TemporalClassificationInformationGain
 
 __all__ = [
     "BALD",
@@ -92,6 +102,14 @@ __all__ = [
     "ProbabilityObjectiveBridge",
     "ProbabilityVariance",
     "SampleShapeContract",
+    "TemporalClassificationInformationGain",
+    "TemporalConditionalInformationGain",
+    "TemporalConditionalLevelSetReduction",
+    "TemporalConditionalVarianceReduction",
+    "TemporalInformationGain",
+    "TemporalIntegratedVarianceReduction",
+    "TemporalLevelSetReduction",
+    "TemporalUncertainty",
     "create_acquisition",
     "get_acquisition_builder",
     "get_acquisition_builder_registry_entry",
