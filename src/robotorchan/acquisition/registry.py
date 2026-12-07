@@ -622,3 +622,96 @@ ACQUISITION_REGISTRY["TemporalClassificationInformationGain"] = AcquisitionRegis
         "reference labels are marginal rather than a joint label vector",
     ),
 )
+
+
+# Deadline-aware masked acquisitions require the dedicated temporal optimizer.
+# Keep the child-dependent posterior requirements explicit instead of describing
+# heterogeneous outputs as a single Gaussian posterior.
+TEMPORAL_MASKED_ACQUISITIONS = frozenset(
+    {
+        "TemporalDecoupledInformationGain",
+        "TemporalDecoupledKnowledgeGradient",
+        "TemporalDecoupledParticleKnowledgeGradient",
+        "TemporalHeterogeneousInformationGain",
+    }
+)
+
+ACQUISITION_REGISTRY["TemporalDecoupledInformationGain"] = AcquisitionRegistryEntry(
+    acquisition_name="TemporalDecoupledInformationGain",
+    capabilities=AcquisitionCapabilities(
+        purpose=AcquisitionPurpose.ACTIVE_LEARNING,
+        posterior_requirement=PosteriorRequirement.JOINT_GAUSSIAN,
+        supports_multi_output=True,
+        supports_decoupled=True,
+        supports_masked_pending=True,
+        requires_derivative_free=True,
+    ),
+    implementation_strategy="deadline-aware independent Gaussian information",
+    limitations=(
+        "requires independent ModelListGP outputs and a masked information acquisition",
+        "requires temporal history, arrival callback, decision time and deadline",
+        "late observations still incur cost; use temporal masked optimization",
+    ),
+)
+
+ACQUISITION_REGISTRY["TemporalDecoupledKnowledgeGradient"] = AcquisitionRegistryEntry(
+    acquisition_name="TemporalDecoupledKnowledgeGradient",
+    capabilities=AcquisitionCapabilities(
+        purpose=AcquisitionPurpose.BAYESIAN_OPTIMIZATION,
+        posterior_requirement=PosteriorRequirement.POSTERIOR_SAMPLES,
+        supports_multi_output=True,
+        supports_decoupled=True,
+        supports_masked_pending=True,
+        requires_derivative_free=True,
+        requires_fantasize=True,
+        supports_constraints=True,
+        monte_carlo=True,
+    ),
+    implementation_strategy="deadline-aware independent Gaussian fantasy KG",
+    limitations=(
+        "requires independent ModelListGP and finite terminal decision set",
+        "requires matching pending fantasy sampler and temporal arrival contract",
+        "finite fantasy estimates may be negative",
+    ),
+)
+
+ACQUISITION_REGISTRY["TemporalHeterogeneousInformationGain"] = AcquisitionRegistryEntry(
+    acquisition_name="TemporalHeterogeneousInformationGain",
+    capabilities=AcquisitionCapabilities(
+        purpose=AcquisitionPurpose.ACTIVE_LEARNING,
+        posterior_requirement=PosteriorRequirement.MARGINAL_MOMENTS,
+        observation_types=frozenset({ObservationType.REGRESSION, ObservationType.CLASSIFICATION}),
+        supports_multi_output=True,
+        supports_decoupled=True,
+        supports_masked_pending=True,
+        requires_derivative_free=True,
+        requires_heterogeneous_model=True,
+    ),
+    implementation_strategy="deadline-aware heterogeneous conditional information",
+    limitations=(
+        "requires HeterogeneousModel; validate each child posterior",
+        "Gaussian children require joint covariance; classifiers require joint probability samples",
+        "requires output weights, temporal history and arrival deadline",
+    ),
+)
+
+ACQUISITION_REGISTRY["TemporalDecoupledParticleKnowledgeGradient"] = AcquisitionRegistryEntry(
+    acquisition_name="TemporalDecoupledParticleKnowledgeGradient",
+    capabilities=AcquisitionCapabilities(
+        purpose=AcquisitionPurpose.BAYESIAN_OPTIMIZATION,
+        posterior_requirement=PosteriorRequirement.POSTERIOR_SAMPLES,
+        observation_types=frozenset({ObservationType.REGRESSION, ObservationType.CLASSIFICATION}),
+        supports_multi_output=True,
+        supports_decoupled=True,
+        supports_masked_pending=True,
+        requires_derivative_free=True,
+        requires_heterogeneous_model=True,
+        supports_constraints=True,
+    ),
+    implementation_strategy="deadline-aware heterogeneous particle KG",
+    limitations=(
+        "requires independent semantic outputs and explicit sample utility",
+        "requires temporal history and arrival deadline",
+        "finite particle estimates may be negative",
+    ),
+)
