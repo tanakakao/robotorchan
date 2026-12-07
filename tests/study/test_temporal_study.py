@@ -4,7 +4,7 @@ import pytest
 import torch
 
 from robotorchan.models import create_model
-from robotorchan.study import create_study
+from robotorchan.study import create_decoupled_proposer, create_study
 
 
 def test_timed_scalar_trial_availability_and_restore():
@@ -130,3 +130,67 @@ def test_timed_model_based_ask_uses_only_arrived_values():
     torch.testing.assert_close(Y[:, 0], Y.new_tensor([0.0, 2.0, 3.0]))
     assert (X[:, 1] <= 0.4).all()
     assert (arrivals <= 0.4).all()
+
+
+def test_timed_decoupled_proposer_filters_outputs_and_reserves_budget(monkeypatch):
+    from robotorchan.study import decoupled
+
+    seen = []
+
+    class Acquisition:
+        def set_X_pending(self, X, *, X_pending_evaluation_mask):
+            assert X.shape == (1, 2)
+            assert X_pending_evaluation_mask.tolist() == [[False, True]]
+
+    def model_factory(data):
+        seen.append(data)
+        return None
+
+    def optimize(acq, bounds, masks, **kwargs):
+        assert kwargs["decision_time"] == 0.4
+        assert kwargs["evaluation_time"] == 0.5
+        assert kwargs["budget"].remaining == 2.0
+        assert kwargs["output_costs"].tolist() == [[1.0, 2.0]]
+        assert kwargs["fixed_features"] == {1: 0.5}
+        return (
+            bounds.new_tensor([[0.6, 0.5]]),
+            masks[:1],
+            bounds.new_tensor(0),
+            bounds.new_tensor(1),
+        )
+
+    monkeypatch.setattr(decoupled, "optimize_temporal_decoupled", optimize)
+    propose = create_decoupled_proposer(
+        parameter_names=("x", "t"),
+        output_names=("a", "b"),
+        evaluation_masks=torch.tensor([[True, False]]),
+        model_factory=model_factory,
+        acquisition_factory=lambda model: Acquisition(),
+        temporal=True,
+        pending_fantasies=True,
+        output_costs={"a": 1.0, "b": 2.0},
+        total_budget=5.0,
+    )
+    study = create_study(
+        search_space={"x": (0.0, 1.0), "t": (0.0, 1.0)},
+        context_names=("t",),
+        output_names=("a", "b"),
+        decoupled_proposer=propose,
+    )
+    trial = study.add_trial(
+        {"x": 0.5, "t": 0.2},
+        evaluation_mask=("a", "b"),
+        decision_time=0.1,
+        evaluation_time=0.2,
+    )
+    study.start_trial(trial.number)
+    study.tell(
+        trial,
+        observations={"a": 1.0, "b": 999.0},
+        output_available_times={"a": 0.3, "b": 0.8},
+    )
+    candidate = study.ask(decision_time=0.4, evaluation_time=0.5, time_name="t")
+    assert candidate.evaluation_mask == ("a",)
+    assert candidate.evaluation_time == 0.5
+    assert seen[0]["a"][1].tolist() == [[1.0]]
+    assert seen[0]["b"][1].shape == (0, 1)

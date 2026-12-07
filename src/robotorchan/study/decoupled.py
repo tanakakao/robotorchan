@@ -8,6 +8,7 @@ from torch import Tensor
 
 from robotorchan.acquisition.factory import create_acquisition
 from robotorchan.optim.decoupled import optimize_acqf_decoupled
+from robotorchan.optim.temporal_decoupled import optimize_temporal_decoupled
 from robotorchan.study.trial import TrialState
 from robotorchan.workflow.components import SelectionStatus
 from robotorchan.workflow.cost_budget import CostBudget
@@ -30,6 +31,7 @@ def create_decoupled_proposer(
     pending_fantasies: bool = False,
     output_costs: Mapping[str, float] | None = None,
     total_budget: float | None = None,
+    temporal: bool = False,
 ) -> Callable[..., Any]:
     """Build a proposer using output-specific training data and existing optimization.
 
@@ -60,6 +62,10 @@ def create_decoupled_proposer(
         )
         if decision.status not in (SelectionStatus.COMPATIBLE, SelectionStatus.CONDITIONAL):
             raise ValueError(f"Incompatible decoupled recommendation: {decision.reasons}")
+        if problem_spec.temporal != temporal:
+            raise ValueError("Temporal setting must match problem_spec.")
+        if temporal and recommendation.optimizer_name != "optimize_temporal_decoupled":
+            raise ValueError("Study currently supports shared fixed-cost temporal evaluation.")
         acquisition_factory = recommendation.acquisition_name
     elif problem_spec is not None:
         raise ValueError("problem_spec requires a recommendation.")
@@ -83,6 +89,10 @@ def create_decoupled_proposer(
     masks = evaluation_masks.detach().clone()
     if (output_costs is None) != (total_budget is None):
         raise ValueError("Specify output_costs and total_budget together.")
+    if temporal and total_budget is None:
+        raise ValueError("Temporal decoupled proposer requires fixed output costs and budget.")
+    if temporal and {"fidelity_dim", "fidelity_levels"} & options.keys():
+        raise ValueError("Study does not yet track fidelity-dependent reservations.")
     costs = dict(output_costs or {})
     if total_budget is not None:
         if set(costs) != set(outputs):
@@ -113,15 +123,39 @@ def create_decoupled_proposer(
         ):
             raise ValueError("Insufficient evaluation budget for retry.")
 
-    def propose(history, bounds, *, q, fixed_features):
+    def propose(
+        history,
+        bounds,
+        *,
+        q,
+        fixed_features,
+        decision_time=None,
+        evaluation_time=None,
+        time_dim=None,
+    ):
         if problem_spec is not None and q != problem_spec.q:
             raise ValueError("Requested q must match problem_spec.q.")
-        pending = [t for t in history if t.state is TrialState.RUNNING]
+        if temporal != (decision_time is not None):
+            raise ValueError("Temporal proposer and ask clocks must agree.")
+
+        def arrived(trial, name):
+            return name in trial.observations and (
+                not temporal or trial.output_available_times[name] <= decision_time
+            )
+
+        def unresolved(trial, name):
+            if name not in trial.evaluation_mask or arrived(trial, name):
+                return False
+            return trial.state is TrialState.RUNNING or (
+                temporal and name in trial.observations
+            )
+
+        pending = [t for t in history if any(unresolved(t, name) for name in outputs)]
         if not (allow_pending or pending_fantasies) and pending:
             raise ValueError("Pending evaluations require an explicit pending policy.")
         data = {}
         for name in outputs:
-            observed = [trial for trial in history if name in trial.observations]
+            observed = [trial for trial in history if arrived(trial, name)]
             X = bounds.new_tensor(
                 [[trial.params[key] for key in parameters] for trial in observed]
             ).reshape(-1, len(parameters))
@@ -146,13 +180,26 @@ def create_decoupled_proposer(
             )
             pending_mask = torch.tensor(
                 [
-                    [name in t.evaluation_mask and name not in t.observations for name in outputs]
+                    [unresolved(t, name) for name in outputs]
                     for t in pending
                 ],
                 dtype=torch.bool,
                 device=bounds.device,
             )
             acq.set_X_pending(pending_X, X_pending_evaluation_mask=pending_mask)
+        if temporal:
+            points, mask, value, _ = optimize_temporal_decoupled(
+                acq,
+                bounds,
+                masks.to(device=bounds.device),
+                q=q,
+                decision_time=decision_time,
+                evaluation_time=evaluation_time,
+                time_dim=time_dim,
+                fixed_features=fixed_features,
+                **{**call_options, "output_costs": call_options["output_costs"].unsqueeze(0)},
+            )
+            return points, mask, value
         return optimize_acqf_decoupled(
             acq,
             bounds,
@@ -162,5 +209,6 @@ def create_decoupled_proposer(
             **call_options,
         )
 
+    propose.supports_temporal = temporal
     propose.check_retry_budget = check_retry_budget
     return propose

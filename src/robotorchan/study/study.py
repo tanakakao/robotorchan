@@ -286,8 +286,6 @@ class Study:
         """Propose q joint candidates sharing one context and optional evaluation time."""
         timed = any(t is not None for t in (decision_time, evaluation_time, time_name))
         if timed:
-            if self.output_names:
-                raise NotImplementedError("Timed decoupled ask is not yet supported.")
             if (
                 any(
                     isinstance(t, bool) or not isinstance(t, (int, float)) or not isfinite(t)
@@ -327,7 +325,13 @@ class Study:
             else None
         )
         if self.decoupled_proposer is not None:
-            return self._ask_decoupled(q, fixed)
+            return self._ask_decoupled(
+                q,
+                fixed,
+                decision_time=decision_time,
+                evaluation_time=evaluation_time,
+                time_dim=names.index(time_name) if timed else None,
+            )
         completed = (
             list(self.available_trials(decision_time))
             if timed
@@ -359,11 +363,30 @@ class Study:
             for params in candidates
         )
 
-    def _ask_decoupled(self, q: int, fixed: Mapping[int, float] | None) -> tuple[Trial, ...]:
+    def _ask_decoupled(
+        self,
+        q: int,
+        fixed: Mapping[int, float] | None,
+        *,
+        decision_time: float | None = None,
+        evaluation_time: float | None = None,
+        time_dim: int | None = None,
+    ) -> tuple[Trial, ...]:
         if type(q) is not int or q < 1:
             raise ValueError("q must be a positive integer.")
         bounds = torch.tensor(list(self.search_space.bounds.values()), dtype=torch.double).T
-        points, mask, _ = self.decoupled_proposer(self.trials, bounds, q=q, fixed_features=fixed)
+        options = {}
+        if decision_time is not None:
+            if not getattr(self.decoupled_proposer, "supports_temporal", False):
+                raise ValueError("Timed ask requires a temporal decoupled proposer.")
+            options = {
+                "decision_time": decision_time,
+                "evaluation_time": evaluation_time,
+                "time_dim": time_dim,
+            }
+        points, mask, _ = self.decoupled_proposer(
+            self.trials, bounds, q=q, fixed_features=fixed, **options
+        )
         if points.shape != (q, bounds.shape[-1]) or not torch.isfinite(points).all():
             raise ValueError("Proposer must return finite [q, d] candidates.")
         if (
@@ -394,6 +417,8 @@ class Study:
             self.start_trial(
                 self._register_trial(
                     dict(zip(names, row.tolist(), strict=True)),
+                    decision_time=decision_time,
+                    evaluation_time=evaluation_time,
                     evaluation_mask=tuple(
                         name
                         for name, selected in zip(self.output_names, flags, strict=True)

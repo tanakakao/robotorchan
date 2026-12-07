@@ -603,5 +603,12 @@ Timed partial measurements record a separate `output_available_times` mapping in
 with only the requested arrived value, its arrival time and its recorded cost.
 These are training views, not full trial lifecycle records; use Study.trials
 for storage and resume. DataFrame exports include clock columns when timestamped
-trials exist. Timed decoupled candidate generation and retry scheduling are not
-yet enabled.
+trials exist. Timed decoupled candidate generation uses the existing proposer with temporal=True.
+Retry scheduling is not yet enabled.
+
+The existing create_decoupled_proposer accepts temporal=True with fixed per-output
+costs and a total budget. Its model factory receives only arrived training pairs;
+pending_fantasies uses the output-specific unresolved mask, including recorded but
+not yet available values. The existing ledger accounts for all recorded actual
+costs and outstanding running reservations. This is a current ledger, not a
+historical cost replay. Fidelity-dependent reservations are not yet supported.
