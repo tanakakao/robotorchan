@@ -37,6 +37,7 @@ from robotorchan.models.temporal.combinatorial import TemporalBinaryGraphGP
 from robotorchan.models.temporal.dynamic import make_dynamic_gp
 from robotorchan.models.temporal.multiobjective import make_dynamic_model_list
 from robotorchan.models.temporal.state_space import StateSpaceMaternGP
+from robotorchan.workflow import ProblemSpec, SelectionStatus, check_compatibility, recommend
 
 
 @pytest.mark.parametrize(
@@ -303,7 +304,9 @@ def test_forecast_and_multiobjective_builder_equivalence(name, q):
     torch.testing.assert_close(factory(candidates), direct(candidates))
 
 
-@pytest.mark.parametrize("method", ["entropy", "margin", "bald", "probability_variance", "straddle"])
+@pytest.mark.parametrize(
+    "method", ["entropy", "margin", "bald", "probability_variance", "straddle"]
+)
 @pytest.mark.parametrize("q", [1, 2])
 def test_classification_acquisition_builder_equivalence(method, q):
     X = torch.tensor([[0.0, 0.2], [0.1, 0.5], [0.3, 0.8]], dtype=torch.double)
@@ -329,3 +332,38 @@ def test_acquisition_builder_invalid_arguments_preserved():
         create_acquisition("make_dynamic_acquisition", model, method="ei")
     with pytest.raises(ValueError, match="UCB does not use"):
         create_acquisition("make_dynamic_acquisition", model, best_f=0.5)
+
+
+@pytest.mark.parametrize(
+    "name,model,purpose",
+    [
+        ("TemporalDecoupledInformationGain", "ModelListGP", "active_learning"),
+        ("TemporalDecoupledKnowledgeGradient", "ModelListGP", "bayesian_optimization"),
+        ("TemporalHeterogeneousInformationGain", "HeterogeneousModel", "active_learning"),
+        (
+            "TemporalDecoupledParticleKnowledgeGradient",
+            "HeterogeneousModel",
+            "bayesian_optimization",
+        ),
+    ],
+)
+def test_temporal_masked_workflow_contract(name, model, purpose):
+    spec = ProblemSpec(
+        purpose=purpose, output_type="multi", decoupled=True, masked_pending=True, q=2
+    )
+    result = check_compatibility(
+        spec, model=model, acquisition=name, optimizer="optimize_temporal_decoupled"
+    )
+    assert result.status is SelectionStatus.CONDITIONAL, result.reasons
+    assert any("derivative-free" in condition for condition in result.conditions)
+    recommendations = recommend(spec, model=model, acquisition=name)
+    assert len(recommendations) == 1
+    assert recommendations[0].optimizer_name == "optimize_temporal_decoupled"
+    assert "deadline" in recommendations[0].required_arguments()["acquisition"]
+    for optimizer in ("botorch", "sobol", "optimize_acqf_decoupled"):
+        result = check_compatibility(spec, model=model, acquisition=name, optimizer=optimizer)
+        assert result.status is SelectionStatus.INCOMPATIBLE
+    result = check_compatibility(
+        spec, model="SingleTaskGP", acquisition=name, optimizer="optimize_temporal_decoupled"
+    )
+    assert result.status is SelectionStatus.INCOMPATIBLE
