@@ -415,3 +415,42 @@ latent straddleは二値分類用である。
 詳細な実行例は[Notebook 91](../examples/notebooks/91_temporal_factory.ipynb)、
 [Notebook 83](../examples/notebooks/83_dynamic_multiobjective.ipynb)、
 [Notebook 87](../examples/notebooks/87_temporal_contextual_bo_al.ipynb)を参照。
+
+
+### Temporal optimizer and model proposal factories
+
+`create_optimizer` は以下の時系列専用探索関数を元のシグネチャと戻り値のまま設定する。
+`list_temporal_optimizers` と `get_temporal_optimizer_registry_entry` は
+`robotorchan.optim.factory` から利用でき、入出力契約・最大q・適用限界を調べられる。
+max_q=None は一律の上限がないという意味であり、獲得関数や探索予算による制約は残る。
+
+| Optimizer | 探索契約・戻り値 |
+|---|---|
+| optimize_acqf_at_time | 時刻・Context固定、候補と値 |
+| optimize_temporal_alternating | 混合変数の交互探索、q=1、SearchResult |
+| optimize_temporal_discrete | 有限離散候補の順序付きバッチ、候補と値 |
+| optimize_temporal_hamming | 離散局所探索、q=1、SearchResult |
+| optimize_temporal_safe_acqf | 全予測シナリオの安全性を確認、候補と値 |
+| optimize_temporal_decoupled | バッチ共通忠実度、候補・マスク・値・費用 |
+| optimize_temporal_mixed_fidelity | 候補別忠実度、候補・マスク・値・予約費用 |
+| optimize_temporal_output_fidelity | 出力別忠実度、共有候補・マスク・忠実度・値・予約費用 |
+
+費用付き探索は予算を消費しない。実験開始前に予約し、到着後に精算する。
+期限後に到着する測定も費用を負担する。出力別忠実度では未測定出力の忠実度はNaNで、
+候補制約は展開された評価行に適用される。Interpoint制約は非対応。
+
+`create_model_proposal` / `list_model_proposals` は robotorchan.optim から利用できる。
+獲得関数を受け取る通常のOptimizer・SearchStrategyとは区別する。
+`get_model_proposal_registry_entry` は robotorchan.optim.factory にあり、
+モデル・候補・状態管理の契約を返す。
+
+- select_dynamic_thompson_candidates: スカラー共同事後分布から同一時刻の有限候補を選択。
+  候補の合法性は呼出側で保証し、乱数シードも呼出側で管理する。
+- propose_dynamic_multi_region: 信頼領域単位のバッチと同一時刻の改善基準を返す。
+  DynamicMultiRegionState の予約・完了・再起動は明示的に実行する。
+  単一領域にも適用可能だが、既存の run_dynamic_bo の挙動を置き換えない。
+
+これらの専用APIを通常のStudyに自動接続するものではない。
+モデル提案の実行例は[Notebook 91](../examples/notebooks/91_temporal_factory.ipynb)、
+信頼領域の連続運用は[Notebook 90](../examples/notebooks/90_dynamic_multi_region_bo.ipynb)、
+出力別評価は[Temporal multiobjectiveガイド](guide/temporal_multiobjective.md)を参照。
