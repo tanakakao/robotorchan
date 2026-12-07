@@ -57,6 +57,16 @@ _SPECIAL_MODELS = {
     "InterventionGPSurrogate": "robotorchan.causal.surrogate",
     "GPStructuralCausalModel": "robotorchan.causal.gp_scm",
     "StructuralCausalModel": "robotorchan.causal.scm",
+    "CensoredSingleTaskGP": "robotorchan.models.temporal.censored",
+    "ColoredNoiseStateSpaceGP": "robotorchan.models.temporal.colored_noise",
+    "GPStateSpaceModel": "robotorchan.models.temporal.gpssm",
+    "LongFormatMultiOutputGP": "robotorchan.models.temporal.lmc",
+    "MultiOutputColoredNoiseStateSpaceGP": "robotorchan.models.temporal.multioutput_colored_noise",
+    "MultiOutputStateSpaceMaternGP": "robotorchan.models.temporal.multivariate_state",
+    "ScenarioMomentGP": "robotorchan.models.temporal.scenario",
+    "StateSpaceMaternGP": "robotorchan.models.temporal.state_space",
+    "StreamingVariationalGP": "robotorchan.models.temporal.streaming",
+    "TemporalBinaryGraphGP": "robotorchan.models.temporal.combinatorial",
 }
 
 
