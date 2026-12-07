@@ -37,6 +37,19 @@ from robotorchan.models.temporal.combinatorial import TemporalBinaryGraphGP
 from robotorchan.models.temporal.dynamic import make_dynamic_gp
 from robotorchan.models.temporal.multiobjective import make_dynamic_model_list
 from robotorchan.models.temporal.state_space import StateSpaceMaternGP
+from robotorchan.optim import (
+    create_model_proposal,
+    create_optimizer,
+    list_model_proposals,
+    list_optimizers,
+)
+from robotorchan.optim.constraints.contracts import CandidateConstraints
+from robotorchan.optim.dynamic_sampling import select_dynamic_thompson_candidates
+from robotorchan.optim.factory import (
+    get_model_proposal_registry_entry,
+    get_temporal_optimizer_registry_entry,
+    list_temporal_optimizers,
+)
 from robotorchan.workflow import ProblemSpec, SelectionStatus, check_compatibility, recommend
 
 
@@ -367,3 +380,92 @@ def test_temporal_masked_workflow_contract(name, model, purpose):
         spec, model="SingleTaskGP", acquisition=name, optimizer="optimize_temporal_decoupled"
     )
     assert result.status is SelectionStatus.INCOMPATIBLE
+
+
+@pytest.mark.parametrize(
+    "name,max_q",
+    [
+        ("optimize_acqf_at_time", None),
+        ("optimize_temporal_alternating", 1),
+        ("optimize_temporal_decoupled", None),
+        ("optimize_temporal_discrete", None),
+        ("optimize_temporal_hamming", 1),
+        ("optimize_temporal_safe_acqf", None),
+    ],
+)
+def test_temporal_optimizer_registry_contract(name, max_q):
+    entry = get_temporal_optimizer_registry_entry(name)
+    assert entry.name == name
+    assert entry.max_q == max_q
+    assert entry.input_contract and entry.output_contract and entry.limitations
+    assert name in list_temporal_optimizers()
+    assert name in list_optimizers()
+    assert name not in list_model_proposals()
+    configured = create_optimizer(name, decision_time=0.4)
+    assert configured.func is getattr(import_module(entry.module), name)
+    assert configured.keywords == {"decision_time": 0.4}
+    with pytest.raises(FrozenInstanceError):
+        entry.name = "other"
+
+
+@pytest.mark.parametrize(
+    "name", ["select_dynamic_thompson_candidates", "propose_dynamic_multi_region"]
+)
+def test_model_proposal_registry_contract(name):
+    entry = get_model_proposal_registry_entry(name)
+    assert entry.name == name
+    assert entry.input_contract and entry.output_contract and entry.state_contract
+    assert entry.limitations
+    assert name in list_model_proposals()
+    assert name not in list_optimizers()
+    configured = create_model_proposal(name, decision_time=0.4)
+    assert configured.func is getattr(import_module(entry.module), name)
+    with pytest.raises(FrozenInstanceError):
+        entry.name = "other"
+    with pytest.raises(ValueError, match="Unknown optimizer"):
+        create_optimizer(name)
+
+
+def test_temporal_search_factory_unknown_names():
+    with pytest.raises(KeyError):
+        get_temporal_optimizer_registry_entry("unknown")
+    with pytest.raises(KeyError):
+        get_model_proposal_registry_entry("unknown")
+    with pytest.raises(ValueError, match="Unknown model proposal"):
+        create_model_proposal("unknown")
+    with pytest.raises(TypeError):
+        create_model_proposal("select_dynamic_thompson_candidates", nonexistent=True)
+
+
+@pytest.mark.parametrize("q", [1, 2])
+@pytest.mark.parametrize("maximize", [True, False])
+def test_dynamic_thompson_factory_equivalence(q, maximize):
+    x = torch.tensor([[0.0, 0.2], [0.1, 0.8], [0.3, 0.4]], dtype=torch.double)
+    model = make_dynamic_gp(x, x[:, 1:2], decision_time=0.4).eval()
+    choices = x.new_tensor([[0.6, 0.1], [0.6, 0.3], [0.6, 0.7], [0.6, 0.9]])
+    choices = torch.cat((choices, choices[-1:]))
+    constraints = CandidateConstraints(
+        inequality_constraints=((torch.tensor([1]), x.new_tensor([1.0]), 0.25),)
+    )
+    kwargs = dict(
+        decision_time=0.4,
+        target_time=0.6,
+        q=q,
+        maximize=maximize,
+        constraints=constraints,
+    )
+    propose = create_model_proposal("select_dynamic_thompson_candidates", **kwargs)
+    with torch.random.fork_rng(devices=[]):
+        torch.manual_seed(42)
+        direct = select_dynamic_thompson_candidates(model, choices, **kwargs)
+        torch.manual_seed(42)
+        selected = propose(model, choices)
+    torch.testing.assert_close(selected, direct)
+    assert selected.shape == (q, 2)
+    assert len(torch.unique(selected, dim=0)) == q
+    assert torch.all(selected[:, 0] == 0.6)
+    assert torch.all(selected[:, 1] >= 0.25)
+    invalid = choices.clone()
+    invalid[0, 0] = 0.5
+    with pytest.raises(ValueError, match="requested target time"):
+        propose(model, invalid)
