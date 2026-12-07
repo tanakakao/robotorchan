@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import dataclass
 from functools import partial
 from importlib import import_module
 from inspect import signature
@@ -68,10 +69,48 @@ _LAZY_SPECIALISTS = {
 
 # Model-driven proposals deliberately stay outside acquisition-only optimizers.
 # Their return types and state arguments must not be coerced to SearchResult.
+@dataclass(frozen=True, slots=True)
+class ModelProposalRegistryEntry:
+    """Native model-driven search contract, not an acquisition optimizer capability."""
+
+    name: str
+    module: str
+    input_contract: str
+    output_contract: str
+    state_contract: str
+    limitations: tuple[str, ...]
+
+
 _MODEL_PROPOSALS = {
-    "select_dynamic_thompson_candidates": "robotorchan.optim.dynamic_sampling",
-    "propose_dynamic_multi_region": "robotorchan.optim.trust_region.dynamic_multi_search",
+    entry.name: entry
+    for entry in (
+        ModelProposalRegistryEntry(
+            name="select_dynamic_thompson_candidates",
+            module="robotorchan.optim.dynamic_sampling",
+            input_contract="scalar joint posterior, full-input same-time candidate pool",
+            output_contract="distinct candidates tensor of shape q by d",
+            state_contract="caller manages available observations and RNG",
+            limitations=("pointwise constraints only", "caller validates discrete pool"),
+        ),
+        ModelProposalRegistryEntry(
+            name="propose_dynamic_multi_region",
+            module="robotorchan.optim.trust_region.dynamic_multi_search",
+            input_contract="scalar model, DynamicMultiRegionState and full-input bounds",
+            output_contract="DynamicRegionProposal including geometry and frozen reference",
+            state_contract="caller reserves proposals and completes them in arrival order",
+            limitations=(
+                "whole region-local batches, not original pointwise TuRBO-m",
+                "pointwise constraints only; continuous decision dimension required",
+                "optional acquisition factory must share utility scale across regions",
+            ),
+        ),
+    )
 }
+
+
+def get_model_proposal_registry_entry(name: str, /) -> ModelProposalRegistryEntry:
+    """Inspect immutable metadata without importing or executing the proposal."""
+    return _MODEL_PROPOSALS[name]
 
 
 def list_model_proposals() -> tuple[str, ...]:
@@ -83,7 +122,8 @@ def create_model_proposal(name: str, /, **kwargs: Any) -> Callable[..., Any]:
     """Configure a native model-driven proposal without altering state or outputs."""
     if name not in _MODEL_PROPOSALS:
         raise ValueError(f"Unknown model proposal {name!r}. Use list_model_proposals().")
-    function = getattr(import_module(_MODEL_PROPOSALS[name]), name)
+    entry = get_model_proposal_registry_entry(name)
+    function = getattr(import_module(entry.module), name)
     signature(function).bind_partial(**kwargs)
     return partial(function, **kwargs)
 
