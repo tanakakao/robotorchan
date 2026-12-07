@@ -51,6 +51,8 @@ class ProblemSpec:
     masked_pending: bool = False
     temporal: bool = False
     deadline_aware: bool = False
+    forecast_context: bool = False
+    fidelity_granularity: str | None = None
 
     @classmethod
     def from_variable_space(
@@ -86,6 +88,13 @@ class ProblemSpec:
             raise ValueError("decoupled evaluation requires multi-output observations")
         if self.deadline_aware and not (self.temporal and self.decoupled):
             raise ValueError("deadline_aware requires temporal decoupled evaluation")
+        if self.forecast_context and not self.temporal:
+            raise ValueError("forecast_context requires a temporal problem")
+        if self.fidelity_granularity is not None:
+            if self.fidelity_granularity not in ("batch", "candidate", "output"):
+                raise ValueError("invalid fidelity_granularity")
+            if not (self.temporal and self.multi_fidelity and self.decoupled):
+                raise ValueError("fidelity_granularity requires temporal decoupled multi-fidelity")
         if self.masked_pending and not self.decoupled:
             raise ValueError("masked_pending requires decoupled evaluation")
         if self.q < 1:

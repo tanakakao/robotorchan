@@ -47,7 +47,11 @@ def recommend_compatible_workflows(spec: ProblemSpec) -> tuple[Recommendation, .
             capabilities = entry.capabilities
             if acquisition_name in TEMPORAL_ACQUISITIONS and not spec.temporal:
                 continue
-            if spec.deadline_aware or acquisition_name in TEMPORAL_MASKED_ACQUISITIONS:
+            if (
+                spec.deadline_aware
+                or spec.forecast_context
+                or acquisition_name in TEMPORAL_MASKED_ACQUISITIONS
+            ):
                 continue  # This legacy selector does not represent temporal optimizer contracts.
             expected_purpose = (
                 AcquisitionPurpose.BAYESIAN_OPTIMIZATION
@@ -143,6 +147,9 @@ def check_compatibility(
         if search_strategy is not None:
             reasons.append("no verified time-aware search strategy integration")
         conditions.append("validate decision time, target time and observation availability")
+        if spec.forecast_context:
+            conditions.append("validate scenario weights and all-scenario candidate feasibility")
+            conditions.append("fix exogenous context coordinates and validate wrapped utility")
     if spec.decoupled:
         masked_entry = ACQUISITION_REGISTRY.get(acquisition)
         if masked_entry is None or not masked_entry.capabilities.supports_decoupled:
@@ -158,7 +165,7 @@ def check_compatibility(
         )
         allowed_optimizers = {required_optimizer}
         if spec.temporal and acquisition not in TEMPORAL_MASKED_ACQUISITIONS:
-            reasons.append("requires a temporal masked acquisition for temporal decoupled evaluation")
+            reasons.append("requires a temporal masked acquisition for decoupled evaluation")
         if acquisition in TEMPORAL_MASKED_ACQUISITIONS and spec.multi_fidelity:
             allowed_optimizers.update(
                 ("optimize_temporal_mixed_fidelity", "optimize_temporal_output_fidelity")
@@ -348,7 +355,10 @@ def recommend(
     """Enumerate unranked candidates; use auto to enumerate optimizer or strategy names."""
     if optimizer is None and search_strategy is None:
         if spec.temporal and spec.decoupled:
-            optimizer = "optimize_temporal_decoupled"
+            optimizer = {
+                "candidate": "optimize_temporal_mixed_fidelity",
+                "output": "optimize_temporal_output_fidelity",
+            }.get(spec.fidelity_granularity, "optimize_temporal_decoupled")
         else:
             optimizer = "optimize_acqf_decoupled" if spec.decoupled else "botorch"
             if spec.temporal and not spec.decoupled:
@@ -361,7 +371,11 @@ def recommend(
     if acquisition == "auto":
         acquisition_names = list_acquisitions()
     elif acquisition is None:
-        acquisition_names = tuple(ACQUISITION_REGISTRY)
+        acquisition_names = (
+            ("ForecastAwareAcquisition",)
+            if spec.forecast_context
+            else tuple(ACQUISITION_REGISTRY)
+        )
     else:
         acquisition_names = (acquisition,)
     if model is None and spec.temporal and spec.decoupled and spec.multi_fidelity:

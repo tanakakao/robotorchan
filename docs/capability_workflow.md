@@ -374,6 +374,15 @@ Notebook 64のDataFrame出力には `dataframe` extraが必要です。
 通常の獲得関数も時刻固定 Optimizer と組み合わせられますが、観測の到着条件は実行時に確認します。
 多忠実度の `ModelListGP` は子モデル構成を確認する条件付き候補です。
 
+`fidelity_granularity` は時系列部分測定の忠実度指定単位を表します。
+`"batch"` はバッチ共通、`"candidate"` は候補別、`"output"` は出力別です。
+未指定では従来の推薦動作を維持します。
+
+`forecast_context=True` は予測シナリオによる効用集約を要求します。
+現在の一般推薦経路では `ForecastAwareAcquisition` を条件付きで選択し、
+内部獲得関数、シナリオ確率、固定座標、全シナリオの候補制約を呼出側で検証します。
+期限付き部分測定との同時指定はこの一般推薦経路では未検証です。
+
 モデルクラスと履歴依存Builderを区別する。list_models / get_model_class はクラス専用、
 list_model_builders / get_model_builder はBuilder専用であり、create_model は両方を生成できる。
 get_model_builder_registry_entry は robotorchan.models.factory から取得する不変の

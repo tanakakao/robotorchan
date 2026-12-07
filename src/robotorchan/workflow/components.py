@@ -369,6 +369,8 @@ def _acquisition(spec: ProblemSpec, name: str) -> ComponentSelection:
         return _result(name, ["requires a temporal problem"])
     if spec.deadline_aware and name not in TEMPORAL_MASKED_ACQUISITIONS:
         return _result(name, ["requires a deadline-aware masked acquisition"])
+    if spec.forecast_context and name != "ForecastAwareAcquisition":
+        return _result(name, ["requires explicit forecast scenario utility aggregation"])
     entry = ACQUISITION_REGISTRY.get(name)
     if entry is None or name in (
         "qHypervolumeKnowledgeGradient",
@@ -447,6 +449,13 @@ def _optimizer(spec: ProblemSpec, name: str) -> ComponentSelection:
 
     if name in list_temporal_optimizers() and not spec.temporal:
         return _result(name, ["requires a temporal problem"])
+    fidelity_optimizer = {
+        "batch": "optimize_temporal_decoupled",
+        "candidate": "optimize_temporal_mixed_fidelity",
+        "output": "optimize_temporal_output_fidelity",
+    }.get(spec.fidelity_granularity)
+    if fidelity_optimizer is not None and name != fidelity_optimizer:
+        return _result(name, ["optimizer does not match requested fidelity granularity"])
     if name in (
         "optimize_acqf_at_time",
         "optimize_temporal_alternating",

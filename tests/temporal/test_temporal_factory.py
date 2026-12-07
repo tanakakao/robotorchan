@@ -580,3 +580,60 @@ def test_deadline_aware_multifidelity_recommendation():
     )
     assert rejected.status is SelectionStatus.INCOMPATIBLE
     assert any("deadline-aware" in reason for reason in rejected.reasons)
+
+
+@pytest.mark.parametrize(
+    "granularity,optimizer",
+    [
+        ("batch", "optimize_temporal_decoupled"),
+        ("candidate", "optimize_temporal_mixed_fidelity"),
+        ("output", "optimize_temporal_output_fidelity"),
+    ],
+)
+def test_temporal_fidelity_granularity_selects_optimizer(granularity, optimizer):
+    spec = ProblemSpec(
+        purpose="active_learning",
+        temporal=True,
+        output_type="multi",
+        decoupled=True,
+        multi_fidelity=True,
+        fidelity_granularity=granularity,
+    )
+    name = "TemporalDecoupledInformationGain"
+    results = recommend(spec, model="ModelListGP", acquisition=name)
+    assert len(results) == 1
+    assert results[0].optimizer_name == optimizer
+    for other in (
+        "optimize_temporal_decoupled",
+        "optimize_temporal_mixed_fidelity",
+        "optimize_temporal_output_fidelity",
+    ):
+        if other != optimizer:
+            result = check_compatibility(
+                spec, model="ModelListGP", acquisition=name, optimizer=other
+            )
+            assert result.status is SelectionStatus.INCOMPATIBLE
+
+
+def test_forecast_context_requires_scenario_utility():
+    spec = ProblemSpec(purpose="bayesian_optimization", temporal=True, forecast_context=True)
+    result = check_compatibility(
+        spec,
+        model="SingleTaskGP",
+        acquisition="LogExpectedImprovement",
+        optimizer="optimize_acqf_at_time",
+    )
+    assert result.status is SelectionStatus.INCOMPATIBLE
+    results = recommend(spec, model="SingleTaskGP")
+    assert len(results) == 1
+    assert results[0].acquisition_name == "ForecastAwareAcquisition"
+    assert results[0].compatibility.status is SelectionStatus.CONDITIONAL
+
+
+def test_temporal_specific_problem_requirements():
+    with pytest.raises(ValueError, match="forecast_context requires"):
+        ProblemSpec(purpose="active_learning", forecast_context=True)
+    with pytest.raises(ValueError, match="fidelity_granularity requires"):
+        ProblemSpec(purpose="active_learning", temporal=True, fidelity_granularity="output")
+    with pytest.raises(ValueError, match="invalid fidelity_granularity"):
+        ProblemSpec(purpose="active_learning", fidelity_granularity="invalid")
