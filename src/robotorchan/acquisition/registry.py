@@ -579,3 +579,46 @@ ACQUISITION_REGISTRY["qDecoupledParticleKnowledgeGradient"] = AcquisitionRegistr
         "pending evaluations are not supported",
     ),
 )
+
+
+# Temporal scalar information acquisitions have fixed posterior requirements.
+# Wrapper and heterogeneous contracts remain conditional on their child utilities.
+for name in (
+    "TemporalIntegratedVarianceReduction",
+    "TemporalInformationGain",
+    "TemporalUncertainty",
+    "TemporalLevelSetReduction",
+    "TemporalConditionalVarianceReduction",
+    "TemporalConditionalInformationGain",
+    "TemporalConditionalLevelSetReduction",
+):
+    ACQUISITION_REGISTRY[name] = _active_learning(
+        name,
+        posterior_requirement=PosteriorRequirement.JOINT_GAUSSIAN,
+        max_q=None,
+        supports_multi_output=False,
+        requires_single_output=True,
+        limitations=(
+            "requires scalar joint Gaussian covariance and positive observation variance",
+            "reference-based methods require explicit prediction-domain inputs",
+            "use an explicit time-aware candidate and availability contract",
+        ),
+    )
+
+
+ACQUISITION_REGISTRY["TemporalClassificationInformationGain"] = AcquisitionRegistryEntry(
+    acquisition_name="TemporalClassificationInformationGain",
+    capabilities=AcquisitionCapabilities(
+        purpose=AcquisitionPurpose.ACTIVE_LEARNING,
+        posterior_requirement=PosteriorRequirement.POSTERIOR_SAMPLES,
+        observation_types=frozenset({ObservationType.CLASSIFICATION}),
+        target=AcquisitionTarget.LABEL_UNCERTAINTY,
+        supports_multi_output=False,
+    ),
+    implementation_strategy="temporal conditional predictive label information",
+    limitations=(
+        "requires joint class probability samples preserving dependence across inputs",
+        "num_classes**(q + pending_count) must not exceed 256",
+        "reference labels are marginal rather than a joint label vector",
+    ),
+)
