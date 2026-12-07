@@ -30,8 +30,28 @@ class Trial:
     observations: Mapping[str, float] = field(default_factory=dict)
 
     actual_costs: Mapping[str, float] = field(default_factory=dict)
+    decision_time: float | None = None
+    evaluation_time: float | None = None
+    available_time: float | None = None
 
     def __post_init__(self) -> None:
+        clocks = (self.decision_time, self.evaluation_time, self.available_time)
+        if any(
+            t is not None
+            and (isinstance(t, bool) or not isinstance(t, (int, float)) or not isfinite(t))
+            for t in clocks
+        ):
+            raise ValueError("Trial times must be finite numbers.")
+        if (self.decision_time is None) != (self.evaluation_time is None):
+            raise ValueError("Decision and evaluation times must be supplied together.")
+        if self.decision_time is not None and self.evaluation_time < self.decision_time:
+            raise ValueError("Evaluation time must not precede decision time.")
+        if self.available_time is not None and (
+            self.evaluation_time is None
+            or self.available_time < self.evaluation_time
+            or self.state is not TrialState.COMPLETE
+        ):
+            raise ValueError("Availability requires a completed evaluation and valid time.")
         if self.number < 0:
             raise ValueError("Trial number must be non-negative.")
         params = dict(self.params)

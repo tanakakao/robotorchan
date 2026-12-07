@@ -557,9 +557,7 @@ def predictor(past_times, past_values, future_times):
     valid = torch.isfinite(past_values).all(-1)
     t = past_times[valid]
     X = torch.stack((t, t.square()), dim=-1)
-    model = create_model(
-        "make_dynamic_gp", X, past_values[valid], decision_time=past_times[-1]
-    )
+    model = create_model("make_dynamic_gp", X, past_values[valid], decision_time=past_times[-1])
     model.fit()
     model.eval()
     query = torch.stack((future_times, future_times.square()), dim=-1)
@@ -568,8 +566,12 @@ def predictor(past_times, past_values, future_times):
 
 
 result = backtest_forecast(
-    times, values, predictor=predictor, origins=[6, 10, 14],
-    horizons=3, available_times=available_times,
+    times,
+    values,
+    predictor=predictor,
+    origins=[6, 10, 14],
+    horizons=3,
+    available_times=available_times,
 )
 print(result.metrics.rmse)
 print(result.metrics.crps)
@@ -579,3 +581,10 @@ print(result.metrics.crps)
 到着時刻が起点より後の目的変数は学習に含めません。
 分類・順序回帰の場合も既存の分類モデル Factory と fit を利用し、
 確率予測には method="classification" を指定します。
+
+### Study trial clocks
+
+既存の scalar Study の外部候補登録では decision_time と evaluation_time を指定できます。
+時刻付きの試行は tell / complete_trial で available_time を明示して完了します。
+available_trials(decision_time) はその時点で利用可能な完了試行だけを返します。
+通常の時刻なし試行の契約は変更しません。時刻付き ask と部分測定の出力別到着管理は別途統合します。

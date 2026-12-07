@@ -80,6 +80,22 @@ class Study:
         self._trials: dict[int, Trial] = {}
         self._next_number = 0
 
+    def available_trials(self, decision_time: float) -> tuple[Trial, ...]:
+        """Return completed observations available at a declared decision clock."""
+        if (
+            isinstance(decision_time, bool)
+            or not isinstance(decision_time, (int, float))
+            or not isfinite(decision_time)
+        ):
+            raise ValueError("Decision time must be finite.")
+        return tuple(
+            trial
+            for trial in self.trials
+            if trial.state is TrialState.COMPLETE
+            and trial.available_time is not None
+            and trial.available_time <= decision_time
+        )
+
     @property
     def trials(self) -> tuple[Trial, ...]:
         """Return immutable trial snapshots in registration order."""
@@ -325,12 +341,17 @@ class Study:
         state: TrialState = TrialState.COMPLETE,
         observations: Mapping[str, float] | None = None,
         actual_costs: Mapping[str, float] | None = None,
+        available_time: float | None = None,
     ) -> Trial:
         """Complete or fail a running trial after external evaluation."""
         number = trial.number if isinstance(trial, Trial) else trial
         current = self.get_trial(number)
         if isinstance(trial, Trial) and trial.params != current.params:
             raise ValueError("Trial parameters do not match the current Study trial.")
+        if available_time is not None and (
+            current.evaluation_mask or state is not TrialState.COMPLETE
+        ):
+            raise ValueError("Availability time currently requires scalar completion.")
         if current.evaluation_mask:
             if value is not None:
                 raise ValueError("Decoupled trials require named observations.")
@@ -363,7 +384,7 @@ class Study:
         if state is TrialState.COMPLETE:
             if value is None:
                 raise ValueError("Completed trials require an observation.")
-            return self.complete_trial(number, value)
+            return self.complete_trial(number, value, available_time=available_time)
         if state is TrialState.FAIL:
             if value is not None:
                 raise ValueError("Failed trials must not contain an observation.")
@@ -371,10 +392,21 @@ class Study:
         raise ValueError("tell() only accepts COMPLETE or FAIL as terminal states.")
 
     def add_trial(
-        self, params: Mapping[str, float], *, evaluation_mask: tuple[str, ...] = ()
+        self,
+        params: Mapping[str, float],
+        *,
+        evaluation_mask: tuple[str, ...] = (),
+        decision_time: float | None = None,
+        evaluation_time: float | None = None,
     ) -> Trial:
         """Register a feasible externally supplied candidate in WAITING state."""
-        return self._register_trial(params, check_constraints=True, evaluation_mask=evaluation_mask)
+        return self._register_trial(
+            params,
+            check_constraints=True,
+            evaluation_mask=evaluation_mask,
+            decision_time=decision_time,
+            evaluation_time=evaluation_time,
+        )
 
     def _register_trial(
         self,
@@ -382,6 +414,8 @@ class Study:
         *,
         check_constraints: bool = False,
         evaluation_mask: tuple[str, ...] = (),
+        decision_time: float | None = None,
+        evaluation_time: float | None = None,
     ) -> Trial:
         self.search_space.validate(params)
         if self._generator.variable_space is not None:
@@ -411,7 +445,13 @@ class Study:
             self.output_names
         ):
             raise ValueError("Evaluation mask must select configured outputs.")
-        trial = Trial(number=self._next_number, params=params, evaluation_mask=evaluation_mask)
+        trial = Trial(
+            number=self._next_number,
+            params=params,
+            evaluation_mask=evaluation_mask,
+            decision_time=decision_time,
+            evaluation_time=evaluation_time,
+        )
         self._trials[trial.number] = trial
         self._next_number += 1
         return trial
@@ -420,11 +460,22 @@ class Study:
         """Move a waiting trial to RUNNING."""
         return self._transition(number, TrialState.WAITING, TrialState.RUNNING)
 
-    def complete_trial(self, number: int, value: float) -> Trial:
+    def complete_trial(
+        self, number: int, value: float, *, available_time: float | None = None
+    ) -> Trial:
         """Record a single finite objective observation exactly once."""
         if isinstance(value, bool) or not isinstance(value, (int, float)) or not isfinite(value):
             raise ValueError("Observation must be a finite number.")
-        return self._transition(number, TrialState.RUNNING, TrialState.COMPLETE, value=float(value))
+        current = self.get_trial(number)
+        if current.evaluation_time is not None and available_time is None:
+            raise ValueError("Timed trials require an explicit availability time.")
+        return self._transition(
+            number,
+            TrialState.RUNNING,
+            TrialState.COMPLETE,
+            value=float(value),
+            available_time=available_time,
+        )
 
     def fail_trial(self, number: int) -> Trial:
         """Mark a running trial as failed."""
@@ -437,13 +488,14 @@ class Study:
         target: TrialState,
         *,
         value: float | None = None,
+        available_time: float | None = None,
     ) -> Trial:
         current = self.get_trial(number)
         if current.state is not expected:
             raise ValueError(
                 f"Trial {number} must be {expected.value} to transition to {target.value}."
             )
-        updated = replace(current, state=target, value=value)
+        updated = replace(current, state=target, value=value, available_time=available_time)
         self._trials[number] = updated
         return updated
 
@@ -541,6 +593,11 @@ def create_study(
             raise ValueError("Completed trials require a numeric observation.")
         # Historical joint batches cannot be reconstructed from individual trials.
         study._next_number = trial.number
-        study._register_trial(trial.params, evaluation_mask=trial.evaluation_mask)
+        study._register_trial(
+            trial.params,
+            evaluation_mask=trial.evaluation_mask,
+            decision_time=trial.decision_time,
+            evaluation_time=trial.evaluation_time,
+        )
         study._trials[trial.number] = trial
     return study
