@@ -132,6 +132,91 @@ def _model(spec: ProblemSpec, name: str) -> ComponentSelection:
 
 def _special_acquisition(spec: ProblemSpec, name: str) -> ComponentSelection:
     reasons = []
+    if name in (
+        "ForecastAwareAcquisition",
+        "TemporalCostAwareAcquisition",
+        "TemporalRobustAcquisition",
+        "TemporalBinaryRobustAcquisition",
+        "TemporalCategoricalRobustAcquisition",
+    ):
+        if name in (
+            "TemporalBinaryRobustAcquisition",
+            "TemporalCategoricalRobustAcquisition",
+        ) and spec.input_type is not InputType.MIXED:
+            reasons.append("requires discrete perturbation coordinates")
+        return _result(
+            name,
+            reasons,
+            (
+                "requires a compatible wrapped acquisition and explicit scenario or cost inputs",
+                "inherits the wrapped acquisition's posterior, purpose and q limitations",
+                "requires explicit temporal coordinate and feasibility checks",
+            ),
+        )
+    if name in (
+        "TemporalIntegratedVarianceReduction",
+        "TemporalInformationGain",
+        "TemporalUncertainty",
+        "TemporalLevelSetReduction",
+        "TemporalConditionalVarianceReduction",
+        "TemporalConditionalInformationGain",
+        "TemporalConditionalLevelSetReduction",
+        "TemporalClassificationInformationGain",
+    ):
+        if spec.purpose.value != "active_learning":
+            reasons.append("purpose does not match")
+        classification = name == "TemporalClassificationInformationGain"
+        if classification == (spec.observation_kind is ObservationKind.REGRESSION):
+            reasons.append("observation type does not match")
+        if spec.output_type is OutputType.MULTI or spec.objective_type is ObjectiveType.MULTI:
+            reasons.append("requires a single observation output")
+        if spec.constrained or spec.preference or spec.decoupled:
+            reasons.append("requires an ordinary single-output information acquisition")
+        posterior = (
+            "requires joint classifier probability samples"
+            if classification
+            else "requires a scalar joint Gaussian posterior"
+        )
+        return _result(
+            name,
+            reasons,
+            (posterior, "requires explicit temporal inputs and method-specific arguments"),
+        )
+    if name in (
+        "TemporalDecoupledInformationGain",
+        "TemporalDecoupledKnowledgeGradient",
+        "TemporalHeterogeneousInformationGain",
+        "TemporalDecoupledParticleKnowledgeGradient",
+    ):
+        information = name in (
+            "TemporalDecoupledInformationGain",
+            "TemporalHeterogeneousInformationGain",
+        )
+        purpose = "active_learning" if information else "bayesian_optimization"
+        if spec.purpose.value != purpose:
+            reasons.append("purpose does not match")
+        if not spec.decoupled:
+            reasons.append("requires a decoupled evaluation contract")
+        if name in (
+            "TemporalDecoupledInformationGain",
+            "TemporalDecoupledKnowledgeGradient",
+        ) and spec.observation_kind is not ObservationKind.REGRESSION:
+            reasons.append("requires independent Gaussian regression outputs")
+        if spec.preference:
+            reasons.append("preference observations are not supported")
+        if spec.objective_type is ObjectiveType.MULTI:
+            reasons.append("no verified multi-objective terminal utility path")
+        if spec.constrained and information:
+            reasons.append("no verified outcome-constrained information path")
+        return _result(
+            name,
+            reasons,
+            (
+                "requires a temporal history, paid masks, decision clock and arrival deadline",
+                "requires compatible child models and acquisition-specific posterior checks",
+                "requires derivative-free temporal masked optimization",
+            ),
+        )
     if name in ("qHypervolumeKnowledgeGradient", "qMultiFidelityHypervolumeKnowledgeGradient"):
         if spec.observation_kind is not ObservationKind.REGRESSION:
             reasons.append("requires numeric regression objectives")
