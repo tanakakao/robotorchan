@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from functools import partial
+from importlib import import_module
 from inspect import signature
 from typing import Any
 
@@ -27,7 +28,6 @@ from robotorchan.optim.decoupled import optimize_acqf_decoupled
 from robotorchan.optim.dispatch import optimize_acqf
 from robotorchan.optim.one_shot.mixed import optimize_mixed_one_shot_acqf
 from robotorchan.optim.safe import optimize_safe_acqf
-from robotorchan.optim.temporal_decoupled import optimize_temporal_decoupled
 
 # Dedicated APIs retain their actual names and signatures. They are not
 # additional scalar dispatcher names or duplicate capability descriptors.
@@ -50,15 +50,21 @@ _SPECIALISTS = {
         optimize_vector_nsga2_mixed,
         optimize_mixed_one_shot_acqf,
         optimize_safe_acqf,
-        optimize_temporal_decoupled,
         ContextualOptimizer,
     )
 }
 
 
+# Workflow-dependent specialists are resolved only after package initialization.
+# Keep original signatures and avoid importing workflow through the optimizer facade.
+_LAZY_SPECIALISTS = {
+    "optimize_temporal_decoupled": "robotorchan.optim.temporal_decoupled",
+}
+
+
 def list_optimizers() -> tuple[str, ...]:
     """List scalar dispatcher names and dedicated optimizer entry points."""
-    return tuple(sorted(OPTIMIZER_CAPABILITIES.keys() | _SPECIALISTS.keys()))
+    return tuple(sorted(OPTIMIZER_CAPABILITIES.keys() | _SPECIALISTS.keys() | _LAZY_SPECIALISTS.keys()))
 
 
 def create_optimizer(optimizer: str | Callable[..., Any], /, **kwargs: Any) -> Callable[..., Any]:
@@ -72,6 +78,8 @@ def create_optimizer(optimizer: str | Callable[..., Any], /, **kwargs: Any) -> C
     if isinstance(optimizer, str):
         if optimizer in _SPECIALISTS:
             function = _SPECIALISTS[optimizer]
+        elif optimizer in _LAZY_SPECIALISTS:
+            function = getattr(import_module(_LAZY_SPECIALISTS[optimizer]), optimizer)
         elif optimizer.lower() in OPTIMIZER_CAPABILITIES:
             function = optimize_acqf
             if "optimizer" in kwargs:
