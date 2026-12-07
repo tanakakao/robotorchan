@@ -139,10 +139,14 @@ def _special_acquisition(spec: ProblemSpec, name: str) -> ComponentSelection:
         "TemporalBinaryRobustAcquisition",
         "TemporalCategoricalRobustAcquisition",
     ):
-        if name in (
-            "TemporalBinaryRobustAcquisition",
-            "TemporalCategoricalRobustAcquisition",
-        ) and spec.input_type is not InputType.MIXED:
+        if (
+            name
+            in (
+                "TemporalBinaryRobustAcquisition",
+                "TemporalCategoricalRobustAcquisition",
+            )
+            and spec.input_type is not InputType.MIXED
+        ):
             reasons.append("requires discrete perturbation coordinates")
         return _result(
             name,
@@ -197,10 +201,14 @@ def _special_acquisition(spec: ProblemSpec, name: str) -> ComponentSelection:
             reasons.append("purpose does not match")
         if not spec.decoupled:
             reasons.append("requires a decoupled evaluation contract")
-        if name in (
-            "TemporalDecoupledInformationGain",
-            "TemporalDecoupledKnowledgeGradient",
-        ) and spec.observation_kind is not ObservationKind.REGRESSION:
+        if (
+            name
+            in (
+                "TemporalDecoupledInformationGain",
+                "TemporalDecoupledKnowledgeGradient",
+            )
+            and spec.observation_kind is not ObservationKind.REGRESSION
+        ):
             reasons.append("requires independent Gaussian regression outputs")
         if spec.preference:
             reasons.append("preference observations are not supported")
