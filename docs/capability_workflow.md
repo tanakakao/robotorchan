@@ -358,3 +358,38 @@ Factoryの識別子は位置引数で渡します。モデル固有の引数は�
 
 Notebook 64のDataFrame出力には `dataframe` extraが必要です。
 `pip install -e ".[examples,dataframe]"` で実行環境を準備できます。
+
+
+## Temporal model builders and acquisitions
+
+モデルクラスと履歴依存Builderを区別する。list_models / get_model_class はクラス専用、
+list_model_builders / get_model_builder はBuilder専用であり、create_model は両方を生成できる。
+get_model_builder_registry_entry は robotorchan.models.factory から取得する不変の
+メタデータで、入力・出力・履歴契約と制約、関連資料を返す。通常のModelCapabilitiesを
+Builderの全構成に固定的に割り当てない。
+
+| Builder | 契約 |
+|---|---|
+| make_dynamic_gp | 判断時刻までの到着済み単一出力。cat_dimsによりMixed GP |
+| make_dynamic_model_list | 到着済み独立回帰出力 |
+| make_temporal_decoupled_model | 出力別に解決済みの回帰履歴、明示した忠実度・カテゴリ |
+| make_temporal_heterogeneous_model | 出力別に解決済みの回帰・二値・多クラス・順序観測 |
+| make_temporal_binary_graph_gp | 到着済み履歴、連続時刻と二値操作 |
+| make_temporal_ski_gp | 明示した時間格子。呼出側で観測を選別 |
+| make_temporal_svgp | 誘導点数、呼出側で観測を選別 |
+| make_temporal_multioutput_svgp | 独立出力の誘導点近似 |
+| make_temporal_local_gp | 中心時刻・近傍行数・cutoff |
+| make_temporal_weighted_gp | 既知観測分散を用いた時間割引 |
+| make_multioutput_streaming_gp | 評価モードの学習済みSVGPからの変換 |
+
+判断時刻による到着フィルタはDynamic系・出力別履歴系の契約であり、
+SKI・SVGP・Local・Weighted系に暗黙の到着管理を追加しない。時間割引と物理観測分散、
+時間窓と到着判定は区別する。ModelListの子モデルは個別にfitする。
+クラスを指定して生成する場合も元のコンストラクタ・posterior契約を維持する。
+
+Temporal獲得関数はcreate_acquisitionで元のクラスを生成する。
+Forecast / Robust / Cost-awareはラップされた獲得関数の制約を継承する。
+静的Component Selectionは実行可能性の必要条件を示すが、全組合せを保証しない。
+時間・Context・到着・部分測定の契約は専用の探索APIと合わせて使用する。
+実行可能な利用例と詳細設定は[Notebook 91](../examples/notebooks/91_temporal_factory.ipynb)、
+低層APIの詳細は[Dynamic BOガイド](guide/dynamic_bo.md)を参照。
