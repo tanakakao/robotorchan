@@ -67,6 +67,7 @@ _LAZY_SPECIALISTS = {
     "optimize_temporal_safe_acqf": "robotorchan.optim.temporal_safe",
 }
 
+
 # Model-driven proposals deliberately stay outside acquisition-only optimizers.
 # Their return types and state arguments must not be coerced to SearchResult.
 @dataclass(frozen=True, slots=True)
