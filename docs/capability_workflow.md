@@ -596,3 +596,12 @@ The existing generator uses only arrived scalar outcomes; known running or delay
 trials become pending inputs for acquisitions that expose X_pending.
 A default improvement threshold is predicted at the target context, not taken from
 historical outcomes. Timed history cannot be used by an untimed ask.
+
+Timed partial measurements record a separate `output_available_times` mapping in
+`Study.tell`. Each newly observed output needs its own finite arrival time.
+`available_observations(decision_time, output)` returns output-projected snapshots
+with only the requested arrived value, its arrival time and its recorded cost.
+These are training views, not full trial lifecycle records; use Study.trials
+for storage and resume. DataFrame exports include clock columns when timestamped
+trials exist. Timed decoupled candidate generation and retry scheduling are not
+yet enabled.

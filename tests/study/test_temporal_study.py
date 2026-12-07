@@ -1,7 +1,9 @@
 """Temporal metadata on the existing Study trial lifecycle."""
 
 import pytest
+import torch
 
+from robotorchan.models import create_model
 from robotorchan.study import create_study
 
 
@@ -58,3 +60,73 @@ def test_timed_ask_rejects_time_as_free_decision():
     with pytest.raises(ValueError, match="configured context"):
         study.ask(decision_time=0.0, evaluation_time=1.0, time_name="t")
     assert not study.trials
+
+
+def test_output_arrival_clocks_partial_completion_and_resume():
+    def proposer(*args, **kwargs):
+        raise AssertionError("External trial registration does not invoke the proposer.")
+
+    kwargs = {
+        "search_space": {"x": (0.0, 1.0), "t": (0.0, 10.0)},
+        "context_names": ("t",),
+        "output_names": ("a", "b"),
+        "decoupled_proposer": proposer,
+    }
+    study = create_study(**kwargs)
+    trial = study.add_trial(
+        {"x": 0.5, "t": 2.0},
+        evaluation_mask=("a", "b"),
+        decision_time=1.0,
+        evaluation_time=2.0,
+    )
+    study.start_trial(trial.number)
+    with pytest.raises(ValueError, match="arrival times"):
+        study.tell(trial, observations={"a": 2.0})
+    study.tell(trial, observations={"a": 2.0}, output_available_times={"a": 3.0})
+    assert study.available_observations(3.0, "a")[0].observations == {"a": 2.0}
+    assert not study.available_observations(3.0, "b")
+    restored = create_study(**kwargs, initial_trials=study.trials)
+    done = restored.tell(trial, observations={"b": 4.0}, output_available_times={"b": 5.0})
+    assert done.output_available_times == {"a": 3.0, "b": 5.0}
+    assert not restored.available_observations(4.0, "b")
+    assert restored.available_observations(4.0, "a")[0].observations == {"a": 2.0}
+    assert restored.available_observations(5.0, "b")[0].observations == {"b": 4.0}
+    frame = restored.trials_dataframe()
+    assert frame.loc[0, "available_time:b"] == 5.0
+
+
+def test_timed_model_based_ask_uses_only_arrived_values():
+    seen = []
+
+    def builder(X, Y, *, decision_time, time_dim, available_times):
+        seen.append((X.clone(), Y.clone(), available_times.clone()))
+        return create_model(
+            "make_dynamic_gp",
+            X,
+            Y,
+            decision_time=decision_time,
+            time_dim=time_dim,
+            available_times=available_times,
+        )
+
+    study = create_study(
+        search_space={"x": (0.0, 1.0), "t": (0.0, 1.0)},
+        context_names=("t",),
+        model=builder,
+        n_initial_trials=3,
+        seed=11,
+        optimizer="sobol",
+        optimizer_kwargs={"optimizer_options": {"num_samples": 16}},
+    )
+    for i in range(4):
+        t = i / 10
+        trial = study.ask(decision_time=t, evaluation_time=t, time_name="t")
+        arrival = 0.9 if i == 1 else t
+        study.tell(trial, float(i), available_time=arrival)
+    candidate = study.ask(decision_time=0.4, evaluation_time=0.5, time_name="t")
+    assert candidate.params["t"] == 0.5
+    assert len(seen) == 1
+    X, Y, arrivals = seen[0]
+    torch.testing.assert_close(Y[:, 0], Y.new_tensor([0.0, 2.0, 3.0]))
+    assert (X[:, 1] <= 0.4).all()
+    assert (arrivals <= 0.4).all()

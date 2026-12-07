@@ -96,6 +96,32 @@ class Study:
             and trial.available_time <= decision_time
         )
 
+    def available_observations(self, decision_time: float, output: str) -> tuple[Trial, ...]:
+        """Return snapshots with only the requested arrived output exposed."""
+        if (
+            isinstance(decision_time, bool)
+            or not isinstance(decision_time, (int, float))
+            or not isfinite(decision_time)
+        ):
+            raise ValueError("Decision time must be finite.")
+        if output not in self.output_names:
+            raise ValueError("Unknown Study output.")
+        return tuple(
+            replace(
+                trial,
+                evaluation_mask=(output,),
+                state=TrialState.COMPLETE,
+                observations={output: trial.observations[output]},
+                output_available_times={output: trial.output_available_times[output]},
+                actual_costs=(
+                    {output: trial.actual_costs[output]} if output in trial.actual_costs else {}
+                ),
+            )
+            for trial in self.trials
+            if output in trial.output_available_times
+            and trial.output_available_times[output] <= decision_time
+        )
+
     @property
     def trials(self) -> tuple[Trial, ...]:
         """Return immutable trial snapshots in registration order."""
@@ -127,12 +153,29 @@ class Study:
                 *[f"observation:{n}" for n in self.output_names],
                 *[f"actual_cost:{n}" for n in self.output_names],
             ]
+        timed = any(trial.decision_time is not None for trial in self.trials)
+        if timed:
+            columns += ["decision_time", "evaluation_time", "available_time"]
+            columns += [f"available_time:{name}" for name in self.output_names]
         rows = [
             {
                 "number": trial.number,
                 "state": trial.state.value,
                 "value": trial.value,
                 **trial.params,
+                **(
+                    {
+                        "decision_time": trial.decision_time,
+                        "evaluation_time": trial.evaluation_time,
+                        "available_time": trial.available_time,
+                        **{
+                            f"available_time:{n}": t
+                            for n, t in trial.output_available_times.items()
+                        },
+                    }
+                    if timed
+                    else {}
+                ),
                 **(
                     {
                         "evaluation_mask": trial.evaluation_mask,
@@ -366,6 +409,8 @@ class Study:
         current = self.get_trial(number)
         if current.state is not TrialState.FAIL or not current.evaluation_mask:
             raise ValueError("Retry requires a failed decoupled trial.")
+        if current.evaluation_time is not None:
+            raise ValueError("Timed retries require a newly scheduled evaluation.")
         remaining = tuple(n for n in current.evaluation_mask if n not in current.observations)
         if not remaining:
             raise ValueError("No unobserved outputs remain.")
@@ -423,6 +468,7 @@ class Study:
         observations: Mapping[str, float] | None = None,
         actual_costs: Mapping[str, float] | None = None,
         available_time: float | None = None,
+        output_available_times: Mapping[str, float] | None = None,
     ) -> Trial:
         """Complete or fail a running trial after external evaluation."""
         number = trial.number if isinstance(trial, Trial) else trial
@@ -443,6 +489,11 @@ class Study:
             updates = dict(observations or {})
             if set(updates) & set(current.observations):
                 raise ValueError("An output has already been observed.")
+            arrivals = dict(output_available_times or {})
+            if current.evaluation_time is not None and set(arrivals) != set(updates):
+                raise ValueError("Provide arrival times for exactly the new observations.")
+            if current.evaluation_time is None and arrivals:
+                raise ValueError("Output arrival times require a timed trial.")
             merged = {**current.observations, **updates}
             if not updates and state is not TrialState.FAIL:
                 raise ValueError("Provide at least one observation.")
@@ -455,12 +506,17 @@ class Study:
             updated = replace(
                 current,
                 observations=merged,
+                output_available_times={**current.output_available_times, **arrivals},
                 actual_costs={**current.actual_costs, **costs},
                 state=target,
             )
             self._trials[number] = updated
             return updated
-        if observations is not None or actual_costs is not None:
+        if (
+            observations is not None
+            or actual_costs is not None
+            or output_available_times is not None
+        ):
             raise ValueError("Scalar trials do not accept named observations.")
         if state is TrialState.COMPLETE:
             if value is None:
