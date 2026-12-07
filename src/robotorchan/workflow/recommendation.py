@@ -144,7 +144,12 @@ def check_compatibility(
             if acquisition in TEMPORAL_MASKED_ACQUISITIONS
             else "optimize_acqf_decoupled"
         )
-        if optimizer != required_optimizer or search_strategy is not None:
+        allowed_optimizers = {required_optimizer}
+        if acquisition in TEMPORAL_MASKED_ACQUISITIONS and spec.multi_fidelity:
+            allowed_optimizers.update(
+                ("optimize_temporal_mixed_fidelity", "optimize_temporal_output_fidelity")
+            )
+        if optimizer not in allowed_optimizers or search_strategy is not None:
             reasons.append("requires the dedicated decoupled optimizer without a search strategy")
         conditions.append("validate output-specific training data and evaluation masks")
     for group in (
@@ -226,6 +231,8 @@ def check_compatibility(
             "optimize_temporal_alternating",
             "optimize_temporal_discrete",
             "optimize_temporal_hamming",
+            "optimize_temporal_mixed_fidelity",
+            "optimize_temporal_output_fidelity",
             "optimize_temporal_safe_acqf",
         ):
             backend = CandidateOptimizer.DERIVATIVE_FREE
