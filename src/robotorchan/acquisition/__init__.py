@@ -64,12 +64,31 @@ from robotorchan.acquisition.decoupled import (
 )
 from robotorchan.acquisition.factory import (
     create_acquisition,
+    get_acquisition_builder,
+    get_acquisition_builder_registry_entry,
     get_acquisition_class,
+    list_acquisition_builders,
     list_acquisitions,
 )
 from robotorchan.acquisition.non_gp import make_non_gp_acquisition, validate_non_gp_acquisition
 from robotorchan.acquisition.registry import get_acquisition_registry_entry
 from robotorchan.acquisition.sampling import select_thompson_candidates
+from robotorchan.acquisition.temporal_active import (
+    TemporalConditionalInformationGain,
+    TemporalConditionalLevelSetReduction,
+    TemporalConditionalVarianceReduction,
+    TemporalInformationGain,
+    TemporalIntegratedVarianceReduction,
+    TemporalLevelSetReduction,
+    TemporalUncertainty,
+)
+from robotorchan.acquisition.temporal_classification import TemporalClassificationInformationGain
+from robotorchan.acquisition.temporal_decoupled import (
+    TemporalDecoupledInformationGain,
+    TemporalDecoupledKnowledgeGradient,
+    TemporalDecoupledParticleKnowledgeGradient,
+    TemporalHeterogeneousInformationGain,
+)
 
 __all__ = [
     "BALD",
@@ -89,9 +108,24 @@ __all__ = [
     "ProbabilityObjectiveBridge",
     "ProbabilityVariance",
     "SampleShapeContract",
+    "TemporalClassificationInformationGain",
+    "TemporalConditionalInformationGain",
+    "TemporalConditionalLevelSetReduction",
+    "TemporalConditionalVarianceReduction",
+    "TemporalDecoupledInformationGain",
+    "TemporalDecoupledKnowledgeGradient",
+    "TemporalDecoupledParticleKnowledgeGradient",
+    "TemporalHeterogeneousInformationGain",
+    "TemporalInformationGain",
+    "TemporalIntegratedVarianceReduction",
+    "TemporalLevelSetReduction",
+    "TemporalUncertainty",
     "create_acquisition",
+    "get_acquisition_builder",
+    "get_acquisition_builder_registry_entry",
     "get_acquisition_class",
     "get_acquisition_registry_entry",
+    "list_acquisition_builders",
     "list_acquisitions",
     "make_botorch_multiobjective_bridge",
     "make_botorch_objective_bridge",

@@ -1,6 +1,7 @@
 """Time- and fidelity-fixed decoupled acquisition optimization."""
 
 import math
+from collections.abc import Mapping
 from typing import Any
 
 import torch
@@ -24,6 +25,7 @@ def optimize_temporal_decoupled(
     output_costs: Tensor,
     budget: CostBudget,
     q: int = 1,
+    fixed_features: Mapping[int, float] | None = None,
     **optimizer_kwargs: Any,
 ) -> tuple[Tensor, Tensor, Tensor, Tensor]:
     """Choose a shared evaluation fidelity and a mask per batch point.
@@ -87,8 +89,13 @@ def optimize_temporal_decoupled(
         minimum = (evaluation_masks.to(costs) @ costs).min().item() * q
         if not budget.can_afford(minimum):
             continue
-        fixed = {time_dim: evaluation_time}
+        fixed = dict(fixed_features or {})
+        if time_dim in fixed and fixed[time_dim] != evaluation_time:
+            raise ValueError("Fixed time conflicts with evaluation time")
+        fixed[time_dim] = evaluation_time
         if fidelity_dim is not None:
+            if fidelity_dim in fixed and fixed[fidelity_dim] != level:
+                continue
             fixed[fidelity_dim] = level
         candidate, mask, value = optimize_acqf_decoupled(
             acquisition,

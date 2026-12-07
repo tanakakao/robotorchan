@@ -43,7 +43,12 @@ from robotorchan.optim.embedding import (
     REMBOStrategy,
     update_baxus_state,
 )
-from robotorchan.optim.factory import create_optimizer, list_optimizers
+from robotorchan.optim.factory import (
+    create_model_proposal,
+    create_optimizer,
+    list_model_proposals,
+    list_optimizers,
+)
 from robotorchan.optim.latent import (
     LatentReconstruction,
     LatentSpaceStrategy,
@@ -135,6 +140,7 @@ __all__ = [
     "TuRBOState",
     "TuRBOStrategy",
     "apply_fixed_features",
+    "create_model_proposal",
     "create_optimizer",
     "create_search_strategy",
     "gen_augmented_one_shot_initial_conditions",
@@ -143,6 +149,7 @@ __all__ = [
     "get_optimizer_capabilities",
     "hamming_distance",
     "hamming_neighbors",
+    "list_model_proposals",
     "list_optimizers",
     "list_search_strategies",
     "optimize_acqf",

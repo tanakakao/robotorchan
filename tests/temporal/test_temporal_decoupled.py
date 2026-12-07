@@ -15,6 +15,7 @@ from robotorchan.acquisition.temporal_decoupled import (
 )
 from robotorchan.models.standard.multi_fidelity import MixedSingleTaskMultiFidelityGP
 from robotorchan.models.temporal.decoupled import make_temporal_decoupled_model
+from robotorchan.optim import create_optimizer
 from robotorchan.optim.constraints.contracts import CandidateConstraints
 from robotorchan.optim.domains.variable_space import MixedVariableSpace
 from robotorchan.optim.temporal_decoupled import optimize_temporal_decoupled
@@ -87,10 +88,7 @@ def test_temporal_masked_multifidelity_kg_budget():
     )
     budget = CostBudget(3.0)
     budget.reserve("existing", 1.0)
-    candidate, mask, value, cost = optimize_temporal_decoupled(
-        acq,
-        bounds,
-        masks,
+    kwargs = dict(
         decision_time=0.5,
         evaluation_time=0.6,
         fidelity_dim=2,
@@ -102,6 +100,11 @@ def test_temporal_masked_multifidelity_kg_budget():
         optimizer_options={"num_samples": 4},
         seed=7,
     )
+    direct = optimize_temporal_decoupled(acq, bounds, masks, **kwargs)
+    configured = create_optimizer("optimize_temporal_decoupled", **kwargs)
+    candidate, mask, value, cost = configured(acq, bounds, masks)
+    for actual, expected in zip((candidate, mask, value, cost), direct, strict=True):
+        torch.testing.assert_close(actual, expected)
     torch.testing.assert_close(candidate[:, 0], X.new_tensor([0.6]))
     torch.testing.assert_close(candidate[:, 2], X.new_tensor([0.5]))
     torch.testing.assert_close(cost, (mask.to(X) * X.new_tensor([1, 2])).sum())
@@ -435,6 +438,10 @@ def test_deadline_information_does_not_waive_paid_output_cost(optimizer):
         seed=17,
     )
     result = optimizer(acq, bounds, masks, **kwargs)
+    configured = create_optimizer(optimizer.__name__, **kwargs)
+    actual = configured(acq, bounds, masks)
+    for value, expected in zip(actual, result, strict=True):
+        torch.testing.assert_close(value, expected, equal_nan=True)
     if optimizer is optimize_temporal_output_fidelity:
         design, paid, fidelity, score, cost = result
         rows, outputs = torch.where(paid)

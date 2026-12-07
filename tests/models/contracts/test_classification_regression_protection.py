@@ -38,6 +38,7 @@ def test_existing_active_learning_acquisitions_remain_regression_compatible() ->
         and ObservationType.REGRESSION in entry.capabilities.observation_types
         and not entry.capabilities.requires_preference
         and not entry.capabilities.requires_heterogeneous_model
+        and name != "TemporalDecoupledInformationGain"
     )
 
     for acquisition_name in regression_active_learning:
@@ -63,6 +64,7 @@ def test_regression_acquisitions_do_not_silently_become_classification_only() ->
             "MarginUncertainty",
             "PredictiveEntropy",
             "ProbabilityVariance",
+            "TemporalClassificationInformationGain",
             "qBALD",
             "qLatentStraddle",
             "qMarginUncertainty",

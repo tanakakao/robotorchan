@@ -30,8 +30,29 @@ class Trial:
     observations: Mapping[str, float] = field(default_factory=dict)
 
     actual_costs: Mapping[str, float] = field(default_factory=dict)
+    decision_time: float | None = None
+    evaluation_time: float | None = None
+    available_time: float | None = None
+    output_available_times: Mapping[str, float] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
+        clocks = (self.decision_time, self.evaluation_time, self.available_time)
+        if any(
+            t is not None
+            and (isinstance(t, bool) or not isinstance(t, (int, float)) or not isfinite(t))
+            for t in clocks
+        ):
+            raise ValueError("Trial times must be finite numbers.")
+        if (self.decision_time is None) != (self.evaluation_time is None):
+            raise ValueError("Decision and evaluation times must be supplied together.")
+        if self.decision_time is not None and self.evaluation_time < self.decision_time:
+            raise ValueError("Evaluation time must not precede decision time.")
+        if self.available_time is not None and (
+            self.evaluation_time is None
+            or self.available_time < self.evaluation_time
+            or self.state is not TrialState.COMPLETE
+        ):
+            raise ValueError("Availability requires a completed evaluation and valid time.")
         if self.number < 0:
             raise ValueError("Trial number must be non-negative.")
         params = dict(self.params)
@@ -54,6 +75,28 @@ class Trial:
             raise ValueError("Observations must be finite numeric values for selected outputs.")
         object.__setattr__(self, "evaluation_mask", mask)
         object.__setattr__(self, "observations", MappingProxyType(observations))
+        arrivals = dict(self.output_available_times)
+        if self.evaluation_time is None:
+            if arrivals:
+                raise ValueError("Output arrival times require a timed trial.")
+        elif set(arrivals) != set(observations) or any(
+            isinstance(t, bool)
+            or not isinstance(t, (int, float))
+            or not isfinite(t)
+            or t < self.evaluation_time
+            for t in arrivals.values()
+        ):
+            raise ValueError("Each timed observation requires a valid output arrival time.")
+        if mask and self.available_time is not None:
+            raise ValueError("Decoupled trials use output-specific arrival times.")
+        if (
+            not mask
+            and self.evaluation_time is not None
+            and self.state is TrialState.COMPLETE
+            and self.available_time is None
+        ):
+            raise ValueError("Timed trials require an explicit availability time.")
+        object.__setattr__(self, "output_available_times", MappingProxyType(arrivals))
         costs = dict(self.actual_costs)
         if not set(costs).issubset(mask) or any(
             isinstance(v, bool) or not isinstance(v, (int, float)) or not isfinite(v) or v < 0

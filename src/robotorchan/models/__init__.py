@@ -38,7 +38,13 @@ from robotorchan.models.expressive.spectral_mixture import (
     SpectralMixtureKroneckerMultiTaskGP,
     SpectralMixtureMultiTaskGP,
 )
-from robotorchan.models.factory import list_model_names, public_constructors, resolve_model_class
+from robotorchan.models.factory import (
+    get_model_builder,
+    list_model_builders,
+    list_model_names,
+    public_constructors,
+    resolve_model_class,
+)
 from robotorchan.models.heterogeneous import HeterogeneousModel
 from robotorchan.models.high_dimensional.alebo import ALEBOGP
 from robotorchan.models.high_dimensional.fully_bayesian import (
@@ -355,8 +361,10 @@ __all__ = [
     "VAEKroneckerMultiTaskGP",
     "VAEMultiTaskGP",
     "create_model",
+    "get_model_builder",
     "get_model_class",
     "get_model_registry_entry",
+    "list_model_builders",
     "list_models",
 ]
 
@@ -391,8 +399,14 @@ def create_model(model: str, /, *args: Any, **kwargs: Any) -> Any: ...
 
 
 def create_model(model: str | Callable[..., T], /, *args: Any, **kwargs: Any) -> T | Any:
-    """Call the original constructor without fitting or transforming arguments."""
-    constructor = get_model_class(model) if isinstance(model, str) else model
+    """Call the original class or builder without additional fitting or transformation."""
+    if isinstance(model, str):
+        if model in list_model_builders():
+            constructor = get_model_builder(model)
+        else:
+            constructor = get_model_class(model)
+    else:
+        constructor = model
     if not callable(constructor):
         raise TypeError("model must be a registered name, class or callable")
     return constructor(*args, **kwargs)

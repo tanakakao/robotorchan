@@ -358,3 +358,290 @@ Factoryの識別子は位置引数で渡します。モデル固有の引数は�
 
 Notebook 64のDataFrame出力には `dataframe` extraが必要です。
 `pip install -e ".[examples,dataframe]"` で実行環境を準備できます。
+
+
+## Temporal model builders and acquisitions
+
+時系列の意思決定では既存の `ProblemSpec` に `temporal=True` を指定します。
+通常の BO・AL（既定値 `False`）の推薦からは時系列専用獲得関数・Optimizer を除外します。
+時系列の非分離評価では既定の推薦経路が `optimize_acqf_at_time` を選択します。
+時刻座標・到着済み観測・予測 Context などは実行時に明示し、静的な判定は実行可能性を保証しません。
+直接の Factory 呼び出しと通常の Study の契約は変更しません。
+
+`deadline_aware=True` は到着期限を考慮する時系列部分測定を要求する場合に指定します。
+`temporal=True` と `decoupled=True` が必要です。通常の `masked_pending` だけでは期限契約を意味しません。
+時系列意思決定の推薦では時刻固定を保証する専用 Optimizer を選びます。
+通常の獲得関数も時刻固定 Optimizer と組み合わせられますが、観測の到着条件は実行時に確認します。
+多忠実度の `ModelListGP` は子モデル構成を確認する条件付き候補です。
+
+`fidelity_granularity` は時系列部分測定の忠実度指定単位を表します。
+`"batch"` はバッチ共通、`"candidate"` は候補別、`"output"` は出力別です。
+未指定では従来の推薦動作を維持します。
+
+`forecast_context=True` は予測シナリオによる効用集約を要求します。
+現在の一般推薦経路では `ForecastAwareAcquisition` を条件付きで選択し、
+内部獲得関数、シナリオ確率、固定座標、全シナリオの候補制約を呼出側で検証します。
+期限付き部分測定との同時指定はこの一般推薦経路では未検証です。
+
+モデルクラスと履歴依存Builderを区別する。list_models / get_model_class はクラス専用、
+list_model_builders / get_model_builder はBuilder専用であり、create_model は両方を生成できる。
+get_model_builder_registry_entry は robotorchan.models.factory から取得する不変の
+メタデータで、入力・出力・履歴契約と制約、関連資料を返す。通常のModelCapabilitiesを
+Builderの全構成に固定的に割り当てない。
+
+| Builder | 契約 |
+|---|---|
+| make_dynamic_gp | 判断時刻までの到着済み単一出力。cat_dimsによりMixed GP |
+| make_dynamic_model_list | 到着済み独立回帰出力 |
+| make_temporal_decoupled_model | 出力別に解決済みの回帰履歴、明示した忠実度・カテゴリ |
+| make_temporal_heterogeneous_model | 出力別に解決済みの回帰・二値・多クラス・順序観測 |
+| make_temporal_binary_graph_gp | 到着済み履歴、連続時刻と二値操作 |
+| make_temporal_ski_gp | 明示した時間格子。呼出側で観測を選別 |
+| make_temporal_svgp | 誘導点数、呼出側で観測を選別 |
+| make_temporal_multioutput_svgp | 独立出力の誘導点近似 |
+| make_temporal_local_gp | 中心時刻・近傍行数・cutoff |
+| make_temporal_weighted_gp | 既知観測分散を用いた時間割引 |
+| make_multioutput_streaming_gp | 評価モードの学習済みSVGPからの変換 |
+
+判断時刻による到着フィルタはDynamic系・出力別履歴系の契約であり、
+SKI・SVGP・Local・Weighted系に暗黙の到着管理を追加しない。時間割引と物理観測分散、
+時間窓と到着判定は区別する。ModelListの子モデルは個別にfitする。
+クラスを指定して生成する場合も元のコンストラクタ・posterior契約を維持する。
+
+Temporal獲得関数はcreate_acquisitionで元のクラスを生成する。
+Forecast / Robust / Cost-awareはラップされた獲得関数の制約を継承する。
+静的Component Selectionは実行可能性の必要条件を示すが、全組合せを保証しない。
+時間・Context・到着・部分測定の契約は専用の探索APIと合わせて使用する。
+実行可能な利用例と詳細設定は[Notebook 91](../examples/notebooks/91_temporal_factory.ipynb)、
+低層APIの詳細は[Dynamic BOガイド](guide/dynamic_bo.md)を参照。
+
+
+### Temporal acquisition builders
+
+list_acquisition_builders / get_acquisition_builder は構築関数専用の検索API。
+get_acquisition_builder_registry_entry は引数依存の構築契約を返す。
+create_acquisition には以下のBuilder名も渡せる。
+
+| Builder | 主な条件 |
+|---|---|
+| make_dynamic_acquisition | scalar UCB / LogEI、qに応じたanalytic / MC |
+| make_forecast_logei | シナリオ別の予測基準値、共通の実行可能参照候補 |
+| make_temporal_logehvi | 同一目標時刻の予測Pareto集合、目的・制約出力の指定 |
+| make_forecast_logehvi | シナリオ別の予測Pareto集合、共通参照点 |
+| make_temporal_classification_acquisition | 分類モデル、method、q、必要な確率サンプル |
+
+LogEIではbest_fとreference_Xのいずれか一方のみ指定する。
+分類BALDではクラス数のq乗が256以下である必要があり、
+latent straddleは二値分類用である。
+詳細な実行例は[Notebook 91](../examples/notebooks/91_temporal_factory.ipynb)、
+[Notebook 83](../examples/notebooks/83_dynamic_multiobjective.ipynb)、
+[Notebook 87](../examples/notebooks/87_temporal_contextual_bo_al.ipynb)を参照。
+
+
+### Temporal optimizer and model proposal factories
+
+`create_optimizer` は以下の時系列専用探索関数を元のシグネチャと戻り値のまま設定する。
+`list_temporal_optimizers` と `get_temporal_optimizer_registry_entry` は
+`robotorchan.optim.factory` から利用でき、入出力契約・最大q・適用限界を調べられる。
+max_q=None は一律の上限がないという意味であり、獲得関数や探索予算による制約は残る。
+
+| Optimizer | 探索契約・戻り値 |
+|---|---|
+| optimize_acqf_at_time | 時刻・Context固定、候補と値 |
+| optimize_temporal_alternating | 混合変数の交互探索、q=1、SearchResult |
+| optimize_temporal_discrete | 有限離散候補の順序付きバッチ、候補と値 |
+| optimize_temporal_hamming | 離散局所探索、q=1、SearchResult |
+| optimize_temporal_safe_acqf | 全予測シナリオの安全性を確認、候補と値 |
+| optimize_temporal_decoupled | バッチ共通忠実度、候補・マスク・値・費用 |
+| optimize_temporal_mixed_fidelity | 候補別忠実度、候補・マスク・値・予約費用 |
+| optimize_temporal_output_fidelity | 出力別忠実度、共有候補・マスク・忠実度・値・予約費用 |
+
+費用付き探索は予算を消費しない。実験開始前に予約し、到着後に精算する。
+期限後に到着する測定も費用を負担する。出力別忠実度では未測定出力の忠実度はNaNで、
+候補制約は展開された評価行に適用される。Interpoint制約は非対応。
+
+`create_model_proposal` / `list_model_proposals` は robotorchan.optim から利用できる。
+獲得関数を受け取る通常のOptimizer・SearchStrategyとは区別する。
+`get_model_proposal_registry_entry` は robotorchan.optim.factory にあり、
+モデル・候補・状態管理の契約を返す。
+
+- select_dynamic_thompson_candidates: スカラー共同事後分布から同一時刻の有限候補を選択。
+  候補の合法性は呼出側で保証し、乱数シードも呼出側で管理する。
+- propose_dynamic_multi_region: 信頼領域単位のバッチと同一時刻の改善基準を返す。
+  DynamicMultiRegionState の予約・完了・再起動は明示的に実行する。
+  単一領域にも適用可能だが、既存の run_dynamic_bo の挙動を置き換えない。
+
+これらの専用APIを通常のStudyに自動接続するものではない。
+モデル提案の実行例は[Notebook 91](../examples/notebooks/91_temporal_factory.ipynb)、
+信頼領域の連続運用は[Notebook 90](../examples/notebooks/90_dynamic_multi_region_bo.ipynb)、
+出力別評価は[Temporal multiobjectiveガイド](guide/temporal_multiobjective.md)を参照。
+
+### Explicit builder compatibility
+
+既存の `check_compatibility` と `recommend` には Builder 名も明示できます。
+例えば `recommend(spec, model="make_dynamic_gp", acquisition="make_dynamic_acquisition")`
+は時系列の単一出力 BO に対する条件付き候補です。
+Builder は通常のクラス一覧や自動推薦には混在させず、生成されたモデル・獲得関数の
+Posterior、method、クラス数、到着履歴などは実行時に確認します。
+
+
+## Forecast workflow
+
+BO・AL を使用しない予測は `robotorchan.workflow.forecast` から実行できます。
+既に学習済みのモデルと予測入力を渡し、既存の予測関数を選択します。
+
+```python
+from robotorchan.workflow import forecast
+
+result = forecast(model, future_X, method="joint", num_samples=128)
+```
+
+回帰では joint / direct / recursive / scenario / recursive_scenario、
+分類・順序回帰では classification / classification_recursive /
+classification_scenario / classification_recursive_scenario /
+classification_multitask を指定できます。
+引数は各既存予測関数と同じであり、戻り値も既存の ForecastResult または
+ClassificationForecastResult のままです。
+学習済みモデルの学習時点や未来特徴量の入手時点は呼出側の責任です。
+予測経路は自動学習・候補生成・Study の作成を行いません。
+
+### Rolling-origin forecast evaluation
+
+`backtest_forecast` は既存の回帰・分類 Rolling-origin 評価を利用します。
+各起点で到着済みの観測だけを predictor に渡し、未到着の観測は NaN にします。
+モデル学習・更新・前処理は predictor 内で実施してください。
+
+```python
+from robotorchan.workflow import backtest_forecast, forecast
+
+
+def predictor(past_times, past_values, future_times):
+    # fit_at_origin is a user-supplied training function.
+    model = fit_at_origin(past_times, past_values)
+    return forecast(model, future_times[:, None], num_samples=128)
+
+
+result = backtest_forecast(
+    times,
+    values,
+    predictor=predictor,
+    origins=[10, 20, 30],
+    horizons=3,
+    available_times=available_times,
+)
+```
+
+分類の場合は `observation_kind="binary"` / `"multiclass"` / `"ordinal"` を指定します。
+多クラス・順序回帰では num_classes を指定し、順序回帰の評価は順位を考慮します。
+外部で学習済みのモデルや特徴量に未来情報が含まれるかまでは検査できません。
+
+
+### Factory と予測評価の実行例
+
+動的 GP の Builder と既存の fit を利用する場合、各起点で未到着・欠測行を除外します。
+次の例は時刻と既知の外生特徴量を入力とする回帰です。
+
+```python
+import torch
+
+from robotorchan.models import create_model
+from robotorchan.workflow import backtest_forecast, forecast
+
+times = torch.linspace(0, 1, 20, dtype=torch.double)
+values = (3 * times).sin()[:, None]
+available_times = times.clone()
+available_times[4] = times[8]
+
+
+def predictor(past_times, past_values, future_times):
+    valid = torch.isfinite(past_values).all(-1)
+    t = past_times[valid]
+    X = torch.stack((t, t.square()), dim=-1)
+    model = create_model("make_dynamic_gp", X, past_values[valid], decision_time=past_times[-1])
+    model.fit()
+    model.eval()
+    query = torch.stack((future_times, future_times.square()), dim=-1)
+    with torch.no_grad():
+        return forecast(model, query, num_samples=128)
+
+
+result = backtest_forecast(
+    times,
+    values,
+    predictor=predictor,
+    origins=[6, 10, 14],
+    horizons=3,
+    available_times=available_times,
+)
+print(result.metrics.rmse)
+print(result.metrics.crps)
+```
+
+外生特徴量はこの例のように起点で既知の値、または起点で生成した予測シナリオを使います。
+到着時刻が起点より後の目的変数は学習に含めません。
+分類・順序回帰の場合も既存の分類モデル Factory と fit を利用し、
+確率予測には method="classification" を指定します。
+
+### Study trial clocks
+
+既存の scalar Study の外部候補登録では decision_time と evaluation_time を指定できます。
+時刻付きの試行は tell / complete_trial で available_time を明示して完了します。
+available_trials(decision_time) はその時点で利用可能な完了試行だけを返します。
+通常の時刻なし試行の契約は変更しません。時刻付き ask と部分測定の利用方法は以下のとおりです。
+
+Timed scalar ask fixes the evaluation time in a configured context coordinate.
+Use `context_names=("t",)` when creating the Study and supply
+`study.ask(decision_time=0.0, evaluation_time=1.0, time_name="t")`.
+The existing generator uses only arrived scalar outcomes; known running or delayed
+trials become pending inputs for acquisitions that expose X_pending.
+A default improvement threshold is predicted at the target context, not taken from
+historical outcomes. Timed history cannot be used by an untimed ask.
+
+Timed partial measurements record a separate `output_available_times` mapping in
+`Study.tell`. Each newly observed output needs its own finite arrival time.
+`available_observations(decision_time, output)` returns output-projected snapshots
+with only the requested arrived value, its arrival time and its recorded cost.
+These are training views, not full trial lifecycle records; use Study.trials
+for storage and resume. DataFrame exports include clock columns when timestamped
+trials exist. Timed decoupled candidate generation uses the existing proposer with temporal=True.
+Timed retries require explicit new decision and evaluation clocks.
+
+The existing create_decoupled_proposer accepts temporal=True with fixed per-output
+costs and a total budget. Its model factory receives only arrived training pairs;
+pending_fantasies uses the output-specific unresolved mask, including recorded but
+not yet available values. The existing ledger accounts for all recorded actual
+costs and outstanding running reservations. This is a current ledger, not a
+historical cost replay. Discrete fidelity-dependent reservations are supported as described below.
+
+Use `study.retry_failed(number, decision_time=4.0, evaluation_time=5.0, time_name="t")`
+to reschedule only missing outputs, preserving other coordinates and the original
+partial observations. Existing retry budget checks and candidate constraints apply.
+
+For discrete shared evaluation fidelity, specify `fidelity_name` and
+`fidelity_costs={level: {output: cost}}` instead of fixed `output_costs`.
+The temporal optimizer enumerates configured levels. Study reconstructs the
+ledger using the fidelity stored in each trial's parameters; actual reported
+costs override estimates. Retries preserve the original fidelity. This does not
+implement continuous fidelity or historical cost replay.
+
+多忠実度の評価では、予算に収まらない忠実度を候補探索から除外します。
+未完了の試行を含む履歴から Study を復元した場合も、予約済みコストを再計上します。
+観測の到着に伴い予約が実績コストに置き換わります。予算は現在の記録に基づくため、
+過去の意思決定を再現する場合はその時点の履歴スナップショットを使用してください。
+
+
+### 時刻付きStudyによる部分測定の実行手順
+
+[Notebook 91](../examples/notebooks/91_temporal_factory.ipynb) の多忠実度Study例では、既存の `create_study` と `create_decoupled_proposer` を使用します。モデルは独立出力の ModelListGP、獲得関数は `qDecoupledExpectedPredictiveInformationGain`、候補探索は Sobol です。
+
+判断時刻を s、評価時刻を t、出力 j の観測到着時刻を a_j とすると、学習に使用できる観測は a_j <= s を満たすものです。評価時刻は t >= s とし、探索中は固定します。未到着出力は学習値として扱いません。Pending fantasy を使用する場合は出力別マスクで未解決の測定を表現します。
+
+離散忠実度 f と測定マスク m に対する予約費用は、選択された出力の費用 c_j(f) の総和です。残予算は総予算から記録済み実績費用と未完了予約費用を引いた値です。実績費用が報告された場合は推定費用に優先します。情報利得の予測対象は高忠実度に設定できますが、測定候補は予算内の忠実度に限定されます。
+
+1. `context_names=("t",)` と出力名を指定して Study を構築する。
+2. `ask(decision_time=..., evaluation_time=..., time_name="t")` で候補と測定マスクを取得する。
+3. `tell(..., observations=..., output_available_times=...)` で到着した出力を記録する。
+4. 失敗した測定は `retry_failed` に新しい判断・評価時刻を渡して再試行する。
+5. 再起動時は同一構成と `initial_trials=previous_study.trials` で履歴を復元する。
+
+Notebook の例では GP のハイパーパラメータ学習を省略しています。実務では初期履歴も含めて判断時点までに到着したデータのみを用い、前処理と学習を各判断時点で実施してください。履歴復元は現在の台帳の再構成であり、過去時点の費用や乱数状態の厳密な再現ではありません。連続忠実度と出力別忠実度はこの Study 統合の対象外です。

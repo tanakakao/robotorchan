@@ -24,8 +24,10 @@ EXCLUDED_PUBLIC_EXPORTS = (
     "TaskType",
     "UnsupportedModelOperationError",
     "create_model",
+    "get_model_builder",
     "get_model_class",
     "get_model_registry_entry",
+    "list_model_builders",
     "list_models",
 )
 COVERAGE_CONTRACT = {

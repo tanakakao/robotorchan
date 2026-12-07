@@ -80,6 +80,48 @@ class Study:
         self._trials: dict[int, Trial] = {}
         self._next_number = 0
 
+    def available_trials(self, decision_time: float) -> tuple[Trial, ...]:
+        """Return completed observations available at a declared decision clock."""
+        if (
+            isinstance(decision_time, bool)
+            or not isinstance(decision_time, (int, float))
+            or not isfinite(decision_time)
+        ):
+            raise ValueError("Decision time must be finite.")
+        return tuple(
+            trial
+            for trial in self.trials
+            if trial.state is TrialState.COMPLETE
+            and trial.available_time is not None
+            and trial.available_time <= decision_time
+        )
+
+    def available_observations(self, decision_time: float, output: str) -> tuple[Trial, ...]:
+        """Return snapshots with only the requested arrived output exposed."""
+        if (
+            isinstance(decision_time, bool)
+            or not isinstance(decision_time, (int, float))
+            or not isfinite(decision_time)
+        ):
+            raise ValueError("Decision time must be finite.")
+        if output not in self.output_names:
+            raise ValueError("Unknown Study output.")
+        return tuple(
+            replace(
+                trial,
+                evaluation_mask=(output,),
+                state=TrialState.COMPLETE,
+                observations={output: trial.observations[output]},
+                output_available_times={output: trial.output_available_times[output]},
+                actual_costs=(
+                    {output: trial.actual_costs[output]} if output in trial.actual_costs else {}
+                ),
+            )
+            for trial in self.trials
+            if output in trial.output_available_times
+            and trial.output_available_times[output] <= decision_time
+        )
+
     @property
     def trials(self) -> tuple[Trial, ...]:
         """Return immutable trial snapshots in registration order."""
@@ -111,12 +153,29 @@ class Study:
                 *[f"observation:{n}" for n in self.output_names],
                 *[f"actual_cost:{n}" for n in self.output_names],
             ]
+        timed = any(trial.decision_time is not None for trial in self.trials)
+        if timed:
+            columns += ["decision_time", "evaluation_time", "available_time"]
+            columns += [f"available_time:{name}" for name in self.output_names]
         rows = [
             {
                 "number": trial.number,
                 "state": trial.state.value,
                 "value": trial.value,
                 **trial.params,
+                **(
+                    {
+                        "decision_time": trial.decision_time,
+                        "evaluation_time": trial.evaluation_time,
+                        "available_time": trial.available_time,
+                        **{
+                            f"available_time:{n}": t
+                            for n, t in trial.output_available_times.items()
+                        },
+                    }
+                    if timed
+                    else {}
+                ),
                 **(
                     {
                         "evaluation_mask": trial.evaluation_mask,
@@ -198,12 +257,62 @@ class Study:
         """Return a snapshot by ID; raise KeyError for unknown IDs."""
         return self._trials[number]
 
-    def ask(self, *, context: Mapping[str, float] | None = None) -> Trial:
-        """Propose a trial for the observed context, if configured."""
-        return self.ask_batch(1, context=context)[0]
+    def ask(
+        self,
+        *,
+        context: Mapping[str, float] | None = None,
+        decision_time: float | None = None,
+        evaluation_time: float | None = None,
+        time_name: str | None = None,
+    ) -> Trial:
+        """Propose a trial for the observed or scheduled context."""
+        return self.ask_batch(
+            1,
+            context=context,
+            decision_time=decision_time,
+            evaluation_time=evaluation_time,
+            time_name=time_name,
+        )[0]
 
-    def ask_batch(self, q: int, *, context: Mapping[str, float] | None = None) -> tuple[Trial, ...]:
-        """Propose q joint candidates sharing one observed context."""
+    def ask_batch(
+        self,
+        q: int,
+        *,
+        context: Mapping[str, float] | None = None,
+        decision_time: float | None = None,
+        evaluation_time: float | None = None,
+        time_name: str | None = None,
+    ) -> tuple[Trial, ...]:
+        """Propose q joint candidates sharing one context and optional evaluation time."""
+        timed = any(t is not None for t in (decision_time, evaluation_time, time_name))
+        if timed:
+            if (
+                any(
+                    isinstance(t, bool) or not isinstance(t, (int, float)) or not isfinite(t)
+                    for t in (decision_time, evaluation_time)
+                )
+                or evaluation_time < decision_time
+            ):
+                raise ValueError("Expected finite decision and evaluation times in order.")
+            if time_name not in self.context_names:
+                raise ValueError("time_name must be a configured context coordinate.")
+            context = dict(context or {})
+            if time_name in context and context[time_name] != evaluation_time:
+                raise ValueError("Time context conflicts with evaluation_time.")
+            context[time_name] = evaluation_time
+            names = tuple(self.search_space.bounds)
+            space = self._generator.variable_space
+            if space is not None and names.index(time_name) not in space.continuous_dims:
+                raise ValueError("Time coordinate must be continuous.")
+            if any(trial.decision_time is None for trial in self.trials):
+                raise ValueError("Timed ask requires timestamped trial history.")
+            if any(trial.decision_time > decision_time for trial in self.trials):
+                raise ValueError("Decision time must not precede existing trial decisions.")
+            for trial in self.trials:
+                if trial.params[time_name] != trial.evaluation_time:
+                    raise ValueError("Historical time coordinate conflicts with evaluation_time.")
+        elif any(trial.decision_time is not None for trial in self.trials):
+            raise ValueError("Timestamped history requires timed ask.")
         if self.context_names:
             if context is None or set(context) != set(self.context_names):
                 raise ValueError("context must specify exactly the configured context_names.")
@@ -216,16 +325,68 @@ class Study:
             else None
         )
         if self.decoupled_proposer is not None:
-            return self._ask_decoupled(q, fixed)
-        completed = [trial for trial in self.trials if trial.state is TrialState.COMPLETE]
-        candidates = self._generator.propose_batch(completed, q=q, fixed_features=fixed)
-        return tuple(self.start_trial(self._register_trial(params).number) for params in candidates)
+            return self._ask_decoupled(
+                q,
+                fixed,
+                decision_time=decision_time,
+                evaluation_time=evaluation_time,
+                time_dim=names.index(time_name) if timed else None,
+            )
+        completed = (
+            list(self.available_trials(decision_time))
+            if timed
+            else [trial for trial in self.trials if trial.state is TrialState.COMPLETE]
+        )
+        options = {}
+        if timed:
+            options = {
+                "decision_time": decision_time,
+                "time_dim": names.index(time_name),
+                "pending": [
+                    trial
+                    for trial in self.trials
+                    if trial.state is TrialState.RUNNING
+                    or (
+                        trial.state is TrialState.COMPLETE
+                        and trial.available_time is not None
+                        and trial.available_time > decision_time
+                    )
+                ],
+            }
+        candidates = self._generator.propose_batch(completed, q=q, fixed_features=fixed, **options)
+        return tuple(
+            self.start_trial(
+                self._register_trial(
+                    params, decision_time=decision_time, evaluation_time=evaluation_time
+                ).number
+            )
+            for params in candidates
+        )
 
-    def _ask_decoupled(self, q: int, fixed: Mapping[int, float] | None) -> tuple[Trial, ...]:
+    def _ask_decoupled(
+        self,
+        q: int,
+        fixed: Mapping[int, float] | None,
+        *,
+        decision_time: float | None = None,
+        evaluation_time: float | None = None,
+        time_dim: int | None = None,
+    ) -> tuple[Trial, ...]:
         if type(q) is not int or q < 1:
             raise ValueError("q must be a positive integer.")
         bounds = torch.tensor(list(self.search_space.bounds.values()), dtype=torch.double).T
-        points, mask, _ = self.decoupled_proposer(self.trials, bounds, q=q, fixed_features=fixed)
+        options = {}
+        if decision_time is not None:
+            if not getattr(self.decoupled_proposer, "supports_temporal", False):
+                raise ValueError("Timed ask requires a temporal decoupled proposer.")
+            options = {
+                "decision_time": decision_time,
+                "evaluation_time": evaluation_time,
+                "time_dim": time_dim,
+            }
+        points, mask, _ = self.decoupled_proposer(
+            self.trials, bounds, q=q, fixed_features=fixed, **options
+        )
         if points.shape != (q, bounds.shape[-1]) or not torch.isfinite(points).all():
             raise ValueError("Proposer must return finite [q, d] candidates.")
         if (
@@ -256,6 +417,8 @@ class Study:
             self.start_trial(
                 self._register_trial(
                     dict(zip(names, row.tolist(), strict=True)),
+                    decision_time=decision_time,
+                    evaluation_time=evaluation_time,
                     evaluation_mask=tuple(
                         name
                         for name, selected in zip(self.output_names, flags, strict=True)
@@ -266,19 +429,59 @@ class Study:
             for row, flags in zip(points, mask.tolist(), strict=True)
         )
 
-    def retry_failed(self, number: int) -> Trial:
+    def retry_failed(
+        self,
+        number: int,
+        *,
+        decision_time: float | None = None,
+        evaluation_time: float | None = None,
+        time_name: str | None = None,
+    ) -> Trial:
         """Register a new trial for only the failed trial's unobserved outputs."""
         current = self.get_trial(number)
         if current.state is not TrialState.FAIL or not current.evaluation_mask:
             raise ValueError("Retry requires a failed decoupled trial.")
+        params = dict(current.params)
+        timed = current.evaluation_time is not None
+        if timed:
+            if (
+                any(
+                    isinstance(t, bool) or not isinstance(t, (int, float)) or not isfinite(t)
+                    for t in (decision_time, evaluation_time)
+                )
+                or evaluation_time < decision_time
+                or decision_time < current.evaluation_time
+                or any(
+                    t.decision_time is None or t.decision_time > decision_time for t in self.trials
+                )
+            ):
+                raise ValueError("Timed retries require valid new decision and evaluation times.")
+            if time_name not in self.context_names or any(
+                t.params[time_name] != t.evaluation_time for t in self.trials
+            ):
+                raise ValueError("Retry requires the original time context coordinate.")
+            if any(t > decision_time for t in current.output_available_times.values()):
+                raise ValueError("Retry cannot precede recorded partial observation arrivals.")
+            params[time_name] = evaluation_time
+        elif any(t is not None for t in (decision_time, evaluation_time, time_name)):
+            raise ValueError("Untimed retries cannot specify clocks.")
         remaining = tuple(n for n in current.evaluation_mask if n not in current.observations)
         if not remaining:
             raise ValueError("No unobserved outputs remain.")
         check_budget = getattr(self.decoupled_proposer, "check_retry_budget", None)
         if check_budget is not None:
-            check_budget(self.trials, remaining)
+            if getattr(self.decoupled_proposer, "fidelity_name", None) is not None:
+                check_budget(self.trials, remaining, params=params)
+            else:
+                check_budget(self.trials, remaining)
         return self.start_trial(
-            self._register_trial(current.params, evaluation_mask=remaining).number
+            self._register_trial(
+                params,
+                evaluation_mask=remaining,
+                decision_time=decision_time,
+                evaluation_time=evaluation_time,
+                check_constraints=True,
+            ).number
         )
 
     def ask_contexts(self, contexts: list[Mapping[str, float]]) -> tuple[Trial, ...]:
@@ -287,6 +490,8 @@ class Study:
         This is not joint q-batch acquisition optimization. CandidateConstraints
         must be intra-point because different contexts are optimized separately.
         """
+        if any(trial.decision_time is not None for trial in self.trials):
+            raise ValueError("Timestamped history requires timed ask.")
         if self.output_names:
             raise NotImplementedError("Use ask_batch with one context for decoupled Study.")
         if not self.context_names:
@@ -325,12 +530,18 @@ class Study:
         state: TrialState = TrialState.COMPLETE,
         observations: Mapping[str, float] | None = None,
         actual_costs: Mapping[str, float] | None = None,
+        available_time: float | None = None,
+        output_available_times: Mapping[str, float] | None = None,
     ) -> Trial:
         """Complete or fail a running trial after external evaluation."""
         number = trial.number if isinstance(trial, Trial) else trial
         current = self.get_trial(number)
         if isinstance(trial, Trial) and trial.params != current.params:
             raise ValueError("Trial parameters do not match the current Study trial.")
+        if available_time is not None and (
+            current.evaluation_mask or state is not TrialState.COMPLETE
+        ):
+            raise ValueError("Availability time currently requires scalar completion.")
         if current.evaluation_mask:
             if value is not None:
                 raise ValueError("Decoupled trials require named observations.")
@@ -341,6 +552,11 @@ class Study:
             updates = dict(observations or {})
             if set(updates) & set(current.observations):
                 raise ValueError("An output has already been observed.")
+            arrivals = dict(output_available_times or {})
+            if current.evaluation_time is not None and set(arrivals) != set(updates):
+                raise ValueError("Provide arrival times for exactly the new observations.")
+            if current.evaluation_time is None and arrivals:
+                raise ValueError("Output arrival times require a timed trial.")
             merged = {**current.observations, **updates}
             if not updates and state is not TrialState.FAIL:
                 raise ValueError("Provide at least one observation.")
@@ -353,17 +569,22 @@ class Study:
             updated = replace(
                 current,
                 observations=merged,
+                output_available_times={**current.output_available_times, **arrivals},
                 actual_costs={**current.actual_costs, **costs},
                 state=target,
             )
             self._trials[number] = updated
             return updated
-        if observations is not None or actual_costs is not None:
+        if (
+            observations is not None
+            or actual_costs is not None
+            or output_available_times is not None
+        ):
             raise ValueError("Scalar trials do not accept named observations.")
         if state is TrialState.COMPLETE:
             if value is None:
                 raise ValueError("Completed trials require an observation.")
-            return self.complete_trial(number, value)
+            return self.complete_trial(number, value, available_time=available_time)
         if state is TrialState.FAIL:
             if value is not None:
                 raise ValueError("Failed trials must not contain an observation.")
@@ -371,10 +592,21 @@ class Study:
         raise ValueError("tell() only accepts COMPLETE or FAIL as terminal states.")
 
     def add_trial(
-        self, params: Mapping[str, float], *, evaluation_mask: tuple[str, ...] = ()
+        self,
+        params: Mapping[str, float],
+        *,
+        evaluation_mask: tuple[str, ...] = (),
+        decision_time: float | None = None,
+        evaluation_time: float | None = None,
     ) -> Trial:
         """Register a feasible externally supplied candidate in WAITING state."""
-        return self._register_trial(params, check_constraints=True, evaluation_mask=evaluation_mask)
+        return self._register_trial(
+            params,
+            check_constraints=True,
+            evaluation_mask=evaluation_mask,
+            decision_time=decision_time,
+            evaluation_time=evaluation_time,
+        )
 
     def _register_trial(
         self,
@@ -382,6 +614,8 @@ class Study:
         *,
         check_constraints: bool = False,
         evaluation_mask: tuple[str, ...] = (),
+        decision_time: float | None = None,
+        evaluation_time: float | None = None,
     ) -> Trial:
         self.search_space.validate(params)
         if self._generator.variable_space is not None:
@@ -411,7 +645,13 @@ class Study:
             self.output_names
         ):
             raise ValueError("Evaluation mask must select configured outputs.")
-        trial = Trial(number=self._next_number, params=params, evaluation_mask=evaluation_mask)
+        trial = Trial(
+            number=self._next_number,
+            params=params,
+            evaluation_mask=evaluation_mask,
+            decision_time=decision_time,
+            evaluation_time=evaluation_time,
+        )
         self._trials[trial.number] = trial
         self._next_number += 1
         return trial
@@ -420,11 +660,22 @@ class Study:
         """Move a waiting trial to RUNNING."""
         return self._transition(number, TrialState.WAITING, TrialState.RUNNING)
 
-    def complete_trial(self, number: int, value: float) -> Trial:
+    def complete_trial(
+        self, number: int, value: float, *, available_time: float | None = None
+    ) -> Trial:
         """Record a single finite objective observation exactly once."""
         if isinstance(value, bool) or not isinstance(value, (int, float)) or not isfinite(value):
             raise ValueError("Observation must be a finite number.")
-        return self._transition(number, TrialState.RUNNING, TrialState.COMPLETE, value=float(value))
+        current = self.get_trial(number)
+        if current.evaluation_time is not None and available_time is None:
+            raise ValueError("Timed trials require an explicit availability time.")
+        return self._transition(
+            number,
+            TrialState.RUNNING,
+            TrialState.COMPLETE,
+            value=float(value),
+            available_time=available_time,
+        )
 
     def fail_trial(self, number: int) -> Trial:
         """Mark a running trial as failed."""
@@ -437,13 +688,14 @@ class Study:
         target: TrialState,
         *,
         value: float | None = None,
+        available_time: float | None = None,
     ) -> Trial:
         current = self.get_trial(number)
         if current.state is not expected:
             raise ValueError(
                 f"Trial {number} must be {expected.value} to transition to {target.value}."
             )
-        updated = replace(current, state=target, value=value)
+        updated = replace(current, state=target, value=value, available_time=available_time)
         self._trials[number] = updated
         return updated
 
@@ -541,6 +793,11 @@ def create_study(
             raise ValueError("Completed trials require a numeric observation.")
         # Historical joint batches cannot be reconstructed from individual trials.
         study._next_number = trial.number
-        study._register_trial(trial.params, evaluation_mask=trial.evaluation_mask)
+        study._register_trial(
+            trial.params,
+            evaluation_mask=trial.evaluation_mask,
+            decision_time=trial.decision_time,
+            evaluation_time=trial.evaluation_time,
+        )
         study._trials[trial.number] = trial
     return study

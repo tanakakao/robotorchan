@@ -11,6 +11,7 @@ from robotorchan.acquisition.temporal_active import TemporalConditionalVarianceR
 from robotorchan.acquisition.temporal_cost import TemporalCostAwareAcquisition
 from robotorchan.acquisition.temporal_robust import TemporalRobustAcquisition
 from robotorchan.models.temporal.dynamic import make_dynamic_gp
+from robotorchan.optim import create_model_proposal
 from robotorchan.optim.constraints.contracts import CandidateConstraints
 from robotorchan.optim.domains.variable_space import MixedVariableSpace
 from robotorchan.optim.trust_region.dynamic_multi import DynamicMultiRegionState
@@ -124,7 +125,7 @@ def test_multi_region_mixed_joint_draw_and_fixed_geometry(maximize):
         maximize=maximize,
     )
     first = propose_dynamic_multi_region(model, state, bounds, **kwargs)
-    repeat = propose_dynamic_multi_region(model, state, bounds, **kwargs)
+    repeat = create_model_proposal("propose_dynamic_multi_region", **kwargs)(model, state, bounds)
     assert first.region_index == repeat.region_index
     torch.testing.assert_close(first.candidates, repeat.candidates)
     torch.testing.assert_close(first.sampled_score, repeat.sampled_score)
@@ -380,3 +381,39 @@ def test_multi_region_rejects_one_shot_acquisition():
             acquisition_factory=lambda i, q: acquisition,
             num_candidates=8,
         )
+
+
+@pytest.mark.parametrize("n_regions", [1, 2])
+def test_factory_proposal_reservation_and_generation(n_regions):
+    x = torch.tensor([[0, 0.2], [0.1, 0.8], [0.2, 0.4]], dtype=torch.double)
+    model = make_dynamic_gp(x, x[:, 1:2], decision_time=0.4).eval()
+    bounds = x.new_tensor([[0, 0], [1, 1]])
+    state = DynamicMultiRegionState(
+        regions=tuple(TuRBOState(dim=1, batch_size=2) for _ in range(n_regions)),
+        restart_lengths=(0.8,) * n_regions,
+    )
+    kwargs = dict(decision_time=0.4, target_time=0.6, seed=42, num_candidates=16)
+    propose = create_model_proposal("propose_dynamic_multi_region", **kwargs)
+    direct = propose_dynamic_multi_region(model, state, bounds, **kwargs)
+    result = propose(model, state, bounds)
+    assert result.region_index == direct.region_index
+    assert result.reference_value == direct.reference_value
+    for field in ("candidates", "centers", "local_bounds", "sampled_score"):
+        torch.testing.assert_close(getattr(result, field), getattr(direct, field))
+    assert not state.pending
+    reserved = state.reserve(
+        "batch",
+        region_index=result.region_index,
+        decision_time=0.4,
+        evaluation_time=0.6,
+        reference_value=result.reference_value,
+    )
+    with pytest.raises(ValueError, match="Arrival must follow"):
+        reserved.complete("batch", x.new_ones(2), arrival_time=0.5)
+    restarted = reserved.restart_region(result.region_index)
+    completed = restarted.complete("batch", x.new_ones(2), arrival_time=0.8)
+    assert completed.regions == restarted.regions
+    assert completed.completed == ("batch",)
+    assert not completed.pending
+    assert completed.clock == 0.8
+    assert not state.pending

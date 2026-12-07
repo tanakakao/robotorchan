@@ -13,12 +13,16 @@ from robotorchan.acquisition.optimizer_compatibility import (
     CandidateOptimizer,
     check_acquisition_optimizer_compatibility,
 )
-from robotorchan.acquisition.registry import ACQUISITION_REGISTRY
+from robotorchan.acquisition.registry import (
+    ACQUISITION_REGISTRY,
+    TEMPORAL_ACQUISITIONS,
+    TEMPORAL_MASKED_ACQUISITIONS,
+)
 from robotorchan.models.capabilities import InputType
 from robotorchan.models.classification.registry import CLASSIFICATION_MODEL_REGISTRY
 from robotorchan.models.registry import MODEL_REGISTRY
 from robotorchan.optim.capabilities import OPTIMIZER_CAPABILITIES
-from robotorchan.optim.factory import create_optimizer, list_optimizers
+from robotorchan.optim.factory import create_optimizer, list_optimizers, list_temporal_optimizers
 from robotorchan.optim.search_factory import list_search_strategies, resolve_search_strategy
 from robotorchan.workflow.components import SelectionStatus, evaluate_component_inventory
 from robotorchan.workflow.problem import ObjectiveType, OutputType, ProblemPurpose, ProblemSpec
@@ -41,6 +45,14 @@ def recommend_compatible_workflows(spec: ProblemSpec) -> tuple[Recommendation, .
     for model_name in models:
         for acquisition_name, entry in ACQUISITION_REGISTRY.items():
             capabilities = entry.capabilities
+            if acquisition_name in TEMPORAL_ACQUISITIONS and not spec.temporal:
+                continue
+            if (
+                spec.deadline_aware
+                or spec.forecast_context
+                or acquisition_name in TEMPORAL_MASKED_ACQUISITIONS
+            ):
+                continue  # This legacy selector does not represent temporal optimizer contracts.
             expected_purpose = (
                 AcquisitionPurpose.BAYESIAN_OPTIMIZATION
                 if spec.purpose is ProblemPurpose.BAYESIAN_OPTIMIZATION
@@ -129,6 +141,15 @@ def check_compatibility(
     reasons: list[str] = []
     conditions: list[str] = []
     unknown = False
+    if spec.temporal:
+        if optimizer is not None and optimizer not in list_temporal_optimizers():
+            reasons.append("requires a temporal optimizer that fixes evaluation time")
+        if search_strategy is not None:
+            reasons.append("no verified time-aware search strategy integration")
+        conditions.append("validate decision time, target time and observation availability")
+        if spec.forecast_context:
+            conditions.append("validate scenario weights and all-scenario candidate feasibility")
+            conditions.append("fix exogenous context coordinates and validate wrapped utility")
     if spec.decoupled:
         masked_entry = ACQUISITION_REGISTRY.get(acquisition)
         if masked_entry is None or not masked_entry.capabilities.supports_decoupled:
@@ -137,7 +158,19 @@ def check_compatibility(
             masked_entry is None or not masked_entry.capabilities.supports_masked_pending
         ):
             reasons.append("requires masked pending evaluation support")
-        if optimizer != "optimize_acqf_decoupled" or search_strategy is not None:
+        required_optimizer = (
+            "optimize_temporal_decoupled"
+            if acquisition in TEMPORAL_MASKED_ACQUISITIONS
+            else "optimize_acqf_decoupled"
+        )
+        allowed_optimizers = {required_optimizer}
+        if spec.temporal and acquisition not in TEMPORAL_MASKED_ACQUISITIONS:
+            reasons.append("requires a temporal masked acquisition for decoupled evaluation")
+        if acquisition in TEMPORAL_MASKED_ACQUISITIONS and spec.multi_fidelity:
+            allowed_optimizers.update(
+                ("optimize_temporal_mixed_fidelity", "optimize_temporal_output_fidelity")
+            )
+        if optimizer not in allowed_optimizers or search_strategy is not None:
             reasons.append("requires the dedicated decoupled optimizer without a search strategy")
         conditions.append("validate output-specific training data and evaluation masks")
     for group in (
@@ -158,7 +191,19 @@ def check_compatibility(
     model_id = _model_registry_id(model)
     registered_model = model_id in MODEL_REGISTRY or model_id in CLASSIFICATION_MODEL_REGISTRY
     entry = ACQUISITION_REGISTRY.get(acquisition)
-    if registered_model and entry is not None:
+    if acquisition in TEMPORAL_MASKED_ACQUISITIONS:
+        gaussian = acquisition in (
+            "TemporalDecoupledInformationGain",
+            "TemporalDecoupledKnowledgeGradient",
+        )
+        expected_model = "ModelListGP" if gaussian else "HeterogeneousModel"
+        expected_builder = (
+            "make_temporal_decoupled_model" if gaussian else "make_temporal_heterogeneous_model"
+        )
+        if model not in (expected_model, expected_builder):
+            reasons.append(f"requires {expected_model} for temporal masked acquisition")
+        conditions.append("validate independent child posteriors and temporal arrival history")
+    elif registered_model and entry is not None:
         pair = check_model_acquisition_compatibility(
             model_id, acquisition, multi_output=spec.output_type is OutputType.MULTI
         )
@@ -200,9 +245,25 @@ def check_compatibility(
     if entry is not None:
         if optimizer == "optimize_mixed_one_shot_acqf":
             backend = CandidateOptimizer.MIXED_ONE_SHOT
-        elif optimizer in ("random", "sobol", "de", "ga", "cmaes", "pso"):
+        elif optimizer in (
+            "random",
+            "sobol",
+            "de",
+            "ga",
+            "cmaes",
+            "pso",
+            "optimize_temporal_alternating",
+            "optimize_temporal_discrete",
+            "optimize_temporal_hamming",
+            "optimize_temporal_mixed_fidelity",
+            "optimize_temporal_output_fidelity",
+            "optimize_temporal_safe_acqf",
+        ):
             backend = CandidateOptimizer.DERIVATIVE_FREE
-        elif optimizer == "optimize_acqf_decoupled" and entry.capabilities.requires_derivative_free:
+        elif (
+            optimizer in ("optimize_acqf_decoupled", "optimize_temporal_decoupled")
+            and entry.capabilities.requires_derivative_free
+        ):
             backend = CandidateOptimizer.DERIVATIVE_FREE
             conditions.append("select a derivative-free backend in the decoupled optimizer")
         elif (
@@ -212,6 +273,9 @@ def check_compatibility(
         ):
             backend = CandidateOptimizer.MIXED_ONE_SHOT
             conditions.append("requires supported mixed one-shot assignments")
+        elif optimizer == "optimize_acqf_at_time" and entry.capabilities.requires_derivative_free:
+            backend = CandidateOptimizer.DERIVATIVE_FREE
+            conditions.append("select a derivative-free backend in time-fixed optimization")
         elif spec.input_type is InputType.MIXED:
             backend = CandidateOptimizer.MIXED
         else:
@@ -257,9 +321,24 @@ class WorkflowRecommendation:
     def required_arguments(self) -> dict[str, tuple[str, ...] | None]:
         """Inspect original signatures; None means introspection is unavailable."""
         models = import_module("robotorchan.models")
+        from robotorchan.acquisition.factory import (
+            get_acquisition_builder,
+            list_acquisition_builders,
+        )
+
+        model_constructor = (
+            models.get_model_builder(self.model_name)
+            if self.model_name in models.list_model_builders()
+            else models.get_model_class(self.model_name)
+        )
+        acquisition_constructor = (
+            get_acquisition_builder(self.acquisition_name)
+            if self.acquisition_name in list_acquisition_builders()
+            else get_acquisition_class(self.acquisition_name)
+        )
         result = {
-            "model": _required_parameters(models.get_model_class(self.model_name)),
-            "acquisition": _required_parameters(get_acquisition_class(self.acquisition_name)),
+            "model": _required_parameters(model_constructor),
+            "acquisition": _required_parameters(acquisition_constructor),
         }
         if self.optimizer_name is not None:
             result["optimizer"] = _required_parameters(create_optimizer(self.optimizer_name))
@@ -293,7 +372,15 @@ def recommend(
 ) -> tuple[WorkflowRecommendation, ...]:
     """Enumerate unranked candidates; use auto to enumerate optimizer or strategy names."""
     if optimizer is None and search_strategy is None:
-        optimizer = "optimize_acqf_decoupled" if spec.decoupled else "botorch"
+        if spec.temporal and spec.decoupled:
+            optimizer = {
+                "candidate": "optimize_temporal_mixed_fidelity",
+                "output": "optimize_temporal_output_fidelity",
+            }.get(spec.fidelity_granularity, "optimize_temporal_decoupled")
+        else:
+            optimizer = "optimize_acqf_decoupled" if spec.decoupled else "botorch"
+            if spec.temporal and not spec.decoupled:
+                optimizer = "optimize_acqf_at_time"
     if model == "auto":
         models = import_module("robotorchan.models")
         model_names = models.list_models()
@@ -302,9 +389,13 @@ def recommend(
     if acquisition == "auto":
         acquisition_names = list_acquisitions()
     elif acquisition is None:
-        acquisition_names = tuple(ACQUISITION_REGISTRY)
+        acquisition_names = (
+            ("ForecastAwareAcquisition",) if spec.forecast_context else tuple(ACQUISITION_REGISTRY)
+        )
     else:
         acquisition_names = (acquisition,)
+    if model is None and spec.temporal and spec.decoupled and spec.multi_fidelity:
+        model_names = tuple(dict.fromkeys((*model_names, "ModelListGP")))
     inventory = evaluate_component_inventory(
         spec,
         models=model_names,

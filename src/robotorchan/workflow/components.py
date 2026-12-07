@@ -3,7 +3,11 @@
 from dataclasses import dataclass
 from enum import StrEnum
 
-from robotorchan.acquisition.registry import ACQUISITION_REGISTRY
+from robotorchan.acquisition.registry import (
+    ACQUISITION_REGISTRY,
+    TEMPORAL_ACQUISITIONS,
+    TEMPORAL_MASKED_ACQUISITIONS,
+)
 from robotorchan.models.capabilities import InputType, ObservationType, TaskType
 from robotorchan.models.classification.registry import CLASSIFICATION_MODEL_REGISTRY
 from robotorchan.models.registry import MODEL_REGISTRY
@@ -62,6 +66,65 @@ def _unknown(name: str) -> ComponentSelection:
 
 
 def _special_model(spec: ProblemSpec, name: str) -> ComponentSelection:
+    if name in (
+        "CensoredSingleTaskGP",
+        "ColoredNoiseStateSpaceGP",
+        "GPStateSpaceModel",
+        "LongFormatMultiOutputGP",
+        "MultiOutputColoredNoiseStateSpaceGP",
+        "MultiOutputStateSpaceMaternGP",
+        "ScenarioMomentGP",
+        "StateSpaceMaternGP",
+        "StreamingVariationalGP",
+        "TemporalBinaryGraphGP",
+    ):
+        reasons = []
+        if spec.observation_kind is not ObservationKind.REGRESSION:
+            reasons.append("requires regression observations")
+        if not spec.temporal and name in (
+            "ColoredNoiseStateSpaceGP",
+            "GPStateSpaceModel",
+            "MultiOutputColoredNoiseStateSpaceGP",
+            "MultiOutputStateSpaceMaternGP",
+            "StateSpaceMaternGP",
+            "StreamingVariationalGP",
+            "TemporalBinaryGraphGP",
+        ):
+            reasons.append("requires a temporal problem")
+        if spec.preference or spec.multi_fidelity:
+            reasons.append("no verified preference or multi-fidelity constructor path")
+        scalar = name in (
+            "StateSpaceMaternGP",
+            "ColoredNoiseStateSpaceGP",
+            "StreamingVariationalGP",
+            "CensoredSingleTaskGP",
+            "TemporalBinaryGraphGP",
+        )
+        if scalar and spec.output_type is OutputType.MULTI:
+            reasons.append("requires scalar observations")
+        if name == "TemporalBinaryGraphGP" and spec.input_type is not InputType.MIXED:
+            reasons.append("requires continuous time and binary decision coordinates")
+        if name in (
+            "GPStateSpaceModel",
+            "MultiOutputColoredNoiseStateSpaceGP",
+            "MultiOutputStateSpaceMaternGP",
+            "ColoredNoiseStateSpaceGP",
+            "StateSpaceMaternGP",
+        ):
+            reasons.append("use dedicated temporal inference or forecasting workflow")
+        conditions = {
+            "CensoredSingleTaskGP": "requires censoring bounds and known measurement noise",
+            "ColoredNoiseStateSpaceGP": "requires ordered temporal observations and noise model",
+            "GPStateSpaceModel": "requires transition GP and explicit state observation model",
+            "LongFormatMultiOutputGP": "requires scalar Gaussian task-indexed base model",
+            "MultiOutputColoredNoiseStateSpaceGP": "requires aligned multivariate temporal data",
+            "MultiOutputStateSpaceMaternGP": "requires aligned multivariate temporal data",
+            "ScenarioMomentGP": "requires trained base model and valid perturbation scenarios",
+            "StateSpaceMaternGP": "requires ordered scalar time series",
+            "StreamingVariationalGP": "requires evaluated scalar untransformed Gaussian SVGP",
+            "TemporalBinaryGraphGP": "requires binary decisions and explicit continuous time",
+        }
+        return _result(name, reasons, (conditions[name], "check temporal posterior contract"))
     if name in ("BOCSSurrogate", "COMBOSurrogate", "RGPEModel", "InterventionGPSurrogate"):
         reasons = []
         if spec.observation_kind is not ObservationKind.REGRESSION:
@@ -111,7 +174,55 @@ def _special_model(spec: ProblemSpec, name: str) -> ComponentSelection:
     return _unknown(name)
 
 
+def _model_builder(spec: ProblemSpec, name: str) -> ComponentSelection | None:
+    from robotorchan.models.factory import MODEL_BUILDER_REGISTRY
+
+    entry = MODEL_BUILDER_REGISTRY.get(name)
+    if entry is None:
+        return None
+    reasons = []
+    if not spec.temporal:
+        reasons.append("requires a temporal problem")
+    heterogeneous = name == "make_temporal_heterogeneous_model"
+    if not heterogeneous and spec.observation_kind is not ObservationKind.REGRESSION:
+        reasons.append("requires regression observations")
+    if name != "make_temporal_local_gp" and (
+        (spec.output_type is OutputType.MULTI) != (entry.output_contract != "scalar regression")
+    ):
+        reasons.append("output structure does not match")
+    if spec.decoupled and name not in (
+        "make_temporal_decoupled_model",
+        "make_temporal_heterogeneous_model",
+    ):
+        reasons.append("requires output-specific resolved history")
+    if spec.multi_fidelity and name not in (
+        "make_temporal_decoupled_model",
+        "make_temporal_heterogeneous_model",
+    ):
+        reasons.append("no verified multi-fidelity builder contract")
+    if spec.preference or spec.task_type is not TaskType.SINGLE:
+        reasons.append("no verified preference or multitask builder contract")
+    if spec.input_type is InputType.MIXED and entry.input_contract == "continuous":
+        reasons.append("requires continuous inputs")
+    if name == "make_temporal_binary_graph_gp" and spec.input_type is not InputType.MIXED:
+        reasons.append("requires binary decisions and continuous time")
+    if spec.structured_output or spec.high_dimensional or spec.robust:
+        reasons.append("no verified builder contract for requested additional model structure")
+    return _result(
+        name,
+        reasons,
+        (
+            *entry.limitations,
+            f"history: {entry.history_contract}",
+            "validate builder arguments and resulting model posterior capabilities",
+        ),
+    )
+
+
 def _model(spec: ProblemSpec, name: str) -> ComponentSelection:
+    builder = _model_builder(spec, name)
+    if builder is not None:
+        return builder
     entry = MODEL_REGISTRY.get(name)
     kind = ObservationKind.REGRESSION
     if entry is not None:
@@ -127,11 +238,43 @@ def _model(spec: ProblemSpec, name: str) -> ComponentSelection:
         item = matches[0]
         caps = item.capabilities
         kind = ObservationKind(item.model_id.split(".", 1)[0])
-    return _result(name, list(model_selection_reasons(spec, caps, kind)))
+    reasons = list(model_selection_reasons(spec, caps, kind))
+    conditions = ()
+    if name == "ModelListGP" and spec.temporal and spec.decoupled and spec.multi_fidelity:
+        mismatch = "multi-fidelity structure does not match the problem"
+        if mismatch in reasons:
+            reasons.remove(mismatch)
+            conditions = ("validate multi-fidelity ModelListGP children and fidelity coordinates",)
+    return _result(name, reasons, conditions)
 
 
 def _special_acquisition(spec: ProblemSpec, name: str) -> ComponentSelection:
     reasons = []
+    if name in (
+        "ForecastAwareAcquisition",
+        "TemporalCostAwareAcquisition",
+        "TemporalRobustAcquisition",
+        "TemporalBinaryRobustAcquisition",
+        "TemporalCategoricalRobustAcquisition",
+    ):
+        if (
+            name
+            in (
+                "TemporalBinaryRobustAcquisition",
+                "TemporalCategoricalRobustAcquisition",
+            )
+            and spec.input_type is not InputType.MIXED
+        ):
+            reasons.append("requires discrete perturbation coordinates")
+        return _result(
+            name,
+            reasons,
+            (
+                "requires a compatible wrapped acquisition and explicit scenario or cost inputs",
+                "inherits the wrapped acquisition's posterior, purpose and q limitations",
+                "requires explicit temporal coordinate and feasibility checks",
+            ),
+        )
     if name in ("qHypervolumeKnowledgeGradient", "qMultiFidelityHypervolumeKnowledgeGradient"):
         if spec.observation_kind is not ObservationKind.REGRESSION:
             reasons.append("requires numeric regression objectives")
@@ -269,7 +412,57 @@ def _special_acquisition(spec: ProblemSpec, name: str) -> ComponentSelection:
     return _unknown(name)
 
 
+def _acquisition_builder(spec: ProblemSpec, name: str) -> ComponentSelection | None:
+    from robotorchan.acquisition.factory import ACQUISITION_BUILDER_REGISTRY
+
+    entry = ACQUISITION_BUILDER_REGISTRY.get(name)
+    if entry is None:
+        return None
+    reasons = []
+    classification = name == "make_temporal_classification_acquisition"
+    multi = name in ("make_temporal_logehvi", "make_forecast_logehvi")
+    forecast = name in ("make_forecast_logei", "make_forecast_logehvi")
+    if not spec.temporal:
+        reasons.append("requires a temporal problem")
+    if spec.decoupled or spec.deadline_aware:
+        reasons.append("requires a non-masked evaluation contract")
+    if spec.preference:
+        reasons.append("preference observations are not supported")
+    if spec.forecast_context and not forecast:
+        reasons.append("requires explicit forecast scenario utility aggregation")
+    if classification:
+        if spec.observation_kind is ObservationKind.REGRESSION:
+            reasons.append("requires classification observations")
+        if spec.purpose.value != "active_learning":
+            reasons.append("requires active learning")
+    else:
+        if spec.observation_kind is not ObservationKind.REGRESSION:
+            reasons.append("requires regression observations")
+        if spec.purpose.value != "bayesian_optimization":
+            reasons.append("requires Bayesian optimization")
+        if (spec.objective_type is ObjectiveType.MULTI) != multi:
+            reasons.append("objective structure does not match")
+    if (spec.output_type is OutputType.MULTI) != multi:
+        reasons.append("output structure does not match")
+    if spec.constrained and not multi:
+        reasons.append("requires unconstrained scalar utility")
+    return _result(
+        name,
+        reasons,
+        (*entry.limitations, "validate resulting acquisition, method and posterior contract"),
+    )
+
+
 def _acquisition(spec: ProblemSpec, name: str) -> ComponentSelection:
+    builder = _acquisition_builder(spec, name)
+    if builder is not None:
+        return builder
+    if name in TEMPORAL_ACQUISITIONS and not spec.temporal:
+        return _result(name, ["requires a temporal problem"])
+    if spec.deadline_aware and name not in TEMPORAL_MASKED_ACQUISITIONS:
+        return _result(name, ["requires a deadline-aware masked acquisition"])
+    if spec.forecast_context and name != "ForecastAwareAcquisition":
+        return _result(name, ["requires explicit forecast scenario utility aggregation"])
     entry = ACQUISITION_REGISTRY.get(name)
     if entry is None or name in (
         "qHypervolumeKnowledgeGradient",
@@ -299,6 +492,24 @@ def _acquisition(spec: ProblemSpec, name: str) -> ComponentSelection:
         reasons.append("requires multi-output support")
     if spec.constrained and not caps.supports_constraints:
         reasons.append("requires outcome constraint support")
+    temporal_information = name in (
+        "TemporalIntegratedVarianceReduction",
+        "TemporalInformationGain",
+        "TemporalUncertainty",
+        "TemporalLevelSetReduction",
+        "TemporalConditionalVarianceReduction",
+        "TemporalConditionalInformationGain",
+        "TemporalConditionalLevelSetReduction",
+        "TemporalClassificationInformationGain",
+    )
+    if name in TEMPORAL_MASKED_ACQUISITIONS and not spec.decoupled:
+        reasons.append("requires a decoupled evaluation contract")
+    if name in TEMPORAL_MASKED_ACQUISITIONS and spec.preference:
+        reasons.append("preference observations are not supported")
+    if temporal_information and spec.decoupled:
+        reasons.append("requires a masked acquisition for decoupled evaluations")
+    if temporal_information and spec.preference:
+        reasons.append("preference observations are not supported")
     if caps.requires_preference and not spec.preference:
         reasons.append("requires preference model support")
     if caps.requires_multi_fidelity and not spec.multi_fidelity:
@@ -326,6 +537,78 @@ _SPECIALIST_CAPABILITIES = {
 
 
 def _optimizer(spec: ProblemSpec, name: str) -> ComponentSelection:
+    from robotorchan.optim.factory import list_temporal_optimizers
+
+    if name in list_temporal_optimizers() and not spec.temporal:
+        return _result(name, ["requires a temporal problem"])
+    fidelity_optimizer = {
+        "batch": "optimize_temporal_decoupled",
+        "candidate": "optimize_temporal_mixed_fidelity",
+        "output": "optimize_temporal_output_fidelity",
+    }.get(spec.fidelity_granularity)
+    if fidelity_optimizer is not None and name != fidelity_optimizer:
+        return _result(name, ["optimizer does not match requested fidelity granularity"])
+    if name in (
+        "optimize_acqf_at_time",
+        "optimize_temporal_alternating",
+        "optimize_temporal_discrete",
+        "optimize_temporal_hamming",
+        "optimize_temporal_safe_acqf",
+    ):
+        reasons = []
+        if spec.decoupled:
+            reasons.append("requires a dedicated masked optimizer for decoupled evaluations")
+        if name == "optimize_temporal_alternating":
+            if spec.input_type is not InputType.MIXED:
+                reasons.append("requires continuous and discrete decision coordinates")
+            if spec.q != 1:
+                reasons.append("alternating local search supports q=1 only")
+        if name == "optimize_temporal_hamming":
+            if spec.input_type is not InputType.MIXED:
+                reasons.append("requires discrete decision coordinates and continuous time")
+            if spec.q != 1:
+                reasons.append("Hamming local search supports q=1 only")
+        conditions = [
+            "requires explicit decision and target times and available-observation model",
+            "validate fixed context coordinates and candidate constraints",
+            "temporal one-shot optimization is not supported",
+        ]
+        if name == "optimize_temporal_alternating":
+            conditions.append("requires feasible full-input restart points")
+        elif name == "optimize_temporal_discrete":
+            conditions.append("requires a finite decision-only pool and permutation budget")
+        elif name == "optimize_temporal_hamming":
+            conditions.append("requires discrete initial points and optional Hamming region")
+        elif name == "optimize_temporal_safe_acqf":
+            conditions.append("requires safety model and all-scenario posterior screening")
+        else:
+            conditions.append("validate the selected backend and mixed variable assignments")
+        return _result(name, reasons, tuple(conditions))
+    if name in ("optimize_temporal_mixed_fidelity", "optimize_temporal_output_fidelity"):
+        reasons = [] if spec.decoupled else ["requires decoupled evaluations"]
+        if not spec.multi_fidelity:
+            reasons.append("requires a multi-fidelity problem")
+        conditions = [
+            "requires masks, fidelity levels, decision and evaluation times and budget",
+            "finite derivative-free search with fixed or scenario-dependent costs",
+            "one-shot acquisitions are unsupported",
+        ]
+        if name == "optimize_temporal_output_fidelity":
+            conditions.append("constraints apply to expanded rows; no interpoint constraints")
+        else:
+            conditions.append("validate ordered row-specific fidelity and mask assignments")
+        return _result(name, reasons, tuple(conditions))
+    if name == "optimize_temporal_decoupled":
+        reasons = [] if spec.decoupled else ["requires decoupled evaluations"]
+        return _result(
+            name,
+            reasons,
+            (
+                "requires evaluation masks, decision clock, evaluation time and cost budget",
+                "deadline-aware acquisitions require derivative-free backend",
+                "validate mixed assignments, fidelity levels and candidate constraints",
+            ),
+        )
     if name == "optimize_acqf_decoupled":
         return _result(
             name,
