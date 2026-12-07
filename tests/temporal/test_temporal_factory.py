@@ -390,6 +390,8 @@ def test_temporal_masked_workflow_contract(name, model, purpose):
         ("optimize_temporal_decoupled", None),
         ("optimize_temporal_discrete", None),
         ("optimize_temporal_hamming", 1),
+        ("optimize_temporal_mixed_fidelity", None),
+        ("optimize_temporal_output_fidelity", None),
         ("optimize_temporal_safe_acqf", None),
     ],
 )
