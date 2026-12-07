@@ -223,6 +223,7 @@ def check_compatibility(
             "ga",
             "cmaes",
             "pso",
+            "optimize_temporal_alternating",
             "optimize_temporal_discrete",
             "optimize_temporal_hamming",
             "optimize_temporal_safe_acqf",
