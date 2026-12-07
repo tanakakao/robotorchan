@@ -59,6 +59,7 @@ _SPECIALISTS = {
 # Keep original signatures and avoid importing workflow through the optimizer facade.
 _LAZY_SPECIALISTS = {
     "optimize_acqf_at_time": "robotorchan.optim.dynamic",
+    "optimize_temporal_alternating": "robotorchan.optim.temporal_mixed",
     "optimize_temporal_decoupled": "robotorchan.optim.temporal_decoupled",
     "optimize_temporal_discrete": "robotorchan.optim.temporal_combinatorial",
     "optimize_temporal_hamming": "robotorchan.optim.temporal_combinatorial",
