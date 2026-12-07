@@ -1,5 +1,7 @@
 """Standard factory discovery of temporal acquisition constructors."""
 
+import subprocess
+import sys
 from dataclasses import FrozenInstanceError
 from pathlib import Path
 
@@ -199,3 +201,18 @@ def test_builder_registry_distinguishes_arrival_and_caller_filtering():
     assert heterogeneous.history_contract == "output-specific resolved history"
     with pytest.raises(KeyError):
         get_model_builder_registry_entry("unknown")
+
+
+@pytest.mark.parametrize("first_module", ["robotorchan.optim", "robotorchan.workflow"])
+def test_temporal_optimizer_factory_import_order(first_module):
+    script = f"""
+from importlib import import_module
+import_module({first_module!r})
+from robotorchan.optim import create_optimizer, list_optimizers
+from robotorchan.optim.temporal_decoupled import optimize_temporal_decoupled
+assert "optimize_temporal_decoupled" in list_optimizers()
+configured = create_optimizer("optimize_temporal_decoupled", decision_time=0.5)
+assert configured.func is optimize_temporal_decoupled
+assert configured.keywords == {{"decision_time": 0.5}}
+"""
+    subprocess.run([sys.executable, "-c", script], check=True, capture_output=True, text=True)
