@@ -420,6 +420,7 @@ _SPECIALIST_CAPABILITIES = {
 def _optimizer(spec: ProblemSpec, name: str) -> ComponentSelection:
     if name in (
         "optimize_acqf_at_time",
+        "optimize_temporal_alternating",
         "optimize_temporal_discrete",
         "optimize_temporal_hamming",
         "optimize_temporal_safe_acqf",
@@ -427,6 +428,11 @@ def _optimizer(spec: ProblemSpec, name: str) -> ComponentSelection:
         reasons = []
         if spec.decoupled:
             reasons.append("requires a dedicated masked optimizer for decoupled evaluations")
+        if name == "optimize_temporal_alternating":
+            if spec.input_type is not InputType.MIXED:
+                reasons.append("requires continuous and discrete decision coordinates")
+            if spec.q != 1:
+                reasons.append("alternating local search supports q=1 only")
         if name == "optimize_temporal_hamming":
             if spec.input_type is not InputType.MIXED:
                 reasons.append("requires discrete decision coordinates and continuous time")
@@ -437,7 +443,9 @@ def _optimizer(spec: ProblemSpec, name: str) -> ComponentSelection:
             "validate fixed context coordinates and candidate constraints",
             "temporal one-shot optimization is not supported",
         ]
-        if name == "optimize_temporal_discrete":
+        if name == "optimize_temporal_alternating":
+            conditions.append("requires feasible full-input restart points")
+        elif name == "optimize_temporal_discrete":
             conditions.append("requires a finite decision-only pool and permutation budget")
         elif name == "optimize_temporal_hamming":
             conditions.append("requires discrete initial points and optional Hamming region")
