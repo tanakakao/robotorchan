@@ -534,3 +534,48 @@ result = backtest_forecast(
 分類の場合は `observation_kind="binary"` / `"multiclass"` / `"ordinal"` を指定します。
 多クラス・順序回帰では num_classes を指定し、順序回帰の評価は順位を考慮します。
 外部で学習済みのモデルや特徴量に未来情報が含まれるかまでは検査できません。
+
+
+### Factory と予測評価の実行例
+
+動的 GP の Builder と既存の fit を利用する場合、各起点で未到着・欠測行を除外します。
+次の例は時刻と既知の外生特徴量を入力とする回帰です。
+
+```python
+import torch
+
+from robotorchan.models import create_model
+from robotorchan.workflow import backtest_forecast, forecast
+
+times = torch.linspace(0, 1, 20, dtype=torch.double)
+values = (3 * times).sin()[:, None]
+available_times = times.clone()
+available_times[4] = times[8]
+
+
+def predictor(past_times, past_values, future_times):
+    valid = torch.isfinite(past_values).all(-1)
+    t = past_times[valid]
+    X = torch.stack((t, t.square()), dim=-1)
+    model = create_model(
+        "make_dynamic_gp", X, past_values[valid], decision_time=past_times[-1]
+    )
+    model.fit()
+    model.eval()
+    query = torch.stack((future_times, future_times.square()), dim=-1)
+    with torch.no_grad():
+        return forecast(model, query, num_samples=128)
+
+
+result = backtest_forecast(
+    times, values, predictor=predictor, origins=[6, 10, 14],
+    horizons=3, available_times=available_times,
+)
+print(result.metrics.rmse)
+print(result.metrics.crps)
+```
+
+外生特徴量はこの例のように起点で既知の値、または起点で生成した予測シナリオを使います。
+到着時刻が起点より後の目的変数は学習に含めません。
+分類・順序回帰の場合も既存の分類モデル Factory と fit を利用し、
+確率予測には method="classification" を指定します。
