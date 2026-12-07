@@ -63,6 +63,7 @@ _BASE_NAMES = frozenset(
     }
 )
 
+
 @dataclass(frozen=True, slots=True)
 class AcquisitionBuilderRegistryEntry:
     """Argument-dependent acquisition contract, separate from class metadata."""
