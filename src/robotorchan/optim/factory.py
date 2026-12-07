@@ -127,6 +127,30 @@ _TEMPORAL_OPTIMIZERS = {
             ("local search", "caller supplies known evaluation and pending history"),
         ),
         TemporalOptimizerRegistryEntry(
+            "optimize_temporal_mixed_fidelity",
+            "robotorchan.optim.temporal_mixed_fidelity",
+            "masked acquisition, bounds, masks, fidelity levels and budget",
+            "candidate batch, paid mask, ranking score and reservation cost",
+            None,
+            (
+                "row-specific fidelity; finite ordered assignments",
+                "fixed or scenario costs; no ledger charge",
+                "no one-shot acquisitions",
+            ),
+        ),
+        TemporalOptimizerRegistryEntry(
+            "optimize_temporal_output_fidelity",
+            "robotorchan.optim.temporal_output_fidelity",
+            "masked acquisition, shared design bounds, masks, fidelity levels and budget",
+            "shared designs, paid masks, output fidelities, score and reservation cost",
+            None,
+            (
+                "output-specific fidelities; unselected outputs have NaN fidelity",
+                "constraints apply to expanded rows; no interpoint constraints",
+                "fixed or scenario costs; no ledger charge; no one-shot acquisitions",
+            ),
+        ),
+        TemporalOptimizerRegistryEntry(
             "optimize_temporal_safe_acqf",
             "robotorchan.optim.temporal_safe",
             "acquisition, safety model, bounds and continuous safety constraints",
