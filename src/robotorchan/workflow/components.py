@@ -62,6 +62,55 @@ def _unknown(name: str) -> ComponentSelection:
 
 
 def _special_model(spec: ProblemSpec, name: str) -> ComponentSelection:
+    if name in (
+        "CensoredSingleTaskGP",
+        "ColoredNoiseStateSpaceGP",
+        "GPStateSpaceModel",
+        "LongFormatMultiOutputGP",
+        "MultiOutputColoredNoiseStateSpaceGP",
+        "MultiOutputStateSpaceMaternGP",
+        "ScenarioMomentGP",
+        "StateSpaceMaternGP",
+        "StreamingVariationalGP",
+        "TemporalBinaryGraphGP",
+    ):
+        reasons = []
+        if spec.observation_kind is not ObservationKind.REGRESSION:
+            reasons.append("requires regression observations")
+        if spec.preference or spec.multi_fidelity:
+            reasons.append("no verified preference or multi-fidelity constructor path")
+        scalar = name in (
+            "StateSpaceMaternGP",
+            "ColoredNoiseStateSpaceGP",
+            "StreamingVariationalGP",
+            "CensoredSingleTaskGP",
+            "TemporalBinaryGraphGP",
+        )
+        if scalar and spec.output_type is OutputType.MULTI:
+            reasons.append("requires scalar observations")
+        if name == "TemporalBinaryGraphGP" and spec.input_type is not InputType.MIXED:
+            reasons.append("requires continuous time and binary decision coordinates")
+        if name in (
+            "GPStateSpaceModel",
+            "MultiOutputColoredNoiseStateSpaceGP",
+            "MultiOutputStateSpaceMaternGP",
+            "ColoredNoiseStateSpaceGP",
+            "StateSpaceMaternGP",
+        ):
+            reasons.append("use dedicated temporal inference or forecasting workflow")
+        conditions = {
+            "CensoredSingleTaskGP": "requires censoring bounds and known measurement noise",
+            "ColoredNoiseStateSpaceGP": "requires ordered temporal observations and noise model",
+            "GPStateSpaceModel": "requires transition GP and explicit state observation model",
+            "LongFormatMultiOutputGP": "requires scalar Gaussian task-indexed base model",
+            "MultiOutputColoredNoiseStateSpaceGP": "requires aligned multivariate temporal data",
+            "MultiOutputStateSpaceMaternGP": "requires aligned multivariate temporal data",
+            "ScenarioMomentGP": "requires trained base model and valid perturbation scenarios",
+            "StateSpaceMaternGP": "requires ordered scalar time series",
+            "StreamingVariationalGP": "requires evaluated scalar untransformed Gaussian SVGP",
+            "TemporalBinaryGraphGP": "requires binary decisions and explicit continuous time",
+        }
+        return _result(name, reasons, (conditions[name], "check temporal posterior contract"))
     if name in ("BOCSSurrogate", "COMBOSurrogate", "RGPEModel", "InterventionGPSurrogate"):
         reasons = []
         if spec.observation_kind is not ObservationKind.REGRESSION:
