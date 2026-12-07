@@ -194,3 +194,37 @@ def test_timed_decoupled_proposer_filters_outputs_and_reserves_budget(monkeypatc
     assert candidate.evaluation_time == 0.5
     assert seen[0]["a"][1].tolist() == [[1.0]]
     assert seen[0]["b"][1].shape == (0, 1)
+
+
+def test_timed_retry_reschedules_only_missing_outputs():
+    study = create_study(
+        search_space={"x": (0.0, 1.0), "t": (0.0, 10.0)},
+        context_names=("t",),
+        output_names=("a", "b"),
+        decoupled_proposer=lambda *args, **kwargs: None,
+    )
+    trial = study.add_trial(
+        {"x": 0.5, "t": 2.0},
+        evaluation_mask=("a", "b"),
+        decision_time=1.0,
+        evaluation_time=2.0,
+    )
+    study.start_trial(trial.number)
+    from robotorchan.study.trial import TrialState
+
+    study.tell(
+        trial,
+        observations={"a": 1.0},
+        output_available_times={"a": 3.0},
+        state=TrialState.FAIL,
+    )
+    with pytest.raises(ValueError, match="valid new"):
+        study.retry_failed(trial.number)
+    retry = study.retry_failed(
+        trial.number, decision_time=4.0, evaluation_time=5.0, time_name="t"
+    )
+    assert retry.params == {"x": 0.5, "t": 5.0}
+    assert retry.evaluation_mask == ("b",)
+    assert retry.decision_time == 4.0
+    assert retry.evaluation_time == 5.0
+    assert study.get_trial(trial.number).observations == {"a": 1.0}

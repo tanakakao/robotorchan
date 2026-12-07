@@ -429,13 +429,43 @@ class Study:
             for row, flags in zip(points, mask.tolist(), strict=True)
         )
 
-    def retry_failed(self, number: int) -> Trial:
+    def retry_failed(
+        self,
+        number: int,
+        *,
+        decision_time: float | None = None,
+        evaluation_time: float | None = None,
+        time_name: str | None = None,
+    ) -> Trial:
         """Register a new trial for only the failed trial's unobserved outputs."""
         current = self.get_trial(number)
         if current.state is not TrialState.FAIL or not current.evaluation_mask:
             raise ValueError("Retry requires a failed decoupled trial.")
-        if current.evaluation_time is not None:
-            raise ValueError("Timed retries require a newly scheduled evaluation.")
+        params = dict(current.params)
+        timed = current.evaluation_time is not None
+        if timed:
+            if (
+                any(
+                    isinstance(t, bool) or not isinstance(t, (int, float)) or not isfinite(t)
+                    for t in (decision_time, evaluation_time)
+                )
+                or evaluation_time < decision_time
+                or decision_time < current.evaluation_time
+                or any(
+                    t.decision_time is None or t.decision_time > decision_time
+                    for t in self.trials
+                )
+            ):
+                raise ValueError("Timed retries require valid new decision and evaluation times.")
+            if time_name not in self.context_names or any(
+                t.params[time_name] != t.evaluation_time for t in self.trials
+            ):
+                raise ValueError("Retry requires the original time context coordinate.")
+            if any(t > decision_time for t in current.output_available_times.values()):
+                raise ValueError("Retry cannot precede recorded partial observation arrivals.")
+            params[time_name] = evaluation_time
+        elif any(t is not None for t in (decision_time, evaluation_time, time_name)):
+            raise ValueError("Untimed retries cannot specify clocks.")
         remaining = tuple(n for n in current.evaluation_mask if n not in current.observations)
         if not remaining:
             raise ValueError("No unobserved outputs remain.")
@@ -443,7 +473,13 @@ class Study:
         if check_budget is not None:
             check_budget(self.trials, remaining)
         return self.start_trial(
-            self._register_trial(current.params, evaluation_mask=remaining).number
+            self._register_trial(
+                params,
+                evaluation_mask=remaining,
+                decision_time=decision_time,
+                evaluation_time=evaluation_time,
+                check_constraints=True,
+            ).number
         )
 
     def ask_contexts(self, contexts: list[Mapping[str, float]]) -> tuple[Trial, ...]:

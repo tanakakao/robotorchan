@@ -146,9 +146,7 @@ def create_decoupled_proposer(
         def unresolved(trial, name):
             if name not in trial.evaluation_mask or arrived(trial, name):
                 return False
-            return trial.state is TrialState.RUNNING or (
-                temporal and name in trial.observations
-            )
+            return trial.state is TrialState.RUNNING or (temporal and name in trial.observations)
 
         pending = [t for t in history if any(unresolved(t, name) for name in outputs)]
         if not (allow_pending or pending_fantasies) and pending:
@@ -179,10 +177,7 @@ def create_decoupled_proposer(
                 [[trial.params[key] for key in parameters] for trial in pending]
             )
             pending_mask = torch.tensor(
-                [
-                    [unresolved(t, name) for name in outputs]
-                    for t in pending
-                ],
+                [[unresolved(t, name) for name in outputs] for t in pending],
                 dtype=torch.bool,
                 device=bounds.device,
             )

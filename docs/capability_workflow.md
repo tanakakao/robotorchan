@@ -604,7 +604,7 @@ with only the requested arrived value, its arrival time and its recorded cost.
 These are training views, not full trial lifecycle records; use Study.trials
 for storage and resume. DataFrame exports include clock columns when timestamped
 trials exist. Timed decoupled candidate generation uses the existing proposer with temporal=True.
-Retry scheduling is not yet enabled.
+Timed retries require explicit new decision and evaluation clocks.
 
 The existing create_decoupled_proposer accepts temporal=True with fixed per-output
 costs and a total budget. Its model factory receives only arrived training pairs;
@@ -612,3 +612,7 @@ pending_fantasies uses the output-specific unresolved mask, including recorded b
 not yet available values. The existing ledger accounts for all recorded actual
 costs and outstanding running reservations. This is a current ledger, not a
 historical cost replay. Fidelity-dependent reservations are not yet supported.
+
+Use `study.retry_failed(number, decision_time=4.0, evaluation_time=5.0, time_name="t")`
+to reschedule only missing outputs, preserving other coordinates and the original
+partial observations. Existing retry budget checks and candidate constraints apply.
