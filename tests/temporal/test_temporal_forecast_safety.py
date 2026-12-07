@@ -64,9 +64,7 @@ def test_forecast_constrained_hypervolume_with_all_scenario_safety(q):
         raw_samples=128,
         seed=19,
     )
-    points, score = optimize_temporal_safe_acqf(
-        acquisition, safety_model, bounds, safety, **kwargs
-    )
+    points, score = optimize_temporal_safe_acqf(acquisition, safety_model, bounds, safety, **kwargs)
     configured = create_optimizer("optimize_temporal_safe_acqf", **kwargs)
     actual, actual_score = configured(acquisition, safety_model, bounds, safety)
     torch.testing.assert_close(actual, points)
