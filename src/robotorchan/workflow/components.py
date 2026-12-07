@@ -418,6 +418,34 @@ _SPECIALIST_CAPABILITIES = {
 
 
 def _optimizer(spec: ProblemSpec, name: str) -> ComponentSelection:
+    if name in (
+        "optimize_acqf_at_time",
+        "optimize_temporal_discrete",
+        "optimize_temporal_hamming",
+        "optimize_temporal_safe_acqf",
+    ):
+        reasons = []
+        if spec.decoupled:
+            reasons.append("requires a dedicated masked optimizer for decoupled evaluations")
+        if name == "optimize_temporal_hamming":
+            if spec.input_type is not InputType.MIXED:
+                reasons.append("requires discrete decision coordinates and continuous time")
+            if spec.q != 1:
+                reasons.append("Hamming local search supports q=1 only")
+        conditions = [
+            "requires explicit decision and target times and available-observation model",
+            "validate fixed context coordinates and candidate constraints",
+            "temporal one-shot optimization is not supported",
+        ]
+        if name == "optimize_temporal_discrete":
+            conditions.append("requires a finite decision-only pool and permutation budget")
+        elif name == "optimize_temporal_hamming":
+            conditions.append("requires discrete initial points and optional Hamming region")
+        elif name == "optimize_temporal_safe_acqf":
+            conditions.append("requires safety model and all-scenario posterior screening")
+        else:
+            conditions.append("validate the selected backend and mixed variable assignments")
+        return _result(name, reasons, tuple(conditions))
     if name == "optimize_temporal_decoupled":
         reasons = [] if spec.decoupled else ["requires decoupled evaluations"]
         return _result(
