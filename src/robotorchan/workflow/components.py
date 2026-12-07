@@ -3,7 +3,11 @@
 from dataclasses import dataclass
 from enum import StrEnum
 
-from robotorchan.acquisition.registry import ACQUISITION_REGISTRY, TEMPORAL_MASKED_ACQUISITIONS
+from robotorchan.acquisition.registry import (
+    ACQUISITION_REGISTRY,
+    TEMPORAL_ACQUISITIONS,
+    TEMPORAL_MASKED_ACQUISITIONS,
+)
 from robotorchan.models.capabilities import InputType, ObservationType, TaskType
 from robotorchan.models.classification.registry import CLASSIFICATION_MODEL_REGISTRY
 from robotorchan.models.registry import MODEL_REGISTRY
@@ -77,6 +81,16 @@ def _special_model(spec: ProblemSpec, name: str) -> ComponentSelection:
         reasons = []
         if spec.observation_kind is not ObservationKind.REGRESSION:
             reasons.append("requires regression observations")
+        if not spec.temporal and name in (
+            "ColoredNoiseStateSpaceGP",
+            "GPStateSpaceModel",
+            "MultiOutputColoredNoiseStateSpaceGP",
+            "MultiOutputStateSpaceMaternGP",
+            "StateSpaceMaternGP",
+            "StreamingVariationalGP",
+            "TemporalBinaryGraphGP",
+        ):
+            reasons.append("requires a temporal problem")
         if spec.preference or spec.multi_fidelity:
             reasons.append("no verified preference or multi-fidelity constructor path")
         scalar = name in (
@@ -344,6 +358,8 @@ def _special_acquisition(spec: ProblemSpec, name: str) -> ComponentSelection:
 
 
 def _acquisition(spec: ProblemSpec, name: str) -> ComponentSelection:
+    if name in TEMPORAL_ACQUISITIONS and not spec.temporal:
+        return _result(name, ["requires a temporal problem"])
     entry = ACQUISITION_REGISTRY.get(name)
     if entry is None or name in (
         "qHypervolumeKnowledgeGradient",
@@ -418,6 +434,10 @@ _SPECIALIST_CAPABILITIES = {
 
 
 def _optimizer(spec: ProblemSpec, name: str) -> ComponentSelection:
+    from robotorchan.optim.factory import list_temporal_optimizers
+
+    if name in list_temporal_optimizers() and not spec.temporal:
+        return _result(name, ["requires a temporal problem"])
     if name in (
         "optimize_acqf_at_time",
         "optimize_temporal_alternating",

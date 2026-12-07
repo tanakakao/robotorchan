@@ -13,7 +13,11 @@ from robotorchan.acquisition.optimizer_compatibility import (
     CandidateOptimizer,
     check_acquisition_optimizer_compatibility,
 )
-from robotorchan.acquisition.registry import ACQUISITION_REGISTRY, TEMPORAL_MASKED_ACQUISITIONS
+from robotorchan.acquisition.registry import (
+    ACQUISITION_REGISTRY,
+    TEMPORAL_ACQUISITIONS,
+    TEMPORAL_MASKED_ACQUISITIONS,
+)
 from robotorchan.models.capabilities import InputType
 from robotorchan.models.classification.registry import CLASSIFICATION_MODEL_REGISTRY
 from robotorchan.models.registry import MODEL_REGISTRY
@@ -41,6 +45,8 @@ def recommend_compatible_workflows(spec: ProblemSpec) -> tuple[Recommendation, .
     for model_name in models:
         for acquisition_name, entry in ACQUISITION_REGISTRY.items():
             capabilities = entry.capabilities
+            if acquisition_name in TEMPORAL_ACQUISITIONS and not spec.temporal:
+                continue
             if acquisition_name in TEMPORAL_MASKED_ACQUISITIONS:
                 continue  # This legacy selector does not represent temporal optimizer contracts.
             expected_purpose = (
@@ -356,6 +362,8 @@ def recommend(
             optimizer = "optimize_temporal_decoupled"
         else:
             optimizer = "optimize_acqf_decoupled" if spec.decoupled else "botorch"
+            if spec.temporal and not spec.decoupled:
+                optimizer = "optimize_acqf_at_time"
     if model == "auto":
         models = import_module("robotorchan.models")
         model_names = models.list_models()

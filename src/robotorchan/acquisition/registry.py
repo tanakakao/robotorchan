@@ -715,3 +715,18 @@ ACQUISITION_REGISTRY["TemporalDecoupledParticleKnowledgeGradient"] = Acquisition
         "finite particle estimates may be negative",
     ),
 )
+
+
+# Dedicated temporal acquisitions are discoverable through the factory, but
+# require an explicit temporal problem in capability-aware workflows.
+TEMPORAL_ACQUISITIONS = frozenset(
+    name for name in ACQUISITION_REGISTRY if name.startswith("Temporal")
+) | frozenset(
+    {
+        "ForecastAwareAcquisition",
+        "TemporalCostAwareAcquisition",
+        "TemporalRobustAcquisition",
+        "TemporalBinaryRobustAcquisition",
+        "TemporalCategoricalRobustAcquisition",
+    }
+)

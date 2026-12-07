@@ -49,6 +49,7 @@ class ProblemSpec:
     candidate_constrained: bool = False
     decoupled: bool = False
     masked_pending: bool = False
+    temporal: bool = False
 
     @classmethod
     def from_variable_space(

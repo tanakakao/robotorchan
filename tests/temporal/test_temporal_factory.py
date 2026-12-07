@@ -362,7 +362,12 @@ def test_acquisition_builder_invalid_arguments_preserved():
 )
 def test_temporal_masked_workflow_contract(name, model, purpose):
     spec = ProblemSpec(
-        purpose=purpose, output_type="multi", decoupled=True, masked_pending=True, q=2
+        purpose=purpose,
+        output_type="multi",
+        decoupled=True,
+        masked_pending=True,
+        q=2,
+        temporal=True,
     )
     result = check_compatibility(
         spec, model=model, acquisition=name, optimizer="optimize_temporal_decoupled"
@@ -484,6 +489,7 @@ def test_temporal_fidelity_optimizer_compatibility(optimizer, multi_fidelity):
         decoupled=True,
         masked_pending=True,
         multi_fidelity=multi_fidelity,
+        temporal=True,
         candidate_constrained=True,
         q=2,
     )
@@ -507,7 +513,7 @@ def test_temporal_fidelity_optimizer_compatibility(optimizer, multi_fidelity):
     "optimizer", ["optimize_temporal_mixed_fidelity", "optimize_temporal_output_fidelity"]
 )
 def test_temporal_fidelity_optimizer_rejects_scalar_workflow(optimizer):
-    spec = ProblemSpec(purpose="bayesian_optimization", multi_fidelity=True)
+    spec = ProblemSpec(purpose="bayesian_optimization", multi_fidelity=True, temporal=True)
     result = check_compatibility(
         spec,
         model="SingleTaskGP",
