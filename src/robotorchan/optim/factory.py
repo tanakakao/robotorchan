@@ -27,6 +27,7 @@ from robotorchan.optim.decoupled import optimize_acqf_decoupled
 from robotorchan.optim.dispatch import optimize_acqf
 from robotorchan.optim.one_shot.mixed import optimize_mixed_one_shot_acqf
 from robotorchan.optim.safe import optimize_safe_acqf
+from robotorchan.optim.temporal_decoupled import optimize_temporal_decoupled
 
 # Dedicated APIs retain their actual names and signatures. They are not
 # additional scalar dispatcher names or duplicate capability descriptors.
@@ -49,6 +50,7 @@ _SPECIALISTS = {
         optimize_vector_nsga2_mixed,
         optimize_mixed_one_shot_acqf,
         optimize_safe_acqf,
+        optimize_temporal_decoupled,
         ContextualOptimizer,
     )
 }
