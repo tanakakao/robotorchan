@@ -13,7 +13,7 @@ from robotorchan.acquisition.optimizer_compatibility import (
     CandidateOptimizer,
     check_acquisition_optimizer_compatibility,
 )
-from robotorchan.acquisition.registry import ACQUISITION_REGISTRY
+from robotorchan.acquisition.registry import ACQUISITION_REGISTRY, TEMPORAL_MASKED_ACQUISITIONS
 from robotorchan.models.capabilities import InputType
 from robotorchan.models.classification.registry import CLASSIFICATION_MODEL_REGISTRY
 from robotorchan.models.registry import MODEL_REGISTRY
@@ -41,6 +41,8 @@ def recommend_compatible_workflows(spec: ProblemSpec) -> tuple[Recommendation, .
     for model_name in models:
         for acquisition_name, entry in ACQUISITION_REGISTRY.items():
             capabilities = entry.capabilities
+            if acquisition_name in TEMPORAL_MASKED_ACQUISITIONS:
+                continue  # This legacy selector does not represent temporal optimizer contracts.
             expected_purpose = (
                 AcquisitionPurpose.BAYESIAN_OPTIMIZATION
                 if spec.purpose is ProblemPurpose.BAYESIAN_OPTIMIZATION
@@ -137,7 +139,12 @@ def check_compatibility(
             masked_entry is None or not masked_entry.capabilities.supports_masked_pending
         ):
             reasons.append("requires masked pending evaluation support")
-        if optimizer != "optimize_acqf_decoupled" or search_strategy is not None:
+        required_optimizer = (
+            "optimize_temporal_decoupled"
+            if acquisition in TEMPORAL_MASKED_ACQUISITIONS
+            else "optimize_acqf_decoupled"
+        )
+        if optimizer != required_optimizer or search_strategy is not None:
             reasons.append("requires the dedicated decoupled optimizer without a search strategy")
         conditions.append("validate output-specific training data and evaluation masks")
     for group in (
@@ -158,7 +165,16 @@ def check_compatibility(
     model_id = _model_registry_id(model)
     registered_model = model_id in MODEL_REGISTRY or model_id in CLASSIFICATION_MODEL_REGISTRY
     entry = ACQUISITION_REGISTRY.get(acquisition)
-    if registered_model and entry is not None:
+    if acquisition in TEMPORAL_MASKED_ACQUISITIONS:
+        gaussian = acquisition in (
+            "TemporalDecoupledInformationGain",
+            "TemporalDecoupledKnowledgeGradient",
+        )
+        expected_model = "ModelListGP" if gaussian else "HeterogeneousModel"
+        if model != expected_model:
+            reasons.append(f"requires {expected_model} for temporal masked acquisition")
+        conditions.append("validate independent child posteriors and temporal arrival history")
+    elif registered_model and entry is not None:
         pair = check_model_acquisition_compatibility(
             model_id, acquisition, multi_output=spec.output_type is OutputType.MULTI
         )
@@ -202,7 +218,10 @@ def check_compatibility(
             backend = CandidateOptimizer.MIXED_ONE_SHOT
         elif optimizer in ("random", "sobol", "de", "ga", "cmaes", "pso"):
             backend = CandidateOptimizer.DERIVATIVE_FREE
-        elif optimizer == "optimize_acqf_decoupled" and entry.capabilities.requires_derivative_free:
+        elif (
+            optimizer in ("optimize_acqf_decoupled", "optimize_temporal_decoupled")
+            and entry.capabilities.requires_derivative_free
+        ):
             backend = CandidateOptimizer.DERIVATIVE_FREE
             conditions.append("select a derivative-free backend in the decoupled optimizer")
         elif (
@@ -293,7 +312,10 @@ def recommend(
 ) -> tuple[WorkflowRecommendation, ...]:
     """Enumerate unranked candidates; use auto to enumerate optimizer or strategy names."""
     if optimizer is None and search_strategy is None:
-        optimizer = "optimize_acqf_decoupled" if spec.decoupled else "botorch"
+        if acquisition in TEMPORAL_MASKED_ACQUISITIONS and spec.decoupled:
+            optimizer = "optimize_temporal_decoupled"
+        else:
+            optimizer = "optimize_acqf_decoupled" if spec.decoupled else "botorch"
     if model == "auto":
         models = import_module("robotorchan.models")
         model_names = models.list_models()
