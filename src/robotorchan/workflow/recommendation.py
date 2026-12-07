@@ -372,9 +372,7 @@ def recommend(
         acquisition_names = list_acquisitions()
     elif acquisition is None:
         acquisition_names = (
-            ("ForecastAwareAcquisition",)
-            if spec.forecast_context
-            else tuple(ACQUISITION_REGISTRY)
+            ("ForecastAwareAcquisition",) if spec.forecast_context else tuple(ACQUISITION_REGISTRY)
         )
     else:
         acquisition_names = (acquisition,)
