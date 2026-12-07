@@ -8,6 +8,7 @@ import torch
 from robotorchan.acquisition.forecast import make_forecast_logehvi
 from robotorchan.acquisition.temporal_robust import TemporalRobustAcquisition
 from robotorchan.models.temporal.multiobjective import make_dynamic_model_list
+from robotorchan.optim import create_optimizer
 from robotorchan.optim.constraints.contracts import CandidateConstraints
 from robotorchan.optim.domains.variable_space import MixedVariableSpace
 from robotorchan.optim.temporal_combinatorial import discrete_scenario_constraints
@@ -52,11 +53,7 @@ def test_forecast_constrained_hypervolume_with_all_scenario_safety(q):
     constraints = CandidateConstraints(
         inequality_constraints=((torch.tensor([1, 2]), X.new_tensor([1, -0.1]), 0.1),)
     )
-    points, score = optimize_temporal_safe_acqf(
-        acquisition,
-        safety_model,
-        bounds,
-        safety,
+    kwargs = dict(
         decision_time=0.4,
         target_time=0.6,
         context_indices=(2,),
@@ -67,6 +64,13 @@ def test_forecast_constrained_hypervolume_with_all_scenario_safety(q):
         raw_samples=128,
         seed=19,
     )
+    points, score = optimize_temporal_safe_acqf(
+        acquisition, safety_model, bounds, safety, **kwargs
+    )
+    configured = create_optimizer("optimize_temporal_safe_acqf", **kwargs)
+    actual, actual_score = configured(acquisition, safety_model, bounds, safety)
+    torch.testing.assert_close(actual, points)
+    torch.testing.assert_close(actual_score, score)
     assert points.shape == (q, 3)
     assert torch.all(points[:, 0] == 0.6)
     assert torch.all(points[:, 2] == 0)
