@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import inspect
 from collections.abc import Callable
+from dataclasses import dataclass
 from importlib import import_module
 from typing import Any, TypeVar, overload
 
@@ -62,6 +63,82 @@ _BASE_NAMES = frozenset(
     }
 )
 
+@dataclass(frozen=True, slots=True)
+class AcquisitionBuilderRegistryEntry:
+    """Argument-dependent acquisition contract, separate from class metadata."""
+
+    name: str
+    module: str
+    description: str
+    limitations: tuple[str, ...]
+
+
+def _builder_entry(
+    name: str, module: str, description: str, limitation: str
+) -> AcquisitionBuilderRegistryEntry:
+    return AcquisitionBuilderRegistryEntry(
+        name, f"robotorchan.acquisition.{module}", description, (limitation,)
+    )
+
+
+ACQUISITION_BUILDER_REGISTRY = {
+    entry.name: entry
+    for entry in (
+        _builder_entry(
+            "make_dynamic_acquisition",
+            "dynamic",
+            "Scalar target-time UCB or LogEI.",
+            "EI needs exactly one threshold or reference set; q selects analytic or MC.",
+        ),
+        _builder_entry(
+            "make_forecast_logei",
+            "forecast",
+            "Scenario-specific plug-in LogEI with shared decisions.",
+            "Supply feasible same-time references; aggregate improvement in linear space.",
+        ),
+        _builder_entry(
+            "make_temporal_logehvi",
+            "temporal_multiobjective",
+            "Native target-time constrained qLogEHVI.",
+            "Maximization; predicted Pareto partition; residual constraints <= 0.",
+        ),
+        _builder_entry(
+            "make_forecast_logehvi",
+            "forecast",
+            "Scenario-specific native constrained qLogEHVI.",
+            "Shared feasible target-time pool and reference point; log aggregation.",
+        ),
+        _builder_entry(
+            "make_temporal_classification_acquisition",
+            "temporal_classification",
+            "Entropy, margin, BALD, probability variance or latent straddle.",
+            "Joint BALD requires classes**q <= 256; straddle is binary only.",
+        ),
+    )
+}
+
+
+def list_acquisition_builders() -> tuple[str, ...]:
+    """List named builders separately from concrete acquisition classes."""
+    return tuple(sorted(ACQUISITION_BUILDER_REGISTRY))
+
+
+def get_acquisition_builder_registry_entry(name: str, /) -> AcquisitionBuilderRegistryEntry:
+    """Return immutable builder metadata without constructing an acquisition."""
+    return ACQUISITION_BUILDER_REGISTRY[name]
+
+
+def get_acquisition_builder(name: str, /) -> Callable[..., AcquisitionFunction]:
+    """Resolve the original public builder."""
+    try:
+        entry = get_acquisition_builder_registry_entry(name)
+    except KeyError as error:
+        raise KeyError(
+            f"Unknown acquisition builder {name!r}. Use list_acquisition_builders()."
+        ) from error
+    return getattr(import_module(entry.module), name)
+
+
 T = TypeVar("T")
 
 
@@ -119,10 +196,14 @@ def create_acquisition(acquisition: str, /, *args: Any, **kwargs: Any) -> Acquis
 def create_acquisition(
     acquisition: str | Callable[..., T], /, *args: Any, **kwargs: Any
 ) -> AcquisitionFunction | T:
-    """Forward constructor arguments unchanged; do not fit or select a sampler."""
-    constructor = (
-        get_acquisition_class(acquisition) if isinstance(acquisition, str) else acquisition
-    )
+    """Forward arguments to the original class or builder without extra transformations."""
+    if isinstance(acquisition, str):
+        if acquisition in ACQUISITION_BUILDER_REGISTRY:
+            constructor = get_acquisition_builder(acquisition)
+        else:
+            constructor = get_acquisition_class(acquisition)
+    else:
+        constructor = acquisition
     if not callable(constructor):
         raise TypeError("acquisition must be a registered name, class or callable")
     return constructor(*args, **kwargs)
