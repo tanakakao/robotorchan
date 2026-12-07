@@ -393,3 +393,25 @@ Forecast / Robust / Cost-awareはラップされた獲得関数の制約を継�
 時間・Context・到着・部分測定の契約は専用の探索APIと合わせて使用する。
 実行可能な利用例と詳細設定は[Notebook 91](../examples/notebooks/91_temporal_factory.ipynb)、
 低層APIの詳細は[Dynamic BOガイド](guide/dynamic_bo.md)を参照。
+
+
+### Temporal acquisition builders
+
+list_acquisition_builders / get_acquisition_builder は構築関数専用の検索API。
+get_acquisition_builder_registry_entry は引数依存の構築契約を返す。
+create_acquisition には以下のBuilder名も渡せる。
+
+| Builder | 主な条件 |
+|---|---|
+| make_dynamic_acquisition | scalar UCB / LogEI、qに応じたanalytic / MC |
+| make_forecast_logei | シナリオ別の予測基準値、共通の実行可能参照候補 |
+| make_temporal_logehvi | 同一目標時刻の予測Pareto集合、目的・制約出力の指定 |
+| make_forecast_logehvi | シナリオ別の予測Pareto集合、共通参照点 |
+| make_temporal_classification_acquisition | 分類モデル、method、q、必要な確率サンプル |
+
+LogEIではbest_fとreference_Xのいずれか一方のみ指定する。
+分類BALDではクラス数のq乗が256以下である必要があり、
+latent straddleは二値分類用である。
+詳細な実行例は[Notebook 91](../examples/notebooks/91_temporal_factory.ipynb)、
+[Notebook 83](../examples/notebooks/83_dynamic_multiobjective.ipynb)、
+[Notebook 87](../examples/notebooks/87_temporal_contextual_bo_al.ipynb)を参照。
