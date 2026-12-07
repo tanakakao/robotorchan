@@ -12,7 +12,10 @@ from robotorchan.acquisition.temporal_active import (
     TemporalConditionalInformationGain,
     TemporalConditionalVarianceReduction,
 )
+from robotorchan.models import create_model, get_model_class, list_models
+from robotorchan.models.temporal.combinatorial import TemporalBinaryGraphGP
 from robotorchan.models.temporal.dynamic import make_dynamic_gp
+from robotorchan.models.temporal.state_space import StateSpaceMaternGP
 
 
 @pytest.mark.parametrize(
@@ -59,3 +62,48 @@ def test_temporal_factory_preserves_conditional_information(constructor):
     for q in (1, 2):
         points = X.new_tensor([[0.6, 0.3], [0.6, 0.8]])[:q]
         torch.testing.assert_close(factory(points), direct(points))
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "CensoredSingleTaskGP",
+        "ColoredNoiseStateSpaceGP",
+        "GPStateSpaceModel",
+        "LongFormatMultiOutputGP",
+        "MultiOutputColoredNoiseStateSpaceGP",
+        "MultiOutputStateSpaceMaternGP",
+        "ScenarioMomentGP",
+        "StateSpaceMaternGP",
+        "StreamingVariationalGP",
+        "TemporalBinaryGraphGP",
+    ],
+)
+def test_temporal_model_class_discovery(name):
+    assert name in list_models()
+    assert get_model_class(name).__name__ == name
+    assert "WeightedVariationalELBO" not in list_models()
+
+
+def test_state_space_factory_preserves_posterior():
+    X = torch.tensor([[0.0], [0.2], [0.4]], dtype=torch.double)
+    Y = X.sin()
+    kwargs = dict(lengthscale=0.3, outputscale=1.0, noise_variance=0.01, mean=0.0)
+    direct = StateSpaceMaternGP(X, Y, **kwargs).eval()
+    factory = create_model("StateSpaceMaternGP", X, Y, **kwargs).eval()
+    assert type(factory) is StateSpaceMaternGP
+    query = X.new_tensor([[0.5], [0.7]])
+    torch.testing.assert_close(factory.posterior(query).mean, direct.posterior(query).mean)
+    torch.testing.assert_close(factory.posterior(query).variance, direct.posterior(query).variance)
+
+
+def test_binary_graph_factory_preserves_posterior():
+    X = torch.tensor([[0.0, 0], [0.2, 1], [0.4, 0]], dtype=torch.double)
+    Y = X[:, 1:2]
+    direct = TemporalBinaryGraphGP(X, Y).eval()
+    factory = create_model("TemporalBinaryGraphGP", X, Y).eval()
+    factory.load_state_dict(direct.state_dict())
+    assert type(factory) is TemporalBinaryGraphGP
+    query = X.new_tensor([[0.5, 0], [0.7, 1]])
+    torch.testing.assert_close(factory.posterior(query).mean, direct.posterior(query).mean)
+    torch.testing.assert_close(factory.posterior(query).variance, direct.posterior(query).variance)
