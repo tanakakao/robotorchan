@@ -452,8 +452,7 @@ class Study:
                 or evaluation_time < decision_time
                 or decision_time < current.evaluation_time
                 or any(
-                    t.decision_time is None or t.decision_time > decision_time
-                    for t in self.trials
+                    t.decision_time is None or t.decision_time > decision_time for t in self.trials
                 )
             ):
                 raise ValueError("Timed retries require valid new decision and evaluation times.")
