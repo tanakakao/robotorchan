@@ -628,3 +628,20 @@ implement continuous fidelity or historical cost replay.
 未完了の試行を含む履歴から Study を復元した場合も、予約済みコストを再計上します。
 観測の到着に伴い予約が実績コストに置き換わります。予算は現在の記録に基づくため、
 過去の意思決定を再現する場合はその時点の履歴スナップショットを使用してください。
+
+
+### 時刻付きStudyによる部分測定の実行手順
+
+[Notebook 91](../examples/notebooks/91_temporal_factory.ipynb) の多忠実度Study例では、既存の `create_study` と `create_decoupled_proposer` を使用します。モデルは独立出力の ModelListGP、獲得関数は `qDecoupledExpectedPredictiveInformationGain`、候補探索は Sobol です。
+
+判断時刻を s、評価時刻を t、出力 j の観測到着時刻を a_j とすると、学習に使用できる観測は a_j <= s を満たすものです。評価時刻は t >= s とし、探索中は固定します。未到着出力は学習値として扱いません。Pending fantasy を使用する場合は出力別マスクで未解決の測定を表現します。
+
+離散忠実度 f と測定マスク m に対する予約費用は、選択された出力の費用 c_j(f) の総和です。残予算は総予算から記録済み実績費用と未完了予約費用を引いた値です。実績費用が報告された場合は推定費用に優先します。情報利得の予測対象は高忠実度に設定できますが、測定候補は予算内の忠実度に限定されます。
+
+1. `context_names=("t",)` と出力名を指定して Study を構築する。
+2. `ask(decision_time=..., evaluation_time=..., time_name="t")` で候補と測定マスクを取得する。
+3. `tell(..., observations=..., output_available_times=...)` で到着した出力を記録する。
+4. 失敗した測定は `retry_failed` に新しい判断・評価時刻を渡して再試行する。
+5. 再起動時は同一構成と `initial_trials=previous_study.trials` で履歴を復元する。
+
+Notebook の例では GP のハイパーパラメータ学習を省略しています。実務では初期履歴も含めて判断時点までに到着したデータのみを用い、前処理と学習を各判断時点で実施してください。履歴復元は現在の台帳の再構成であり、過去時点の費用や乱数状態の厳密な再現ではありません。連続忠実度と出力別忠実度はこの Study 統合の対象外です。
