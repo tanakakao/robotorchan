@@ -22,7 +22,7 @@ from robotorchan.models.capabilities import InputType
 from robotorchan.models.classification.registry import CLASSIFICATION_MODEL_REGISTRY
 from robotorchan.models.registry import MODEL_REGISTRY
 from robotorchan.optim.capabilities import OPTIMIZER_CAPABILITIES
-from robotorchan.optim.factory import create_optimizer, list_optimizers
+from robotorchan.optim.factory import create_optimizer, list_optimizers, list_temporal_optimizers
 from robotorchan.optim.search_factory import list_search_strategies, resolve_search_strategy
 from robotorchan.workflow.components import SelectionStatus, evaluate_component_inventory
 from robotorchan.workflow.problem import ObjectiveType, OutputType, ProblemPurpose, ProblemSpec
@@ -47,7 +47,7 @@ def recommend_compatible_workflows(spec: ProblemSpec) -> tuple[Recommendation, .
             capabilities = entry.capabilities
             if acquisition_name in TEMPORAL_ACQUISITIONS and not spec.temporal:
                 continue
-            if acquisition_name in TEMPORAL_MASKED_ACQUISITIONS:
+            if spec.deadline_aware or acquisition_name in TEMPORAL_MASKED_ACQUISITIONS:
                 continue  # This legacy selector does not represent temporal optimizer contracts.
             expected_purpose = (
                 AcquisitionPurpose.BAYESIAN_OPTIMIZATION
@@ -137,6 +137,12 @@ def check_compatibility(
     reasons: list[str] = []
     conditions: list[str] = []
     unknown = False
+    if spec.temporal:
+        if optimizer is not None and optimizer not in list_temporal_optimizers():
+            reasons.append("requires a temporal optimizer that fixes evaluation time")
+        if search_strategy is not None:
+            reasons.append("no verified time-aware search strategy integration")
+        conditions.append("validate decision time, target time and observation availability")
     if spec.decoupled:
         masked_entry = ACQUISITION_REGISTRY.get(acquisition)
         if masked_entry is None or not masked_entry.capabilities.supports_decoupled:
@@ -151,6 +157,8 @@ def check_compatibility(
             else "optimize_acqf_decoupled"
         )
         allowed_optimizers = {required_optimizer}
+        if spec.temporal and acquisition not in TEMPORAL_MASKED_ACQUISITIONS:
+            reasons.append("requires a temporal masked acquisition for temporal decoupled evaluation")
         if acquisition in TEMPORAL_MASKED_ACQUISITIONS and spec.multi_fidelity:
             allowed_optimizers.update(
                 ("optimize_temporal_mixed_fidelity", "optimize_temporal_output_fidelity")
@@ -167,25 +175,6 @@ def check_compatibility(
         for item in group:
             messages = [f"{item.name}: {reason}" for reason in item.reasons]
             if item.status is SelectionStatus.INCOMPATIBLE:
-                # ModelListGP is a container: the temporal decoupled builder can
-                # populate it with native multi-fidelity GP children.
-                if (
-                    group is inventory.models
-                    and item.name == "ModelListGP"
-                    and spec.decoupled
-                    and spec.multi_fidelity
-                    and acquisition
-                    in (
-                        "TemporalDecoupledInformationGain",
-                        "TemporalDecoupledKnowledgeGradient",
-                    )
-                ):
-                    mismatch = "ModelListGP: multi-fidelity structure does not match the problem"
-                    if mismatch in messages:
-                        messages.remove(mismatch)
-                        conditions.append(
-                            "validate multi-fidelity ModelListGP children and fidelity coordinates"
-                        )
                 reasons.extend(messages)
             elif item.status is SelectionStatus.UNKNOWN:
                 unknown = True
@@ -358,7 +347,7 @@ def recommend(
 ) -> tuple[WorkflowRecommendation, ...]:
     """Enumerate unranked candidates; use auto to enumerate optimizer or strategy names."""
     if optimizer is None and search_strategy is None:
-        if acquisition in TEMPORAL_MASKED_ACQUISITIONS and spec.decoupled:
+        if spec.temporal and spec.decoupled:
             optimizer = "optimize_temporal_decoupled"
         else:
             optimizer = "optimize_acqf_decoupled" if spec.decoupled else "botorch"
@@ -375,6 +364,8 @@ def recommend(
         acquisition_names = tuple(ACQUISITION_REGISTRY)
     else:
         acquisition_names = (acquisition,)
+    if model is None and spec.temporal and spec.decoupled and spec.multi_fidelity:
+        model_names = tuple(dict.fromkeys((*model_names, "ModelListGP")))
     inventory = evaluate_component_inventory(
         spec,
         models=model_names,

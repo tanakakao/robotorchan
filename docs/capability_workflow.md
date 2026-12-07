@@ -368,6 +368,12 @@ Notebook 64のDataFrame出力には `dataframe` extraが必要です。
 時刻座標・到着済み観測・予測 Context などは実行時に明示し、静的な判定は実行可能性を保証しません。
 直接の Factory 呼び出しと通常の Study の契約は変更しません。
 
+`deadline_aware=True` は到着期限を考慮する時系列部分測定を要求する場合に指定します。
+`temporal=True` と `decoupled=True` が必要です。通常の `masked_pending` だけでは期限契約を意味しません。
+時系列意思決定の推薦では時刻固定を保証する専用 Optimizer を選びます。
+通常の獲得関数も時刻固定 Optimizer と組み合わせられますが、観測の到着条件は実行時に確認します。
+多忠実度の `ModelListGP` は子モデル構成を確認する条件付き候補です。
+
 モデルクラスと履歴依存Builderを区別する。list_models / get_model_class はクラス専用、
 list_model_builders / get_model_builder はBuilder専用であり、create_model は両方を生成できる。
 get_model_builder_registry_entry は robotorchan.models.factory から取得する不変の

@@ -190,7 +190,14 @@ def _model(spec: ProblemSpec, name: str) -> ComponentSelection:
         item = matches[0]
         caps = item.capabilities
         kind = ObservationKind(item.model_id.split(".", 1)[0])
-    return _result(name, list(model_selection_reasons(spec, caps, kind)))
+    reasons = list(model_selection_reasons(spec, caps, kind))
+    conditions = ()
+    if name == "ModelListGP" and spec.temporal and spec.decoupled and spec.multi_fidelity:
+        mismatch = "multi-fidelity structure does not match the problem"
+        if mismatch in reasons:
+            reasons.remove(mismatch)
+            conditions = ("validate multi-fidelity ModelListGP children and fidelity coordinates",)
+    return _result(name, reasons, conditions)
 
 
 def _special_acquisition(spec: ProblemSpec, name: str) -> ComponentSelection:
@@ -360,6 +367,8 @@ def _special_acquisition(spec: ProblemSpec, name: str) -> ComponentSelection:
 def _acquisition(spec: ProblemSpec, name: str) -> ComponentSelection:
     if name in TEMPORAL_ACQUISITIONS and not spec.temporal:
         return _result(name, ["requires a temporal problem"])
+    if spec.deadline_aware and name not in TEMPORAL_MASKED_ACQUISITIONS:
+        return _result(name, ["requires a deadline-aware masked acquisition"])
     entry = ACQUISITION_REGISTRY.get(name)
     if entry is None or name in (
         "qHypervolumeKnowledgeGradient",

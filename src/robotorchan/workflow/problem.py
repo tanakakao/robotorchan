@@ -50,6 +50,7 @@ class ProblemSpec:
     decoupled: bool = False
     masked_pending: bool = False
     temporal: bool = False
+    deadline_aware: bool = False
 
     @classmethod
     def from_variable_space(
@@ -83,6 +84,8 @@ class ProblemSpec:
                 object.__setattr__(self, name, enum(value))
         if self.decoupled and self.output_type is not OutputType.MULTI:
             raise ValueError("decoupled evaluation requires multi-output observations")
+        if self.deadline_aware and not (self.temporal and self.decoupled):
+            raise ValueError("deadline_aware requires temporal decoupled evaluation")
         if self.masked_pending and not self.decoupled:
             raise ValueError("masked_pending requires decoupled evaluation")
         if self.q < 1:

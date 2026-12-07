@@ -522,3 +522,61 @@ def test_temporal_fidelity_optimizer_rejects_scalar_workflow(optimizer):
     )
     assert result.status is SelectionStatus.INCOMPATIBLE
     assert any("decoupled evaluations" in reason for reason in result.reasons)
+
+
+@pytest.mark.parametrize("optimizer", ["botorch", "sobol", "optimize_acqf_botorch"])
+def test_temporal_workflow_rejects_unfixed_time_optimizer(optimizer):
+    spec = ProblemSpec(purpose="bayesian_optimization", temporal=True)
+    result = check_compatibility(
+        spec, model="SingleTaskGP", acquisition="LogExpectedImprovement", optimizer=optimizer
+    )
+    assert result.status is SelectionStatus.INCOMPATIBLE
+    assert any("fixes evaluation time" in reason for reason in result.reasons)
+
+
+def test_temporal_workflow_accepts_static_acquisition_with_fixed_time():
+    spec = ProblemSpec(purpose="bayesian_optimization", temporal=True)
+    result = check_compatibility(
+        spec,
+        model="SingleTaskGP",
+        acquisition="LogExpectedImprovement",
+        optimizer="optimize_acqf_at_time",
+    )
+    assert result.status is SelectionStatus.CONDITIONAL, result.reasons
+
+
+@pytest.mark.parametrize("temporal,decoupled", [(False, True), (True, False)])
+def test_deadline_requires_temporal_decoupled_contract(temporal, decoupled):
+    with pytest.raises(ValueError, match="deadline_aware requires"):
+        ProblemSpec(
+            purpose="active_learning",
+            output_type="multi",
+            temporal=temporal,
+            decoupled=decoupled,
+            deadline_aware=True,
+        )
+
+
+def test_deadline_aware_multifidelity_recommendation():
+    spec = ProblemSpec(
+        purpose="active_learning",
+        output_type="multi",
+        temporal=True,
+        decoupled=True,
+        deadline_aware=True,
+        multi_fidelity=True,
+    )
+    result = recommend(
+        spec,
+        acquisition="TemporalDecoupledInformationGain",
+        optimizer="optimize_temporal_output_fidelity",
+    )
+    assert any(item.model_name == "ModelListGP" for item in result)
+    rejected = check_compatibility(
+        spec,
+        model="ModelListGP",
+        acquisition="qPosteriorVariance",
+        optimizer="optimize_temporal_output_fidelity",
+    )
+    assert rejected.status is SelectionStatus.INCOMPATIBLE
+    assert any("deadline-aware" in reason for reason in rejected.reasons)
