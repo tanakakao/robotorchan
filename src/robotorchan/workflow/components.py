@@ -207,35 +207,6 @@ def _special_acquisition(spec: ProblemSpec, name: str) -> ComponentSelection:
             ),
         )
     if name in (
-        "TemporalIntegratedVarianceReduction",
-        "TemporalInformationGain",
-        "TemporalUncertainty",
-        "TemporalLevelSetReduction",
-        "TemporalConditionalVarianceReduction",
-        "TemporalConditionalInformationGain",
-        "TemporalConditionalLevelSetReduction",
-        "TemporalClassificationInformationGain",
-    ):
-        if spec.purpose.value != "active_learning":
-            reasons.append("purpose does not match")
-        classification = name == "TemporalClassificationInformationGain"
-        if classification == (spec.observation_kind is ObservationKind.REGRESSION):
-            reasons.append("observation type does not match")
-        if spec.output_type is OutputType.MULTI or spec.objective_type is ObjectiveType.MULTI:
-            reasons.append("requires a single observation output")
-        if spec.constrained or spec.preference or spec.decoupled:
-            reasons.append("requires an ordinary single-output information acquisition")
-        posterior = (
-            "requires joint classifier probability samples"
-            if classification
-            else "requires a scalar joint Gaussian posterior"
-        )
-        return _result(
-            name,
-            reasons,
-            (posterior, "requires explicit temporal inputs and method-specific arguments"),
-        )
-    if name in (
         "TemporalDecoupledInformationGain",
         "TemporalDecoupledKnowledgeGradient",
         "TemporalHeterogeneousInformationGain",
@@ -441,6 +412,20 @@ def _acquisition(spec: ProblemSpec, name: str) -> ComponentSelection:
         reasons.append("requires multi-output support")
     if spec.constrained and not caps.supports_constraints:
         reasons.append("requires outcome constraint support")
+    temporal_information = name in (
+        "TemporalIntegratedVarianceReduction",
+        "TemporalInformationGain",
+        "TemporalUncertainty",
+        "TemporalLevelSetReduction",
+        "TemporalConditionalVarianceReduction",
+        "TemporalConditionalInformationGain",
+        "TemporalConditionalLevelSetReduction",
+        "TemporalClassificationInformationGain",
+    )
+    if temporal_information and spec.decoupled:
+        reasons.append("requires a masked acquisition for decoupled evaluations")
+    if temporal_information and spec.preference:
+        reasons.append("preference observations are not supported")
     if caps.requires_preference and not spec.preference:
         reasons.append("requires preference model support")
     if caps.requires_multi_fidelity and not spec.multi_fidelity:
