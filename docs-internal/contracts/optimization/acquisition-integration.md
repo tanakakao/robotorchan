@@ -313,3 +313,29 @@ observations. A user-supplied utility maps decision-set samples to scalar reward
 including class probabilities, ordinal utilities and feasibility penalties.
 Likelihood reweighting is approximate and can suffer particle degeneracy or
 finite-sample negative estimates. Use derivative-free candidate optimization.
+
+
+## Temporal information acquisitions
+
+The following local classes are available through the public acquisition facade
+and named factory. They retain the original temporal constructor contracts.
+
+| Acquisition | Required posterior / contract |
+|---|---|
+| TemporalIntegratedVarianceReduction | Scalar joint Gaussian; future reference rows and observation variance |
+| TemporalInformationGain | Scalar joint Gaussian; joint reference information and reference jitter |
+| TemporalUncertainty | Scalar joint Gaussian; noisy candidate-batch information |
+| TemporalLevelSetReduction | Scalar joint Gaussian; current boundary weights and threshold |
+| TemporalConditionalVarianceReduction | Scalar joint Gaussian; conditional on pending locations |
+| TemporalConditionalInformationGain | Scalar joint Gaussian; incremental joint reference information |
+| TemporalConditionalLevelSetReduction | Scalar joint Gaussian; pending conditioning with fixed boundary weights |
+| TemporalClassificationInformationGain | Joint class-probability samples; at most 256 joint candidate and pending label states |
+
+These acquisitions support joint batch scoring, not arbitrary output or preference
+models. Temporal classification information uses marginal reference labels, not
+joint reference-label information. Availability filtering and time-fixed candidate
+optimization remain separate responsibilities. Registry membership is not evidence
+that a generic Study manages temporal clocks or pending labels automatically.
+
+See [Temporal Active Learning theory](../../../docs/theory/temporal_active_learning.md)
+and [Notebook 91](../../../examples/notebooks/91_temporal_factory.ipynb).
