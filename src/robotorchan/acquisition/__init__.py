@@ -64,7 +64,10 @@ from robotorchan.acquisition.decoupled import (
 )
 from robotorchan.acquisition.factory import (
     create_acquisition,
+    get_acquisition_builder,
+    get_acquisition_builder_registry_entry,
     get_acquisition_class,
+    list_acquisition_builders,
     list_acquisitions,
 )
 from robotorchan.acquisition.non_gp import make_non_gp_acquisition, validate_non_gp_acquisition
@@ -90,8 +93,11 @@ __all__ = [
     "ProbabilityVariance",
     "SampleShapeContract",
     "create_acquisition",
+    "get_acquisition_builder",
+    "get_acquisition_builder_registry_entry",
     "get_acquisition_class",
     "get_acquisition_registry_entry",
+    "list_acquisition_builders",
     "list_acquisitions",
     "make_botorch_multiobjective_bridge",
     "make_botorch_objective_bridge",
