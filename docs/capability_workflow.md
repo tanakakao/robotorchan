@@ -483,3 +483,24 @@ max_q=None は一律の上限がないという意味であり、獲得関数や
 は時系列の単一出力 BO に対する条件付き候補です。
 Builder は通常のクラス一覧や自動推薦には混在させず、生成されたモデル・獲得関数の
 Posterior、method、クラス数、到着履歴などは実行時に確認します。
+
+
+## Forecast workflow
+
+BO・AL を使用しない予測は `robotorchan.workflow.forecast` から実行できます。
+既に学習済みのモデルと予測入力を渡し、既存の予測関数を選択します。
+
+```python
+from robotorchan.workflow import forecast
+
+result = forecast(model, future_X, method="joint", num_samples=128)
+```
+
+回帰では joint / direct / recursive / scenario / recursive_scenario、
+分類・順序回帰では classification / classification_recursive /
+classification_scenario / classification_recursive_scenario /
+classification_multitask を指定できます。
+引数は各既存予測関数と同じであり、戻り値も既存の ForecastResult または
+ClassificationForecastResult のままです。
+学習済みモデルの学習時点や未来特徴量の入手時点は呼出側の責任です。
+予測経路は自動学習・候補生成・Study の作成を行いません。

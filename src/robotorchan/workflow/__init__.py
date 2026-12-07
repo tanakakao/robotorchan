@@ -7,6 +7,7 @@ from robotorchan.workflow.components import (
     evaluate_component_inventory,
 )
 from robotorchan.workflow.cost_budget import CostBudget
+from robotorchan.workflow.forecast import forecast
 from robotorchan.workflow.problem import (
     ObjectiveType,
     ObservationKind,
@@ -45,6 +46,7 @@ __all__ = [
     "check_compatibility",
     "evaluate_components",
     "evaluate_models",
+    "forecast",
     "recommend",
     "recommend_compatible_workflows",
     "select_compatible_models",
