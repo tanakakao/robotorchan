@@ -83,6 +83,12 @@ from robotorchan.acquisition.temporal_active import (
     TemporalUncertainty,
 )
 from robotorchan.acquisition.temporal_classification import TemporalClassificationInformationGain
+from robotorchan.acquisition.temporal_decoupled import (
+    TemporalDecoupledInformationGain,
+    TemporalDecoupledKnowledgeGradient,
+    TemporalDecoupledParticleKnowledgeGradient,
+    TemporalHeterogeneousInformationGain,
+)
 
 __all__ = [
     "BALD",
@@ -106,6 +112,10 @@ __all__ = [
     "TemporalConditionalInformationGain",
     "TemporalConditionalLevelSetReduction",
     "TemporalConditionalVarianceReduction",
+    "TemporalDecoupledInformationGain",
+    "TemporalDecoupledKnowledgeGradient",
+    "TemporalDecoupledParticleKnowledgeGradient",
+    "TemporalHeterogeneousInformationGain",
     "TemporalInformationGain",
     "TemporalIntegratedVarianceReduction",
     "TemporalLevelSetReduction",
