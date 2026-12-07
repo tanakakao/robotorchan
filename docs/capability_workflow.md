@@ -611,8 +611,15 @@ costs and a total budget. Its model factory receives only arrived training pairs
 pending_fantasies uses the output-specific unresolved mask, including recorded but
 not yet available values. The existing ledger accounts for all recorded actual
 costs and outstanding running reservations. This is a current ledger, not a
-historical cost replay. Fidelity-dependent reservations are not yet supported.
+historical cost replay. Discrete fidelity-dependent reservations are supported as described below.
 
 Use `study.retry_failed(number, decision_time=4.0, evaluation_time=5.0, time_name="t")`
 to reschedule only missing outputs, preserving other coordinates and the original
 partial observations. Existing retry budget checks and candidate constraints apply.
+
+For discrete shared evaluation fidelity, specify `fidelity_name` and
+`fidelity_costs={level: {output: cost}}` instead of fixed `output_costs`.
+The temporal optimizer enumerates configured levels. Study reconstructs the
+ledger using the fidelity stored in each trial's parameters; actual reported
+costs override estimates. Retries preserve the original fidelity. This does not
+implement continuous fidelity or historical cost replay.

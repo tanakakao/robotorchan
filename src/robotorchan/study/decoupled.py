@@ -32,6 +32,8 @@ def create_decoupled_proposer(
     output_costs: Mapping[str, float] | None = None,
     total_budget: float | None = None,
     temporal: bool = False,
+    fidelity_name: str | None = None,
+    fidelity_costs: Mapping[float, Mapping[str, float]] | None = None,
 ) -> Callable[..., Any]:
     """Build a proposer using output-specific training data and existing optimization.
 
@@ -87,39 +89,61 @@ def create_decoupled_proposer(
     ):
         raise ValueError("evaluation_masks must contain nonempty boolean output selections.")
     masks = evaluation_masks.detach().clone()
-    if (output_costs is None) != (total_budget is None):
-        raise ValueError("Specify output_costs and total_budget together.")
+    if (fidelity_name is None) != (fidelity_costs is None):
+        raise ValueError("Specify fidelity_name and fidelity_costs together.")
+    if fidelity_costs is not None and (
+        not temporal or fidelity_name not in parameters or output_costs is not None
+    ):
+        raise ValueError("Fidelity costs require a temporal proposer and named fidelity.")
+    if (output_costs is None and fidelity_costs is None) != (total_budget is None):
+        raise ValueError("Specify costs and total_budget together.")
     if temporal and total_budget is None:
-        raise ValueError("Temporal decoupled proposer requires fixed output costs and budget.")
+        raise ValueError("Temporal decoupled proposer requires output costs and budget.")
     if temporal and {"fidelity_dim", "fidelity_levels"} & options.keys():
-        raise ValueError("Study does not yet track fidelity-dependent reservations.")
+        raise ValueError("Configure fidelity through fidelity_name and fidelity_costs.")
     costs = dict(output_costs or {})
+    levels = {level: dict(row) for level, row in (fidelity_costs or {}).items()}
+    if fidelity_costs is not None and (
+        not levels or any(not torch.isfinite(torch.tensor(level)) for level in levels)
+    ):
+        raise ValueError("Fidelity levels must be nonempty and finite.")
     if total_budget is not None:
-        if set(costs) != set(outputs):
-            raise ValueError("Costs must cover exactly the configured outputs.")
-        if any(not torch.isfinite(torch.tensor(v)) or v <= 0 for v in costs.values()):
-            raise ValueError("Output costs must be positive and finite.")
+        for row in levels.values() if levels else (costs,):
+            if set(row) != set(outputs):
+                raise ValueError("Costs must cover exactly the configured outputs.")
+            if any(not torch.isfinite(torch.tensor(v)) or v <= 0 for v in row.values()):
+                raise ValueError("Output costs must be positive and finite.")
         CostBudget(total_budget)
         if {"output_costs", "mask_costs", "cost_function", "budget"} & options.keys():
             raise ValueError("Budget configuration conflicts with optimizer_kwargs.")
+
+    def cost_for(params, name):
+        if levels:
+            level = params[fidelity_name]
+            if level not in levels:
+                raise ValueError("Trial fidelity has no configured cost.")
+            return levels[level][name]
+        return costs[name]
 
     def budget_from_history(history):
         ledger = CostBudget(total_budget)
         for trial in history:
             for name in set(trial.observations) | set(trial.actual_costs):
                 ledger.record(
-                    trial.actual_costs[name] if name in trial.actual_costs else costs[name]
+                    trial.actual_costs[name]
+                    if name in trial.actual_costs
+                    else cost_for(trial.params, name)
                 )
         for trial in history:
             if trial.state is TrialState.RUNNING:
                 for name in trial.evaluation_mask:
                     if name not in trial.observations:
-                        ledger.reserve(f"{trial.number}:{name}", costs[name])
+                        ledger.reserve(f"{trial.number}:{name}", cost_for(trial.params, name))
         return ledger
 
-    def check_retry_budget(history, remaining):
+    def check_retry_budget(history, remaining, *, params=None):
         if total_budget is not None and not budget_from_history(history).can_afford(
-            sum(costs[name] for name in remaining)
+            sum(cost_for(params, name) for name in remaining)
         ):
             raise ValueError("Insufficient evaluation budget for retry.")
 
@@ -164,7 +188,14 @@ def create_decoupled_proposer(
             ledger = budget_from_history(history)
             if ledger.exhausted:
                 raise ValueError("Evaluation budget exhausted.")
-            call_options["output_costs"] = bounds.new_tensor([costs[n] for n in outputs])
+            if levels:
+                call_options["output_costs"] = bounds.new_tensor(
+                    [[row[n] for n in outputs] for row in levels.values()]
+                )
+                call_options["fidelity_dim"] = parameters.index(fidelity_name)
+                call_options["fidelity_levels"] = bounds.new_tensor(list(levels))
+            else:
+                call_options["output_costs"] = bounds.new_tensor([costs[n] for n in outputs])
             call_options["budget"] = ledger
         model = model_factory(data)
         kwargs = dict(acquisition_kwargs or {})
@@ -183,6 +214,8 @@ def create_decoupled_proposer(
             )
             acq.set_X_pending(pending_X, X_pending_evaluation_mask=pending_mask)
         if temporal:
+            if not levels:
+                call_options["output_costs"] = call_options["output_costs"].unsqueeze(0)
             points, mask, value, _ = optimize_temporal_decoupled(
                 acq,
                 bounds,
@@ -192,7 +225,7 @@ def create_decoupled_proposer(
                 evaluation_time=evaluation_time,
                 time_dim=time_dim,
                 fixed_features=fixed_features,
-                **{**call_options, "output_costs": call_options["output_costs"].unsqueeze(0)},
+                **call_options,
             )
             return points, mask, value
         return optimize_acqf_decoupled(
@@ -205,5 +238,6 @@ def create_decoupled_proposer(
         )
 
     propose.supports_temporal = temporal
+    propose.fidelity_name = fidelity_name
     propose.check_retry_budget = check_retry_budget
     return propose

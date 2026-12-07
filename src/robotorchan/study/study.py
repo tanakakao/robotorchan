@@ -470,7 +470,10 @@ class Study:
             raise ValueError("No unobserved outputs remain.")
         check_budget = getattr(self.decoupled_proposer, "check_retry_budget", None)
         if check_budget is not None:
-            check_budget(self.trials, remaining)
+            if getattr(self.decoupled_proposer, "fidelity_name", None) is not None:
+                check_budget(self.trials, remaining, params=params)
+            else:
+                check_budget(self.trials, remaining)
         return self.start_trial(
             self._register_trial(
                 params,

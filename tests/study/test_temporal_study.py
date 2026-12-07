@@ -284,3 +284,51 @@ def test_real_temporal_decoupled_study_budget_and_resume():
     restored.tell(second, observations={name: 0.6}, output_available_times={name: 0.5})
     with pytest.raises(ValueError, match="budget exhausted"):
         restored.ask(decision_time=0.5, evaluation_time=0.6, time_name="t")
+
+
+def test_temporal_fidelity_budget_reconstructed_from_history(monkeypatch):
+    from robotorchan.study import decoupled
+
+    def optimize(acq, bounds, masks, **kwargs):
+        assert kwargs["fidelity_dim"] == 2
+        assert kwargs["fidelity_levels"].tolist() == [0.0, 1.0]
+        assert kwargs["output_costs"].tolist() == [[1.0, 2.0], [3.0, 4.0]]
+        assert kwargs["budget"].remaining == 3.0
+        return (
+            bounds.new_tensor([[0.5, 0.5, 0.0]]),
+            masks[:1],
+            bounds.new_tensor(0),
+            bounds.new_tensor(1),
+        )
+
+    monkeypatch.setattr(decoupled, "optimize_temporal_decoupled", optimize)
+    proposer = create_decoupled_proposer(
+        parameter_names=("x", "t", "f"),
+        output_names=("a", "b"),
+        evaluation_masks=torch.tensor([[True, False]]),
+        model_factory=lambda data: None,
+        acquisition_factory=lambda model: None,
+        temporal=True,
+        allow_pending=True,
+        fidelity_name="f",
+        fidelity_costs={0.0: {"a": 1.0, "b": 2.0}, 1.0: {"a": 3.0, "b": 4.0}},
+        total_budget=10.0,
+    )
+    kwargs = {
+        "search_space": {"x": (0.0, 1.0), "t": (0.0, 1.0), "f": (0.0, 1.0)},
+        "context_names": ("t",),
+        "output_names": ("a", "b"),
+        "decoupled_proposer": proposer,
+    }
+    study = create_study(**kwargs)
+    trial = study.add_trial(
+        {"x": 0.5, "t": 0.2, "f": 1.0},
+        evaluation_mask=("a", "b"),
+        decision_time=0.1,
+        evaluation_time=0.2,
+    )
+    study.start_trial(trial.number)
+    study.tell(trial, observations={"a": 1.0}, output_available_times={"a": 0.3})
+    restored = create_study(**kwargs, initial_trials=study.trials)
+    candidate = restored.ask(decision_time=0.4, evaluation_time=0.5, time_name="t")
+    assert candidate.params["f"] == 0.0
