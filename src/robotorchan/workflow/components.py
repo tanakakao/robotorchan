@@ -454,6 +454,20 @@ def _optimizer(spec: ProblemSpec, name: str) -> ComponentSelection:
         else:
             conditions.append("validate the selected backend and mixed variable assignments")
         return _result(name, reasons, tuple(conditions))
+    if name in ("optimize_temporal_mixed_fidelity", "optimize_temporal_output_fidelity"):
+        reasons = [] if spec.decoupled else ["requires decoupled evaluations"]
+        if not spec.multi_fidelity:
+            reasons.append("requires a multi-fidelity problem")
+        conditions = [
+            "requires masks, fidelity levels, decision and evaluation times and budget",
+            "finite derivative-free search with fixed or scenario-dependent costs",
+            "one-shot acquisitions are unsupported",
+        ]
+        if name == "optimize_temporal_output_fidelity":
+            conditions.append("constraints apply to expanded rows; no interpoint constraints")
+        else:
+            conditions.append("validate ordered row-specific fidelity and mask assignments")
+        return _result(name, reasons, tuple(conditions))
     if name == "optimize_temporal_decoupled":
         reasons = [] if spec.decoupled else ["requires decoupled evaluations"]
         return _result(
