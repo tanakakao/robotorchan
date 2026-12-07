@@ -438,6 +438,10 @@ def test_deadline_information_does_not_waive_paid_output_cost(optimizer):
         seed=17,
     )
     result = optimizer(acq, bounds, masks, **kwargs)
+    configured = create_optimizer(optimizer.__name__, **kwargs)
+    actual = configured(acq, bounds, masks)
+    for value, expected in zip(actual, result, strict=True):
+        torch.testing.assert_close(value, expected, equal_nan=True)
     if optimizer is optimize_temporal_output_fidelity:
         design, paid, fidelity, score, cost = result
         rows, outputs = torch.where(paid)
