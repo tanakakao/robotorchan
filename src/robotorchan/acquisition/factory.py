@@ -42,6 +42,12 @@ _LOCAL_MODULES = (
     "active_learning.variance",
     "classification_constraints",
     "decoupled",
+    "forecast",
+    "temporal_active",
+    "temporal_classification",
+    "temporal_cost",
+    "temporal_decoupled",
+    "temporal_robust",
 )
 _BASE_NAMES = frozenset(
     {
