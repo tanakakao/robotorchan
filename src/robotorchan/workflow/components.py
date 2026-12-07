@@ -174,7 +174,55 @@ def _special_model(spec: ProblemSpec, name: str) -> ComponentSelection:
     return _unknown(name)
 
 
+def _model_builder(spec: ProblemSpec, name: str) -> ComponentSelection | None:
+    from robotorchan.models.factory import MODEL_BUILDER_REGISTRY
+
+    entry = MODEL_BUILDER_REGISTRY.get(name)
+    if entry is None:
+        return None
+    reasons = []
+    if not spec.temporal:
+        reasons.append("requires a temporal problem")
+    heterogeneous = name == "make_temporal_heterogeneous_model"
+    if not heterogeneous and spec.observation_kind is not ObservationKind.REGRESSION:
+        reasons.append("requires regression observations")
+    if name != "make_temporal_local_gp" and (
+        (spec.output_type is OutputType.MULTI) != (entry.output_contract != "scalar regression")
+    ):
+        reasons.append("output structure does not match")
+    if spec.decoupled and name not in (
+        "make_temporal_decoupled_model",
+        "make_temporal_heterogeneous_model",
+    ):
+        reasons.append("requires output-specific resolved history")
+    if spec.multi_fidelity and name not in (
+        "make_temporal_decoupled_model",
+        "make_temporal_heterogeneous_model",
+    ):
+        reasons.append("no verified multi-fidelity builder contract")
+    if spec.preference or spec.task_type is not TaskType.SINGLE:
+        reasons.append("no verified preference or multitask builder contract")
+    if spec.input_type is InputType.MIXED and entry.input_contract == "continuous":
+        reasons.append("requires continuous inputs")
+    if name == "make_temporal_binary_graph_gp" and spec.input_type is not InputType.MIXED:
+        reasons.append("requires binary decisions and continuous time")
+    if spec.structured_output or spec.high_dimensional or spec.robust:
+        reasons.append("no verified builder contract for requested additional model structure")
+    return _result(
+        name,
+        reasons,
+        (
+            *entry.limitations,
+            f"history: {entry.history_contract}",
+            "validate builder arguments and resulting model posterior capabilities",
+        ),
+    )
+
+
 def _model(spec: ProblemSpec, name: str) -> ComponentSelection:
+    builder = _model_builder(spec, name)
+    if builder is not None:
+        return builder
     entry = MODEL_REGISTRY.get(name)
     kind = ObservationKind.REGRESSION
     if entry is not None:
@@ -364,7 +412,51 @@ def _special_acquisition(spec: ProblemSpec, name: str) -> ComponentSelection:
     return _unknown(name)
 
 
+def _acquisition_builder(spec: ProblemSpec, name: str) -> ComponentSelection | None:
+    from robotorchan.acquisition.factory import ACQUISITION_BUILDER_REGISTRY
+
+    entry = ACQUISITION_BUILDER_REGISTRY.get(name)
+    if entry is None:
+        return None
+    reasons = []
+    classification = name == "make_temporal_classification_acquisition"
+    multi = name in ("make_temporal_logehvi", "make_forecast_logehvi")
+    forecast = name in ("make_forecast_logei", "make_forecast_logehvi")
+    if not spec.temporal:
+        reasons.append("requires a temporal problem")
+    if spec.decoupled or spec.deadline_aware:
+        reasons.append("requires a non-masked evaluation contract")
+    if spec.preference:
+        reasons.append("preference observations are not supported")
+    if spec.forecast_context and not forecast:
+        reasons.append("requires explicit forecast scenario utility aggregation")
+    if classification:
+        if spec.observation_kind is ObservationKind.REGRESSION:
+            reasons.append("requires classification observations")
+        if spec.purpose.value != "active_learning":
+            reasons.append("requires active learning")
+    else:
+        if spec.observation_kind is not ObservationKind.REGRESSION:
+            reasons.append("requires regression observations")
+        if spec.purpose.value != "bayesian_optimization":
+            reasons.append("requires Bayesian optimization")
+        if (spec.objective_type is ObjectiveType.MULTI) != multi:
+            reasons.append("objective structure does not match")
+    if (spec.output_type is OutputType.MULTI) != multi:
+        reasons.append("output structure does not match")
+    if spec.constrained and not multi:
+        reasons.append("requires unconstrained scalar utility")
+    return _result(
+        name,
+        reasons,
+        (*entry.limitations, "validate resulting acquisition, method and posterior contract"),
+    )
+
+
 def _acquisition(spec: ProblemSpec, name: str) -> ComponentSelection:
+    builder = _acquisition_builder(spec, name)
+    if builder is not None:
+        return builder
     if name in TEMPORAL_ACQUISITIONS and not spec.temporal:
         return _result(name, ["requires a temporal problem"])
     if spec.deadline_aware and name not in TEMPORAL_MASKED_ACQUISITIONS:

@@ -475,3 +475,11 @@ max_q=None は一律の上限がないという意味であり、獲得関数や
 モデル提案の実行例は[Notebook 91](../examples/notebooks/91_temporal_factory.ipynb)、
 信頼領域の連続運用は[Notebook 90](../examples/notebooks/90_dynamic_multi_region_bo.ipynb)、
 出力別評価は[Temporal multiobjectiveガイド](guide/temporal_multiobjective.md)を参照。
+
+### Explicit builder compatibility
+
+既存の `check_compatibility` と `recommend` には Builder 名も明示できます。
+例えば `recommend(spec, model="make_dynamic_gp", acquisition="make_dynamic_acquisition")`
+は時系列の単一出力 BO に対する条件付き候補です。
+Builder は通常のクラス一覧や自動推薦には混在させず、生成されたモデル・獲得関数の
+Posterior、method、クラス数、到着履歴などは実行時に確認します。

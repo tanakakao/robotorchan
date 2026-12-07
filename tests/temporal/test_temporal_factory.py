@@ -637,3 +637,52 @@ def test_temporal_specific_problem_requirements():
         ProblemSpec(purpose="active_learning", temporal=True, fidelity_granularity="output")
     with pytest.raises(ValueError, match="invalid fidelity_granularity"):
         ProblemSpec(purpose="active_learning", fidelity_granularity="invalid")
+
+
+def test_explicit_temporal_builders_use_existing_recommendation():
+    spec = ProblemSpec(purpose="bayesian_optimization", temporal=True)
+    results = recommend(spec, model="make_dynamic_gp", acquisition="make_dynamic_acquisition")
+    assert len(results) == 1
+    result = results[0]
+    assert result.compatibility.status is SelectionStatus.CONDITIONAL
+    assert "decision_time" in result.required_arguments()["model"]
+    assert "model" in result.required_arguments()["acquisition"]
+    assert result.optimizer_name == "optimize_acqf_at_time"
+
+
+@pytest.mark.parametrize("kind", ["binary", "multiclass", "ordinal"])
+def test_classification_builder_requires_matching_observation_kind(kind):
+    from robotorchan.workflow.components import evaluate_component_inventory
+
+    spec = ProblemSpec(purpose="active_learning", temporal=True, observation_kind=kind)
+    result = evaluate_component_inventory(
+        spec,
+        models=("make_dynamic_gp",),
+        acquisitions=("make_temporal_classification_acquisition", "make_dynamic_acquisition"),
+        optimizers=(),
+        search_strategies=(),
+    )
+    assert result.models[0].status is SelectionStatus.INCOMPATIBLE
+    assert result.acquisitions[0].status is SelectionStatus.CONDITIONAL
+    assert result.acquisitions[1].status is SelectionStatus.INCOMPATIBLE
+
+
+def test_temporal_decoupled_builder_matches_masked_acquisition():
+    spec = ProblemSpec(
+        purpose="active_learning", temporal=True, output_type="multi", decoupled=True
+    )
+    results = recommend(
+        spec,
+        model="make_temporal_decoupled_model",
+        acquisition="TemporalDecoupledInformationGain",
+    )
+    assert len(results) == 1
+    assert results[0].compatibility.status is SelectionStatus.CONDITIONAL
+
+
+def test_static_problem_rejects_temporal_builders():
+    spec = ProblemSpec(purpose="bayesian_optimization")
+    result = check_compatibility(
+        spec, model="make_dynamic_gp", acquisition="make_dynamic_acquisition"
+    )
+    assert result.status is SelectionStatus.INCOMPATIBLE

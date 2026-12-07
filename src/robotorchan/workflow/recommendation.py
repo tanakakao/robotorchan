@@ -197,7 +197,10 @@ def check_compatibility(
             "TemporalDecoupledKnowledgeGradient",
         )
         expected_model = "ModelListGP" if gaussian else "HeterogeneousModel"
-        if model != expected_model:
+        expected_builder = (
+            "make_temporal_decoupled_model" if gaussian else "make_temporal_heterogeneous_model"
+        )
+        if model not in (expected_model, expected_builder):
             reasons.append(f"requires {expected_model} for temporal masked acquisition")
         conditions.append("validate independent child posteriors and temporal arrival history")
     elif registered_model and entry is not None:
@@ -318,9 +321,24 @@ class WorkflowRecommendation:
     def required_arguments(self) -> dict[str, tuple[str, ...] | None]:
         """Inspect original signatures; None means introspection is unavailable."""
         models = import_module("robotorchan.models")
+        from robotorchan.acquisition.factory import (
+            get_acquisition_builder,
+            list_acquisition_builders,
+        )
+
+        model_constructor = (
+            models.get_model_builder(self.model_name)
+            if self.model_name in models.list_model_builders()
+            else models.get_model_class(self.model_name)
+        )
+        acquisition_constructor = (
+            get_acquisition_builder(self.acquisition_name)
+            if self.acquisition_name in list_acquisition_builders()
+            else get_acquisition_class(self.acquisition_name)
+        )
         result = {
-            "model": _required_parameters(models.get_model_class(self.model_name)),
-            "acquisition": _required_parameters(get_acquisition_class(self.acquisition_name)),
+            "model": _required_parameters(model_constructor),
+            "acquisition": _required_parameters(acquisition_constructor),
         }
         if self.optimizer_name is not None:
             result["optimizer"] = _required_parameters(create_optimizer(self.optimizer_name))
