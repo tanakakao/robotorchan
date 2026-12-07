@@ -12,7 +12,13 @@ from robotorchan.acquisition.temporal_active import (
     TemporalConditionalInformationGain,
     TemporalConditionalVarianceReduction,
 )
-from robotorchan.models import create_model, get_model_class, list_models
+from robotorchan.models import (
+    create_model,
+    get_model_builder,
+    get_model_class,
+    list_model_builders,
+    list_models,
+)
 from robotorchan.models.temporal.combinatorial import TemporalBinaryGraphGP
 from robotorchan.models.temporal.dynamic import make_dynamic_gp
 from robotorchan.models.temporal.state_space import StateSpaceMaternGP
@@ -107,3 +113,58 @@ def test_binary_graph_factory_preserves_posterior():
     query = X.new_tensor([[0.5, 0], [0.7, 1]])
     torch.testing.assert_close(factory.posterior(query).mean, direct.posterior(query).mean)
     torch.testing.assert_close(factory.posterior(query).variance, direct.posterior(query).variance)
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "make_dynamic_gp",
+        "make_dynamic_model_list",
+        "make_temporal_decoupled_model",
+        "make_temporal_heterogeneous_model",
+        "make_temporal_binary_graph_gp",
+        "make_temporal_ski_gp",
+        "make_temporal_svgp",
+        "make_temporal_multioutput_svgp",
+        "make_temporal_local_gp",
+        "make_temporal_weighted_gp",
+        "make_multioutput_streaming_gp",
+    ],
+)
+def test_temporal_builder_discovery(name):
+    assert name in list_model_builders()
+    assert get_model_builder(name).__name__ == name
+    assert name not in list_models()
+    with pytest.raises(KeyError, match="Unknown model"):
+        get_model_class(name)
+
+
+@pytest.mark.parametrize("mixed", [False, True])
+def test_dynamic_builder_filters_arrivals_before_model_construction(mixed):
+    X = torch.tensor(
+        [[0.0, 0.2, 0], [0.1, 0.5, 1], [0.3, 0.8, 0], [0.4, 0.9, 1]],
+        dtype=torch.double,
+    )
+    Y = X.new_tensor([[0.1], [0.4], [1000], [2000]])
+    arrivals = X.new_tensor([0.0, 0.2, 0.8, 0.9])
+    kwargs = dict(
+        decision_time=0.5,
+        available_times=arrivals,
+        cat_dims=[2] if mixed else None,
+    )
+    direct = make_dynamic_gp(X, Y, **kwargs).eval()
+    factory = create_model("make_dynamic_gp", X, Y, **kwargs).eval()
+    assert type(factory) is type(direct)
+    torch.testing.assert_close(factory.raw_train_X, X[:2])
+    torch.testing.assert_close(factory.raw_train_Y, Y[:2])
+    factory.load_state_dict(direct.state_dict())
+    query = X.new_tensor([[0.6, 0.3, 0], [0.6, 0.7, 1]])
+    torch.testing.assert_close(factory.posterior(query).mean, direct.posterior(query).mean)
+    torch.testing.assert_close(factory.posterior(query).variance, direct.posterior(query).variance)
+
+
+def test_unknown_builder_rejected_and_class_resolution_unchanged():
+    with pytest.raises(KeyError, match="Unknown model builder"):
+        get_model_builder("not_a_builder")
+    assert get_model_class("TemporalBinaryGraphGP") is TemporalBinaryGraphGP
+    assert get_model_builder("make_dynamic_gp") is make_dynamic_gp
