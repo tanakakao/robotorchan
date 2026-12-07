@@ -9,6 +9,8 @@ from robotorchan.acquisition.temporal_decoupled import (
     TemporalHeterogeneousInformationGain,
 )
 from robotorchan.models.temporal.heterogeneous import make_temporal_heterogeneous_model
+from robotorchan.optim.domains.variable_space import MixedVariableSpace
+from robotorchan.optim.temporal_active import run_temporal_al
 from robotorchan.optim.temporal_decoupled import optimize_temporal_decoupled
 from robotorchan.optim.temporal_output_fidelity import optimize_temporal_output_fidelity
 from robotorchan.temporal.cost import TemporalScenarioCost
@@ -311,3 +313,44 @@ def test_heterogeneous_output_fidelity_search(method, q):
     torch.testing.assert_close(reservation, X.new_tensor(8.0 * q))
     assert budget.spent == 0 and budget.reserved == 1
     assert torch.equal(acq.X_evaluation_mask, mask)
+
+
+@pytest.mark.parametrize("invalid", ["target", "context", "category", "time"])
+def test_temporal_al_validates_full_schedule_before_callbacks(invalid):
+    X = torch.tensor([[0.1, 0.1, 0], [0.2, 0.4, 1]], dtype=torch.double)
+    Y = X.new_tensor([[0.1, 0, 0, 0], [0.4, 1, 1, 1]])
+    bounds = X.new_tensor([[0, 0, 0], [1, 1, 1]])
+    targets = X.new_tensor([0.6, 0.8])
+    arrivals = X.new_tensor([0.7, 0.9])
+    contexts = X.new_tensor([[0], [1]])
+    space = MixedVariableSpace(bounds, categorical_values={2: (0, 1)})
+    if invalid == "target":
+        targets[-1] = 1.1
+        arrivals[-1] = 1.2
+    elif invalid == "context":
+        contexts[-1] = 1.1
+    elif invalid == "category":
+        contexts[-1] = 0.5
+    else:
+        space = MixedVariableSpace(bounds, integer_dims=(0,), categorical_values={2: (0, 1)})
+
+    def unexpected(*args):
+        pytest.fail("Invalid schedule must be rejected before any callback")
+
+    with pytest.raises(ValueError):
+        run_temporal_al(
+            X,
+            Y,
+            bounds,
+            decision_times=X.new_tensor([0.5, 0.7]),
+            target_times=targets,
+            available_times=arrivals,
+            initial_available_times=X[:, 0],
+            fit_model=unexpected,
+            make_acquisition=unexpected,
+            evaluate=unexpected,
+            context_indices=(2,),
+            contexts=contexts,
+            variable_space=space,
+            forecast_scenarios=X.new_tensor([[[0], [1]], [[0], [1]]]),
+        )

@@ -13,8 +13,10 @@ from robotorchan.acquisition.temporal_decoupled import (
     TemporalDecoupledInformationGain,
     TemporalDecoupledKnowledgeGradient,
 )
+from robotorchan.models.standard.multi_fidelity import MixedSingleTaskMultiFidelityGP
 from robotorchan.models.temporal.decoupled import make_temporal_decoupled_model
 from robotorchan.optim.constraints.contracts import CandidateConstraints
+from robotorchan.optim.domains.variable_space import MixedVariableSpace
 from robotorchan.optim.temporal_decoupled import optimize_temporal_decoupled
 from robotorchan.optim.temporal_mixed_fidelity import optimize_temporal_mixed_fidelity
 from robotorchan.optim.temporal_output_fidelity import optimize_temporal_output_fidelity
@@ -314,3 +316,173 @@ def test_output_fidelity_epig_optimization(q):
     torch.testing.assert_close(score, acq(expanded).reshape(()) / cost)
     acq.X_evaluation_mask = original
     assert budget.spent == 0 and budget.reserved == 1
+
+
+@pytest.mark.parametrize("q", [1, 2])
+def test_mixed_design_fidelity_information_budget(q):
+    original = history()
+    X = torch.cat((original.X, original.X.new_tensor([[0, 0], [1, 2], [2, 0], [1, 2]])), -1)
+    archive = replace(original, X=X)
+    model = make_temporal_decoupled_model(
+        archive, decision_time=0.5, fidelity_dims=(2,), cat_dims=(4,)
+    ).eval()
+    assert all(isinstance(member, MixedSingleTaskMultiFidelityGP) for member in model.models)
+    hidden = archive.Y.clone()
+    hidden[-1, 1] = 10000
+    other = make_temporal_decoupled_model(
+        replace(archive, Y=hidden), decision_time=0.5, fidelity_dims=(2,), cat_dims=(4,)
+    ).eval()
+    target = X.new_tensor([[0.9, 0.2, 1, 0, 0], [0.9, 0.8, 1, 2, 2]])
+    torch.testing.assert_close(model.posterior(target).mean, other.posterior(target).mean)
+    masks = torch.tensor([[True, False], [False, True]])
+    acquisition = qDecoupledExpectedPredictiveInformationGain(
+        model, target, masks[:1], X.new_tensor([0.01, 0.01])
+    )
+    bounds = X.new_tensor([[0, 0, 0.5, 0, 0], [1, 1, 1, 2, 2]])
+    space = MixedVariableSpace(bounds, integer_dims=(3,), categorical_values={4: (0, 2)})
+    budget = CostBudget(q + 1.0)
+    budget.reserve("pending", 1.0)
+    candidate, mask, score, cost = optimize_temporal_mixed_fidelity(
+        acquisition,
+        bounds,
+        masks,
+        decision_time=0.5,
+        evaluation_time=0.6,
+        fidelity_dim=2,
+        fidelity_levels=X.new_tensor([0.5, 1.0]),
+        output_costs=X.new_tensor([[1, 1], [3, 3]]),
+        budget=budget,
+        variable_space=space,
+        q=q,
+        num_samples=8,
+        seed=23,
+    )
+    torch.testing.assert_close(candidate[:, 0], X.new_full((q,), 0.6))
+    assert torch.all(candidate[:, 2] == 0.5)
+    assert torch.all(candidate[:, 3] == candidate[:, 3].round())
+    assert torch.all((candidate[:, 4] == 0) | (candidate[:, 4] == 2))
+    assert mask.sum(-1).eq(1).all()
+    assert cost.item() == q
+    assert torch.isfinite(score).all()
+    assert torch.equal(acquisition.X_evaluation_mask, masks[:1])
+    assert budget.spent == 0 and budget.reserved == 1
+    with pytest.raises(ValueError, match="Categorical dimensions must exclude"):
+        make_temporal_decoupled_model(archive, decision_time=0.5, fidelity_dims=(2,), cat_dims=(2,))
+
+
+@pytest.mark.parametrize("q", [1, 2])
+def test_mixed_fidelity_fixed_context_contract(q):
+    archive = history()
+    X = archive.X
+    acq = deadline_information(archive, 0.9)
+    bounds = X.new_tensor([[0, 0, 0.5], [1, 1, 1]])
+    masks = torch.tensor([[True, False], [False, True]])
+    budget = CostBudget(q + 1.0)
+    budget.reserve("pending", 1.0)
+    kwargs = dict(
+        decision_time=0.5,
+        evaluation_time=0.6,
+        fidelity_dim=2,
+        fidelity_levels=X.new_tensor([0.5, 1.0]),
+        output_costs=X.new_tensor([[1, 1], [3, 3]]),
+        budget=budget,
+        context_indices=(1,),
+        context=X.new_tensor([0.4]),
+        q=q,
+        num_samples=4,
+        seed=23,
+    )
+    points, mask, score, cost = optimize_temporal_mixed_fidelity(acq, bounds, masks, **kwargs)
+    torch.testing.assert_close(points[:, 0], X.new_full((q,), 0.6))
+    torch.testing.assert_close(points[:, 1], X.new_full((q,), 0.4))
+    torch.testing.assert_close(points[:, 2], X.new_full((q,), 0.5))
+    assert mask.sum(-1).eq(1).all()
+    assert torch.isfinite(score)
+    assert cost.item() == q
+    assert budget.spent == 0 and budget.reserved == 1
+    with pytest.raises(ValueError, match="distinct"):
+        optimize_temporal_mixed_fidelity(acq, bounds, masks, **{**kwargs, "context_indices": (2,)})
+    with pytest.raises(ValueError, match="Time must be continuous"):
+        optimize_temporal_mixed_fidelity(
+            acq,
+            bounds,
+            masks,
+            variable_space=MixedVariableSpace(bounds, integer_dims=(0,)),
+            **kwargs,
+        )
+
+
+@pytest.mark.parametrize(
+    "optimizer", [optimize_temporal_mixed_fidelity, optimize_temporal_output_fidelity]
+)
+def test_deadline_information_does_not_waive_paid_output_cost(optimizer):
+    archive = history()
+    X = archive.X
+    acq = deadline_information(archive, 0.7)
+    masks = torch.tensor([[True, True]])
+    original = acq.X_evaluation_mask.clone()
+    bounds = X.new_tensor([[0, 0, 0.5], [1, 1, 1]])
+    budget = CostBudget(4.0)
+    budget.reserve("pending", 1.0)
+    kwargs = dict(
+        decision_time=0.5,
+        evaluation_time=0.6,
+        fidelity_dim=2,
+        fidelity_levels=X.new_tensor([0.5]),
+        output_costs=X.new_tensor([[1, 2]]),
+        budget=budget,
+        num_samples=4,
+        seed=17,
+    )
+    result = optimizer(acq, bounds, masks, **kwargs)
+    if optimizer is optimize_temporal_output_fidelity:
+        design, paid, fidelity, score, cost = result
+        rows, outputs = torch.where(paid)
+        points = design[rows].clone()
+        points[:, 2] = fidelity[rows, outputs]
+        paid_expanded = torch.eye(2, dtype=torch.bool)[outputs]
+    else:
+        points, paid, score, cost = result
+        paid_expanded = paid
+    assert paid.all()
+    assert cost.item() == 3.0
+    assert budget.spent == 0 and budget.reserved == 1
+    assert torch.equal(acq.X_evaluation_mask, original)
+    acq.X_evaluation_mask = paid_expanded
+    timely = acq.timely_mask(points)
+    assert timely.sum().item() == 1
+    assert timely[..., 0].any() and not timely[..., 1].any()
+    torch.testing.assert_close(score, acq(points).reshape(()) / cost)
+    acq.X_evaluation_mask = original
+    budget.reserve("new", cost.item())
+    with pytest.raises(ValueError, match="No affordable feasible"):
+        optimizer(acq, bounds, masks, **kwargs)
+    assert torch.equal(acq.X_evaluation_mask, original)
+    budget.settle("new", cost.item())
+    assert budget.spent == 3.0 and budget.reserved == 1.0
+
+
+def test_deadline_pending_launch_and_inclusive_clock_boundaries():
+    archive = history()
+    X = archive.X
+    future_X = X.new_tensor([[0.6, 0.9, 0.5]])
+    future = replace(
+        archive,
+        X=torch.cat((X, future_X)),
+        Y=torch.cat((archive.Y, X.new_tensor([[1000, -1000]]))),
+        mask=torch.cat((archive.mask, torch.tensor([[True, True]]))),
+        start_times=torch.cat((archive.start_times, X.new_tensor([0.55]))),
+        end_times=torch.cat((archive.end_times, X.new_tensor([0.6]))),
+        arrival_times=torch.cat((archive.arrival_times, X.new_tensor([[0.7, 0.8]]))),
+        costs=torch.cat((archive.costs, X.new_ones((1, 2)))),
+    )
+    acq = deadline_information(archive, 0.8)
+    other = deadline_information(future, 0.8)
+    torch.testing.assert_close(acq.pending_inputs, other.pending_inputs)
+    assert torch.equal(acq.pending_mask, other.pending_mask)
+    assert acq.pending_mask.tolist() == [[False, True]]
+    points = X.new_tensor([[[0.6, 0.4, 0.5]]])
+    torch.testing.assert_close(acq(points), other(points))
+    assert acq.timely_mask(points).all()
+    assert future.resolved(0.8)[-1].all()
+    assert not future.resolved(0.5)[-1].any()

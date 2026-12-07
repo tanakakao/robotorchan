@@ -13,7 +13,9 @@ class TemporalCostAwareAcquisition(AcquisitionFunction):
 
     Cost and delay callbacks return one value per candidate. Batch delay is
     the maximum delay because joint information assumes all labels arrive.
-    This is a utility-rate heuristic, not an asynchronous scheduling solver.
+    With log_utility=True, compute the same rate in log space (zero utility
+    may be represented by negative infinity). This is a utility-rate heuristic,
+    not an asynchronous scheduling solver.
     """
 
     def __init__(
@@ -23,6 +25,7 @@ class TemporalCostAwareAcquisition(AcquisitionFunction):
         cost: Callable[[Tensor], Tensor],
         delay: Callable[[Tensor], Tensor] | None = None,
         discount_rate: float = 0.0,
+        log_utility: bool = False,
     ) -> None:
         super().__init__(model=acquisition.model)
         if not math.isfinite(discount_rate) or discount_rate < 0:
@@ -31,6 +34,7 @@ class TemporalCostAwareAcquisition(AcquisitionFunction):
         self.cost = cost
         self.delay = delay
         self.discount_rate = discount_rate
+        self.log_utility = log_utility
 
     def forward(self, X: Tensor) -> Tensor:
         cost = self.cost(X)
@@ -46,6 +50,12 @@ class TemporalCostAwareAcquisition(AcquisitionFunction):
         if (cost <= 0).any() or (delay < 0).any():
             raise ValueError("Costs must be positive and delays nonnegative")
         utility = self.acquisition(X)
+        if self.log_utility:
+            if torch.isnan(utility).any() or torch.isposinf(utility).any():
+                raise ValueError(
+                    "Expected log nonnegative utility without NaN or positive infinity"
+                )
+            return utility - self.discount_rate * delay.amax(dim=-1) - cost.log().logsumexp(dim=-1)
         if not torch.isfinite(utility).all() or (utility < 0).any():
             raise ValueError("Expected finite nonnegative learning utility")
         discount = torch.exp(-self.discount_rate * delay.amax(dim=-1))

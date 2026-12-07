@@ -359,3 +359,7 @@ Accuracy・NLL・Brier score・ordinal MAEをCSVへ記録します。
 - [84: 時間制約下の異種出力・多忠実度実験計画](notebooks/84_temporal_heterogeneous_decoupled.ipynb)：出力別履歴、期限付き EPIG・Particle KG、共同費用シナリオ、予約予算。
 - [85: 時間適応型 Transfer BO](notebooks/85_temporal_transfer_bo.ipynb)：Prequential予測、TAF・RGPEの重み更新、将来時刻の共同バッチ候補提案。
 - [86: 時間依存型 Causal BO](notebooks/86_temporal_causal_bo.ipynb)：時変GP-SCM、外生Context、異種介入、共同費用、非同期ask/tell。
+- [87: Temporal Contextual BO and AL](notebooks/87_temporal_contextual_bo_al.ipynb)：予測Context、シナリオ別EI、費用考慮型AL、遅延観測。
+- [88: Temporal Combinatorial BO and AL](notebooks/88_temporal_combinatorial_bo_al.ipynb)：二値グラフGP、有限候補・Hamming探索、離散摂動、遅延観測AL。
+- [89: Temporal Mixed BO and AL](notebooks/89_temporal_mixed_bo_al.ipynb)：混合GP、固定時刻の共同BO、Alternating探索、Forecast・費用考慮型AL。
+- [90: Dynamic Multi-region Trust Region BO](notebooks/90_dynamic_multi_region_bo.ipynb)：複数領域、共同Thompson Sampling、Forecast、遅延観測・回帰AL。

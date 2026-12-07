@@ -5,7 +5,10 @@ import math
 from botorch.models import ModelListGP
 from gpytorch.kernels import MaternKernel, ScaleKernel
 
-from robotorchan.models.standard.multi_fidelity import SingleTaskMultiFidelityGP
+from robotorchan.models.standard.multi_fidelity import (
+    MixedSingleTaskMultiFidelityGP,
+    SingleTaskMultiFidelityGP,
+)
 from robotorchan.models.temporal.dynamic import make_dynamic_gp
 from robotorchan.temporal.decoupled_history import TemporalEvaluationHistory
 from robotorchan.temporal.dynamic_history import select_dynamic_history
@@ -17,6 +20,7 @@ def make_temporal_decoupled_model(
     *,
     decision_time: float,
     fidelity_dims: tuple[int, ...] = (),
+    cat_dims: tuple[int, ...] = (),
     time_lengthscale: float = 0.2,
     max_count: int | None = None,
     max_age: float | None = None,
@@ -26,6 +30,8 @@ def make_temporal_decoupled_model(
     Native data-fidelity kernels augment a separable spatial and temporal
     covariance. Fidelity and time are distinct coordinates. Each output
     requires at least one resolved observation; fit each member separately.
+    With categorical designs, native mixed covariance includes time as a
+    continuous coordinate rather than claiming a separable temporal OU kernel.
     """
     d = history.X.shape[-1]
     time_dim = history.time_dim
@@ -39,6 +45,13 @@ def make_temporal_decoupled_model(
         or time_lengthscale <= 0
     ):
         raise ValueError("Invalid fidelity dimensions or temporal lengthscale")
+    if (
+        any(type(i) is not int or not 0 <= i < d for i in cat_dims)
+        or len(set(cat_dims)) != len(cat_dims)
+        or time_dim in cat_dims
+        or set(cat_dims) & set(fidelity_dims)
+    ):
+        raise ValueError("Categorical dimensions must exclude time and fidelity")
     spatial_dims = tuple(i for i in range(d) if i != time_dim and i not in fidelity_dims)
     if not spatial_dims:
         raise ValueError("At least one design dimension is required")
@@ -55,6 +68,7 @@ def make_temporal_decoupled_model(
                     time_lengthscale=time_lengthscale,
                     max_count=max_count,
                     max_age=max_age,
+                    cat_dims=list(cat_dims),
                 )
             )
             continue
@@ -65,6 +79,13 @@ def make_temporal_decoupled_model(
         fidelity = X[:, list(fidelity_dims)]
         if ((fidelity < 0) | (fidelity > 1)).any():
             raise ValueError("Data fidelities must be normalized to [0, 1]")
+        if cat_dims:
+            models.append(
+                MixedSingleTaskMultiFidelityGP(
+                    X, Y, cat_dims=list(cat_dims), data_fidelities=fidelity_dims
+                )
+            )
+            continue
         spatial = ScaleKernel(
             MaternKernel(nu=2.5, active_dims=spatial_dims, ard_num_dims=len(spatial_dims))
         )

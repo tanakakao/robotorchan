@@ -24,10 +24,12 @@ class BinaryGraphDiffusionKernel(Kernel):
     The Cartesian-product graph kernel is the product over dimensions.
     """
 
-    def __init__(self, input_dim: int) -> None:
+    def __init__(self, input_dim: int, *, active_dims: tuple[int, ...] | None = None) -> None:
         if input_dim < 1:
             raise ValueError("input_dim must be positive.")
-        super().__init__()
+        if active_dims is not None and len(active_dims) != input_dim:
+            raise ValueError("active_dims must match input_dim.")
+        super().__init__(active_dims=active_dims)
         self.input_dim = input_dim
         self.raw_diffusion = Parameter(torch.zeros(input_dim))
 

@@ -11,7 +11,7 @@ from torch import Tensor
 
 from robotorchan.acquisition.dynamic import make_dynamic_acquisition
 from robotorchan.acquisition.dynamic_lookahead import DynamicKnowledgeGradient
-from robotorchan.acquisition.forecast import ForecastAwareAcquisition
+from robotorchan.acquisition.forecast import ForecastAwareAcquisition, make_forecast_logei
 from robotorchan.models.temporal.dynamic import make_dynamic_gp
 from robotorchan.optim.backends.sampling import (
     sample_candidate_batches,
@@ -98,8 +98,10 @@ def run_dynamic_bo(
     or asynchronous execution is implied. Optional trust-region adaptation uses
     a target-time posterior-mean center and updates only on resolved batches.
     Time, context and discrete coordinates retain their global bounds.
-    Forecast scenarios affect proposal utility only; contexts specify realized
-    evaluation inputs in this simulation. KG uses a finite future reference
+    With forecasts, proposal search uses the first forecast scenario as a
+    fixed placeholder, never the realized context. Realized contexts are used
+    only for simulated evaluation and subsequent arrival-aware diagnostics.
+    KG uses a finite future reference
     set and requires observation arrival no later than its lookahead time.
     """
     if (
@@ -333,7 +335,11 @@ def run_dynamic_bo(
             model.eval()
             if retention == "adaptive" and action in ("window_refit", "full_refit"):
                 state, since_reset = CUSUMState(), 0
-            fixed = {time_dim: at, **dict(zip(context_indices, contexts[i].tolist(), strict=True))}
+            search_context = contexts[i] if forecast_scenarios is None else forecast_scenarios[i, 0]
+            fixed = {
+                time_dim: at,
+                **dict(zip(context_indices, search_context.tolist(), strict=True)),
+            }
             for dim, value in fixed.items():
                 if not float(bounds[0, dim]) <= value <= float(bounds[1, dim]):
                     raise ValueError("Scheduled time or context is outside bounds")
@@ -349,7 +355,10 @@ def run_dynamic_bo(
             round_constraints = constraints
             if forecast_scenarios is not None and constraints is not None:
                 round_constraints = forecast_candidate_constraints(
-                    constraints, tuple(context_indices), forecast_scenarios[i]
+                    constraints,
+                    tuple(context_indices),
+                    forecast_scenarios[i],
+                    include_nominal=False,
                 )
             global_pool = pool
             search_bounds, search_space = bounds, variable_space
@@ -453,6 +462,17 @@ def run_dynamic_bo(
                         maximize=maximize,
                         seed=seed + i,
                     )
+                elif method == "ei" and forecast_scenarios is not None:
+                    acq = make_forecast_logei(
+                        model,
+                        pool,
+                        tuple(context_indices),
+                        forecast_scenarios[i],
+                        weights=None if forecast_weights is None else forecast_weights[i],
+                        q=q,
+                        maximize=maximize,
+                        seed=seed + i,
+                    )
                 else:
                     acq = make_dynamic_acquisition(
                         model,
@@ -469,7 +489,6 @@ def run_dynamic_bo(
                             tuple(context_indices),
                             forecast_scenarios[i],
                             weights=None if forecast_weights is None else forecast_weights[i],
-                            log_utility=method == "ei",
                         )
                 candidate, _ = optimize_acqf_at_time(
                     acq,
@@ -478,7 +497,7 @@ def run_dynamic_bo(
                     target_time=at,
                     time_dim=time_dim,
                     context_indices=context_indices,
-                    context=contexts[i],
+                    context=search_context,
                     q=q,
                     optimizer="sobol",
                     variable_space=search_space,
@@ -486,6 +505,20 @@ def run_dynamic_bo(
                     raw_samples=num_candidates,
                     seed=seed + i,
                 )
+            if forecast_scenarios is not None:
+                candidate = candidate.clone()
+                candidate[:, list(context_indices)] = contexts[i]
+                if variable_space is not None:
+                    variable_space.validate_fixed_features(
+                        dict(zip(context_indices, contexts[i].tolist(), strict=True))
+                    )
+                if ((candidate < bounds[0]) | (candidate > bounds[1])).any():
+                    raise ValueError("Realized context outside bounds")
+                if region is not None:
+                    with torch.no_grad():
+                        realized_center = center.clone()
+                        realized_center[list(context_indices)] = contexts[i]
+                        reference = float(model.posterior(realized_center[None]).mean.squeeze())
             with torch.no_grad():
                 posterior = model.posterior(candidate)
                 mean = posterior.mean[:, 0]
