@@ -28,6 +28,13 @@ def test_q_greater_than_one_includes_only_batch_capable_active_learning() -> Non
     recommendations = recommend_compatible_workflows(spec)
     assert recommendations
     assert {item.acquisition_name for item in recommendations} == {
+        "TemporalConditionalInformationGain",
+        "TemporalConditionalLevelSetReduction",
+        "TemporalConditionalVarianceReduction",
+        "TemporalInformationGain",
+        "TemporalIntegratedVarianceReduction",
+        "TemporalLevelSetReduction",
+        "TemporalUncertainty",
         "qBoundaryVariance",
         "qConditionalExpectedPredictiveInformationGain",
         "qDecoupledExpectedPredictiveInformationGain",
