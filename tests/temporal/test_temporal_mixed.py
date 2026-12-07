@@ -18,6 +18,7 @@ from robotorchan.acquisition.temporal_robust import (
 from robotorchan.models.standard.multi_fidelity import MixedSingleTaskMultiFidelityGP
 from robotorchan.models.standard.single_task import MixedSingleTaskGP
 from robotorchan.models.temporal.dynamic import make_dynamic_gp
+from robotorchan.optim import create_optimizer
 from robotorchan.optim.constraints.contracts import CandidateConstraints
 from robotorchan.optim.domains.variable_space import MixedVariableSpace
 from robotorchan.optim.dynamic import optimize_acqf_at_time
@@ -360,9 +361,10 @@ def test_alternating_mixed_feasible_monotone_restarts():
     )
     utility = Utility(model)
     result = optimize_temporal_alternating(utility, starts, space, **kwargs)
-    repeat = optimize_temporal_alternating(utility, starts, space, **kwargs)
+    repeat = create_optimizer("optimize_temporal_alternating", **kwargs)(utility, starts, space)
     torch.testing.assert_close(result.candidates, repeat.candidates)
     torch.testing.assert_close(result.acquisition_value, repeat.acquisition_value)
+    assert result.metadata == repeat.metadata
     point = result.candidates[0]
     assert physical(point) >= 0
     assert point[2] == 2
