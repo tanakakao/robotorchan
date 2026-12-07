@@ -504,3 +504,33 @@ classification_multitask を指定できます。
 ClassificationForecastResult のままです。
 学習済みモデルの学習時点や未来特徴量の入手時点は呼出側の責任です。
 予測経路は自動学習・候補生成・Study の作成を行いません。
+
+### Rolling-origin forecast evaluation
+
+`backtest_forecast` は既存の回帰・分類 Rolling-origin 評価を利用します。
+各起点で到着済みの観測だけを predictor に渡し、未到着の観測は NaN にします。
+モデル学習・更新・前処理は predictor 内で実施してください。
+
+```python
+from robotorchan.workflow import backtest_forecast, forecast
+
+
+def predictor(past_times, past_values, future_times):
+    # fit_at_origin is a user-supplied training function.
+    model = fit_at_origin(past_times, past_values)
+    return forecast(model, future_times[:, None], num_samples=128)
+
+
+result = backtest_forecast(
+    times,
+    values,
+    predictor=predictor,
+    origins=[10, 20, 30],
+    horizons=3,
+    available_times=available_times,
+)
+```
+
+分類の場合は `observation_kind="binary"` / `"multiclass"` / `"ordinal"` を指定します。
+多クラス・順序回帰では num_classes を指定し、順序回帰の評価は順位を考慮します。
+外部で学習済みのモデルや特徴量に未来情報が含まれるかまでは検査できません。

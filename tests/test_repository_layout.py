@@ -51,6 +51,7 @@ def test_capability_workflow_is_owned_by_one_package() -> None:
         "__init__.py",
         "components.py",
         "cost_budget.py",
+        "forecast.py",
         "problem.py",
         "recommendation.py",
         "selector.py",

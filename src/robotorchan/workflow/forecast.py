@@ -3,6 +3,8 @@
 from collections.abc import Callable
 from typing import Any
 
+from torch import Tensor
+
 from robotorchan.temporal.classification_forecast import (
     ClassificationForecastResult,
     classification_forecast,
@@ -13,6 +15,10 @@ from robotorchan.temporal.classification_scenarios import (
     recursive_scenario_classification_forecast,
     scenario_classification_forecast,
 )
+from robotorchan.temporal.classification_validation import (
+    RollingClassificationResult,
+    rolling_classification_backtest,
+)
 from robotorchan.temporal.forecast import (
     ForecastResult,
     direct_forecast,
@@ -20,6 +26,10 @@ from robotorchan.temporal.forecast import (
     scenario_forecast,
 )
 from robotorchan.temporal.forecast_scenarios import recursive_scenario_forecast
+from robotorchan.temporal.forecast_validation import (
+    RollingForecastResult,
+    rolling_forecast_backtest,
+)
 from robotorchan.temporal.recursive_forecast import recursive_forecast
 
 
@@ -52,3 +62,34 @@ def forecast(
     if method not in methods:
         raise ValueError(f"Unknown forecast method {method!r}. Choose from {tuple(methods)}.")
     return methods[method](model, *args, **kwargs)
+
+
+def backtest_forecast(
+    times: Tensor,
+    values: Tensor,
+    *,
+    predictor: Callable[[Tensor, Tensor, Tensor], ForecastResult | ClassificationForecastResult],
+    observation_kind: str = "regression",
+    **kwargs: Any,
+) -> RollingForecastResult | RollingClassificationResult:
+    """Evaluate forecasts at successive origins using native backtesting.
+
+    The predictor receives historical times, values masked by availability,
+    and scheduled target times. Fit or update the model and any preprocessing
+    inside the predictor; the workflow cannot inspect externally captured data.
+    Regression returns trajectory metrics; categorical results retain class
+    probabilities. Ordinal forecasts enable ranked probability scoring.
+    """
+    if observation_kind == "regression":
+        return rolling_forecast_backtest(times, values, predictor=predictor, **kwargs)
+    if observation_kind not in ("binary", "multiclass", "ordinal"):
+        raise ValueError("Unknown forecast observation kind")
+    if "ordinal" in kwargs:
+        raise ValueError("Set observation_kind rather than ordinal")
+    if observation_kind == "binary":
+        classes = kwargs.setdefault("num_classes", 2)
+        if classes != 2:
+            raise ValueError("Binary forecasts require two classes")
+    return rolling_classification_backtest(
+        times, values, predictor=predictor, ordinal=observation_kind == "ordinal", **kwargs
+    )
