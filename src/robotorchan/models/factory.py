@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import inspect
 from collections.abc import Callable
+from dataclasses import dataclass
 from importlib import import_module
 from types import ModuleType
 from typing import Any
 
+from robotorchan.models.capabilities import DocumentationLinks
 from robotorchan.models.registry import MODEL_REGISTRY
 
 # Public exports that are metadata, likelihoods, posteriors or utilities rather
@@ -120,32 +122,167 @@ def resolve_model_class(name: str, constructors: dict[str, type]) -> type:
         raise KeyError(f"Unknown model {name!r}. Use list_models() for available names.") from error
 
 
-# Builders return existing model types and retain their original data contracts.
-# Keep them separate from class discovery and static class capabilities.
-_TEMPORAL_BUILDERS = {
-    "make_dynamic_gp": "robotorchan.models.temporal.dynamic",
-    "make_dynamic_model_list": "robotorchan.models.temporal.multiobjective",
-    "make_temporal_decoupled_model": "robotorchan.models.temporal.decoupled",
-    "make_temporal_heterogeneous_model": "robotorchan.models.temporal.heterogeneous",
-    "make_temporal_binary_graph_gp": "robotorchan.models.temporal.combinatorial",
-    "make_temporal_ski_gp": "robotorchan.models.temporal.scalable",
-    "make_temporal_svgp": "robotorchan.models.temporal.scalable",
-    "make_temporal_multioutput_svgp": "robotorchan.models.temporal.scalable",
-    "make_temporal_local_gp": "robotorchan.models.temporal.scalable",
-    "make_temporal_weighted_gp": "robotorchan.models.temporal.weighted",
-    "make_multioutput_streaming_gp": "robotorchan.models.temporal.online_multioutput",
+@dataclass(frozen=True, slots=True)
+class ModelBuilderRegistryEntry:
+    """Constructor-dependent metadata; not a fixed ModelCapabilities instance."""
+
+    name: str
+    module: str
+    description: str
+    limitations: tuple[str, ...]
+    input_contract: str
+    output_contract: str
+    history_contract: str
+    documentation: DocumentationLinks
+
+
+def _builder_entry(
+    name: str,
+    module: str,
+    description: str,
+    limitation: str,
+    inputs: str,
+    outputs: str,
+    history: str,
+) -> ModelBuilderRegistryEntry:
+    return ModelBuilderRegistryEntry(
+        name,
+        f"robotorchan.models.temporal.{module}",
+        description,
+        (limitation,),
+        inputs,
+        outputs,
+        history,
+        DocumentationLinks(
+            "docs/capability_workflow.md",
+            "docs/theory/dynamic_bo.md",
+            "examples/notebooks/91_temporal_factory.ipynb",
+        ),
+    )
+
+
+# Builder contracts depend on arguments and are deliberately separate from the
+# fixed model class registry used by the static recommendation engine.
+MODEL_BUILDER_REGISTRY = {
+    entry.name: entry
+    for entry in (
+        _builder_entry(
+            "make_dynamic_gp",
+            "dynamic",
+            "Scalar dynamic GP; categorical coordinates choose the native mixed GP.",
+            "Arrival filtering; optional history window, restart or known-noise discounting.",
+            "continuous or mixed",
+            "scalar regression",
+            "filtered by decision time",
+        ),
+        _builder_entry(
+            "make_dynamic_model_list",
+            "multiobjective",
+            "Independent dynamic GP per output.",
+            "No learned inter-output covariance; fit each member.",
+            "continuous or mixed",
+            "independent regression outputs",
+            "filtered by decision time",
+        ),
+        _builder_entry(
+            "make_temporal_decoupled_model",
+            "decoupled",
+            "Independent regression GPs with output-specific resolved histories.",
+            "Requires resolved observations for each output; fidelity and category coordinates exclude time.",
+            "continuous or mixed",
+            "independent regression outputs",
+            "output-specific resolved history",
+        ),
+        _builder_entry(
+            "make_temporal_heterogeneous_model",
+            "heterogeneous",
+            "Independent regression, binary, multiclass and ordinal children.",
+            "Explicit families and class counts; no native categorical-input kernel for classifier children.",
+            "continuous",
+            "heterogeneous outputs",
+            "output-specific resolved history",
+        ),
+        _builder_entry(
+            "make_temporal_binary_graph_gp",
+            "combinatorial",
+            "Binary graph covariance times temporal exponential.",
+            "All non-time coordinates are binary; scalar regression.",
+            "binary decisions with continuous time",
+            "scalar regression",
+            "filtered by decision time",
+        ),
+        _builder_entry(
+            "make_temporal_ski_gp",
+            "scalable",
+            "Structured kernel interpolation on the time coordinate.",
+            "Explicit grid size and bounds; caller supplies available observations.",
+            "continuous",
+            "scalar regression",
+            "caller-filtered",
+        ),
+        _builder_entry(
+            "make_temporal_svgp",
+            "scalable",
+            "Temporal inducing-point variational GP.",
+            "Explicit inducing count; caller supplies available observations.",
+            "continuous or mixed",
+            "scalar regression",
+            "caller-filtered",
+        ),
+        _builder_entry(
+            "make_temporal_multioutput_svgp",
+            "scalable",
+            "Independent temporal variational members.",
+            "Fit members separately; no learned inter-output covariance.",
+            "continuous or mixed",
+            "independent regression outputs",
+            "caller-filtered",
+        ),
+        _builder_entry(
+            "make_temporal_local_gp",
+            "scalable",
+            "Local GP around a temporal center.",
+            "Optional cutoff; caller ensures observation availability.",
+            "continuous",
+            "scalar regression",
+            "caller-filtered",
+        ),
+        _builder_entry(
+            "make_temporal_weighted_gp",
+            "weighted",
+            "Known-noise exact GP with temporal discounting.",
+            "Positive physical variances required; time cutoff alone is not arrival filtering.",
+            "continuous or mixed",
+            "scalar regression",
+            "caller-filtered arrival history",
+        ),
+        _builder_entry(
+            "make_multioutput_streaming_gp",
+            "online_multioutput",
+            "Compress fitted scalar variational members into streaming models.",
+            "Requires evaluated untransformed Gaussian SVGP members; no automatic refit.",
+            "depends on supplied members",
+            "independent regression outputs",
+            "fitted members",
+        ),
+    )
 }
 
 
 def list_model_builders() -> tuple[str, ...]:
     """List named model builders separately from concrete model classes."""
-    return tuple(sorted(_TEMPORAL_BUILDERS))
+    return tuple(sorted(MODEL_BUILDER_REGISTRY))
+
+
+def get_model_builder_registry_entry(name: str, /) -> ModelBuilderRegistryEntry:
+    """Return immutable metadata describing the builder's input and history contract."""
+    return MODEL_BUILDER_REGISTRY[name]
 
 
 def get_model_builder(name: str, /) -> Callable[..., Any]:
     """Resolve the original builder without importing unrelated model modules."""
     try:
-        module = _TEMPORAL_BUILDERS[name]
+        entry = get_model_builder_registry_entry(name)
     except KeyError as error:
         raise KeyError(f"Unknown model builder {name!r}. Use list_model_builders().") from error
-    return getattr(import_module(module), name)
+    return getattr(import_module(entry.module), name)
