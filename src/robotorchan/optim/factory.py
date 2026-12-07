@@ -64,7 +64,8 @@ _LAZY_SPECIALISTS = {
 
 def list_optimizers() -> tuple[str, ...]:
     """List scalar dispatcher names and dedicated optimizer entry points."""
-    return tuple(sorted(OPTIMIZER_CAPABILITIES.keys() | _SPECIALISTS.keys() | _LAZY_SPECIALISTS.keys()))
+    names = OPTIMIZER_CAPABILITIES.keys() | _SPECIALISTS.keys() | _LAZY_SPECIALISTS.keys()
+    return tuple(sorted(names))
 
 
 def create_optimizer(optimizer: str | Callable[..., Any], /, **kwargs: Any) -> Callable[..., Any]:
