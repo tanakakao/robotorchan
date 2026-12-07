@@ -214,12 +214,64 @@ class Study:
         """Return a snapshot by ID; raise KeyError for unknown IDs."""
         return self._trials[number]
 
-    def ask(self, *, context: Mapping[str, float] | None = None) -> Trial:
-        """Propose a trial for the observed context, if configured."""
-        return self.ask_batch(1, context=context)[0]
+    def ask(
+        self,
+        *,
+        context: Mapping[str, float] | None = None,
+        decision_time: float | None = None,
+        evaluation_time: float | None = None,
+        time_name: str | None = None,
+    ) -> Trial:
+        """Propose a trial for the observed or scheduled context."""
+        return self.ask_batch(
+            1,
+            context=context,
+            decision_time=decision_time,
+            evaluation_time=evaluation_time,
+            time_name=time_name,
+        )[0]
 
-    def ask_batch(self, q: int, *, context: Mapping[str, float] | None = None) -> tuple[Trial, ...]:
-        """Propose q joint candidates sharing one observed context."""
+    def ask_batch(
+        self,
+        q: int,
+        *,
+        context: Mapping[str, float] | None = None,
+        decision_time: float | None = None,
+        evaluation_time: float | None = None,
+        time_name: str | None = None,
+    ) -> tuple[Trial, ...]:
+        """Propose q joint candidates sharing one context and optional evaluation time."""
+        timed = any(t is not None for t in (decision_time, evaluation_time, time_name))
+        if timed:
+            if self.output_names:
+                raise NotImplementedError("Timed decoupled ask is not yet supported.")
+            if (
+                any(
+                    isinstance(t, bool) or not isinstance(t, (int, float)) or not isfinite(t)
+                    for t in (decision_time, evaluation_time)
+                )
+                or evaluation_time < decision_time
+            ):
+                raise ValueError("Expected finite decision and evaluation times in order.")
+            if time_name not in self.context_names:
+                raise ValueError("time_name must be a configured context coordinate.")
+            context = dict(context or {})
+            if time_name in context and context[time_name] != evaluation_time:
+                raise ValueError("Time context conflicts with evaluation_time.")
+            context[time_name] = evaluation_time
+            names = tuple(self.search_space.bounds)
+            space = self._generator.variable_space
+            if space is not None and names.index(time_name) not in space.continuous_dims:
+                raise ValueError("Time coordinate must be continuous.")
+            if any(trial.decision_time is None for trial in self.trials):
+                raise ValueError("Timed ask requires timestamped trial history.")
+            if any(trial.decision_time > decision_time for trial in self.trials):
+                raise ValueError("Decision time must not precede existing trial decisions.")
+            for trial in self.trials:
+                if trial.params[time_name] != trial.evaluation_time:
+                    raise ValueError("Historical time coordinate conflicts with evaluation_time.")
+        elif any(trial.decision_time is not None for trial in self.trials):
+            raise ValueError("Timestamped history requires timed ask.")
         if self.context_names:
             if context is None or set(context) != set(self.context_names):
                 raise ValueError("context must specify exactly the configured context_names.")
@@ -233,9 +285,36 @@ class Study:
         )
         if self.decoupled_proposer is not None:
             return self._ask_decoupled(q, fixed)
-        completed = [trial for trial in self.trials if trial.state is TrialState.COMPLETE]
-        candidates = self._generator.propose_batch(completed, q=q, fixed_features=fixed)
-        return tuple(self.start_trial(self._register_trial(params).number) for params in candidates)
+        completed = (
+            list(self.available_trials(decision_time))
+            if timed
+            else [trial for trial in self.trials if trial.state is TrialState.COMPLETE]
+        )
+        options = {}
+        if timed:
+            options = {
+                "decision_time": decision_time,
+                "time_dim": names.index(time_name),
+                "pending": [
+                    trial
+                    for trial in self.trials
+                    if trial.state is TrialState.RUNNING
+                    or (
+                        trial.state is TrialState.COMPLETE
+                        and trial.available_time is not None
+                        and trial.available_time > decision_time
+                    )
+                ],
+            }
+        candidates = self._generator.propose_batch(completed, q=q, fixed_features=fixed, **options)
+        return tuple(
+            self.start_trial(
+                self._register_trial(
+                    params, decision_time=decision_time, evaluation_time=evaluation_time
+                ).number
+            )
+            for params in candidates
+        )
 
     def _ask_decoupled(self, q: int, fixed: Mapping[int, float] | None) -> tuple[Trial, ...]:
         if type(q) is not int or q < 1:
@@ -303,6 +382,8 @@ class Study:
         This is not joint q-batch acquisition optimization. CandidateConstraints
         must be intra-point because different contexts are optimized separately.
         """
+        if any(trial.decision_time is not None for trial in self.trials):
+            raise ValueError("Timestamped history requires timed ask.")
         if self.output_names:
             raise NotImplementedError("Use ask_batch with one context for decoupled Study.")
         if not self.context_names:

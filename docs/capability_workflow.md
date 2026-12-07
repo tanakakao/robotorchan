@@ -588,3 +588,11 @@ print(result.metrics.crps)
 時刻付きの試行は tell / complete_trial で available_time を明示して完了します。
 available_trials(decision_time) はその時点で利用可能な完了試行だけを返します。
 通常の時刻なし試行の契約は変更しません。時刻付き ask と部分測定の出力別到着管理は別途統合します。
+
+Timed scalar ask fixes the evaluation time in a configured context coordinate.
+Use `context_names=("t",)` when creating the Study and supply
+`study.ask(decision_time=0.0, evaluation_time=1.0, time_name="t")`.
+The existing generator uses only arrived scalar outcomes; known running or delayed
+trials become pending inputs for acquisitions that expose X_pending.
+A default improvement threshold is predicted at the target context, not taken from
+historical outcomes. Timed history cannot be used by an untimed ask.

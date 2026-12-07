@@ -58,7 +58,12 @@ class CandidateGenerator:
                 else SingleTaskGP
             )
         if isinstance(model, str):
-            model = import_module("robotorchan.models").get_model_class(model)
+            models = import_module("robotorchan.models")
+            model = (
+                models.get_model_builder(model)
+                if model in models.list_model_builders()
+                else models.get_model_class(model)
+            )
         if isinstance(acquisition, str):
             acquisition = get_acquisition_class(acquisition)
         if not callable(model) or not callable(acquisition):
@@ -113,6 +118,9 @@ class CandidateGenerator:
         *,
         q: int,
         fixed_features: Mapping[int, float] | None = None,
+        decision_time: float | None = None,
+        time_dim: int | None = None,
+        pending: list[Trial] | None = None,
     ) -> list[dict[str, float]]:
         """Generate q joint candidates from completed observations."""
         if isinstance(q, bool) or not isinstance(q, int) or q < 1:
@@ -171,7 +179,21 @@ class CandidateGenerator:
             )
             values = torch.tensor([[trial.value] for trial in completed], dtype=torch.double)
             train_y = values if self.direction == "maximize" else -values
-            model = self.model(train_x, train_y, **self.model_kwargs)
+            model_options = dict(self.model_kwargs)
+            if decision_time is not None:
+                parameters = signature(self.model).parameters
+                if "decision_time" in parameters:
+                    model_options["decision_time"] = decision_time
+                if "time_dim" in parameters:
+                    model_options["time_dim"] = time_dim
+                if "cat_dims" in parameters and self.variable_space is not None:
+                    cats = sorted(self.variable_space.categorical_dims)
+                    model_options.setdefault("cat_dims", cats)
+                if "available_times" in parameters:
+                    model_options["available_times"] = train_x.new_tensor(
+                        [trial.available_time for trial in completed]
+                    )
+            model = self.model(train_x, train_y, **model_options)
             fit = getattr(model, "fit", None)
             if not callable(fit):
                 raise TypeError("Study model must expose fit().")
@@ -180,8 +202,23 @@ class CandidateGenerator:
             parameters = signature(self.acquisition).parameters
             if "model" in parameters:
                 kwargs.setdefault("model", model)
-            if "best_f" in parameters:
-                kwargs.setdefault("best_f", train_y.max().item())
+            if "best_f" in parameters and "best_f" not in kwargs:
+                if decision_time is None:
+                    kwargs["best_f"] = train_y.max().item()
+                else:
+                    reference = train_x.clone()
+                    for dim, value in fixed.items():
+                        reference[:, dim] = value
+                    with torch.no_grad():
+                        kwargs["best_f"] = model.posterior(reference).mean.max().item()
+            if pending:
+                if "X_pending" not in parameters:
+                    raise ValueError("Pending trials require X_pending acquisition support.")
+                if "X_pending" in kwargs:
+                    raise ValueError("Study manages pending inputs from its trial history.")
+                kwargs["X_pending"] = train_x.new_tensor(
+                    [[trial.params[name] for name in names] for trial in pending]
+                )
             if "X_baseline" in parameters:
                 kwargs.setdefault("X_baseline", train_x)
             acq = self.acquisition(**kwargs)
