@@ -183,7 +183,8 @@ def test_temporal_builder_registry_contract(name):
     assert entry.input_contract and entry.output_contract and entry.history_contract
     assert entry.limitations
     root = Path(__file__).resolve().parents[2]
-    for path in (entry.documentation.guide, entry.documentation.theory, entry.documentation.notebook):
+    docs = entry.documentation
+    for path in (docs.guide, docs.theory, docs.notebook):
         assert (root / path).is_file()
     with pytest.raises(FrozenInstanceError):
         entry.name = "other"
