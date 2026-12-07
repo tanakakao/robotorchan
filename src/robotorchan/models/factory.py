@@ -188,7 +188,8 @@ MODEL_BUILDER_REGISTRY = {
             "make_temporal_decoupled_model",
             "decoupled",
             "Independent regression GPs with output-specific resolved histories.",
-            "Requires resolved observations for each output; fidelity and category coordinates exclude time.",
+            "Requires resolved observations for each output; "
+            "fidelity and category coordinates exclude time.",
             "continuous or mixed",
             "independent regression outputs",
             "output-specific resolved history",
@@ -197,7 +198,8 @@ MODEL_BUILDER_REGISTRY = {
             "make_temporal_heterogeneous_model",
             "heterogeneous",
             "Independent regression, binary, multiclass and ordinal children.",
-            "Explicit families and class counts; no native categorical-input kernel for classifier children.",
+            "Explicit families and class counts; "
+            "no native categorical-input kernel for classifier children.",
             "continuous",
             "heterogeneous outputs",
             "output-specific resolved history",
