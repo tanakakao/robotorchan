@@ -161,6 +161,25 @@ def check_compatibility(
         for item in group:
             messages = [f"{item.name}: {reason}" for reason in item.reasons]
             if item.status is SelectionStatus.INCOMPATIBLE:
+                # ModelListGP is a container: the temporal decoupled builder can
+                # populate it with native multi-fidelity GP children.
+                if (
+                    group is inventory.models
+                    and item.name == "ModelListGP"
+                    and spec.decoupled
+                    and spec.multi_fidelity
+                    and acquisition
+                    in (
+                        "TemporalDecoupledInformationGain",
+                        "TemporalDecoupledKnowledgeGradient",
+                    )
+                ):
+                    mismatch = "ModelListGP: multi-fidelity structure does not match the problem"
+                    if mismatch in messages:
+                        messages.remove(mismatch)
+                        conditions.append(
+                            "validate multi-fidelity ModelListGP children and fidelity coordinates"
+                        )
                 reasons.extend(messages)
             elif item.status is SelectionStatus.UNKNOWN:
                 unknown = True
