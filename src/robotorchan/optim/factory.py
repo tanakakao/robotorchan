@@ -59,6 +59,7 @@ _SPECIALISTS = {
 # Workflow-dependent specialists are resolved only after package initialization.
 # Keep original signatures and avoid importing workflow through the optimizer facade.
 
+
 @dataclass(frozen=True, slots=True)
 class TemporalOptimizerRegistryEntry:
     """Argument-dependent contract for a dedicated temporal optimizer."""
