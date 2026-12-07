@@ -3,14 +3,19 @@
 import subprocess
 import sys
 from dataclasses import FrozenInstanceError
+from importlib import import_module
 from pathlib import Path
 
 import pytest
 import torch
+from botorch.sampling.normal import SobolQMCNormalSampler
 
 from robotorchan.acquisition.factory import (
     create_acquisition,
+    get_acquisition_builder,
+    get_acquisition_builder_registry_entry,
     get_acquisition_class,
+    list_acquisition_builders,
     list_acquisitions,
 )
 from robotorchan.acquisition.temporal_active import (
@@ -24,9 +29,13 @@ from robotorchan.models import (
     list_model_builders,
     list_models,
 )
+from robotorchan.models.classification.binary.standard.single_task import (
+    BinarySingleTaskGPClassifier,
+)
 from robotorchan.models.factory import get_model_builder_registry_entry
 from robotorchan.models.temporal.combinatorial import TemporalBinaryGraphGP
 from robotorchan.models.temporal.dynamic import make_dynamic_gp
+from robotorchan.models.temporal.multiobjective import make_dynamic_model_list
 from robotorchan.models.temporal.state_space import StateSpaceMaternGP
 
 
@@ -216,3 +225,107 @@ assert configured.func is optimize_temporal_decoupled
 assert configured.keywords == {{"decision_time": 0.5}}
 """
     subprocess.run([sys.executable, "-c", script], check=True, capture_output=True, text=True)
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "make_dynamic_acquisition",
+        "make_forecast_logei",
+        "make_temporal_logehvi",
+        "make_forecast_logehvi",
+        "make_temporal_classification_acquisition",
+    ],
+)
+def test_acquisition_builder_registry_contract(name):
+    entry = get_acquisition_builder_registry_entry(name)
+    assert name in list_acquisition_builders()
+    assert name not in list_acquisitions()
+    assert entry.name == name
+    assert entry.description and entry.limitations
+    assert get_acquisition_builder(name) is getattr(import_module(entry.module), name)
+    with pytest.raises(FrozenInstanceError):
+        entry.name = "other"
+    with pytest.raises(KeyError, match="Unknown acquisition"):
+        get_acquisition_class(name)
+
+
+@pytest.mark.parametrize("method", ["ucb", "ei"])
+@pytest.mark.parametrize("q", [1, 2])
+@pytest.mark.parametrize("maximize", [False, True])
+def test_dynamic_acquisition_builder_numerical_equivalence(method, q, maximize):
+    X = torch.tensor([[0.0, 0.2], [0.1, 0.5], [0.3, 0.8]], dtype=torch.double)
+    model = make_dynamic_gp(X, X[:, 1:2], decision_time=0.4).eval()
+    reference = X.new_tensor([[0.6, 0.2], [0.6, 0.7]])
+    kwargs = dict(method=method, q=q, maximize=maximize)
+    if method == "ei":
+        kwargs["reference_X"] = reference
+    name = "make_dynamic_acquisition"
+    direct = get_acquisition_builder(name)(
+        model, **kwargs, sampler=SobolQMCNormalSampler(torch.Size([16]), seed=42)
+    )
+    factory = create_acquisition(
+        name, model, **kwargs, sampler=SobolQMCNormalSampler(torch.Size([16]), seed=42)
+    )
+    candidates = X.new_tensor([[0.6, 0.3], [0.6, 0.8]])[:q].unsqueeze(0)
+    assert type(factory) is type(direct)
+    torch.testing.assert_close(factory(candidates), direct(candidates))
+
+
+@pytest.mark.parametrize(
+    "name", ["make_forecast_logei", "make_temporal_logehvi", "make_forecast_logehvi"]
+)
+@pytest.mark.parametrize("q", [1, 2])
+def test_forecast_and_multiobjective_builder_equivalence(name, q):
+    X = torch.tensor(
+        [[0.0, 0.2, 0.0], [0.1, 0.5, 1.0], [0.3, 0.8, 0.0], [0.4, 0.1, 1.0]],
+        dtype=torch.double,
+    )
+    reference = X.new_tensor([[0.6, 0.2, 0.0], [0.6, 0.7, 0.0]])
+    scenarios = X.new_tensor([[0.0], [1.0]])
+    kwargs = dict(mc_samples=16, seed=42)
+    if name == "make_forecast_logei":
+        model = make_dynamic_gp(X, X[:, 1:2], decision_time=0.5).eval()
+        args = (model, reference, (2,), scenarios)
+        kwargs.update(q=q, weights=X.new_tensor([1.0, 2.0]))
+    else:
+        Y = torch.cat((X[:, 1:2], 1 - X[:, 1:2], X[:, 1:2] - 0.5), dim=-1)
+        model = make_dynamic_model_list(X, Y, decision_time=0.5).eval()
+        args = (model, reference, X.new_tensor([-1.0, -1.0]))
+        kwargs.update(target_time=0.6, objective_indices=(0, 1), constraint_indices=(2,))
+        if name == "make_forecast_logehvi":
+            args += ((2,), scenarios)
+            kwargs["weights"] = X.new_tensor([1.0, 2.0])
+    direct = get_acquisition_builder(name)(*args, **kwargs)
+    factory = create_acquisition(name, *args, **kwargs)
+    candidates = reference[:q].unsqueeze(0)
+    assert type(factory) is type(direct)
+    torch.testing.assert_close(factory(candidates), direct(candidates))
+
+
+@pytest.mark.parametrize("method", ["entropy", "margin", "bald", "probability_variance", "straddle"])
+@pytest.mark.parametrize("q", [1, 2])
+def test_classification_acquisition_builder_equivalence(method, q):
+    X = torch.tensor([[0.0, 0.2], [0.1, 0.5], [0.3, 0.8]], dtype=torch.double)
+    model = BinarySingleTaskGPClassifier(X, X.new_tensor([0, 1, 1])).eval()
+    name = "make_temporal_classification_acquisition"
+    kwargs = dict(method=method, q=q, num_samples=16)
+    direct = get_acquisition_builder(name)(model, **kwargs)
+    factory = create_acquisition(name, model, **kwargs)
+    candidates = X.new_tensor([[0.6, 0.3], [0.6, 0.8]])[:q].unsqueeze(0)
+    assert type(factory) is type(direct)
+    torch.manual_seed(42)
+    expected = direct(candidates)
+    torch.manual_seed(42)
+    torch.testing.assert_close(factory(candidates), expected)
+
+
+def test_acquisition_builder_invalid_arguments_preserved():
+    X = torch.tensor([[0.0, 0.2], [0.1, 0.5], [0.3, 0.8]], dtype=torch.double)
+    model = make_dynamic_gp(X, X[:, 1:2], decision_time=0.4).eval()
+    with pytest.raises(KeyError, match="Unknown acquisition builder"):
+        get_acquisition_builder("missing")
+    with pytest.raises(ValueError, match="EI requires exactly one threshold"):
+        create_acquisition("make_dynamic_acquisition", model, method="ei")
+    with pytest.raises(ValueError, match="UCB does not use"):
+        create_acquisition("make_dynamic_acquisition", model, best_f=0.5)
