@@ -14,8 +14,8 @@ from robotorchan.temporal.forecast_validation import (
 )
 from robotorchan.temporal.recursive_forecast import recursive_forecast
 
-METHODS = ("persistence", "direct", "recursive_mean", "recursive_path", "joint")
-SCENARIOS = ("stationary", "nonstationary", "irregular")
+METHODS = ("persistence", "linear_trend", "direct", "recursive_mean", "recursive_path", "joint")
+SCENARIOS = ("stationary", "nonstationary", "irregular", "abrupt")
 
 
 def forecast_benchmark_data(*, scenario: str, seed: int, n: int) -> tuple[Tensor, Tensor]:
@@ -31,6 +31,8 @@ def forecast_benchmark_data(*, scenario: str, seed: int, n: int) -> tuple[Tensor
     values = (12 * times).sin() + 0.25 * (27 * times).cos()
     if scenario == "nonstationary":
         values = values + 2 * (times - 0.5).clamp_min(0)
+    if scenario == "abrupt":
+        values = values + 1.5 * (times >= 0.5).to(times.dtype)
     values += 0.08 * torch.randn(n, generator=rng, dtype=times.dtype)
     return times, values[:, None]
 
@@ -79,6 +81,17 @@ def run_forecast_benchmark(
                 mean = history[-1:].expand(horizons, -1)
                 samples = mean.expand(num_samples, -1, -1)
                 return ForecastResult(mean, torch.zeros_like(mean), samples)
+        if method == "linear_trend":
+            design = torch.stack((torch.ones_like(t), t), dim=-1)
+            coefficients = torch.linalg.lstsq(design, history).solution
+            query = torch.stack((torch.ones_like(future), future), dim=-1)
+            mean = query @ coefficients
+            variance = (history - design @ coefficients).square().mean().clamp_min(1e-12)
+            variance = variance.expand_as(mean)
+            samples = mean + variance.sqrt() * torch.randn(
+                num_samples, *mean.shape, dtype=mean.dtype, device=mean.device
+            )
+            return ForecastResult(mean, variance, samples)
         if method == "joint":
             model = fit(t[:, None], history)
             with torch.no_grad():
