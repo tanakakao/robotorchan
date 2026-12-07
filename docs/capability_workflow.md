@@ -587,7 +587,7 @@ print(result.metrics.crps)
 既存の scalar Study の外部候補登録では decision_time と evaluation_time を指定できます。
 時刻付きの試行は tell / complete_trial で available_time を明示して完了します。
 available_trials(decision_time) はその時点で利用可能な完了試行だけを返します。
-通常の時刻なし試行の契約は変更しません。時刻付き ask と部分測定の出力別到着管理は別途統合します。
+通常の時刻なし試行の契約は変更しません。時刻付き ask と部分測定の利用方法は以下のとおりです。
 
 Timed scalar ask fixes the evaluation time in a configured context coordinate.
 Use `context_names=("t",)` when creating the Study and supply
@@ -623,3 +623,8 @@ The temporal optimizer enumerates configured levels. Study reconstructs the
 ledger using the fidelity stored in each trial's parameters; actual reported
 costs override estimates. Retries preserve the original fidelity. This does not
 implement continuous fidelity or historical cost replay.
+
+多忠実度の評価では、予算に収まらない忠実度を候補探索から除外します。
+未完了の試行を含む履歴から Study を復元した場合も、予約済みコストを再計上します。
+観測の到着に伴い予約が実績コストに置き換わります。予算は現在の記録に基づくため、
+過去の意思決定を再現する場合はその時点の履歴スナップショットを使用してください。

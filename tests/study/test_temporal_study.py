@@ -332,3 +332,68 @@ def test_temporal_fidelity_budget_reconstructed_from_history(monkeypatch):
     restored = create_study(**kwargs, initial_trials=study.trials)
     candidate = restored.ask(decision_time=0.4, evaluation_time=0.5, time_name="t")
     assert candidate.params["f"] == 0.0
+
+
+def test_real_temporal_fidelity_study_budget_and_resume():
+    from botorch.models import ModelListGP, SingleTaskGP
+
+    from robotorchan.acquisition import qDecoupledExpectedPredictiveInformationGain
+
+    X = torch.tensor(
+        [[0.1, 0.1, 0.0], [0.5, 0.2, 1.0], [0.9, 0.3, 0.0]],
+        dtype=torch.double,
+    )
+    masks = torch.tensor([[True, False], [False, True]])
+
+    def model_factory(data):
+        models = []
+        for j, (train_X, train_Y) in enumerate(data.values()):
+            model = SingleTaskGP(
+                torch.cat([X, train_X]),
+                torch.cat([X[:, :1].sin() + X[:, 2:] + j, train_Y]),
+            )
+            model.eval()
+            models.append(model)
+        return ModelListGP(*models)
+
+    def acquisition_factory(model):
+        return qDecoupledExpectedPredictiveInformationGain(
+            model=model,
+            target_X=X.new_tensor([[0.2, 0.5, 1.0], [0.8, 0.5, 1.0]]),
+            X_evaluation_mask=masks[:1],
+            observation_noise=X.new_tensor([0.1, 0.1]),
+        )
+
+    proposer = create_decoupled_proposer(
+        parameter_names=("x", "t", "f"),
+        output_names=("a", "b"),
+        evaluation_masks=masks,
+        model_factory=model_factory,
+        acquisition_factory=acquisition_factory,
+        optimizer_kwargs={"optimizer": "sobol", "optimizer_options": {"num_samples": 8}},
+        temporal=True,
+        allow_pending=True,
+        fidelity_name="f",
+        fidelity_costs={0.0: {"a": 1.0, "b": 1.0}, 1.0: {"a": 3.0, "b": 3.0}},
+        total_budget=2.0,
+    )
+    kwargs = {
+        "search_space": {"x": (0.0, 1.0), "t": (0.0, 1.0), "f": (0.0, 1.0)},
+        "context_names": ("t",),
+        "output_names": ("a", "b"),
+        "decoupled_proposer": proposer,
+    }
+    study = create_study(**kwargs)
+    first = study.ask(decision_time=0.3, evaluation_time=0.4, time_name="t")
+    assert first.params["f"] == 0.0
+    assert first.params["t"] == 0.4
+    restored = create_study(**kwargs, initial_trials=study.trials)
+    second = restored.ask(decision_time=0.4, evaluation_time=0.5, time_name="t")
+    assert second.params["f"] == 0.0
+    assert second.params["t"] == 0.5
+    with pytest.raises(ValueError, match="budget exhausted"):
+        restored.ask(decision_time=0.5, evaluation_time=0.6, time_name="t")
+    name = first.evaluation_mask[0]
+    restored.tell(first, observations={name: 0.5}, output_available_times={name: 0.6})
+    with pytest.raises(ValueError, match="budget exhausted"):
+        restored.ask(decision_time=0.6, evaluation_time=0.7, time_name="t")
