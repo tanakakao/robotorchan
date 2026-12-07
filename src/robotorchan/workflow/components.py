@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from enum import StrEnum
 
-from robotorchan.acquisition.registry import ACQUISITION_REGISTRY
+from robotorchan.acquisition.registry import ACQUISITION_REGISTRY, TEMPORAL_MASKED_ACQUISITIONS
 from robotorchan.models.capabilities import InputType, ObservationType, TaskType
 from robotorchan.models.classification.registry import CLASSIFICATION_MODEL_REGISTRY
 from robotorchan.models.registry import MODEL_REGISTRY
@@ -206,45 +206,6 @@ def _special_acquisition(spec: ProblemSpec, name: str) -> ComponentSelection:
                 "requires explicit temporal coordinate and feasibility checks",
             ),
         )
-    if name in (
-        "TemporalDecoupledInformationGain",
-        "TemporalDecoupledKnowledgeGradient",
-        "TemporalHeterogeneousInformationGain",
-        "TemporalDecoupledParticleKnowledgeGradient",
-    ):
-        information = name in (
-            "TemporalDecoupledInformationGain",
-            "TemporalHeterogeneousInformationGain",
-        )
-        purpose = "active_learning" if information else "bayesian_optimization"
-        if spec.purpose.value != purpose:
-            reasons.append("purpose does not match")
-        if not spec.decoupled:
-            reasons.append("requires a decoupled evaluation contract")
-        if (
-            name
-            in (
-                "TemporalDecoupledInformationGain",
-                "TemporalDecoupledKnowledgeGradient",
-            )
-            and spec.observation_kind is not ObservationKind.REGRESSION
-        ):
-            reasons.append("requires independent Gaussian regression outputs")
-        if spec.preference:
-            reasons.append("preference observations are not supported")
-        if spec.objective_type is ObjectiveType.MULTI:
-            reasons.append("no verified multi-objective terminal utility path")
-        if spec.constrained and information:
-            reasons.append("no verified outcome-constrained information path")
-        return _result(
-            name,
-            reasons,
-            (
-                "requires a temporal history, paid masks, decision clock and arrival deadline",
-                "requires compatible child models and acquisition-specific posterior checks",
-                "requires derivative-free temporal masked optimization",
-            ),
-        )
     if name in ("qHypervolumeKnowledgeGradient", "qMultiFidelityHypervolumeKnowledgeGradient"):
         if spec.observation_kind is not ObservationKind.REGRESSION:
             reasons.append("requires numeric regression objectives")
@@ -422,6 +383,10 @@ def _acquisition(spec: ProblemSpec, name: str) -> ComponentSelection:
         "TemporalConditionalLevelSetReduction",
         "TemporalClassificationInformationGain",
     )
+    if name in TEMPORAL_MASKED_ACQUISITIONS and not spec.decoupled:
+        reasons.append("requires a decoupled evaluation contract")
+    if name in TEMPORAL_MASKED_ACQUISITIONS and spec.preference:
+        reasons.append("preference observations are not supported")
     if temporal_information and spec.decoupled:
         reasons.append("requires a masked acquisition for decoupled evaluations")
     if temporal_information and spec.preference:
@@ -453,6 +418,17 @@ _SPECIALIST_CAPABILITIES = {
 
 
 def _optimizer(spec: ProblemSpec, name: str) -> ComponentSelection:
+    if name == "optimize_temporal_decoupled":
+        reasons = [] if spec.decoupled else ["requires decoupled evaluations"]
+        return _result(
+            name,
+            reasons,
+            (
+                "requires evaluation masks, decision clock, evaluation time and cost budget",
+                "deadline-aware acquisitions require derivative-free backend",
+                "validate mixed assignments, fidelity levels and candidate constraints",
+            ),
+        )
     if name == "optimize_acqf_decoupled":
         return _result(
             name,
