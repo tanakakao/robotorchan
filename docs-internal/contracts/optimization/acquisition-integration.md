@@ -339,3 +339,15 @@ that a generic Study manages temporal clocks or pending labels automatically.
 
 See [Temporal Active Learning theory](../../../docs/theory/temporal_active_learning.md)
 and [Notebook 91](../../../examples/notebooks/91_temporal_factory.ipynb).
+
+
+Deadline-aware masked acquisitions:
+
+- TemporalDecoupledInformationGain: independent ModelListGP, conditional information.
+- TemporalDecoupledKnowledgeGradient: independent ModelListGP, matched fantasy samplers.
+- TemporalHeterogeneousInformationGain: independent heterogeneous child posteriors.
+- TemporalDecoupledParticleKnowledgeGradient: heterogeneous conditional particles.
+
+Use optimize_temporal_decoupled with a derivative-free backend, explicit evaluation
+masks, arrival clocks and cost budget. The paid mask is not the timely mask.
+The legacy model/acquisition-only recommendation does not enumerate these methods.
