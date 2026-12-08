@@ -4,6 +4,7 @@ import pytest
 import torch
 
 from robotorchan.benchmarks.temporal_forecast import (
+    KERNEL_METHODS,
     METHODS,
     SCENARIOS,
     forecast_benchmark_data,
@@ -21,7 +22,7 @@ def test_forecast_benchmark_data(scenario):
     assert (t.diff() > 0).all()
 
 
-@pytest.mark.parametrize("method", METHODS)
+@pytest.mark.parametrize("method", METHODS + KERNEL_METHODS)
 def test_forecast_benchmark_smoke(method):
     result = run_forecast_benchmark(
         method=method,
