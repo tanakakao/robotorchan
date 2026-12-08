@@ -76,9 +76,7 @@ def run_dynamic_benchmark(
             torch.manual_seed(seed)
             if name in BASELINES:
                 if name == "random":
-                    design = torch.rand(
-                        rounds, generator=torch.Generator().manual_seed(seed + 1)
-                    )
+                    design = torch.rand(rounds, generator=torch.Generator().manual_seed(seed + 1))
                 else:
                     design = (
                         torch.quasirandom.SobolEngine(1, scramble=True, seed=seed)
