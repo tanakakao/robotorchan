@@ -7,6 +7,7 @@ from pathlib import Path
 
 import torch
 from air_quality import load_archive
+from botorch.models import ModelListGP
 
 from robotorchan.acquisition.decoupled import qDecoupledExpectedPredictiveInformationGain
 from robotorchan.acquisition.temporal_active import (
@@ -15,7 +16,6 @@ from robotorchan.acquisition.temporal_active import (
 )
 from robotorchan.acquisition.temporal_decoupled import TemporalDecoupledInformationGain
 from robotorchan.models.standard.single_task import SingleTaskGP
-from robotorchan.models.temporal.decoupled import make_temporal_decoupled_model
 from robotorchan.temporal.decoupled_history import TemporalEvaluationHistory
 
 STARTS = (0, 24 * 60, 24 * 180)
@@ -120,10 +120,15 @@ def decoupled(values, start, seed, method, deadline_hour):
     started = time.perf_counter()
 
     def fit(archive, now):
-        model = make_temporal_decoupled_model(archive, decision_time=now)
-        for member in model.models:
+        # A pure time series has no design coordinate. Use independent scalar GPs
+        # on the public resolved-history interface rather than a dynamic design GP.
+        members = []
+        for output in range(archive.Y.shape[1]):
+            train_x, train_y = archive.training_data(output, now)
+            member = SingleTaskGP(train_x, train_y)
             member.fit(optimizer_kwargs={"options": {"maxiter": 5}})
-        return model.eval()
+            members.append(member)
+        return ModelListGP(*members).eval()
 
     def arrival(z):
         return z[..., 0, None] + delays
