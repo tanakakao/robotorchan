@@ -18,23 +18,22 @@ def load_archive(path):
     """Aggregate minute readings into complete hourly means without imputation."""
     totals = defaultdict(float)
     counts = defaultdict(int)
-    with ZipFile(path) as archive:
-        with archive.open("household_power_consumption.txt") as raw:
-            reader = csv.DictReader(io.TextIOWrapper(raw, encoding="utf-8"), delimiter=";")
-            first = None
-            last = None
-            for row in reader:
-                stamp = datetime.strptime(row["Date"] + " " + row["Time"], "%d/%m/%Y %H:%M:%S")
-                if first is None:
-                    first = stamp.replace(minute=0, second=0)
-                if last is not None and stamp <= last:
-                    raise ValueError("Non-increasing minute timestamps")
-                last = stamp
-                hour = int((stamp - first).total_seconds() // 3600)
-                value = row["Global_active_power"]
-                if value not in ("?", ""):
-                    totals[hour] += float(value)
-                    counts[hour] += 1
+    with ZipFile(path) as archive, archive.open("household_power_consumption.txt") as raw:
+        reader = csv.DictReader(io.TextIOWrapper(raw, encoding="utf-8"), delimiter=";")
+        first = None
+        last = None
+        for row in reader:
+            stamp = datetime.strptime(row["Date"] + " " + row["Time"], "%d/%m/%Y %H:%M:%S")
+            if first is None:
+                first = stamp.replace(minute=0, second=0)
+            if last is not None and stamp <= last:
+                raise ValueError("Non-increasing minute timestamps")
+            last = stamp
+            hour = int((stamp - first).total_seconds() // 3600)
+            value = row["Global_active_power"]
+            if value not in ("?", ""):
+                totals[hour] += float(value)
+                counts[hour] += 1
     if first is None or last is None:
         raise ValueError("Empty power archive")
     n = int((last - first).total_seconds() // 3600) + 1
