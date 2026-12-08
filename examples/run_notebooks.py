@@ -113,6 +113,8 @@ DEFAULT_NOTEBOOKS = [
     "p3ht_cnt_conductivity_optimization.ipynb",
     "fegapd_xrd_peak_boundary.ipynb",
     "dielectric_ceramic_experiment_design.ipynb",
+    "lpbf_titanium_process_transfer.ipynb",
+    "htem_thin_film_process_multiobjective.ipynb",
 ]
 
 SLOW_NOTEBOOKS = [
