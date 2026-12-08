@@ -140,7 +140,7 @@ candidates, values = optimize(acq, bounds, q=2)
 
 ベイズ最適化と能動学習の比較結果は[日本語レポート](docs/benchmarks/cross_library/README.md)と[英語レポート](docs/benchmarks/cross_library/report_en.md)で確認できます。[再現手順](docs/benchmarks/cross_library/reproduction.md)には、小規模な実験の実行と、保存済み結果から図表を再生成するNotebookを掲載しています。
 
-[実データ応用事例](examples/notebooks/case_studies/README.md)では、材料、製造品質、工学設計、能動学習の17事例で、公開データの前処理から次の候補の選択まで実行できます。
+[実データ応用事例](examples/notebooks/case_studies/README.md)では、材料、製造品質、工学設計、能動学習の19事例で、公開データの前処理から次の候補の選択まで実行できます。
 
 ## ドキュメント
 

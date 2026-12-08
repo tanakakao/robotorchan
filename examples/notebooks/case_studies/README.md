@@ -11,6 +11,7 @@
 | チタン合金の引張強さと表面粗さの両立 | [チタン合金の造形条件](materials/titanium_multiobjective.ipynb) | 独立GP、qLogEHVI、重み付きEI、パレート集合とHypervolume |
 | チタン合金の造形条件と測定項目を同時に選択 | [チタン合金の部分測定](materials/titanium_decoupled_measurement.ipynb) | 出力別GP、EPIG / 費用、測定マスク、確認済み・推薦HV |
 | 81記述子から臨界温度の高い材料を探索 | [高次元材料探索](materials/superconductor_high_dimensional.ipynb) | 全記述子GP、PCA-GP、PLS-GP、予測精度とリグレットの比較 |
+| バンドギャップと相安定性の条件を満たす酸化物で誘電率を最大化 | [Materials Project由来の誘電体探索](materials/materials_project_dielectric_screening.ipynb) | 組成GPと構造特徴を加えたGP、LogEI、発見件数と単純リグレット |
 
 ## 製造プロセス・品質
 
@@ -20,6 +21,7 @@
 | 合否が返る検査で合格配合の強度を最大化 | [二値品質制約](manufacturing/concrete_binary_quality.ipynb) | Bernoulli変分GP、Random Forest、合格確率で重み付けしたEI |
 | スランプが仕様内に入る配合を推定 | [プロセスウィンドウ](manufacturing/concrete_process_window.ipynb) | 2境界Straddle、分割外予測、水量変動と確認試験候補 |
 | 9つの近赤外帯域から水分推定に使う3帯域を選ぶ | [近赤外帯域の選択](manufacturing/corn_nir_band_selection.ipynb) | 組み合わせBO、COMBOグラフGP、固定分割のCV RMSE |
+| 178のP3HT/CNT配合から高導電率の薄膜を探索 | [導電性薄膜の配合最適化](manufacturing/p3ht_cnt_conductivity_optimization.ipynb) | 繰り返し測定の集約、LogEI、導電率目標への到達率・到達試験数 |
 
 ## 工学設計
 
@@ -56,6 +58,8 @@
 | 制限付きの二値組み合わせを探索する | [近赤外帯域の選択](manufacturing/corn_nir_band_selection.ipynb) |
 | 設定した入力値がずれた場合の性能を重視する | [船型のロバスト最適化](engineering/yacht_speed_robust_optimization.ipynb) |
 | スペクトルから次に測る連続量のラベルを選ぶ | [水分測定の回帰能動学習](active_learning/corn_nir_moisture_active_learning.ipynb) |
+| 組成が同じ候補を結晶構造の情報で区別する | [Materials Project由来の誘電体探索](materials/materials_project_dielectric_screening.ipynb) |
+| 複数回測定した配合の平均で試験候補を選ぶ | [導電性薄膜の配合最適化](manufacturing/p3ht_cnt_conductivity_optimization.ipynb) |
 
 ## 実行方法
 
@@ -66,7 +70,7 @@ python -m pip install -e ".[examples,dataframe]" scikit-learn
 ```
 
 JupyterLabで読む場合は同じ環境から `python -m jupyterlab` を起動し、先頭からセルを実行します。
-端末からは、次のコマンドで全17事例をTutorialモードで実行できます。
+端末からは、次のコマンドで全19事例をTutorialモードで実行できます。
 
 ```sh
 python examples/run_notebooks.py --case-studies
@@ -102,12 +106,14 @@ Remove-Item Env:ROBOTORCHAN_CASE_STUDY_MODE
 コンクリートと工学設計は検証済みの原データから候補表を作ります。建物の冷暖房負荷はEcotectによるシミュレーション値です。
 超電導体とチタン合金は元データの出典を記録した候補表を、分類・能動学習は原ZIPを使います。
 近赤外スペクトルは、参照水分値を含むトウモロコシの原CSVを同梱しています。
+誘電体は公開DFPT計算とMaterials Project由来の相安定性を結合した候補表を使います。
+導電性薄膜は公開CSVから作成した配合別の実測平均を使います。両事例とも通常の実行にAPIキーは不要です。
 既定のデータキャッシュは `~/.cache/robotorchan/case_studies` です。
 `ROBOTORCHAN_CASE_STUDY_CACHE` で書き込み先を指定できます。
 
 候補の選択には、取得済みの観測値やラベルで学習したモデルを使います。選んだ候補を評価すると、その目的値やラベルが学習データに加わります。
 既知の全体最良値は探索のリグレットを計算するための基準です。分類の固定評価集合は予測性能を測るために使います。
-Notebookで新たに回した少数シードの比較と、公開ベンチマークの保存済み結果は対応する事例で別に表示します。帯域選択、水分の回帰能動学習、船型のロバスト最適化はNotebook内で手法を比較します。
+Notebookで新たに回した少数シードの比較と、公開ベンチマークの保存済み結果は対応する事例で別に表示します。誘電体、導電性薄膜、帯域選択、水分の回帰能動学習、船型のロバスト最適化はNotebook内で手法を比較します。
 
 - [データの出典と配布条件](../../../benchmarks/cross_library/data/README.md)
 - [主要10事例の実行予算と結果](../../../benchmarks/cross_library/results/case_studies/README.md)

@@ -109,6 +109,8 @@ DEFAULT_NOTEBOOKS = [
     "yacht_speed_robust_optimization.ipynb",
     "corn_nir_moisture_active_learning.ipynb",
     "corn_nir_band_selection.ipynb",
+    "materials_project_dielectric_screening.ipynb",
+    "p3ht_cnt_conductivity_optimization.ipynb",
 ]
 
 SLOW_NOTEBOOKS = [

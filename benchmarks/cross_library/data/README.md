@@ -39,6 +39,43 @@ PYTHONPATH=src python -m benchmarks.cross_library.case_studies.export_material_c
 - [Material composition and process benchmark](../results/case_studies/materials/README.md)
 - [Descriptor-based exploration benchmark](../results/case_studies/learning/README.md)
 
+## Electronic materials case study catalogs
+
+| Snapshot | Data and changes |
+| --- | --- |
+| `mp_dielectric-catalog.csv.gz` | 104 oxide structures with Materials Project IDs, atomic fractions, space groups, volumes per atom, calculated band gaps, energies above the hull, and reported static polycrystalline relative permittivities. |
+| `p3ht_cnt-catalog.csv.gz` | 178 recipes from 233 published conductivity measurements. Arithmetic means in S/cm are grouped by the five published recipe percentages. Each group retains its replicate count and one-based CSV line numbers. |
+
+The dielectric catalog combines the [Petousis et al. DFPT data](https://doi.org/10.5061/dryad.ph81h)
+([Zenodo mirror, CC0](https://zenodo.org/records/4987552)) with the `2023-01-10-mp-energies.csv.gz`
+file from [Matbench Discovery](https://doi.org/10.6084/m9.figshare.22715158) (CC BY 4.0, Materials
+Project v2022.10.28). The oxide subset contains only O and one or two elements from the exporter’s
+cation list. It has 118 rows before matching rows by Materials Project ID and fractional composition.
+The band gap and permittivity come from the DFPT release, while the convex-hull distance comes from
+the later energy table. Cite [Petousis et al.](https://doi.org/10.1038/sdata.2016.134),
+[Matbench Discovery](https://doi.org/10.1038/s42256-025-01055-1), and
+[Materials Project](https://doi.org/10.1063/1.4812323) when reusing the catalog.
+
+The P3HT/CNT inputs and outcomes are from the [pinned PV-Lab CSV](https://github.com/PV-Lab/Benchmarking/blob/7585c517ad88e676c42c6bf24a8ad278e01ddb21/datasets/P3HT_dataset.csv).
+The upstream README requests attribution to [Liang et al.](https://doi.org/10.1038/s41524-021-00656-9)
+and [Bash et al.](https://doi.org/10.1002/adfm.202102606). It describes the work as BSD-2-Clause,
+and the pinned repository contains an [MIT license file](PV-Lab-Benchmarking-LICENSE.txt).
+
+To regenerate these two catalogs, save the three pinned source files linked in
+[the manifest](material-catalogs.json) as `dielectric_tensors_and_refractive_indices_v3.json`,
+`2023-01-10-mp-energies.csv.gz`, and `P3HT_dataset.csv`. The exporter checks their SHA-256 before
+reading them. Install `pymatgen` for this regeneration step and run from the checkout root.
+
+```sh
+python -m pip install -e ".[dataframe]" pymatgen
+python -m benchmarks.cross_library.case_studies.export_material_case_data \
+    --electronic-materials --data-dir results/material-source-data --output results/material-catalogs
+```
+
+The [dielectric notebook](../../../examples/notebooks/case_studies/materials/materials_project_dielectric_screening.ipynb)
+and [conductivity notebook](../../../examples/notebooks/case_studies/manufacturing/p3ht_cnt_conductivity_optimization.ipynb)
+read the bundled catalogs without a network connection or a Materials Project API key.
+
 ## Concrete slump test measurements
 
 `slump.csv.gz` preserves the original [Concrete Slump Test data file](https://archive.ics.uci.edu/ml/machine-learning-databases/concrete/slump/slump_test.data).
