@@ -849,6 +849,83 @@ jobs:
           path: temporal-output/
           if-no-files-found: error
 
+  temporal-real-data-benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Install CPU PyTorch
+        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4"
+      - name: Install benchmark dependencies
+        run: python -m pip install -e .
+      - name: Download original UCI Air Quality archive
+        run: |
+          mkdir -p temporal-output
+          curl --fail --location --retry 3 --max-time 120 \
+            'https://archive.ics.uci.edu/static/public/360/air+quality.zip' \
+            --output air_quality.zip
+          git rev-parse HEAD > temporal-output/revision.txt
+          python -m pip freeze > temporal-output/requirements.txt
+      - name: Run chronological forecasting benchmark
+        env:
+          OMP_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+        run: |
+          python benchmarks/temporal/air_quality.py air_quality.zip --output temporal-output
+          python - <<'PY'
+          import csv
+          import json
+          import math
+          from collections import defaultdict
+          from pathlib import Path
+
+          root = Path("temporal-output")
+          manifest = json.loads((root / "air_quality_manifest.json").read_text())
+          blocks = [json.loads(line) for line in (root / "air_quality.jsonl").read_text().splitlines()]
+          rows = [dict(r, column=b["column"]) for b in blocks for r in b["horizons"]]
+          expected = {(s, c, m, h) for s in manifest["starts"] for c in manifest["columns"]
+                      for m in manifest["methods"] for h in range(1, 7)}
+          assert len(rows) == len(expected) == 324
+          assert {(r["start_hour"], r["column"], r["method"], r["horizon_hours"])
+                  for r in rows} == expected
+          groups = defaultdict(list)
+          for row in rows:
+              assert 0 <= row["count"] <= row["origins"]
+              for metric in ("rmse", "mae", "gaussian_nlpd", "coverage", "crps"):
+                  assert row[metric] is None or math.isfinite(row[metric])
+              groups[row["column"], row["method"], row["horizon_hours"]].append(row)
+          with (root / "air_quality_summary.csv").open("w", newline="") as stream:
+              writer = csv.writer(stream)
+              writer.writerow(["column", "method", "horizon_hours", "count", "rmse", "mae",
+                               "gaussian_nlpd", "coverage", "crps"])
+              for key, group in sorted(groups.items()):
+                  count = sum(r["count"] for r in group)
+                  scores = []
+                  for metric in ("rmse", "mae", "gaussian_nlpd", "coverage", "crps"):
+                      valid = [r for r in group if r[metric] is not None and r["count"]]
+                      n = sum(r["count"] for r in valid)
+                      if not n:
+                          scores.append("")
+                      elif metric == "rmse":
+                          scores.append(math.sqrt(sum(r[metric] ** 2 * r["count"] for r in valid) / n))
+                      else:
+                          scores.append(sum(r[metric] * r["count"] for r in valid) / n)
+                  writer.writerow([*key, count, *scores])
+          print(f"Verified {len(blocks)} real-data forecast blocks, {len(rows)} horizon records")
+          PY
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: temporal-real-data-pilot
+          path: temporal-output/
+          if-no-files-found: error
+
   package:
     runs-on: ubuntu-latest
 
