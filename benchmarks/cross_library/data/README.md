@@ -175,3 +175,38 @@ Omit `--download-htem` to rebuild from the cached API responses. The
 [LPBF transfer](../../../examples/notebooks/case_studies/manufacturing/lpbf_titanium_process_transfer.ipynb)
 and [HTEM thin-film](../../../examples/notebooks/case_studies/manufacturing/htem_thin_film_process_multiobjective.ipynb)
 notebooks read the bundled CSVs offline.
+
+## LPBF optical regime and WBM screening catalogs
+
+| Snapshot | Data and processing |
+| --- | --- |
+| `lpbf_optical_regimes-catalog.csv.gz` | 120 conditions from 12 cubes (six each of 316L and Ti–6Al–4V). Features are the medians across laser scan intervals of the per-interval median, 90th–10th percentile span, and standard deviation on each photodiode channel. The binary outcome groups the microscopy annotations CT, T, TK, and K against C. |
+| `wbm_mp_history-catalog.csv.gz` | Historical Materials Project v2022.10.28 formation energies for compatible chemical systems and their subsystems. Each distinct composition retains the MP entry with the lowest formation energy per atom. |
+| `wbm_oxide_screening-catalog.csv.gz` | 389 WBM step-3 crystals containing oxygen and one or two elements from the list in the exporter. Each row includes atomic fractions, an MP-only hull reference, and the published corrected DFT energy relative to the fixed MP hull. Crystal IDs distinguish polymorphs. |
+
+The LPBF optical signals are from [Masinelli, Zenodo](https://doi.org/10.5281/zenodo.13380755)
+(CC BY 4.0). The microscopy observations and the condition crosswalk are from the
+[pinned study supplement](https://github.com/GiulioMa/LPBF-SmartAM-Optical-Data/tree/50ccb1bab03c626cb9f83d9c4f44182f58dda439)
+for [Masinelli et al.](https://doi.org/10.1016/j.addma.2025.104677). The bundled LPBF table contains
+derived signal features and the grouped regime outcome.
+
+Both crystal tables derive from [Matbench Discovery on Figshare](https://doi.org/10.6084/m9.figshare.22715158)
+(CC BY 4.0). The MP hull reference in the candidate inputs uses historical MP data only.
+The DFT outcome is the value published by the benchmark. The source downloads, workbook versions,
+and checksums are recorded in the [catalog manifest](material-catalogs.json).
+
+To regenerate from the pinned inputs, download the archives and the three workbooks listed in the
+manifest, then run:
+
+```sh
+python -m pip install -e ".[dataframe]" openpyxl
+python -m benchmarks.cross_library.case_studies.export_lpbf_regimes \
+    --signals "Neuchatel data.zip" --supplement lpbf-workbooks --output screening-catalogs
+python -m benchmarks.cross_library.case_studies.export_wbm_screening \
+    --mp-energies 2023-01-10-mp-energies.csv.gz --wbm-summary 2023-12-13-wbm-summary.csv.gz \
+    --output screening-catalogs
+```
+
+The [LPBF optical regime notebook](../../../examples/notebooks/case_studies/manufacturing/lpbf_optical_regime_active_learning.ipynb)
+and [WBM screening notebook](../../../examples/notebooks/case_studies/materials/wbm_oxide_cost_aware_screening.ipynb)
+use these bundles offline.

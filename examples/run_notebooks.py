@@ -115,6 +115,8 @@ DEFAULT_NOTEBOOKS = [
     "dielectric_ceramic_experiment_design.ipynb",
     "lpbf_titanium_process_transfer.ipynb",
     "htem_thin_film_process_multiobjective.ipynb",
+    "lpbf_optical_regime_active_learning.ipynb",
+    "wbm_oxide_cost_aware_screening.ipynb",
 ]
 
 SLOW_NOTEBOOKS = [

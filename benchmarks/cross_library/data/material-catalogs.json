@@ -91,5 +91,46 @@
       "visible_transmittance",
       "conductivity_S_cm"
     ]
+  },
+  "lpbf_optical_regimes": {
+    "file": "lpbf_optical_regimes-catalog.csv.gz",
+    "csv_sha256": "643678ae1d50b043bf1fd68570f70d8e1c47cfa29f3bf5d6b32029dda96bb77e",
+    "source_url": "https://zenodo.org/records/13380755/files/Neuchatel%20data.zip",
+    "source_sha256": "fafbfad391d50e5519aaf6d15bc364f8857df550c26276e0091a6bb7f4ed3f96",
+    "supplement": "https://github.com/GiulioMa/LPBF-SmartAM-Optical-Data/tree/50ccb1bab03c626cb9f83d9c4f44182f58dda439",
+    "workbook_sha256": {
+      "Microscopy_1.xlsx": "885ee69284e301eccd9d9f7c19b32f9553ffb043e8496d666df4d560153346a2",
+      "experiment_parameters_ref.xlsx": "4043e796c158364fa10c9edfd706d0f42450203d85b3f638b036a99c4a0c9a3f",
+      "experiment_parameters.xlsx": "484efe2fdd183af47ccbb6c99944e4d1446e03b9ef31e45898a0f8bbefc207e8"
+    },
+    "sampling_Hz": 200000,
+    "optical_threshold_V": 0.1,
+    "gate_samples": 71,
+    "candidates": 120,
+    "outcomes": [
+      "non_conduction"
+    ]
+  },
+  "wbm_mp_history": {
+    "file": "wbm_mp_history-catalog.csv.gz",
+    "csv_sha256": "cb18bd8288166d869438e45f2b22b9a416fa5a0cc12defcd79abec03e46147ae",
+    "source_url": "https://ndownloader.figshare.com/files/49083124",
+    "source_sha256": "046814c1c556e0e5c9531df00650c56cb197b2c01ba22695a46efcfb4876a4a8",
+    "database_version": "v2022.10.28",
+    "candidates": 2936,
+    "outcomes": [
+      "formation_eV_per_atom"
+    ]
+  },
+  "wbm_oxide_screening": {
+    "file": "wbm_oxide_screening-catalog.csv.gz",
+    "csv_sha256": "b856154f3950604166863bde2370c06027e77ed677bd351df3cd0d0808c8760d",
+    "source_url": "https://ndownloader.figshare.com/files/64706751",
+    "source_sha256": "adbdd8b24086d4888195d8894c77f6d5fb29ce33bbb5d7d3898b4d79e964dc54",
+    "generation_step": 3,
+    "candidates": 389,
+    "outcomes": [
+      "dft_hull_eV_per_atom"
+    ]
   }
 }
