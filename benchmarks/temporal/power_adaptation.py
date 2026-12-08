@@ -33,9 +33,7 @@ def fit_model(method, x, y):
     elif method == "svgp":
         model = make_temporal_svgp(x, y, num_inducing=min(32, len(x)), covar_module=kernel)
     elif method == "local":
-        model = make_temporal_local_gp(
-            x, y, center=float(x[-1, 0]), size=64, covar_module=kernel
-        )
+        model = make_temporal_local_gp(x, y, center=float(x[-1, 0]), size=64, covar_module=kernel)
     elif method == "state_space":
         model = StateSpaceMaternGP(x, y)
     else:
@@ -141,9 +139,7 @@ def online(power, start, method):
                 "hour": begin,
                 "prediction_seconds": prediction_seconds,
                 "update_seconds": update_seconds,
-                "observed": [
-                    float(v) if torch.isfinite(v) else None for v in y[begin:end, 0]
-                ],
+                "observed": [float(v) if torch.isfinite(v) else None for v in y[begin:end, 0]],
                 "mean": mean[:, 0].tolist(),
                 "variance": variance[:, 0].tolist(),
             }
