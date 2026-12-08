@@ -63,7 +63,7 @@ def run_dynamic_benchmark(
             return 0.5 + 0.35 * torch.sin(2 * torch.pi * speed * t)
         if scenario == "drift":
             return (0.1 + 0.8 * speed * t).clamp(0, 1)
-        return torch.where(speed * t < 0.55, 0.2, 0.8)
+        return torch.where(speed * t < 0.55, torch.full_like(t, 0.2), torch.full_like(t, 0.8))
 
     def truth(z):
         return -(z[:, 1] - optimum(z[:, 0])).square()
