@@ -66,7 +66,10 @@ def run_forecast_benchmark(
     Direct and recursive models use observation-step lags (0, 1, 2).
     Joint GP uses physical target timestamps; on irregular series these
     are different representations. All methods predict observations.
-    Optional KERNEL_METHODS use the same joint forecast path with explicit\n    covariance modules. Change-point initialization uses the history median;\n    spectral mixtures are initialized only on training data.\n    Persistence uses a deterministic repeated last observation, with
+    Optional KERNEL_METHODS use the same joint forecast path with explicit
+    covariance modules. Change-point initialization uses the history median;
+    spectral mixtures are initialized only on training data.
+    Persistence uses a deterministic repeated last observation, with
     zero predictive variance. Its Gaussian NLPD is not meaningful.
     """
     if method not in METHODS + KERNEL_METHODS:
