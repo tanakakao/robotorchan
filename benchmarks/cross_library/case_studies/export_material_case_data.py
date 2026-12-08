@@ -235,29 +235,17 @@ def original_catalogs(folder):
     )
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--data-dir", type=Path, required=True)
-    parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--electronic-materials", action="store_true")
-    args = parser.parse_args()
-
-    catalogs = (
-        electronic_catalogs(args.data_dir)
-        if args.electronic_materials
-        else original_catalogs(args.data_dir)
-    )
-    args.output.mkdir(parents=True, exist_ok=True)
-    manifest_path = args.output / "material-catalogs.json"
+def write_catalogs(output, catalogs, *, float_format=None):
+    output.mkdir(parents=True, exist_ok=True)
+    manifest_path = output / "material-catalogs.json"
     manifest = (
         json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else {}
     )
-    float_format = "%.10g" if args.electronic_materials else None
     for case, table, outcomes, provenance in catalogs:
         raw = table.to_csv(index=False, lineterminator="\n", float_format=float_format).encode()
         filename = f"{case}-catalog.csv.gz"
         with (
-            (args.output / filename).open("wb") as file,
+            (output / filename).open("wb") as file,
             gzip.GzipFile(filename="", mode="wb", fileobj=file, mtime=0) as archive,
         ):
             archive.write(raw)
@@ -269,6 +257,19 @@ def main():
             "outcomes": outcomes,
         }
     manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--data-dir", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--electronic-materials", action="store_true")
+    args = parser.parse_args()
+
+    if args.electronic_materials:
+        write_catalogs(args.output, electronic_catalogs(args.data_dir), float_format="%.10g")
+    else:
+        write_catalogs(args.output, original_catalogs(args.data_dir))
 
 
 if __name__ == "__main__":

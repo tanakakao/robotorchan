@@ -60,5 +60,36 @@
     "outcomes": [
       "conductivity_S_cm"
     ]
+  },
+  "lpbf_ti64_transfer": {
+    "file": "lpbf_ti64_transfer-catalog.csv.gz",
+    "csv_sha256": "d35647b9296f57dc31af5b89540a8e5c4e6fd3f0f1bbb55fa84d3b366a7ddf33",
+    "source_url": "https://zenodo.org/records/6514897/files/Process%20Parameters%20and%20Properties%20LPBF%20v1.1.xlsx?download=1",
+    "source_sha256": "75ac50ee98ce42dc9ab046cc27dd971b56919a732d221493b77c197005a20d00",
+    "source_rows": 2187,
+    "selected_rows": 35,
+    "candidates": 33,
+    "outcomes": [
+      "yield_strength_MPa",
+      "elongation_pct"
+    ]
+  },
+  "htem_znnicoo": {
+    "file": "htem_znnicoo-catalog.csv.gz",
+    "csv_sha256": "62ac325ee143b0435d19fea0bca252b1f8a73e16065dcd8c3e76c36f19e1a8ba",
+    "source_url": "https://doi.org/10.7799/1407128",
+    "api_url": "https://htem-api.nlr.gov/api",
+    "library_ids": [
+      7523,
+      7536,
+      7541,
+      7542
+    ],
+    "source_rows": 176,
+    "candidates": 175,
+    "outcomes": [
+      "visible_transmittance",
+      "conductivity_S_cm"
+    ]
   }
 }

@@ -148,3 +148,30 @@ uses the measured intensities to derive its peak criterion.
 python -m benchmarks.cross_library.case_studies.export_fegapd_xrd \
     CAMEO_NComm-master.zip fegapd-xrd-window.csv.gz
 ```
+
+## Equipment transfer and HTEM thin-film catalogs
+
+| Snapshot | Data and processing |
+| --- | --- |
+| `lpbf_ti64_transfer-catalog.csv.gz` | 35 rows retained from the v1.1 LPBF workbook for untreated Ti-6Al-4V, transverse tensile tests at 25 °C, and the Ali/AM250, Mierzejewska/M280, and Xu/280HL study-machine pairs. Grouping equal power, speed, layer thickness, and hatch spacing within each pair gives 33 settings. The catalog retains the source Excel rows and the mean yield strength and elongation. |
+| `htem_znnicoo-catalog.csv.gz` | 175 locations with both electrical and optical properties from four public Zn–Ni–Co–O libraries (7523, 7536, 7541, 7542). The catalog joins library deposition settings to each sample ID, renormalizes the reported ZnO/NiO/CoO XRF concentrations, and keeps the database's visible transmittance and conductivity. One of 176 locations lacks conductivity. |
+
+The LPBF workbook is from [Dovgyy, Santos Maldonado, and Pham](https://doi.org/10.5281/zenodo.6514897)
+(CC BY 4.0). Original studies are identified in the workbook by citation and rows.
+The HTEM data are from [Zakutayev et al. and HTEM DB](https://doi.org/10.7799/1407128)
+([data paper](https://doi.org/10.1038/sdata.2018.53), CC BY 4.0). The HTEM snapshot was acquired
+on 2026-12-08. Source metadata and SHA-256 of the uncompressed CSVs are recorded in the
+[catalog manifest](material-catalogs.json). The HTEM API can update public records over time.
+
+To rebuild the catalogs, download the pinned LPBF v1.1 workbook linked in the manifest and run:
+
+```sh
+python -m pip install -e ".[dataframe]" openpyxl
+python -m benchmarks.cross_library.case_studies.export_process_case_data \
+    --lpbf-workbook lpbf.xlsx --htem-cache htem-api-cache --download-htem --output process-catalogs
+```
+
+Omit `--download-htem` to rebuild from the cached API responses. The
+[LPBF transfer](../../../examples/notebooks/case_studies/manufacturing/lpbf_titanium_process_transfer.ipynb)
+and [HTEM thin-film](../../../examples/notebooks/case_studies/manufacturing/htem_thin_film_process_multiobjective.ipynb)
+notebooks read the bundled CSVs offline.

@@ -22,6 +22,8 @@
 | スランプが仕様内に入る配合を推定 | [プロセスウィンドウ](manufacturing/concrete_process_window.ipynb) | 2境界Straddle、分割外予測、水量変動と確認試験候補 |
 | 9つの近赤外帯域から水分推定に使う3帯域を選ぶ | [近赤外帯域の選択](manufacturing/corn_nir_band_selection.ipynb) | 組み合わせBO、COMBOグラフGP、固定分割のCV RMSE |
 | 178のP3HT/CNT配合から高導電率の薄膜を探索 | [導電性薄膜の配合最適化](manufacturing/p3ht_cnt_conductivity_optimization.ipynb) | 繰り返し測定の集約、LogEI、導電率目標への到達率・到達試験数 |
+| 2装置の造形データを使い、3台目の装置でTi–6Al–4Vの条件を探索 | [LPBFの装置間移管](manufacturing/lpbf_titanium_process_transfer.ipynb) | 3論文・33条件、RGPE、伸び制約下の降伏強さ |
+| Zn–Ni–Co–O薄膜で透過率と導電率を両立 | [HTEM薄膜の組成・成膜条件探索](manufacturing/htem_thin_film_process_multiobjective.ipynb) | 4基板・175地点、組成と成膜条件を使うGP、qLogEHVIとHypervolume |
 
 ## 工学設計
 
@@ -62,6 +64,8 @@
 | 組成が同じ候補を結晶構造の情報で区別する | [Materials Project由来の誘電体探索](materials/materials_project_dielectric_screening.ipynb) |
 | 複数回測定した配合の平均で試験候補を選ぶ | [導電性薄膜の配合最適化](manufacturing/p3ht_cnt_conductivity_optimization.ipynb) |
 | 回折ピークが現れる境界から次にXRDを測る組成を選ぶ | [実測XRDの境界探索](active_learning/fegapd_xrd_peak_boundary.ipynb) |
+| 既存の装置データを使い、別の装置で条件を絞る | [LPBFの装置間移管](manufacturing/lpbf_titanium_process_transfer.ipynb) |
+| 組成と成膜条件から、光学・電気特性のトレードオフを探索する | [HTEM薄膜の組成・成膜条件探索](manufacturing/htem_thin_film_process_multiobjective.ipynb) |
 
 ## 実測をこれから集める研究計画
 
@@ -78,7 +82,7 @@ python -m pip install -e ".[examples,dataframe]" scikit-learn
 ```
 
 JupyterLabで読む場合は同じ環境から `python -m jupyterlab` を起動し、先頭からセルを実行します。
-端末からは、次のコマンドで全20事例をTutorialモードで実行できます。
+端末からは、次のコマンドで全22事例をTutorialモードで実行できます。
 
 ```sh
 python examples/run_notebooks.py --case-studies
@@ -116,6 +120,7 @@ Remove-Item Env:ROBOTORCHAN_CASE_STUDY_MODE
 近赤外スペクトルは、参照水分値を含むトウモロコシの原CSVを同梱しています。
 誘電体は公開DFPT計算とMaterials Project由来の相安定性を結合した候補表を使います。
 導電性薄膜は公開CSVから作成した配合別の実測平均を使います。両事例とも通常の実行にAPIキーは不要です。
+装置間移管とHTEM薄膜の事例も、出典とチェックサムを記録した固定候補表を使います。
 既定のデータキャッシュは `~/.cache/robotorchan/case_studies` です。
 `ROBOTORCHAN_CASE_STUDY_CACHE` で書き込み先を指定できます。
 
