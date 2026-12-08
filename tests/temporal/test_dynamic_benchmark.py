@@ -41,9 +41,7 @@ def test_dynamic_baseline_reproducible_trajectory(method):
         for t, x in zip(row["decision_times"], row["selected_x"], strict=True)
     ]
     assert row["instantaneous_regret"] == pytest.approx(expected)
-    assert row["cumulative_regret_curve"] == pytest.approx(
-        [sum(expected[:i]) for i in range(1, 7)]
-    )
+    assert row["cumulative_regret_curve"] == pytest.approx([sum(expected[:i]) for i in range(1, 7)])
     assert row["cumulative_regret"] == pytest.approx(sum(expected))
     assert row["mean_dynamic_regret"] == pytest.approx(sum(expected) / 6)
     assert row["elapsed_seconds"] >= 0
