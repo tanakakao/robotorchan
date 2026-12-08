@@ -43,6 +43,106 @@ intrinsic inferiority of state-space inference; optimization budgets,
 covariance assumptions and parameterizations differ. No significance claim
 is made from three periods or overlapping forecast observations.
 
+## Dynamic BO: paired pilot across 36 conditions per method
+
+Arithmetic means over three scenarios, four delay/speed/noise profiles and three
+seeds. Cumulative regret is summed over six decisions per trial; lower is better.
+Wall time is measured per trial and excludes workflow startup.
+
+| Method | Mean cumulative regret | Mean tracking error | Mean seconds |
+| --- | ---: | ---: | ---: |
+| window | 0.709870 | 0.277578 | 0.138276 |
+| ei | 0.887048 | 0.323849 | 0.155953 |
+| random | 0.912741 | 0.315761 | 0.000270 |
+| discount | 0.937275 | 0.332208 | 0.160565 |
+| ts | 0.943146 | 0.330318 | 0.141806 |
+| sobol | 0.958552 | 0.316308 | 0.000354 |
+| adaptive | 0.987146 | 0.337719 | 0.141642 |
+| full | 0.987542 | 0.337775 | 0.141363 |
+| trust | 1.010425 | 0.341017 | 0.159528 |
+| restart | 1.114865 | 0.345019 | 0.143242 |
+| static | 1.263280 | 0.403142 | 0.112431 |
+
+Window retention has the lowest average regret (43.8% lower than static,
+22.2% lower than random). Random remains competitive with many GP methods.
+Six decisions and three seeds per condition are not enough to establish
+general superiority; analyze the paired profiles before selecting a policy.
+
+## Online regression: predictive quality versus update cost
+
+Arithmetic means of 12 trials per method (four scenarios and three seeds).
+Update seconds are the sum over the four batches, excluding initial fit.
+
+| Method | RMSE | NLPD | Update seconds |
+| --- | ---: | ---: | ---: |
+| weighted | 0.721791 | 1.935467 | 0.120575 |
+| full_refit | 0.748967 | 2.042301 | 0.127665 |
+| window | 0.757048 | 2.074469 | 0.122062 |
+| elapsed | 0.978256 | 1.451893 | 0.002242 |
+| streaming | 0.979350 | 1.450848 | 0.001737 |
+| adaptive | 1.070710 | 1.606841 | 0.037656 |
+
+Streaming is approximately 73.5 times faster than full refitting on update
+time in this pilot, with worse RMSE but better mean NLPD. The likelihood and
+optimization budgets differ. This is an accuracy, calibration and computation
+trade-off, not an isolated algorithm speedup.
+
+## Scaling: 1,024 training rows
+
+Arithmetic means over three seeds on the CPU isolated-process benchmark.
+RSS includes the interpreter, model and libraries; it is not GP-only memory.
+
+| Method | RMSE | Fit seconds | Warm prediction seconds | Peak RSS (MiB) |
+| --- | ---: | ---: | ---: | ---: |
+| exact | 0.122567 | 3.959408 | 0.004078 | 569.88 |
+| local | 0.103499 | 0.407376 | 0.001799 | 508.87 |
+| ski | 0.122575 | 5.753250 | 0.131855 | 573.92 |
+| state_space | 0.110920 | 8.811024 | 0.000704 | 592.39 |
+| svgp | 0.188373 | 2.002436 | 0.002323 | 519.96 |
+
+Local GP is competitive for this short-horizon task; state-space GP has the
+fastest repeated prediction, but the slowest fit. SKI does not deliver a
+speedup in this configuration. Larger sizes, convergence-matched fitting and
+fixed-parameter numerical equivalence remain necessary for broader claims.
+
+## Dynamic constraint screening
+
+Mean over six trials per method (two scenarios, three seeds, six opportunities).
+
+| Method | Violations per trial | Abstentions per trial | Feasible utility per opportunity |
+| --- | ---: | ---: | ---: |
+| ucb | 4.000 | 0.000 | 0.289697 |
+| screen_beta1 | 1.833 | 0.000 | 0.537338 |
+| screen_beta4 | 1.333 | 0.667 | 0.505867 |
+
+Screening reduces observed violations but does not eliminate them. Higher
+confidence screening may abstain, and is not a formal safety guarantee.
+
+## Hydraulic condition classification: important split limitation
+
+Class counts are ordered from normal to severe and identical across methods.
+
+| Component | Split start | Training counts | Test counts |
+| --- | ---: | --- | --- |
+| cooler | 440 | 0, 0, 160 | 0, 0, 220 |
+| cooler | 1100 | 0, 54, 106 | 0, 220, 0 |
+| cooler | 1760 | 27, 66, 67 | 220, 0, 0 |
+| pump | 440 | 101, 29, 30 | 87, 51, 82 |
+| pump | 1100 | 96, 30, 34 | 81, 82, 57 |
+| pump | 1760 | 93, 34, 33 | 98, 41, 81 |
+| accumulator | 440 | 121, 39, 0, 0 | 0, 26, 133, 61 |
+| accumulator | 1100 | 68, 24, 19, 49 | 0, 98, 122, 0 |
+| accumulator | 1760 | 51, 25, 24, 60 | 37, 133, 50, 0 |
+
+The cooler split is a regime-transfer stress test, not a representative
+multi-class accuracy benchmark: its first test set has the same single class
+as training, and the second test set has only a different class. The first
+accumulator split includes unseen classes. Do not interpret aggregate accuracy
+as evidence of reliable degradation prediction. Pump is a more informative
+multi-class comparison here. A majority-class baseline and class-aware,
+chronologically defensible validation should be included in a later audit.
+The data are controlled condition settings, not natural run-to-failure data.
+
 ## Preservation status
 
 The original archives are retrieved and checksum-verified, but not yet
