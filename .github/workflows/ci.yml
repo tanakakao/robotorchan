@@ -145,6 +145,117 @@ jobs:
           path: temporal-output/
           if-no-files-found: error
 
+  temporal-online-classification-benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Install CPU PyTorch
+        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4"
+      - name: Install benchmark dependencies
+        run: python -m pip install -e . scikit-learn
+      - name: Execute paired online and classification pilots
+        env:
+          OMP_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+        run: |
+          mkdir -p temporal-output
+          git rev-parse HEAD > temporal-output/revision.txt
+          python -m pip freeze > temporal-output/requirements.txt
+          python - <<'PY'
+          import json
+          import platform
+          from pathlib import Path
+          import torch
+
+          manifest = {
+              "seeds": [10, 11, 12],
+              "python": platform.python_version(),
+              "platform": platform.platform(),
+              "threads": torch.get_num_threads(),
+              "online": {"n": 32, "initial_size": 16, "batch_size": 4,
+                         "window_size": 16, "num_inducing": 8, "epochs": 8,
+                         "half_life": 0.2},
+              "classification": {"n": 36, "initial_size": 24, "horizons": 2,
+                                 "stride": 4, "num_samples": 32, "fit_steps": 5},
+              "adaptation": {"n": 28, "initial_size": 16, "fit_steps": 5,
+                             "window_size": 12},
+          }
+          Path("temporal-output/manifest.json").write_text(json.dumps(manifest, indent=2))
+          PY
+          python benchmarks/temporal/temporal_online.py --seeds 10,11,12 --n 32 --initial-size 16 --batch-size 4 --window-size 16 --num-inducing 8 --epochs 8 --half-life 0.2 > temporal-output/online.jsonl 2> temporal-output/online.log
+          python benchmarks/temporal/temporal_classification.py --seeds 10,11,12 --n 36 --initial-size 24 --horizons 2 --stride 4 --num-samples 32 --fit-steps 5 > temporal-output/classification.jsonl 2> temporal-output/classification.log
+          python benchmarks/temporal/temporal_classification_adaptation.py --seeds 10,11,12 --n 28 --initial-size 16 --fit-steps 5 --window-size 12 > temporal-output/adaptation.jsonl 2> temporal-output/adaptation.log
+      - name: Verify and summarize paired results
+        run: |
+          python - <<'PY'
+          import csv
+          import itertools
+          import json
+          import math
+          import statistics
+          from collections import defaultdict
+          from pathlib import Path
+          from robotorchan.benchmarks import temporal_online as online
+          from robotorchan.benchmarks import temporal_classification as classification
+          from robotorchan.benchmarks.temporal_classification_adaptation import POLICIES
+
+          root = Path("temporal-output")
+          seeds = (10, 11, 12)
+          experiments = (
+              ("online", ("scenario", "method"),
+               list(itertools.product(online.SCENARIOS, online.METHODS)),
+               ("rmse", "nlpd", "coverage_95", "prediction_seconds", "update_seconds",
+                "max_retained_rows", "max_parameter_bytes", "refit_count")),
+              ("classification", ("scenario", "kind", "method"),
+               list(itertools.product(classification.SCENARIOS, classification.KINDS,
+                                      classification.METHODS)),
+               ("accuracy", "nll", "brier", "ece", "ordinal_mae", "ranked_probability_score")),
+              ("adaptation", ("scenario", "kind", "experiment", "method"),
+               [(s, k, e, m) for s in classification.SCENARIOS for k in classification.KINDS
+                for e, methods in (("refit", POLICIES),
+                                   ("calibration", ("uncalibrated", "temperature")))
+                for m in methods],
+               ("accuracy", "nll", "brier", "ece", "ordinal_mae", "ranked_probability_score",
+                "fit_count")),
+          )
+          for name, keys, cells, metrics in experiments:
+              rows = [json.loads(line) for line in (root / f"{name}.jsonl").read_text().splitlines()]
+              expected = {(seed, *cell) for seed in seeds for cell in cells}
+              actual = {(r["seed"], *(r[k] for k in keys)) for r in rows}
+              assert actual == expected and len(rows) == len(expected), name
+              groups = defaultdict(list)
+              for row in rows:
+                  for metric in metrics:
+                      value = row.get(metric)
+                      values = value if isinstance(value, list) else [value]
+                      for horizon, v in enumerate(values, start=1 if isinstance(value, list) else 0):
+                          key = (*(row[k] for k in keys), metric, horizon)
+                          groups[key].append(v)
+              with (root / f"{name}_summary.csv").open("w", newline="") as stream:
+                  writer = csv.writer(stream)
+                  writer.writerow([*keys, "metric", "horizon", "n_total", "n_finite", "mean", "sd"])
+                  for key, values in sorted(groups.items()):
+                      finite = [v for v in values if v is not None and math.isfinite(v)]
+                      assert len(values) == len(seeds)
+                      writer.writerow([*key, len(values), len(finite),
+                                       statistics.mean(finite) if finite else "",
+                                       statistics.stdev(finite) if len(finite) > 1 else ""])
+              print(f"{name}: verified {len(rows)} records")
+          PY
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: temporal-online-classification-pilot
+          path: temporal-output/
+          if-no-files-found: error
+
   package:
     runs-on: ubuntu-latest
 
