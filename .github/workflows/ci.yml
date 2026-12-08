@@ -88,6 +88,63 @@ jobs:
           path: benchmark-output/
           if-no-files-found: error
 
+  temporal-forecast-benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Install CPU PyTorch
+        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4"
+      - name: Install benchmark dependencies
+        run: python -m pip install -e .
+      - name: Execute paired forecast pilot
+        env:
+          OMP_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+        run: |
+          mkdir -p temporal-output
+          python benchmarks/temporal/temporal_forecast.py --seeds 10,11,12 --n 28 --initial-size 16 --horizons 3 --stride 4 --num-samples 64 --fit-steps 8 --keep-going > temporal-output/forecast.jsonl
+      - name: Verify and summarize forecast pilot
+        run: |
+          python - <<'PY'
+          import csv
+          import json
+          import statistics
+          from collections import defaultdict
+          from pathlib import Path
+          from robotorchan.benchmarks.temporal_forecast import METHODS, SCENARIOS
+
+          root = Path("temporal-output")
+          rows = [json.loads(line) for line in (root / "forecast.jsonl").read_text().splitlines()]
+          expected = {(s, c, m) for s in (10, 11, 12) for c in SCENARIOS for m in METHODS}
+          actual = {(r["seed"], r["scenario"], r["method"]) for r in rows}
+          assert actual == expected and len(rows) == len(expected)
+          assert all(r["status"] == "success" for r in rows)
+          assert all(r["environment"]["revision"] for r in rows)
+          groups = defaultdict(list)
+          for row in rows:
+              for horizon, values in enumerate(row["rmse"], start=1):
+                  groups[row["scenario"], row["method"], horizon].append(values[0])
+          with (root / "forecast_summary.csv").open("w", newline="") as stream:
+              writer = csv.writer(stream)
+              writer.writerow(["scenario", "method", "horizon", "n_seeds", "rmse_mean", "rmse_sd"])
+              for key, values in sorted(groups.items()):
+                  assert len(values) == 3
+                  writer.writerow([*key, len(values), statistics.mean(values), statistics.stdev(values)])
+          PY
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: temporal-forecast-pilot
+          path: temporal-output/
+          if-no-files-found: error
+
   package:
     runs-on: ubuntu-latest
 
