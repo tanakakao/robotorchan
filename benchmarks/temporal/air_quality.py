@@ -11,6 +11,7 @@ import io
 import json
 import time
 from datetime import datetime
+from itertools import pairwise
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -43,7 +44,7 @@ def load_archive(path):
         rows.append((stamp, values))
     first = rows[0][0]
     hours = [int((stamp - first).total_seconds() / 3600) for stamp, _ in rows]
-    if any(b <= a for a, b in zip(hours, hours[1:])):
+    if any(b <= a for a, b in pairwise(hours)):
         raise ValueError("Expected unique increasing hourly timestamps")
     y = torch.full((hours[-1] + 1, len(COLUMNS)), torch.nan, dtype=torch.double)
     y[hours] = torch.tensor([values for _, values in rows], dtype=y.dtype)
