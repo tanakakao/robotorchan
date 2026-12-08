@@ -12,9 +12,21 @@ from robotorchan.temporal.forecast_validation import (
     RollingForecastResult,
     rolling_forecast_backtest,
 )
+from robotorchan.temporal.kernels import make_temporal_kernel
 from robotorchan.temporal.recursive_forecast import recursive_forecast
+from robotorchan.temporal.regimes import ChangePointKernel
 
 METHODS = ("persistence", "linear_trend", "direct", "recursive_mean", "recursive_path", "joint")
+KERNEL_METHODS = (
+    "rbf",
+    "matern",
+    "rq",
+    "periodic",
+    "locally_periodic",
+    "spectral_mixture",
+    "change_point",
+    "additive",
+)
 SCENARIOS = ("stationary", "nonstationary", "irregular", "abrupt")
 
 
@@ -54,10 +66,10 @@ def run_forecast_benchmark(
     Direct and recursive models use observation-step lags (0, 1, 2).
     Joint GP uses physical target timestamps; on irregular series these
     are different representations. All methods predict observations.
-    Persistence uses a deterministic repeated last observation, with
+    Optional KERNEL_METHODS use the same joint forecast path with explicit\n    covariance modules. Change-point initialization uses the history median;\n    spectral mixtures are initialized only on training data.\n    Persistence uses a deterministic repeated last observation, with
     zero predictive variance. Its Gaussian NLPD is not meaningful.
     """
-    if method not in METHODS:
+    if method not in METHODS + KERNEL_METHODS:
         raise ValueError("Unknown forecast method")
     if (
         initial_size < horizons + 5
@@ -70,8 +82,8 @@ def run_forecast_benchmark(
     origins = list(range(initial_size - 1, n - horizons, stride))
     lags = (0, 1, 2)
 
-    def fit(X, Y):
-        model = SingleTaskGP(X, Y)
+    def fit(X, Y, kernel=None):
+        model = SingleTaskGP(X, Y, covar_module=kernel)
         model.fit(optimizer_kwargs={"options": {"maxiter": fit_steps}})
         return model.eval().requires_grad_(False)
 
@@ -92,8 +104,26 @@ def run_forecast_benchmark(
                 num_samples, *mean.shape, dtype=mean.dtype, device=mean.device
             )
             return ForecastResult(mean, variance, samples)
-        if method == "joint":
-            model = fit(t[:, None], history)
+        if method == "joint" or method in KERNEL_METHODS:
+            kernel = None
+            if method == "change_point":
+                kernel = ChangePointKernel(
+                    make_temporal_kernel("matern"),
+                    make_temporal_kernel("matern"),
+                    location=float(t.median()),
+                )
+            elif method == "additive":
+                kernel = (
+                    make_temporal_kernel("linear")
+                    + make_temporal_kernel("periodic")
+                    + make_temporal_kernel("matern")
+                )
+            elif method in KERNEL_METHODS:
+                kernel = make_temporal_kernel(method)
+                if method == "spectral_mixture":
+                    kernel = kernel.to(history)
+                    kernel.initialize_from_data(t[:, None], history.squeeze(-1))
+            model = fit(t[:, None], history, kernel)
             with torch.no_grad():
                 return joint_forecast(
                     model, future[:, None], num_samples=num_samples, observation_noise=True
