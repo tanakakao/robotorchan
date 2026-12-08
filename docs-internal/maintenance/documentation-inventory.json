@@ -7626,6 +7626,11 @@
       "path": "docs/theory/temporal_decoupled_decision.md",
       "category": "Theory",
       "reason": "Temporal decoupled multifidelity heterogeneous information and decision value."
+    },
+    {
+      "path": "benchmarks/temporal/results/2026-12-08/README.md",
+      "category": "Benchmark Results",
+      "reason": "Temporal benchmark campaign provenance, artifact checksums and quantitative forecast comparison."
     }
   ],
   "status": "Documentation restructuring complete; local validation passed. Remote CI has not been run.",
