@@ -79,7 +79,12 @@ def main():
                         )
                     summary.write(
                         json.dumps(
-                            {"start_hour": start, "method": method, "count": len(error), "rmse": rmse},
+                            {
+                                "start_hour": start,
+                                "method": method,
+                                "count": len(error),
+                                "rmse": rmse,
+                            },
                             allow_nan=False,
                         )
                         + "\n"
