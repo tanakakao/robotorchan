@@ -40,6 +40,7 @@
 | 理化学測定値から赤ワイン品質の3段階を学ぶ | [赤ワインの順序回帰](active_learning/wine_quality_ordinal.ipynb) | 順序GP、Ranked Probability Score・順序MAE |
 | 粒形状から精米の2品種を学ぶ | [精米の二値分類](active_learning/rice_variety_binary.ipynb) | Bernoulli変分GP、AUROC・Brierスコア |
 | 近赤外スペクトルから次に参照水分を測る試料を選ぶ | [水分測定の回帰能動学習](active_learning/corn_nir_moisture_active_learning.ipynb) | 141波長のPCA、事後標準偏差、RMSE・MAE |
+| Fe–Ga–Pd組成傾斜膜のXRDピークが現れる境界を探す | [実測XRDの境界探索](active_learning/fegapd_xrd_peak_boundary.ipynb) | 278地点、Straddle、評価用地点の領域IoUと境界辺F1 |
 
 分類の3事例ではRandomと予測Entropyを実行します。Margin、BALD、Probability Varianceによる候補提案も確認できます。
 
@@ -60,6 +61,13 @@
 | スペクトルから次に測る連続量のラベルを選ぶ | [水分測定の回帰能動学習](active_learning/corn_nir_moisture_active_learning.ipynb) |
 | 組成が同じ候補を結晶構造の情報で区別する | [Materials Project由来の誘電体探索](materials/materials_project_dielectric_screening.ipynb) |
 | 複数回測定した配合の平均で試験候補を選ぶ | [導電性薄膜の配合最適化](manufacturing/p3ht_cnt_conductivity_optimization.ipynb) |
+| 回折ピークが現れる境界から次にXRDを測る組成を選ぶ | [実測XRDの境界探索](active_learning/fegapd_xrd_peak_boundary.ipynb) |
+
+## 実測をこれから集める研究計画
+
+[誘電体セラミックスの研究計画](../research_workflows/dielectric_ceramic_experiment_design.ipynb)は、
+組成と焼成条件から次の1件を選び、温度別の誘電測定と室温XRDの結果で更新する例です。
+合成測定で動作を確認する場合も実測CSVを使う場合も、ランナーの `--only dielectric_ceramic_experiment_design.ipynb` で実行できます。
 
 ## 実行方法
 
@@ -70,7 +78,7 @@ python -m pip install -e ".[examples,dataframe]" scikit-learn
 ```
 
 JupyterLabで読む場合は同じ環境から `python -m jupyterlab` を起動し、先頭からセルを実行します。
-端末からは、次のコマンドで全19事例をTutorialモードで実行できます。
+端末からは、次のコマンドで全20事例をTutorialモードで実行できます。
 
 ```sh
 python examples/run_notebooks.py --case-studies
