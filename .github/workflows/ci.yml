@@ -919,6 +919,55 @@ jobs:
                   writer.writerow([*key, count, *scores])
           print(f"Verified {len(blocks)} real-data forecast blocks, {len(rows)} horizon records")
           PY
+      - name: Run household electricity forecasting benchmark
+        env:
+          OMP_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+        run: |
+          curl --fail --location --retry 3 --max-time 180 \
+            'https://archive.ics.uci.edu/static/public/235/individual+household+electric+power+consumption.zip' \
+            --output household_power.zip
+          python benchmarks/temporal/household_power.py household_power.zip --output temporal-output
+          python - <<'PY'
+          import csv
+          import json
+          import math
+          from collections import defaultdict
+          from pathlib import Path
+
+          root = Path("temporal-output")
+          manifest = json.loads((root / "power_manifest.json").read_text())
+          blocks = [json.loads(line) for line in (root / "power.jsonl").read_text().splitlines()]
+          rows = [r for b in blocks for r in b["horizons"]]
+          expected = {(s, m, h) for s in manifest["starts"] for m in manifest["methods"]
+                      for h in range(1, 7)}
+          assert len(rows) == len(expected) == 108
+          assert {(r["start_hour"], r["method"], r["horizon_hours"]) for r in rows} == expected
+          groups = defaultdict(list)
+          for row in rows:
+              assert 0 <= row["count"] <= row["origins"]
+              for metric in ("rmse", "mae", "gaussian_nlpd", "coverage", "crps"):
+                  assert row[metric] is None or math.isfinite(row[metric])
+              groups[row["method"], row["horizon_hours"]].append(row)
+          with (root / "power_summary.csv").open("w", newline="") as stream:
+              writer = csv.writer(stream)
+              writer.writerow(["method", "horizon_hours", "count", "rmse", "mae",
+                               "gaussian_nlpd", "coverage", "crps"])
+              for key, group in sorted(groups.items()):
+                  scores = []
+                  for metric in ("rmse", "mae", "gaussian_nlpd", "coverage", "crps"):
+                      valid = [r for r in group if r[metric] is not None and r["count"]]
+                      n = sum(r["count"] for r in valid)
+                      if not n:
+                          scores.append("")
+                      elif metric == "rmse":
+                          scores.append(math.sqrt(sum(r[metric] ** 2 * r["count"] for r in valid) / n))
+                      else:
+                          scores.append(sum(r[metric] * r["count"] for r in valid) / n)
+                  writer.writerow([*key, sum(r["count"] for r in group), *scores])
+          print(f"Verified {len(blocks)} household power blocks, {len(rows)} horizon records")
+          PY
       - uses: actions/upload-artifact@v7
         if: always()
         with:
