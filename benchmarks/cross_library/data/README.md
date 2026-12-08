@@ -126,3 +126,25 @@ CSV is `967428a8f062e6e90294101af44e3b74ce8a242f1c6a9149f2896f88fcaec0e9`.
 The [band-selection case study](../../../examples/notebooks/case_studies/manufacturing/corn_nir_band_selection.ipynb)
 and [regression active-learning case study](../../../examples/notebooks/case_studies/active_learning/corn_nir_moisture_active_learning.ipynb)
 use the 141 spectral measurements and reference moisture from the same 150 samples.
+
+## NIST Fe–Ga–Pd X-ray diffraction window
+
+`fegapd-xrd-window.csv.gz` contains 278 composition rows and the corresponding measured
+intensities in the 43.80–45.60° 2θ window, sampled every 0.02°. The National Institute of
+Standards and Technology provides the source data in [CAMEO 1.0](https://doi.org/10.18434/mds2-2480)
+under the [NIST data terms](https://www.nist.gov/open/license). On 2026-12-08 we combined
+`FeGaPd_CMP.txt` and `FeGaPd_XRD.txt` by their original row order, added a one-based sample ID,
+retained the angle window, and converted the result to a compressed CSV. Cite
+[Kusne et al. (2020)](https://doi.org/10.1038/s41467-020-19597-w) and
+[Long et al. (2007)](https://doi.org/10.1063/1.2755487) when reusing the data.
+
+The uncompressed CSV SHA-256 is `e0de55e614c34e2c12a0f663fa58b2787bd576d21ed3ef006f3dc994b861f944`.
+The [original NIST ZIP](https://data.nist.gov/od/ds/mds2-2480/CAMEO_NComm-master.zip) has SHA-256
+`4e1633fdda8dd70e8244b0af1e19d368b1ed2770cf6d808212bbc18fa97d47e7`.
+The [XRD case study](../../../examples/notebooks/case_studies/active_learning/fegapd_xrd_peak_boundary.ipynb)
+uses the measured intensities to derive its peak criterion.
+
+```sh
+python -m benchmarks.cross_library.case_studies.export_fegapd_xrd \
+    CAMEO_NComm-master.zip fegapd-xrd-window.csv.gz
+```

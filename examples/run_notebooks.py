@@ -111,6 +111,8 @@ DEFAULT_NOTEBOOKS = [
     "corn_nir_band_selection.ipynb",
     "materials_project_dielectric_screening.ipynb",
     "p3ht_cnt_conductivity_optimization.ipynb",
+    "fegapd_xrd_peak_boundary.ipynb",
+    "dielectric_ceramic_experiment_design.ipynb",
 ]
 
 SLOW_NOTEBOOKS = [
