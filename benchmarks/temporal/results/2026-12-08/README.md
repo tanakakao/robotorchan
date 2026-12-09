@@ -177,8 +177,40 @@ The 13 notebooks ran consecutively in approximately 187 seconds.
 Successful execution does not establish model superiority, provenance of
 station coordinates or preservation of the original campaign bytes.
 
-## Preservation status
+## Preservation and final audit status
 
-The original archives are retrieved and checksum-verified, but not yet
-committed as repository files. Artifact links expire; this report preserves
-the source identifiers, hashes and first derived quantitative results.
+The six original ZIP files were independently read, SHA-256 checked against
+the artifact metadata, and CRC-tested. They contain 80 members and 819200
+compressed bytes in total (sum of original ZIP sizes). All five revision.txt
+files and all 168 forecast environment revision fields identify the source
+commit above. Dynamic BO mean cumulative regrets were recomputed from the 396
+raw trial records and match the displayed values to six decimal places.
+Other quantitative tables require independent recomputation before final
+sign-off; successful CI alone does not establish those exact reported values.
+
+| Archive | Members | Primary JSONL records |
+| --- | ---: | ---: |
+| Forecast | 7 | 204 |
+| Online/classification | 12 | 504 |
+| Scaling | 9 | 88 |
+| Dynamic BO and advanced decisions | 13 | 450 |
+| Active learning | 8 | 444 |
+| Real data | 31 | 482 |
+
+The record counts exclude derived paired-comparison rows and count real-data
+experiment blocks rather than individual horizons, channels or predictions.
+They must not be interpreted as independent statistical replicates.
+
+Original ZIP files have not yet been committed to the repository. The
+restore_campaign.py script restores these exact artifacts, without rerunning
+models, using the original ZIP files if available or the authenticated GitHub
+CLI otherwise. From the repository root:
+
+```sh
+python benchmarks/temporal/restore_campaign.py --source /path/to/original-zips --output benchmarks/temporal/results/2026-12-08/original
+```
+
+For long-term storage, preserve the original ZIPs and generated inventory.
+Do not substitute results from a later CI revision. The current PR still
+requires permanent repository storage and final quantitative/provenance
+audit before closing Phase 18. No workflow write privileges have been added.
