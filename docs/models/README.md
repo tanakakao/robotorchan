@@ -27,6 +27,7 @@
 多くの supervised wrapper は raw training data、`supports_mll`、`make_mll()` を共通化します。\nただし、Variational GP、DeepGP、Student-t GP、Fully Bayesian SAAS、Pairwise GP などは\n学習契約が異なります。`make_mll()` が利用可能であることとExact Gaussian MLLで\n学習できることは同義ではありません。モデル固有の契約を優先してください。
 
 この再編ではファイル数削減を目的にせず、public model の用途・仮定・制約・関連する Theory / Notebook への到達性を維持します。機械可読な対応表は [model_coverage.json](../model_coverage.json) です。
+この対応表の対象は `MODEL_REGISTRY` であり、Factoryで生成できるすべての専用モデル・Builderを列挙するものではありません。生成可能な名前は `list_models()` と `list_model_builders()` で確認し、静的な互換性判定とは区別してください。
 
 ## 時系列モデル・推論の選択
 
