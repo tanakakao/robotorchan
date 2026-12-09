@@ -92,6 +92,7 @@ DEFAULT_NOTEBOOKS = [
     "90_dynamic_multi_region_bo.ipynb",
     "91_temporal_factory.ipynb",
     "92_physics_informed_foundation.ipynb",
+    "93_physics_discrepancy.ipynb",
     "cross_library_comparison.ipynb",
     "concrete_strength_optimization.ipynb",
     "superconductor_composition.ipynb",
