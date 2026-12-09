@@ -25,6 +25,10 @@
 - [63: Capability・Recommendation](../examples/notebooks/63_capability_recommendation.ipynb)
 - [64: Study・Benchmark](../benchmarks/notebooks/unified_study.ipynb)
 
+### 物理知識を利用したGPを構成したい
+
+[Physics-informed GPの基礎](guide/physics_informed_foundation.md) で物理平均関数、物理パラメータ、座標変換を確認できます。
+
 ### 理論を学びたい
 
 [理論ガイド](theory/README.md) は、ベイズ最適化、Gaussian Process、獲得関数から、高次元・ロバスト・入力不確かさ・次元削減までを扱います。

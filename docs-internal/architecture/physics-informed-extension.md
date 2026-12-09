@@ -1,9 +1,9 @@
 # Physics-informed extension: design and roadmap
 
-Status: Phase 1 design baseline; runtime acceptance requires CI.
+Status: Phase 2 implementation accepted on tested PR head; merge pending.
 Audited main commit: e01de9725cda3b0f08cdc79914608f48d85562f5.
 
-## Existing interfaces and reuse
+## Existing interfaces and reuse (Phase 1 baseline)
 
 | Existing source | Observed contract | Decision |
 | --- | --- | --- |
@@ -52,6 +52,40 @@ BoTorch dependency is >=0.18.1,<0.19; Python >=3.11. Keep the existing core depe
 | 15 | Integrated validation, benchmark and documentation | CI, public API, guide and notebook coverage |
 
 Phase-specific implementation must include tests and documentation together. Final evaluation includes RMSE, NLPD, coverage, extrapolation, equation residual, constraint violation, parameter error, regret, evaluation cost and misspecified physics. Use matched seeds and budgets. MPC, generic PDE solvers, symbolic search engines and standalone PINN training frameworks are out of scope. External backend availability and detailed temporal compatibility remain open gates, not completed features.
+
+## Phase 2 acceptance record
+
+Verified PR #2132 head: 67ac1e827321ea32296b63264c8ba8f96599d4d1.
+CI run 48404969981: all 21 jobs successful, including Python 3.11–3.13.
+Python 3.13 core suite: 5244 passed, 19 skipped, no failures.
+Documentation links run 48404969922 and Notebook schema run 48404969952 succeeded.
+Default notebook job 148664599293 executed all 100 notebooks, including Notebook 92.
+
+| Acceptance item | Implementation and evidence |
+| --- | --- |
+| Physical mean and fixed affine coordinates | physics/means.py, physics/coordinates.py; foundation and integration tests |
+| Physical scalar parameters | physics/parameters.py; constraints, prior registration, gradient and state_dict tests |
+| Features and simulator evaluation | physics/features.py, physics/simulator.py; positive reference scaling and evaluation-only contract |
+| Matched transformations | make_physics_transforms; raw coordinate reconstruction and constant-output scale tests |
+| Exact GP integration | Existing SingleTaskGP; fit, posterior, acquisition gradient, conditioning and fantasy tests |
+| Mixed integration | Existing MixedSingleTaskGP gains optional keyword-only mean_module; existing mixed variational model reused |
+| Variational integration | Existing fit applies fitted transforms before minibatching; raw data and transform statistics retained |
+| Documentation and examples | Physics foundation Theory and Guide, Notebook 92 including Arrhenius example |
+
+Acceptance scope: scalar output, fixed affine coordinate mappings, unbatched transform
+construction, differentiable torch physical mean and evaluation-only external simulators.
+The exact GP conditioning/fantasy evidence is for the tested single-output configuration;
+no blanket claim about every model or lookahead acquisition is made. Mixed physical means
+accept numeric category encodings, but automatic categorical-column transform construction
+is not included. Rebuild matched transforms when training statistics change. General
+nonlinear transforms, multi-output physics means, uncertainty in physical laws,
+Bayesian parameter posteriors and discrepancy alternatives are outside this foundation.
+No physics-specific GP class, Factory, Study, acquisition optimizer or dependency was added.
+
+Phase 3 may build additive, multiplicative, affine and input-dependent discrepancy
+components on this foundation. It must distinguish deterministic corrections from
+stochastic physical predictions and report uncertainty assumptions and comparative
+evidence; it must not assume all corrections preserve Gaussianity.
 
 ## Reading baseline
 
