@@ -13,6 +13,9 @@
 [実データ応用事例](notebooks/case_studies/README.md)では、公開データからモデルを学習し、
 次の実験候補の提案と逐次探索を実行したうえで、保存済みの比較結果を読み解きます。
 
+[誘電体セラミックスの研究計画](notebooks/research_workflows/dielectric_ceramic_experiment_design.ipynb)では、
+組成と焼成条件を同時に設計し、温度別の測定CSVからStudyを復元して次の試作を選びます。
+
 ## インストール
 
 Notebook 用依存関係を含めてインストールします。

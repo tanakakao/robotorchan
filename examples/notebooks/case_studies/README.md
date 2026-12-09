@@ -11,6 +11,8 @@
 | チタン合金の引張強さと表面粗さの両立 | [チタン合金の造形条件](materials/titanium_multiobjective.ipynb) | 独立GP、qLogEHVI、重み付きEI、パレート集合とHypervolume |
 | チタン合金の造形条件と測定項目を同時に選択 | [チタン合金の部分測定](materials/titanium_decoupled_measurement.ipynb) | 出力別GP、EPIG / 費用、測定マスク、確認済み・推薦HV |
 | 81記述子から臨界温度の高い材料を探索 | [高次元材料探索](materials/superconductor_high_dimensional.ipynb) | 全記述子GP、PCA-GP、PLS-GP、予測精度とリグレットの比較 |
+| バンドギャップと相安定性の条件を満たす酸化物で誘電率を最大化 | [Materials Project由来の誘電体探索](materials/materials_project_dielectric_screening.ipynb) | 組成GPと構造特徴を加えたGP、LogEI、発見件数と単純リグレット |
+| Materials Projectの既存計算を使い、限られたDFT予算で安定な酸化物結晶を探す | [WBMの費用を考慮した結晶探索](materials/wbm_oxide_cost_aware_screening.ipynb) | 389結晶候補、安価な組成モデルと残差GP、総費用と安定候補発見数 |
 
 ## 製造プロセス・品質
 
@@ -20,6 +22,10 @@
 | 合否が返る検査で合格配合の強度を最大化 | [二値品質制約](manufacturing/concrete_binary_quality.ipynb) | Bernoulli変分GP、Random Forest、合格確率で重み付けしたEI |
 | スランプが仕様内に入る配合を推定 | [プロセスウィンドウ](manufacturing/concrete_process_window.ipynb) | 2境界Straddle、分割外予測、水量変動と確認試験候補 |
 | 9つの近赤外帯域から水分推定に使う3帯域を選ぶ | [近赤外帯域の選択](manufacturing/corn_nir_band_selection.ipynb) | 組み合わせBO、COMBOグラフGP、固定分割のCV RMSE |
+| 178のP3HT/CNT配合から高導電率の薄膜を探索 | [導電性薄膜の配合最適化](manufacturing/p3ht_cnt_conductivity_optimization.ipynb) | 繰り返し測定の集約、LogEI、導電率目標への到達率・到達試験数 |
+| 2装置の造形データを使い、3台目の装置でTi–6Al–4Vの条件を探索 | [LPBFの装置間移管](manufacturing/lpbf_titanium_process_transfer.ipynb) | 3論文・33条件、RGPE、伸び制約下の降伏強さ |
+| Zn–Ni–Co–O薄膜で透過率と導電率を両立 | [HTEM薄膜の組成・成膜条件探索](manufacturing/htem_thin_film_process_multiobjective.ipynb) | 4基板・175地点、組成と成膜条件を使うGP、qLogEHVIとHypervolume |
+| 光センサー波形からLPBFの溶融状態を推定し、次の断面観察を選ぶ | [LPBFの溶融状態の能動学習](manufacturing/lpbf_optical_regime_active_learning.ipynb) | 2材料・120条件、二値変分GP、予測エントロピー、試験片単位の評価 |
 
 ## 工学設計
 
@@ -38,6 +44,7 @@
 | 理化学測定値から赤ワイン品質の3段階を学ぶ | [赤ワインの順序回帰](active_learning/wine_quality_ordinal.ipynb) | 順序GP、Ranked Probability Score・順序MAE |
 | 粒形状から精米の2品種を学ぶ | [精米の二値分類](active_learning/rice_variety_binary.ipynb) | Bernoulli変分GP、AUROC・Brierスコア |
 | 近赤外スペクトルから次に参照水分を測る試料を選ぶ | [水分測定の回帰能動学習](active_learning/corn_nir_moisture_active_learning.ipynb) | 141波長のPCA、事後標準偏差、RMSE・MAE |
+| Fe–Ga–Pd組成傾斜膜のXRDピークが現れる境界を探す | [実測XRDの境界探索](active_learning/fegapd_xrd_peak_boundary.ipynb) | 278地点、Straddle、評価用地点の領域IoUと境界辺F1 |
 
 分類の3事例ではRandomと予測Entropyを実行します。Margin、BALD、Probability Varianceによる候補提案も確認できます。
 
@@ -70,6 +77,19 @@ python examples/run_notebooks.py --only air_quality_forecasting.ipynb
 | 制限付きの二値組み合わせを探索する | [近赤外帯域の選択](manufacturing/corn_nir_band_selection.ipynb) |
 | 設定した入力値がずれた場合の性能を重視する | [船型のロバスト最適化](engineering/yacht_speed_robust_optimization.ipynb) |
 | スペクトルから次に測る連続量のラベルを選ぶ | [水分測定の回帰能動学習](active_learning/corn_nir_moisture_active_learning.ipynb) |
+| 組成が同じ候補を結晶構造の情報で区別する | [Materials Project由来の誘電体探索](materials/materials_project_dielectric_screening.ipynb) |
+| 複数回測定した配合の平均で試験候補を選ぶ | [導電性薄膜の配合最適化](manufacturing/p3ht_cnt_conductivity_optimization.ipynb) |
+| 回折ピークが現れる境界から次にXRDを測る組成を選ぶ | [実測XRDの境界探索](active_learning/fegapd_xrd_peak_boundary.ipynb) |
+| 既存の装置データを使い、別の装置で条件を絞る | [LPBFの装置間移管](manufacturing/lpbf_titanium_process_transfer.ipynb) |
+| 組成と成膜条件から、光学・電気特性のトレードオフを探索する | [HTEM薄膜の組成・成膜条件探索](manufacturing/htem_thin_film_process_multiobjective.ipynb) |
+| 光センサー波形から次に断面観察する条件を選ぶ | [LPBFの溶融状態の能動学習](manufacturing/lpbf_optical_regime_active_learning.ipynb) |
+| 安価な推定を利用してDFT計算の順番を決める | [WBMの費用を考慮した結晶探索](materials/wbm_oxide_cost_aware_screening.ipynb) |
+
+## 実測をこれから集める研究計画
+
+[誘電体セラミックスの研究計画](../research_workflows/dielectric_ceramic_experiment_design.ipynb)は、
+組成と焼成条件から次の1件を選び、温度別の誘電測定と室温XRDの結果で更新する例です。
+合成測定で動作を確認する場合も実測CSVを使う場合も、ランナーの `--only dielectric_ceramic_experiment_design.ipynb` で実行できます。
 
 ## 実行方法
 
@@ -80,7 +100,7 @@ python -m pip install -e ".[examples,dataframe]" scikit-learn
 ```
 
 JupyterLabで読む場合は同じ環境から `python -m jupyterlab` を起動し、先頭からセルを実行します。
-端末からは、次のコマンドで応用事例を一括実行できます。時系列事例も含み、初回はデータ取得のためネットワーク接続が必要です。
+端末からは、次のコマンドで全27事例を実行できます。時系列事例は初回に原データ取得のためネットワーク接続が必要です。
 
 ```sh
 python examples/run_notebooks.py --case-studies
@@ -112,16 +132,20 @@ Remove-Item Env:ROBOTORCHAN_CASE_STUDY_MODE
 
 ## データと比較結果
 
-材料・製造・工学設計・能動学習の既存事例ではチェックアウトに同梱されたデータを利用できます。時系列事例はUCIの原データを取得・キャッシュします。Notebookの冒頭で出典、ライセンス、SHA-256、実行条件を確認できます。
+従来の24事例ではチェックアウトに同梱されたデータを利用できます。時系列事例はUCIの原データを取得・キャッシュします。Notebookの冒頭で出典、ライセンス、SHA-256、実行条件を確認できます。
 コンクリートと工学設計は検証済みの原データから候補表を作ります。建物の冷暖房負荷はEcotectによるシミュレーション値です。
 超電導体とチタン合金は元データの出典を記録した候補表を、分類・能動学習は原ZIPを使います。
 近赤外スペクトルは、参照水分値を含むトウモロコシの原CSVを同梱しています。
+誘電体は公開DFPT計算とMaterials Project由来の相安定性を結合した候補表を使います。
+導電性薄膜は公開CSVから作成した配合別の実測平均を使います。両事例とも通常の実行にAPIキーは不要です。
+装置間移管とHTEM薄膜の事例も、出典とチェックサムを記録した固定候補表を使います。
+LPBFの溶融状態推定では光計測から抽出した特徴量と顕微鏡観察の判定を、WBMの結晶探索ではMPの既存計算とWBMのDFT評価値を同梱しています。
 既定のデータキャッシュは `~/.cache/robotorchan/case_studies` です。
 `ROBOTORCHAN_CASE_STUDY_CACHE` で書き込み先を指定できます。
 
 候補の選択には、取得済みの観測値やラベルで学習したモデルを使います。選んだ候補を評価すると、その目的値やラベルが学習データに加わります。
 既知の全体最良値は探索のリグレットを計算するための基準です。分類の固定評価集合は予測性能を測るために使います。
-Notebookで新たに回した少数シードの比較と、公開ベンチマークの保存済み結果は対応する事例で別に表示します。帯域選択、水分の回帰能動学習、船型のロバスト最適化はNotebook内で手法を比較します。
+Notebookで新たに回した少数シードの比較と、公開ベンチマークの保存済み結果は対応する事例で別に表示します。誘電体、導電性薄膜、帯域選択、水分の回帰能動学習、船型のロバスト最適化はNotebook内で手法を比較します。
 
 - [データの出典と配布条件](../../../benchmarks/cross_library/data/README.md)
 - [主要10事例の実行予算と結果](../../../benchmarks/cross_library/results/case_studies/README.md)

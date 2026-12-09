@@ -109,6 +109,14 @@ DEFAULT_NOTEBOOKS = [
     "yacht_speed_robust_optimization.ipynb",
     "corn_nir_moisture_active_learning.ipynb",
     "corn_nir_band_selection.ipynb",
+    "materials_project_dielectric_screening.ipynb",
+    "p3ht_cnt_conductivity_optimization.ipynb",
+    "fegapd_xrd_peak_boundary.ipynb",
+    "dielectric_ceramic_experiment_design.ipynb",
+    "lpbf_titanium_process_transfer.ipynb",
+    "htem_thin_film_process_multiobjective.ipynb",
+    "lpbf_optical_regime_active_learning.ipynb",
+    "wbm_oxide_cost_aware_screening.ipynb",
 ]
 
 SLOW_NOTEBOOKS = [
