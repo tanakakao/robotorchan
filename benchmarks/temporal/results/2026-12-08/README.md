@@ -143,6 +143,40 @@ multi-class comparison here. A majority-class baseline and class-aware,
 chronologically defensible validation should be included in a later audit.
 The data are controlled condition settings, not natural run-to-failure data.
 
+## Real-data notebook execution validation
+
+The later validation revision `679f67935d68b3d783c38d8d902eb50abde5e10e`
+completed all 21 CI jobs, Documentation links and Notebook schema validation.
+The existing case-studies job executed all 37 real-data notebooks, including
+all 13 temporal notebooks, without cell execution failures. This is a separate
+validation run from the frozen quantitative campaign above.
+
+- [CI run 48230360931](https://github.com/tanakakao/robotorchan/actions/runs/48230360931)
+- [Case-study execution log](https://github.com/tanakakao/robotorchan/actions/runs/48230360931/job/148052363687)
+- [Case-study index](../../../../examples/notebooks/case_studies/README.md)
+
+| Temporal notebook | Wall-clock seconds |
+| --- | ---: |
+| air_quality_decoupled_temporal_al | 7.16 |
+| air_quality_forecasting | 13.67 |
+| air_quality_future_classification | 5.65 |
+| air_quality_narx | 4.20 |
+| air_quality_temporal_al | 5.26 |
+| beijing_multioutput_forecast | 8.20 |
+| beijing_sensor_gap_reconstruction | 7.10 |
+| beijing_spatiotemporal_gp | 6.31 |
+| household_power_decomposition | 19.18 |
+| household_power_forecasting | 28.76 |
+| hydraulic_condition_estimation | 25.04 |
+| power_online_gp | 19.90 |
+| power_scalable_gp | 36.07 |
+
+Times are derived from start/end log timestamps, including kernel startup
+and any first-use dataset downloads. They are not model-only timings.
+The 13 notebooks ran consecutively in approximately 187 seconds.
+Successful execution does not establish model superiority, provenance of
+station coordinates or preservation of the original campaign bytes.
+
 ## Preservation status
 
 The original archives are retrieved and checksum-verified, but not yet
