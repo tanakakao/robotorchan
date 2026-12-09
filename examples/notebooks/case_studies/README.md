@@ -56,6 +56,17 @@
 | 家庭用電力の短期予測 | [電力消費の確率的予測](temporal/household_power_forecasting.ipynb) | 周期性、状態空間GP、予測区間、ホライズン別比較 |
 | 電力消費の潜在成分推定 | [加法GPによる成分分解](temporal/household_power_decomposition.ipynb) | 線形・周期・Matérn成分、成分事後分布と再構成 |
 
+| 3地点のPM2.5の将来予測 | [多変量・非同期センサー予測](temporal/beijing_multioutput_forecast.ipynb) | 独立GP、多出力状態空間GP、非同期観測 |
+| センサー欠損区間の復元 | [センサーデータの欠損補間](temporal/beijing_sensor_gap_reconstruction.ipynb) | 線形補間、独立GP、状態空間平滑化 |
+| 電力消費の大規模GP比較 | [大規模時系列GP](temporal/power_scalable_gp.ipynb) | Exact、SKI、SVGP、Local、State Space、計算時間 |
+| 電力消費の逐次予測と更新 | [オンライン時系列GP](temporal/power_online_gp.ipynb) | 全履歴再学習、Window、Streaming、時間忘却 |
+| 外部因子を含むCO濃度予測 | [GP-NARXによる予測](temporal/air_quality_narx.ipynb) | 履歴特徴量、線形NARX、GP-NAR、GP-NARX |
+| 将来の濃度レベルの推定 | [二値・順序分類](temporal/air_quality_future_classification.ipynb) | 分類GP、NLL、Brier、RPS |
+| 油圧設備の状態推定 | [設備状態推定](temporal/hydraulic_condition_estimation.ipynb) | センサー履歴、順序GP、クラス分布、多数派基準 |
+| 未観測地点へのPM2.5予測 | [地理的な時空間GP](temporal/beijing_spatiotemporal_gp.ipynb) | 和・積カーネル、地点除外評価 |
+| 測定時刻を選んで予測を改善 | [Temporal Active Learning](temporal/air_quality_temporal_al.ipynb) | Random、Uncertainty、IVR |
+| 費用と期限に応じた測定項目・時刻の選択 | [Decoupled Temporal AL](temporal/air_quality_decoupled_temporal_al.ipynb) | EPIG、部分測定、観測到着時刻 |
+
 時系列事例ではUCIの原ZIPを初回実行時に取得してキャッシュします。通常CIとは別の手動実行区分です。既存の `--only` オプションで個別に実行できます。
 
 ```sh
@@ -100,7 +111,7 @@ python -m pip install -e ".[examples,dataframe]" scikit-learn
 ```
 
 JupyterLabで読む場合は同じ環境から `python -m jupyterlab` を起動し、先頭からセルを実行します。
-端末からは、次のコマンドで全27事例を実行できます。時系列事例は初回に原データ取得のためネットワーク接続が必要です。
+端末からは、次のコマンドで全37事例を実行できます。時系列事例は初回に原データ取得のためネットワーク接続が必要です。
 
 ```sh
 python examples/run_notebooks.py --case-studies
