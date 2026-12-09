@@ -1,6 +1,6 @@
 """Composable physical knowledge for existing probabilistic models."""
 
-from robotorchan.physics.coordinates import AffinePhysicsCoordinates
+from robotorchan.physics.coordinates import AffinePhysicsCoordinates, make_physics_transforms
 from robotorchan.physics.features import DimensionlessFeatures
 from robotorchan.physics.means import PhysicsMean
 from robotorchan.physics.parameters import PhysicalParameter
@@ -12,4 +12,5 @@ __all__ = [
     "PhysicalParameter",
     "PhysicsMean",
     "SimulatorAdapter",
+    "make_physics_transforms",
 ]

@@ -7641,6 +7641,11 @@
       "path": "docs/guide/physics_informed_foundation.md",
       "category": "Guide",
       "reason": "Physical mean, scalar parameter, coordinate and simulator usage contracts."
+    },
+    {
+      "path": "docs/theory/physics_informed_foundation.md",
+      "category": "Theory",
+      "reason": "Physical mean, affine coordinate consistency and parameter estimation foundations."
     }
   ],
   "status": "Documentation restructuring complete; local validation passed. Remote CI has not been run.",
