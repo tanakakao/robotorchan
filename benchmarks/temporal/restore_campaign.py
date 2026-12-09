@@ -46,9 +46,11 @@ def restore(source: Path, output: Path) -> dict:
         with ZipFile(saved) as z:
             if z.testzip() is not None:
                 raise ValueError(f"Corrupt archive: {name}")
-            if "revision.txt" in z.namelist():
-                if z.read("revision.txt").decode().strip() != REVISION:
-                    raise ValueError(f"Revision mismatch: {name}")
+            if (
+                "revision.txt" in z.namelist()
+                and z.read("revision.txt").decode().strip() != REVISION
+            ):
+                raise ValueError(f"Revision mismatch: {name}")
             files = {}
             for member in z.infolist():
                 if member.is_dir():
