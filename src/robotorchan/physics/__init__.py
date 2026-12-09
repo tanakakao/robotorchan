@@ -10,6 +10,11 @@ from robotorchan.physics.features import DimensionlessFeatures
 from robotorchan.physics.means import PhysicsMean
 from robotorchan.physics.parameters import PhysicalParameter
 from robotorchan.physics.simulator import SimulatorAdapter
+from robotorchan.physics.stochastic import (
+    SharedLatentResidualKernel,
+    independent_product_moments,
+    multiply_correction_samples,
+)
 
 __all__ = [
     "AffinePhysicalLaw",
@@ -19,6 +24,9 @@ __all__ = [
     "PhysicalCovarianceKernel",
     "PhysicalParameter",
     "PhysicsMean",
+    "SharedLatentResidualKernel",
     "SimulatorAdapter",
+    "independent_product_moments",
     "make_physics_transforms",
+    "multiply_correction_samples",
 ]
