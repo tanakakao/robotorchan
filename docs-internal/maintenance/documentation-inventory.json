@@ -7631,6 +7631,11 @@
       "path": "benchmarks/temporal/results/2026-12-08/README.md",
       "category": "Benchmark Results",
       "reason": "Temporal benchmark campaign provenance, artifact checksums and quantitative forecast comparison."
+    },
+    {
+      "path": "docs-internal/architecture/physics-informed-extension.md",
+      "category": "Design",
+      "reason": "Physics-informed Gaussian process extension architecture, reuse contracts and phased implementation gates."
     }
   ],
   "status": "Documentation restructuring complete; local validation passed. Remote CI has not been run.",
