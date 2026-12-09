@@ -344,6 +344,9 @@ Studyは単目的のスカラー観測を対象とし、すべてのFactory構�
 | robotorchan.workflow | `check_compatibility(spec, model=..., acquisition=..., optimizer=..., search_strategy=...)` | WorkflowCompatibility |
 | robotorchan.workflow | `recommend(spec, ...)` | WorkflowRecommendationの候補集合 |
 | robotorchan.study | `create_study(..., recommendation=..., initial_trials=...)` | スカラー目的のStudy |
+| robotorchan.optim | `create_model_proposal(name, **kwargs)`, `list_model_proposals()` | モデル駆動型の候補提案Callableと登録名一覧 |
+| robotorchan.workflow | `forecast(model, ..., method=...)`, `backtest_forecast(times, values, predictor=..., ...)` | 学習済みモデルの予測、Rolling-origin評価 |
+| robotorchan.study | `create_decoupled_proposer(...)` | 部分測定の候補提案。時刻付き評価では `temporal=True` |
 
 Factoryの識別子は位置引数で渡します。モデル固有の引数は元のコンストラクタへ渡されます。
 公開名一覧には登録IDとクラス名の両方が含まれる場合があります。
