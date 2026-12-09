@@ -28,6 +28,8 @@
 
 最初の5行の機能は robotorchan.temporal から直接 import できる。比較基盤は robotorchan.benchmarks.temporal_forecast に置く。
 
+共通Workflowからは `robotorchan.workflow.forecast` と `backtest_forecast` を利用できる。既存の予測関数を選択する入口であり、別のモデル学習器や結果型を導入しない。Factory構築と起点ごとの学習を組み合わせる場合は[Capability-aware workflow](../capability_workflow.md)のForecast workflowを参照する。
+
 ## 3. Tensorと時刻の契約
 
 モデル入力は浮動小数点Tensorとし、学習済みモデルのdtype・device・特徴量順序に揃える。通常は倍精度を推奨する。未来の時刻の正規化には学習時と同じ変換を適用する。
@@ -86,6 +88,8 @@ rolling_forecast_backtestのpredictorには履歴時刻、利用可能な履歴�
 比較スクリプトは[benchmarks/temporal/temporal_forecast.py](../../benchmarks/temporal/temporal_forecast.py)。Persistence・Direct・Recursive Mean・Recursive Pathwise・Jointを同じ合成系列と起点で比較する。各起点で新しいモデルをfitする。Recursive MeanはGaussian周辺診断であり、軌跡スコアは定義しない。Persistenceは決定論的であるためGaussian NLPDは報告しない。Jointは物理時刻、ラグモデルは観測ステップを入力とするので、不規則系列では表現の違いも比較に含まれる。
 
 複数seed、学習データ量、ホライズン、サンプル数を変え、性能の分布を確認する。合成系列での結果を実設備での優位性と同一視しない。学習時間と予測時間を分離し、推論バッチ数を変えた性能比較では同一モデル・同一ホライズン・同一総サンプル数を用いる。
+
+[固定キャンペーンの評価レポート](../../benchmarks/temporal/results/2026-12-08/README.md)では、実データのChronological split、Persistence・Seasonal Naive・AR・SARIMAX・GPの比較と、計算時間・校正の限界を確認できる。[実データNotebook一覧](../../examples/notebooks/case_studies/README.md)には電力・大気質・欠損補間・多変量予測・NARXなどの例がある。欠損補間のsmoothingは将来予測と異なり、欠損時刻より後の観測を使用し得るため同じ評価条件とみなさない。
 
 ## 10. トラブルシューティングと適用範囲
 

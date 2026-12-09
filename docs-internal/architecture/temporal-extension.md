@@ -1,6 +1,6 @@
 # Temporal extension: architecture and implementation contract
 
-Baseline: 3b0ed048a6dcf5801f91586c034ed3e273c31ec9. This is a Phase 1 design record, not a claim of runtime compatibility. The 19-phase plan and additional cross-cutting requirements remain in force.
+Baseline: 3b0ed048a6dcf5801f91586c034ed3e273c31ec9. This is a Phase 1 design record, not a claim of runtime compatibility. The 19-phase plan and additional cross-cutting requirements remain in force. The baseline evidence below is historical; see the current integration boundary at the end of this document.
 
 ## Architecture
 Use existing models/standard, structured, robust, expressive, classification, acquisition/active_learning, optim/strategies, optim/trust_region, study and workflow. Introduce temporal/ for tensor time-axis, lag, splitting, forecast and update utilities, and models/temporal/ only for genuinely new model/inference implementations. Separate files by responsibility as implementations grow; no empty packages, duplicate optimizer or registry, speculative abstractions, monkey patches or new compatibility aliases. Keep low-level temporal data utilities independent of models, acquisition and workflow; model-specific forecast/update adapters may depend on model interfaces but models must not import those adapters. Workflow and study consume lower layers, never the reverse. Domain-specific alarms, RUL, controllers and materials workflows remain downstream. No new mandatory dependency without demonstrated need; CPU and optional-dependency-free imports must work.
@@ -399,3 +399,11 @@ Benchmark diagnostics live in temporal/scalable_benchmark.py; the notebook
 uses those functions rather than duplicating evaluation code. RSS is a
 whole-process peak, and matrix-factor storage is a separate theoretical metric.
 No online updating or arbitrary nonstationary SKI support is implied.
+
+## Current integration boundary (Phases 17–19)
+
+The public workflow uses the existing models/acquisition/optim factories and workflow capability layer. Builder metadata describes argument-dependent construction; it is not a second model-capability registry. Class inventories and builder inventories remain separate. Model-driven candidate proposals retain their native state and return types rather than being coerced into scalar acquisition optimizer results.
+
+The existing Study supports timed scalar trials and supported timed decoupled proposals; this does not create a separate temporal Study or imply support for all specialist optimizers. Forecast workflows delegate to the existing temporal prediction and backtest functions. Domain-specific controllers, production job execution, concurrent durable reservations, and RUL workflows remain outside this contract.
+
+Current user contracts: [Capability-aware workflow](../../docs/capability_workflow.md), [model selection](../../docs/getting_started/model_selection.md), [forecast guide](../../docs/guide/temporal_forecasting.md), [Dynamic BO guide](../../docs/guide/dynamic_bo.md), and [Temporal AL guide](../../docs/guide/temporal_active_learning.md). Evaluation evidence and its limits are documented in the [frozen benchmark campaign](../../benchmarks/temporal/results/2026-12-08/README.md); successful execution is distinct from structural compatibility and quantitative superiority. Original campaign archive registration is still an outstanding storage task.

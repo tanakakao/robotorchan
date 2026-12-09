@@ -389,7 +389,9 @@ Robustラッパー使用時の摂動後制約は呼出側で構成する。
 | 多目的・分類・部分観測専用の領域更新 | 未対応 |
 | 点間制約・確率制約 | 未対応 |
 | 原著TuRBO-mの独立局所GP・点単位配分 | 本方式とは異なる |
-| 実ジョブ管理・Factory / Study・定量性能比較 | 後続工程 |
+| 実ジョブ管理・永続予約・並行処理 | 未対応 |
+| Factory / Studyとの接続 | 共通Factoryと時刻付きStudyの対応範囲に限る |
+| 定量性能比較 | [固定条件のPilot評価](../../benchmarks/temporal/results/2026-12-08/README.md) |
 
 領域長の更新は観測目的値と同時刻比較基準に基づく。
 回帰ALの低層候補選択ができることは、AL専用の状態更新則を
@@ -445,9 +447,15 @@ Compositionは明示的なラッパーや制約合成、Approximationは有限�
 | Dynamic複数領域・AL・Robust・費用 | 低層の共同獲得関数経路 | AL専用領域更新は未対応 |
 | One-shot KG / MFKG | 通常の時間固定・有限・Hamming・Alternating・領域・忠実度探索では非対応 | 有限参照KGとは別契約 |
 | 実運用のジョブ管理・永続予約・並行処理 | 未対応 | シミュレーションおよび低層API |
-| Factory / Studyとの統一 | 後続工程 | 本節は低層APIの検証範囲 |
+| Factory / Studyとの統一 | [共通Factory・時刻付きStudy](../capability_workflow.md) | 本節の低層検証は全構成のStudy対応を意味しない |
 
 任意のラッパーの内部に隠されたOne-shot獲得関数の自動検出は保証しない。
 分類入力にカテゴリ専用カーネルが使われることと、分類獲得関数を
 混合探索空間で最適化できることは別の能力である。
 性能優位性、動的regret上界、未知の摂動・環境に対する安全性は主張しない。
+
+## 16. 共通APIと定量評価への接続
+
+既存の `create_model`、`create_acquisition`、`create_optimizer` から対応するBuilder・探索関数を構築できる。静的互換性は `ProblemSpec(temporal=True, ...)` と `check_compatibility` で確認する。時刻付きスカラーStudyおよび部分測定Studyの条件、モデル駆動型提案の状態管理は[Capability-aware workflow](../capability_workflow.md)と[Notebook 91](../../examples/notebooks/91_temporal_factory.ipynb)を参照する。複数信頼領域の状態更新が通常のStudyに自動統合されたという意味ではない。
+
+[Phase 18の定量評価](../../benchmarks/temporal/results/2026-12-08/README.md)は、履歴保持、探索方法、遅延・ドリフト・観測雑音の条件別比較を扱う。有限の候補予算と短い反復数でのPilotであり、動的regretの一般的な上界や安全性を保証しない。RandomやSobolなど単純な基準も含め、評価時刻における潜在目的値で比較する。

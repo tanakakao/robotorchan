@@ -96,3 +96,9 @@ evaluate はシミュレーション上の結果を生成するが、到着時�
 Mixed・制約・qバッチの対応はOptimizer固有の能力に従う。
 Random、Sobol、DEの回帰統合、およびRandom、SobolのMixed分類統合は
 [テスト群](../../tests/temporal)で検証する。全モデルと全Optimizerの直積を保証するものではない。
+
+## 9. 共通APIと評価の接続
+
+既存の `create_acquisition` で対応する時系列獲得関数やBuilderを生成し、`create_optimizer` で時刻固定探索等を設定できる。`ProblemSpec(temporal=True, ...)` による静的判定と、実際の事後分布・参照点・Pending・費用契約の検証を区別する。[共通FactoryとStudy](../capability_workflow.md)を参照する。分類ALや異種出力の全構成を通常のスカラーStudyに自動接続するものではない。
+
+実データの回顧的な測定選択例は[応用事例Notebook](../../examples/notebooks/case_studies/README.md)、実験予算・遅延条件・評価の限界は[定量評価レポート](../../benchmarks/temporal/results/2026-12-08/README.md)を参照する。回顧的評価は候補の真値を外部評価器として利用するが、未選択または未到着の真値をモデル学習・獲得関数へ渡さない。将来の実際の測定成功率を保証するものではない。
