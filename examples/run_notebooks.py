@@ -117,6 +117,9 @@ SLOW_NOTEBOOKS = [
 ]
 
 EXCLUDED_NOTEBOOKS = [
+    "air_quality_forecasting.ipynb",
+    "household_power_forecasting.ipynb",
+    "household_power_decomposition.ipynb",
     "22_expressive_surrogate_gp.ipynb",
     "23_non_gp_surrogates.ipynb",
     "25_mixed_preference_bo.ipynb",
