@@ -41,6 +41,20 @@
 
 分類の3事例ではRandomと予測Entropyを実行します。Margin、BALD、Probability Varianceによる候補提案も確認できます。
 
+## 時系列モデリング・予測
+
+| データ・課題 | Notebook | 主な手法と評価 |
+| --- | --- | --- |
+| CO濃度の1〜6時間先予測 | [大気質の将来予測](temporal/air_quality_forecasting.ipynb) | Matérn・局所周期GP、Rolling Origin、RMSE・NLPD・CRPS |
+| 家庭用電力の短期予測 | [電力消費の確率的予測](temporal/household_power_forecasting.ipynb) | 周期性、状態空間GP、予測区間、ホライズン別比較 |
+| 電力消費の潜在成分推定 | [加法GPによる成分分解](temporal/household_power_decomposition.ipynb) | 線形・周期・Matérn成分、成分事後分布と再構成 |
+
+時系列事例ではUCIの原ZIPを初回実行時に取得してキャッシュします。通常CIとは別の手動実行区分です。既存の `--only` オプションで個別に実行できます。
+
+```sh
+python examples/run_notebooks.py --only air_quality_forecasting.ipynb
+```
+
 ## 手法から探す
 
 | やりたいこと | Notebook |
@@ -66,7 +80,7 @@ python -m pip install -e ".[examples,dataframe]" scikit-learn
 ```
 
 JupyterLabで読む場合は同じ環境から `python -m jupyterlab` を起動し、先頭からセルを実行します。
-端末からは、次のコマンドで全17事例をTutorialモードで実行できます。
+端末からは、次のコマンドで応用事例を一括実行できます。時系列事例も含み、初回はデータ取得のためネットワーク接続が必要です。
 
 ```sh
 python examples/run_notebooks.py --case-studies
@@ -98,7 +112,7 @@ Remove-Item Env:ROBOTORCHAN_CASE_STUDY_MODE
 
 ## データと比較結果
 
-全事例でチェックアウトに同梱されたデータを利用できます。Notebookの冒頭で出典、ライセンス、SHA-256、実行条件を確認できます。
+材料・製造・工学設計・能動学習の既存事例ではチェックアウトに同梱されたデータを利用できます。時系列事例はUCIの原データを取得・キャッシュします。Notebookの冒頭で出典、ライセンス、SHA-256、実行条件を確認できます。
 コンクリートと工学設計は検証済みの原データから候補表を作ります。建物の冷暖房負荷はEcotectによるシミュレーション値です。
 超電導体とチタン合金は元データの出典を記録した候補表を、分類・能動学習は原ZIPを使います。
 近赤外スペクトルは、参照水分値を含むトウモロコシの原CSVを同梱しています。
