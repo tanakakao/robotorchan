@@ -112,9 +112,7 @@ class PhysicalCovarianceKernel(Kernel):
         self.covariance = covariance
         self.coordinates = coordinates if coordinates is not None else AffinePhysicsCoordinates()
 
-    def forward(
-        self, x1: Tensor, x2: Tensor, diag: bool = False, **params
-    ) -> Tensor:
+    def forward(self, x1: Tensor, x2: Tensor, diag: bool = False, **params) -> Tensor:
         if params.get("last_dim_is_batch", False):
             raise ValueError("Physical covariance requires the full feature vector.")
         u1 = self.coordinates.to_physical_inputs(x1)

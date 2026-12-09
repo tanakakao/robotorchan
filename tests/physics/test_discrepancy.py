@@ -57,9 +57,7 @@ def test_physical_covariance_scaling_and_independence():
     torch.testing.assert_close(kernel(x).to_dense(), expected)
     torch.testing.assert_close(kernel(x, diag=True), expected.diagonal())
     residual = RBFKernel().double()
-    torch.testing.assert_close(
-        (kernel + residual)(x).to_dense(), expected + residual(x).to_dense()
-    )
+    torch.testing.assert_close((kernel + residual)(x).to_dense(), expected + residual(x).to_dense())
     with pytest.raises(ValueError, match="shape"):
         PhysicalCovarianceKernel(lambda a, b, **kw: a)(x).to_dense()
 
