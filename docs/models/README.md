@@ -35,7 +35,10 @@
 | モデル・構成 | 実装・利用の入口 |
 | --- | --- |
 | 時間カーネル、加法分解、変化点 | [時系列GP Notebook 70](../../examples/notebooks/70_temporal_gp.ipynb)、[成分分解 Notebook 71](../../examples/notebooks/71_additive_temporal_gp.ipynb)、[非定常 Notebook 72](../../examples/notebooks/72_temporal_regimes.ipynb) |
-| StateSpaceMaternGP、MultiOutputStateSpaceMaternGP、LongFormatMultiOutputGP | [時系列予測Guide](../guide/temporal_forecasting.md)、[多出力・時空間 Notebook 75](../../examples/notebooks/75_multioutput_spatiotemporal_gp.ipynb) |
+| GP-NAR / GP-NARX（履歴特徴量と既存GP） | [自己回帰 Notebook 73](../../examples/notebooks/73_gp_narx.ipynb) |
+| StateSpaceMaternGP、GPStateSpaceModel | [状態空間 Notebook 74](../../examples/notebooks/74_state_space_gp.ipynb)、[時系列予測Guide](../guide/temporal_forecasting.md) |
+| MultiOutputStateSpaceMaternGP、LongFormatMultiOutputGP | [多出力・時空間 Notebook 75](../../examples/notebooks/75_multioutput_spatiotemporal_gp.ipynb) |
+| ColoredNoiseStateSpaceGP、MultiOutputColoredNoiseStateSpaceGP、CensoredSingleTaskGP | [ロバスト時系列 Notebook 76](../../examples/notebooks/76_robust_temporal_gp.ipynb) |
 | SKI、SVGP、Local GP | [大規模GP Notebook 77](../../examples/notebooks/77_scalable_temporal_gp.ipynb) |
 | StreamingVariationalGP、Weighted GP | [オンラインGP Guide](../guide/temporal_online_gp.md)、[Notebook 78](../../examples/notebooks/78_online_temporal_gp.ipynb) |
 | 時系列分類GP | [時系列分類Guide](../guide/temporal_classification.md)、[Notebook 80](../../examples/notebooks/80_temporal_classification.ipynb) |
