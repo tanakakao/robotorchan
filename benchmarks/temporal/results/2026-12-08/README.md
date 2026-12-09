@@ -185,8 +185,12 @@ compressed bytes in total (sum of original ZIP sizes). All five revision.txt
 files and all 168 forecast environment revision fields identify the source
 commit above. Dynamic BO mean cumulative regrets were recomputed from the 396
 raw trial records and match the displayed values to six decimal places.
-Other quantitative tables require independent recomputation before final
-sign-off; successful CI alone does not establish those exact reported values.
+Independent recomputation from the original JSONL files also confirms every
+numeric table above at the displayed precision: pooled forecast RMSE (648
+horizon records), online regression (72 trials), scaling at n=1024 (15
+trials), constraint screening (18 trials), and hydraulic class counts (45
+trials, identical within each target/split). These checks use the original
+records, not later CI results.
 
 | Archive | Members | Primary JSONL records |
 | --- | ---: | ---: |
@@ -212,5 +216,5 @@ python benchmarks/temporal/restore_campaign.py --source /path/to/original-zips -
 
 For long-term storage, preserve the original ZIPs and generated inventory.
 Do not substitute results from a later CI revision. The current PR still
-requires permanent repository storage and final quantitative/provenance
-audit before closing Phase 18. No workflow write privileges have been added.
+requires permanent repository storage and final provenance audit before
+closing Phase 18. No workflow write privileges have been added.
