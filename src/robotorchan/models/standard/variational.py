@@ -101,7 +101,29 @@ class SingleTaskVariationalGP(
 
     def _variational_training_data(self) -> tuple[Tensor, Tensor | None]:
         """Return inputs in the model's training representation and aligned targets."""
-        return self.raw_train_X, self.raw_train_Y
+        x, y = self.raw_train_X, self.raw_train_Y
+        if y is None:
+            return x, y
+        # The inner variational GP consumes model-space tensors. Use the
+        # fitted transforms without relearning statistics on minibatches.
+        input_transform = getattr(self, "input_transform", None)
+        outcome_transform = getattr(self, "outcome_transform", None)
+        with torch.no_grad():
+            if input_transform is not None:
+                was_training = input_transform.training
+                input_transform.eval()
+                try:
+                    x = input_transform.preprocess_transform(x)
+                finally:
+                    input_transform.train(was_training)
+            if outcome_transform is not None:
+                was_training = outcome_transform.training
+                outcome_transform.eval()
+                try:
+                    y, _ = outcome_transform(y, X=x)
+                finally:
+                    outcome_transform.train(was_training)
+        return x, y
 
     def fit(
         self,

@@ -24,8 +24,9 @@ BoTorch の InputTransform/OutcomeTransform 自体は置き換えません。
 
 Notebook の座標変換例では非退化の単一出力データを使用します。make_physics_transforms は学習データから固定入力範囲と Standardize の実際の統計量を取得し、対応する座標・入力変換・出力変換を一括生成します。同じ生データでモデルを構成してください。手動指定の場合は統計量の一致を利用者が確認します。データ更新時に統計量を再推定する場合は両者を
 再構築してください。デフォルトの Standardize を無意識に使用しないでください。
-非線形変換、部分次元の正規化、複数出力固有の変換、変換付き変分学習は未検証です。
-変分 GP では当面は恒等座標か手動前処理を使います。
+非線形変換、部分次元の正規化、複数出力固有の変換はこの座標生成 API の対象外です。
+変分 GP の fit は学習済み変換で全データをモデル座標に移してからミニバッチ化します。
+変換統計量をミニバッチ単位で再推定しません。
 
 ## 物理パラメータ
 
@@ -67,9 +68,9 @@ SimulatorAdapter は微分不可能な外部計算を物理座標上で点ごと
 新しい学習集合で再学習する場合は座標を含むモデルを再構築します。
 
 混合変数ではカテゴリ符号を物理式に渡す際の意味を明示します。
-MixedSingleTaskVariationalGP は mean_module を直接受け取ります。
-Exact GP では既存の make_mixed_covar_module を SingleTaskGP に渡す構成も可能ですが、
-MixedSingleTaskGP 固有の最適化メタデータまで同一になるわけではありません。
+MixedSingleTaskGP と MixedSingleTaskVariationalGP は mean_module を直接受け取ります。
+Exact GP の追加引数はキーワード専用で、既定値では従来の BoTorch 平均関数を維持します。
+既存の混合カーネルとカテゴリ情報は変更しません。
 カテゴリ列は連続量として正規化しないでください。
 
 [理論](../theory/physics_informed_foundation.md)では物理平均、条件付き分布、

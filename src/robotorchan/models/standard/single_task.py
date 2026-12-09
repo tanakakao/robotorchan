@@ -77,6 +77,8 @@ class MixedSingleTaskGP(FittableExactGPModelMixin, BoTorchMixedSingleTaskGP):
         likelihood: Likelihood | None = None,
         outcome_transform: OutcomeTransform | _DefaultType | None = DEFAULT,
         input_transform: InputTransform | None = None,
+        *,
+        mean_module: Mean | None = None,
     ) -> None:
         """Initialize the mixed GP while retaining caller-supplied raw tensors."""
         raw_train_X = train_X.detach().clone()
@@ -98,4 +100,6 @@ class MixedSingleTaskGP(FittableExactGPModelMixin, BoTorchMixedSingleTaskGP):
             train_Y=raw_train_Y,
             train_Yvar=raw_train_Yvar,
         )
+        if mean_module is not None:
+            self.mean_module = mean_module.to(train_X)
         self.cat_dims = tuple(cat_dims)

@@ -4,7 +4,12 @@ import pytest
 import torch
 from botorch.sampling.normal import SobolQMCNormalSampler
 
-from robotorchan.models import MixedSingleTaskVariationalGP, SingleTaskGP
+from robotorchan.models import (
+    MixedSingleTaskGP,
+    MixedSingleTaskVariationalGP,
+    SingleTaskGP,
+    SingleTaskVariationalGP,
+)
 from robotorchan.models.base import make_mixed_covar_module
 from robotorchan.physics import PhysicsMean, make_physics_transforms
 
@@ -62,3 +67,44 @@ def test_mixed_covariance_and_variational_mean():
     )
     variational.fit(epochs=2)
     assert torch.isfinite(variational.posterior(x).mean).all()
+
+
+def test_native_mixed_exact_physical_mean():
+    x = torch.tensor([[0.0, 0.0], [0.5, 1.0], [1.0, 0.0]], dtype=torch.double)
+    y = (2.0 * x[:, 0] + x[:, 1]).unsqueeze(-1)
+    model = MixedSingleTaskGP(
+        x,
+        y,
+        cat_dims=[1],
+        mean_module=PhysicsMean(lambda u: 2.0 * u[..., 0] + u[..., 1]),
+        outcome_transform=None,
+    )
+    model.eval()
+    torch.testing.assert_close(model.posterior(x).mean, y)
+    assert model.cat_dims == (1,)
+
+
+def test_variational_fit_uses_matched_coordinates():
+    x = torch.linspace(10.0, 30.0, 8, dtype=torch.double).unsqueeze(-1)
+    y = 2.0 * x + 3.0
+    coords, it, ot = make_physics_transforms(x, y)
+    model = SingleTaskVariationalGP(
+        x,
+        y,
+        mean_module=PhysicsMean(lambda u: 2.0 * u[..., 0] + 3.0, coordinates=coords),
+        input_transform=it,
+        outcome_transform=ot,
+        inducing_points=4,
+    )
+    model_x, model_y = model._variational_training_data()
+    torch.testing.assert_close(model_x, (x - x.min()) / (x.max() - x.min()))
+    torch.testing.assert_close(model_y, (y - y.mean()) / y.std())
+    torch.testing.assert_close(model.model.mean_module(model_x), model_y.squeeze(-1))
+    means = ot.means.clone()
+    stdvs = ot.stdvs.clone()
+    model.fit(epochs=2, batch_size=4)
+    torch.testing.assert_close(ot.means, means)
+    torch.testing.assert_close(ot.stdvs, stdvs)
+    torch.testing.assert_close(model.raw_train_X, x)
+    torch.testing.assert_close(model.raw_train_Y, y)
+    assert torch.isfinite(model.posterior(x).mean).all()
