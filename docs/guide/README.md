@@ -39,6 +39,19 @@
 
 - [理論第33章](../theory/33_decoupled_bayesian_optimization.md) / [実装ガイド](33_decoupled_bayesian_optimization.md) / [Notebook 65](../../examples/notebooks/65_decoupled_bo_basics.ipynb)
 
+## 時系列モデリング・動的意思決定
+
+| 対象 | 実装の解説 | 理論の正本 |
+| --- | --- | --- |
+| 時系列の確率的予測 | [Guide](temporal_forecasting.md) | [Theory](../theory/temporal_forecasting.md) |
+| オンラインGP・忘却 | [Guide](temporal_online_gp.md) | [Theory](../theory/temporal_online_gp.md) |
+| 時系列分類 | [Guide](temporal_classification.md) | [Theory](../theory/temporal_classification.md) |
+| Dynamic BO | [Guide](dynamic_bo.md) | [Theory](../theory/dynamic_bo.md) |
+| Temporal Active Learning | [Guide](temporal_active_learning.md) | [Theory](../theory/temporal_active_learning.md) |
+| 多目的・部分測定・時間制約 | [Guide](temporal_multiobjective.md) | [Theory](../theory/temporal_decoupled_decision.md) |
+
+利用例は[機能別Notebook](../../examples/README.md)と[実データ応用事例](../../examples/notebooks/case_studies/README.md)へ進みます。共通Factoryの構成選択は[Capability-aware workflow](../capability_workflow.md)を参照してください。
+
 ## このガイドの目的
 
 [Theory](../theory/README.md)の数式・アルゴリズムが、robotorchanのどのクラス・

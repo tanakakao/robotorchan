@@ -37,12 +37,18 @@
 - [31. 順序GP分類](31_ordinal_classification.md)
 - [32. 異種モデルによる分類制約付きベイズ最適化](32_heterogeneous_classification_constraints.md)
 - [33. Decoupled Bayesian Optimization](33_decoupled_bayesian_optimization.md)
+### 時系列の予測・学習・意思決定
+
+時間依存の確率分布を推定する問題、観測到着時にモデルを更新する問題、変化する目的関数に対して意思決定する問題を区別して学びます。
+
 - [オンラインGP・忘却・適応的再学習](temporal_online_gp.md)
 - [時系列の確率的予測](temporal_forecasting.md)
 - [時系列分類の確率的予測と意思決定](temporal_classification.md)
 - [Dynamic Bayesian Optimization](dynamic_bo.md)
 - [Temporal Active Learning](temporal_active_learning.md)
 - [時間制約下の分離評価・多忠実度・異種観測の意思決定](temporal_decoupled_decision.md)
+### 獲得関数・候補最適化
+
 - [獲得関数の詳細理論](acquisition/README.md)
 - [候補最適化の詳細理論](optimization/README.md)
 
