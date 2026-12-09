@@ -53,12 +53,10 @@ class PhysicalParameter(Module):
             constraint = LessThan(upper)
         else:
             constraint = None
-        if constraint is not None:
-            # GPyTorch's constraint registration expects a Parameter. For a
-            # fixed value the bounds were already validated; keep physical units.
-            if trainable:
-                self.register_constraint("raw_value", constraint.to(value))
-                self.set_value(value)
+        # Fixed values have already been validated and remain in physical units.
+        if constraint is not None and trainable:
+            self.register_constraint("raw_value", constraint.to(value))
+            self.set_value(value)
         if prior is not None:
             self.register_prior("physical_prior", prior, self._prior_value, self._set_prior_value)
 
