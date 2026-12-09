@@ -458,4 +458,4 @@ Compositionは明示的なラッパーや制約合成、Approximationは有限�
 
 既存の `create_model`、`create_acquisition`、`create_optimizer` から対応するBuilder・探索関数を構築できる。静的互換性は `ProblemSpec(temporal=True, ...)` と `check_compatibility` で確認する。時刻付きスカラーStudyおよび部分測定Studyの条件、モデル駆動型提案の状態管理は[Capability-aware workflow](../capability_workflow.md)と[Notebook 91](../../examples/notebooks/91_temporal_factory.ipynb)を参照する。複数信頼領域の状態更新が通常のStudyに自動統合されたという意味ではない。
 
-[Phase 18の定量評価](../../benchmarks/temporal/results/2026-12-08/README.md)は、履歴保持、探索方法、遅延・ドリフト・観測雑音の条件別比較を扱う。有限の候補予算と短い反復数でのPilotであり、動的regretの一般的な上界や安全性を保証しない。RandomやSobolなど単純な基準も含め、評価時刻における潜在目的値で比較する。
+[時系列ベンチマークの定量評価](../../benchmarks/temporal/results/2026-12-08/README.md)は、履歴保持、探索方法、遅延・ドリフト・観測雑音の条件別比較を扱う。有限の候補予算と短い反復数でのPilotであり、動的regretの一般的な上界や安全性を保証しない。RandomやSobolなど単純な基準も含め、評価時刻における潜在目的値で比較する。

@@ -117,6 +117,10 @@ OnlineClassificationResult は probabilities、targets、prediction_rows、drift
 
 定常・非定常・不規則・遅延の合成系列を使用し、二値・多クラス・順序を区別する。共通 seed、初期学習予算、各再学習の最適化ステップを記録する。再学習回数は方式間で異なる。予測比較と更新比較は予測起点の契約が異なるため一つの順位表に混ぜない。実行スクリプトは [Benchmark README](../../benchmarks/README.md) を参照する。合成実験の結果を製造実データへの性能保証と解釈しない。
 
+共通の `robotorchan.workflow.forecast` と `backtest_forecast` は分類・順序回帰の予測経路も選択できる。モデル構築と学習は別の責務であり、分類確率と潜在事後分布を混同しない。[共通Workflow](../capability_workflow.md)を参照する。
+
+[実データ応用事例](../../examples/notebooks/case_studies/README.md)では、大気質の将来ラベル予測と油圧設備の状態分類を扱う。後者のクラス構成は時系列分割によって偏るため、未知クラスの出現、学習側のクラス分布、基準手法を確認する。詳細な評価条件と限界は[時系列ベンチマーク](../../benchmarks/temporal/results/2026-12-08/README.md)にまとめている。設備状態分類は残存寿命予測とは異なる。
+
 ## 12. トラブルシューティング
 
 | 症状 | 確認事項 |
