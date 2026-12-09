@@ -21,9 +21,7 @@ from robotorchan.physics import (
 class LinearLaw(Module):
     def __init__(self):
         super().__init__()
-        self.slope = PhysicalParameter(
-            2.0, trainable=True, lower=0.0, prior=GammaPrior(2.0, 1.0)
-        )
+        self.slope = PhysicalParameter(2.0, trainable=True, lower=0.0, prior=GammaPrior(2.0, 1.0))
 
     def forward(self, x):
         return self.slope() * x[..., 0] + 3.0
