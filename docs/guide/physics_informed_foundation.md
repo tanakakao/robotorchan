@@ -70,11 +70,11 @@ GPyTorch の制約で表現し、事前分布は物理値上に登録します�
 登録された prior を利用します。これは MAP 型の点推定であり、事後分布推定ではありません。
 
 ```python
-from torch import nn
+from gpytorch.module import Module
 from gpytorch.priors import GammaPrior
 from robotorchan.physics import PhysicalParameter
 
-class PhysicalLaw(nn.Module):
+class PhysicalLaw(Module):
     def __init__(self):
         super().__init__()
         self.rate = PhysicalParameter(
@@ -87,7 +87,8 @@ class PhysicalLaw(nn.Module):
 mean = PhysicsMean(PhysicalLaw())
 ```
 
-物理式を nn.Module として定義すると、パラメータとバッファはモデルに登録されます。
+物理式を torch.nn.Module として定義すると、パラメータとバッファはモデルに登録されます。
+GPyTorch の prior を利用する例では gpytorch.module.Module を使います。
 state_dict は同じ構造を再構築して読み込みます。任意の Python 関数そのものを
 state_dict が保存するわけではありません。固定パラメータはバッファとして保持されます。
 

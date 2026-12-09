@@ -5,8 +5,8 @@ import torch
 from botorch.acquisition.logei import qLogExpectedImprovement
 from botorch.models.transforms.input import Normalize
 from botorch.models.transforms.outcome import Standardize
+from gpytorch.module import Module
 from gpytorch.priors import GammaPrior
-from torch import nn
 
 from robotorchan.models import SingleTaskGP, SingleTaskVariationalGP
 from robotorchan.physics import (
@@ -18,7 +18,7 @@ from robotorchan.physics import (
 )
 
 
-class LinearLaw(nn.Module):
+class LinearLaw(Module):
     def __init__(self):
         super().__init__()
         self.slope = PhysicalParameter(
