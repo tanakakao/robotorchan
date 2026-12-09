@@ -369,10 +369,11 @@ Notebook 64のDataFrame出力には `dataframe` extraが必要です。
 | モデル・獲得関数の生成 | create_model / create_acquisition | 元のクラスまたはBuilderへ引数を渡す。学習は別途実行 |
 | 構造的な適合判定 | ProblemSpec(temporal=True), check_compatibility, recommend | 静的判定。履歴・posterior・候補制約は実行時に確認 |
 | 既知時刻の候補探索 | create_optimizer("optimize_acqf_at_time") | 元の探索関数の引数・戻り値を維持 |
-| モデル駆動型の候補提案 | create_model_proposal | 状態・履歴・乱数の管理は呼出側 |
-| 学習済みモデルによる将来予測 | forecast / backtest_forecast | 既存の予測結果型を返す。自動fitは行わない |
+| モデル駆動型の候補提案 | `robotorchan.optim.create_model_proposal` | 状態・履歴・乱数の管理は呼出側 |
+| 学習済みモデルによる将来予測 | `robotorchan.workflow.forecast` | 既存の予測結果型を返す。自動fitは行わない |
+| 時系列予測の評価 | `robotorchan.workflow.backtest_forecast` | 回帰・分類の既存Rolling-origin評価結果型を返す。起点ごとの学習はpredictorの責務 |
 | 時刻付き逐次実験 | create_study、既存のask/tell | 対応するStudy契約内で判断・評価・到着時刻を管理 |
-| 時刻付き部分測定 | create_decoupled_proposer とStudy | 出力別到着、予約費用、実績費用の契約を確認 |
+| 時刻付き部分測定 | `robotorchan.study.create_decoupled_proposer` とStudy | 出力別到着、予約費用、実績費用の契約を確認 |
 
 モデルの選択は[Model selection](getting_started/model_selection.md)、実際の予測・測定計画は[応用事例](../examples/notebooks/case_studies/README.md)を参照してください。以下の既存の詳細節が各APIの条件を説明します。通常の時刻なしStudyの契約を変更せず、専用Optimizerの異なる戻り値をスカラーStudyに強制的に接続しません。
 
