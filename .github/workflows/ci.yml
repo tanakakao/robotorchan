@@ -88,6 +88,1445 @@ jobs:
           path: benchmark-output/
           if-no-files-found: error
 
+  temporal-forecast-benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Install CPU PyTorch
+        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4"
+      - name: Install benchmark dependencies
+        run: python -m pip install -e .
+      - name: Execute paired forecast pilot
+        env:
+          OMP_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+        run: |
+          mkdir -p temporal-output
+          methods=$(python -c 'from robotorchan.benchmarks.temporal_forecast import METHODS, KERNEL_METHODS; print(",".join(METHODS + KERNEL_METHODS))')
+          python benchmarks/temporal/temporal_forecast.py --methods "$methods" --seeds 10,11,12 --n 28 --initial-size 16 --horizons 3 --stride 4 --num-samples 64 --fit-steps 8 --keep-going > temporal-output/forecast.jsonl
+      - name: Verify and summarize forecast pilot
+        run: |
+          python - <<'PY'
+          import csv
+          import json
+          import statistics
+          import math
+          from collections import defaultdict
+          from pathlib import Path
+          from robotorchan.benchmarks.temporal_forecast import KERNEL_METHODS, METHODS, SCENARIOS
+
+          root = Path("temporal-output")
+          rows = [json.loads(line) for line in (root / "forecast.jsonl").read_text().splitlines()]
+          expected = {(s, c, m) for s in (10, 11, 12) for c in SCENARIOS for m in METHODS + KERNEL_METHODS}
+          actual = {(r["seed"], r["scenario"], r["method"]) for r in rows}
+          assert actual == expected and len(rows) == len(expected)
+          assert all(r["status"] == "success" for r in rows)
+          assert all(r["environment"]["revision"] for r in rows)
+          groups = defaultdict(dict)
+          metrics = ("rmse", "mae", "gaussian_nlpd", "coverage", "interval_width", "crps")
+          for row in rows:
+              for metric in metrics:
+                  values = row[metric]
+                  if values is None:
+                      values = [[None]] * row["settings"]["horizons"]
+                  for horizon, channels in enumerate(values, start=1):
+                      groups[row["scenario"], row["method"], metric, horizon][row["seed"]] = channels[0]
+              groups[row["scenario"], row["method"], "elapsed_seconds", 0][row["seed"]] = row["elapsed_seconds"]
+              energy = row["energy_score"]
+              groups[row["scenario"], row["method"], "energy_score", 0][row["seed"]] = (
+                  statistics.mean(energy) if energy is not None else None
+              )
+          def finite(values):
+              return [v for v in values if v is not None and math.isfinite(v)]
+          with (root / "forecast_summary.csv").open("w", newline="") as stream, (
+              root / "forecast_paired.csv"
+          ).open("w", newline="") as paired_stream:
+              writer = csv.writer(stream)
+              paired = csv.writer(paired_stream)
+              writer.writerow(["scenario", "method", "metric", "horizon", "n_total", "n_finite", "mean", "sd"])
+              paired.writerow(["scenario", "method", "metric", "horizon", "reference", "n_pairs", "mean_difference", "sd"])
+              for key, by_seed in sorted(groups.items()):
+                  assert len(by_seed) == 3
+                  values = finite(by_seed.values())
+                  writer.writerow([*key, len(by_seed), len(values),
+                                   statistics.mean(values) if values else "",
+                                   statistics.stdev(values) if len(values) > 1 else ""])
+                  scenario, method, metric, horizon = key
+                  reference = groups[scenario, "joint", metric, horizon]
+                  differences = [v - reference[s] for s, v in by_seed.items()
+                                 if finite([v]) and finite([reference[s]])]
+                  paired.writerow([*key, "joint", len(differences),
+                                   statistics.mean(differences) if differences else "",
+                                   statistics.stdev(differences) if len(differences) > 1 else ""])
+          PY
+      - name: Evaluate additive component recovery
+        env:
+          OMP_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+        run: |
+          python benchmarks/temporal/temporal_decomposition.py > temporal-output/decomposition.jsonl
+          python - <<'PY'
+          import csv
+          import json
+          import math
+          import statistics
+          from collections import defaultdict
+          from pathlib import Path
+
+          root = Path("temporal-output")
+          rows = [json.loads(line) for line in (root / "decomposition.jsonl").read_text().splitlines()]
+          expected = {(s, c, m) for s in (10, 11, 12)
+                      for c in ("fixed_period", "changing_period")
+                      for m in ("periodic", "locally_periodic")}
+          assert len(rows) == len(expected)
+          assert {(r["seed"], r["scenario"], r["method"]) for r in rows} == expected
+          groups = defaultdict(list)
+          for row in rows:
+              for metric in ("component_rmse", "component_shape_rmse", "component_coverage"):
+                  for name, value in zip(row["components"], row[metric], strict=True):
+                      assert math.isfinite(value)
+                      if metric == "component_coverage":
+                          assert 0 <= value <= 1
+                      groups[row["scenario"], row["method"], name, metric].append(value)
+              for metric in ("latent_total_rmse", "fit_seconds", "prediction_seconds"):
+                  assert math.isfinite(row[metric])
+                  groups[row["scenario"], row["method"], "total", metric].append(row[metric])
+          with (root / "decomposition_summary.csv").open("w", newline="") as stream:
+              writer = csv.writer(stream)
+              writer.writerow(["scenario", "method", "component", "metric", "n", "mean", "sd"])
+              for key, values in sorted(groups.items()):
+                  assert len(values) == 3
+                  writer.writerow([*key, len(values), statistics.mean(values), statistics.stdev(values)])
+          PY
+      - name: Compare fitted structured temporal GPs
+        env:
+          OMP_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+        run: |
+          python benchmarks/temporal/temporal_structured.py > temporal-output/structured.jsonl
+          python - <<'PY'
+          import csv
+          import json
+          import math
+          import statistics
+          from collections import defaultdict
+          from pathlib import Path
+
+          root = Path("temporal-output")
+          rows = [json.loads(line) for line in (root / "structured.jsonl").read_text().splitlines()]
+          methods = {
+              "scalar": ("dense_matern", "state_space"),
+              "multioutput": ("independent", "state_space_multioutput"),
+              "spatiotemporal": ("joint", "product", "sum", "sum_product"),
+          }
+          expected = {(s, t, m) for s in (10, 11, 12) for t, ms in methods.items() for m in ms}
+          assert len(rows) == len(expected)
+          assert {(r["seed"], r["task"], r["method"]) for r in rows} == expected
+          groups = defaultdict(dict)
+          for row in rows:
+              for metric in ("rmse", "mae", "gaussian_nlpd", "coverage", "crps",
+                             "energy_score", "fit_seconds", "prediction_seconds"):
+                  value = row[metric]
+                  assert math.isfinite(value)
+                  if metric == "coverage":
+                      assert 0 <= value <= 1
+                  groups[row["task"], row["method"], metric][row["seed"]] = value
+              assert len(row["channel_rmse"]) == {"scalar": 1, "multioutput": 2,
+                                                 "spatiotemporal": 3}[row["task"]]
+              for i, value in enumerate(row["channel_rmse"]):
+                  assert math.isfinite(value)
+                  groups[row["task"], row["method"], f"channel_{i}_rmse"][row["seed"]] = value
+          with (root / "structured_summary.csv").open("w", newline="") as stream:
+              writer = csv.writer(stream)
+              writer.writerow(["task", "method", "metric", "n", "mean", "sd",
+                               "reference", "paired_difference_mean", "paired_difference_sd"])
+              for key, by_seed in sorted(groups.items()):
+                  task, method, metric = key
+                  reference = methods[task][0]
+                  baseline = groups[task, reference, metric]
+                  assert set(by_seed) == set(baseline) == {10, 11, 12}
+                  values = list(by_seed.values())
+                  diff = [v - baseline[s] for s, v in by_seed.items()]
+                  writer.writerow([*key, len(values), statistics.mean(values),
+                                   statistics.stdev(values), reference,
+                                   statistics.mean(diff), statistics.stdev(diff)])
+          print(f"Verified {len(rows)} structured temporal GP records")
+          PY
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: temporal-forecast-pilot
+          path: temporal-output/
+          if-no-files-found: error
+
+  temporal-online-classification-benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Install CPU PyTorch
+        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4"
+      - name: Install benchmark dependencies
+        run: python -m pip install -e . scikit-learn
+      - name: Execute paired online and classification pilots
+        env:
+          OMP_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+        run: |
+          mkdir -p temporal-output
+          git rev-parse HEAD > temporal-output/revision.txt
+          python -m pip freeze > temporal-output/requirements.txt
+          python - <<'PY'
+          import json
+          import platform
+          from pathlib import Path
+          import torch
+
+          manifest = {
+              "seeds": [10, 11, 12],
+              "python": platform.python_version(),
+              "platform": platform.platform(),
+              "threads": torch.get_num_threads(),
+              "online": {"n": 32, "initial_size": 16, "batch_size": 4,
+                         "window_size": 16, "num_inducing": 8, "epochs": 8,
+                         "half_life": 0.2},
+              "classification": {"n": 36, "initial_size": 24, "horizons": 2,
+                                 "stride": 4, "num_samples": 32, "fit_steps": 5},
+              "adaptation": {"n": 28, "initial_size": 16, "fit_steps": 5,
+                             "window_size": 12},
+          }
+          Path("temporal-output/manifest.json").write_text(json.dumps(manifest, indent=2))
+          PY
+          python benchmarks/temporal/temporal_online.py --seeds 10,11,12 --n 32 --initial-size 16 --batch-size 4 --window-size 16 --num-inducing 8 --epochs 8 --half-life 0.2 > temporal-output/online.jsonl 2> temporal-output/online.log
+          python benchmarks/temporal/temporal_classification.py --seeds 10,11,12 --n 36 --initial-size 24 --horizons 2 --stride 4 --num-samples 32 --fit-steps 5 > temporal-output/classification.jsonl 2> temporal-output/classification.log
+          python benchmarks/temporal/temporal_classification_adaptation.py --seeds 10,11,12 --n 28 --initial-size 16 --fit-steps 5 --window-size 12 > temporal-output/adaptation.jsonl 2> temporal-output/adaptation.log
+      - name: Verify and summarize paired results
+        run: |
+          python - <<'PY'
+          import csv
+          import itertools
+          import json
+          import math
+          import statistics
+          from collections import defaultdict
+          from pathlib import Path
+          from robotorchan.benchmarks import temporal_online as online
+          from robotorchan.benchmarks import temporal_classification as classification
+          from robotorchan.benchmarks.temporal_classification_adaptation import POLICIES
+
+          root = Path("temporal-output")
+          seeds = (10, 11, 12)
+          experiments = (
+              ("online", ("scenario", "method"),
+               list(itertools.product(online.SCENARIOS, online.METHODS)),
+               ("rmse", "nlpd", "coverage_95", "prediction_seconds", "update_seconds",
+                "max_retained_rows", "max_parameter_bytes", "refit_count")),
+              ("classification", ("scenario", "kind", "method"),
+               list(itertools.product(classification.SCENARIOS, classification.KINDS,
+                                      classification.METHODS)),
+               ("accuracy", "nll", "brier", "ece", "ordinal_mae", "ranked_probability_score")),
+              ("adaptation", ("scenario", "kind", "experiment", "method"),
+               [(s, k, e, m) for s in classification.SCENARIOS for k in classification.KINDS
+                for e, methods in (("refit", POLICIES),
+                                   ("calibration", ("uncalibrated", "temperature")))
+                for m in methods],
+               ("accuracy", "nll", "brier", "ece", "ordinal_mae", "ranked_probability_score",
+                "fit_count")),
+          )
+          for name, keys, cells, metrics in experiments:
+              rows = [json.loads(line) for line in (root / f"{name}.jsonl").read_text().splitlines()]
+              expected = {(seed, *cell) for seed in seeds for cell in cells}
+              actual = {(r["seed"], *(r[k] for k in keys)) for r in rows}
+              assert actual == expected and len(rows) == len(expected), name
+              groups = defaultdict(list)
+              for row in rows:
+                  for metric in metrics:
+                      value = row.get(metric)
+                      values = value if isinstance(value, list) else [value]
+                      for horizon, v in enumerate(values, start=1 if isinstance(value, list) else 0):
+                          key = (*(row[k] for k in keys), metric, horizon)
+                          groups[key].append(v)
+              with (root / f"{name}_summary.csv").open("w", newline="") as stream:
+                  writer = csv.writer(stream)
+                  writer.writerow([*keys, "metric", "horizon", "n_total", "n_finite", "mean", "sd"])
+                  for key, values in sorted(groups.items()):
+                      finite = [v for v in values if v is not None and math.isfinite(v)]
+                      assert len(values) == len(seeds)
+                      writer.writerow([*key, len(values), len(finite),
+                                       statistics.mean(finite) if finite else "",
+                                       statistics.stdev(finite) if len(finite) > 1 else ""])
+              print(f"{name}: verified {len(rows)} records")
+          PY
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: temporal-online-classification-pilot
+          path: temporal-output/
+          if-no-files-found: error
+
+  temporal-dynamic-bo-benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Install CPU PyTorch
+        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4"
+      - name: Install benchmark dependencies
+        run: python -m pip install -e .
+      - name: Execute paired dynamic BO pilot
+        env:
+          OMP_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+        run: |
+          mkdir -p temporal-output
+          git rev-parse HEAD > temporal-output/revision.txt
+          python -m pip freeze > temporal-output/requirements.txt
+          python - <<'PY'
+          import csv
+          import itertools
+          import json
+          import math
+          import statistics
+          from pathlib import Path
+          from robotorchan.benchmarks.dynamic_bo import (
+              BASELINES, METHODS, SCENARIOS, run_dynamic_benchmark, summarize_dynamic_benchmark,
+          )
+
+          root = Path("temporal-output")
+          seeds = (10, 11, 12)
+          profiles = ((0.0, 1.0, 0.0), (0.15, 1.0, 0.0), (0.0, 1.5, 0.0), (0.0, 1.0, 0.05))
+          options = {"rounds": 6, "num_candidates": 32, "fit_steps": 5}
+          methods = METHODS + BASELINES
+          manifest = {"seeds": seeds, "scenarios": SCENARIOS, "methods": methods,
+                      "profile_fields": ["delay", "speed", "noise"], "profiles": profiles,
+                      "settings": options}
+          (root / "manifest.json").write_text(json.dumps(manifest, indent=2))
+          rows = []
+          with (root / "dynamic_bo.jsonl").open("w") as stream:
+              for scenario, seed, (delay, speed, noise), method in itertools.product(
+                  SCENARIOS, seeds, profiles, methods
+              ):
+                  row, = run_dynamic_benchmark(
+                      scenario=scenario, seed=seed, delay=delay, speed=speed,
+                      noise=noise, methods=(method,), **options
+                  )
+                  stream.write(json.dumps(row, allow_nan=False) + "\n")
+                  stream.flush()
+                  rows.append(row)
+          keys = ("scenario", "delay", "speed", "noise", "method")
+          expected = {(s, c, d, v, n, m) for s in seeds for c in SCENARIOS
+                      for d, v, n in profiles for m in methods}
+          assert len(rows) == len(expected)
+          assert {(r["seed"], *(r[k] for k in keys)) for r in rows} == expected
+          groups = {}
+          for row in rows:
+              assert len(row["instantaneous_regret"]) == options["rounds"]
+              assert all(v >= 0 and math.isfinite(v) for v in row["instantaneous_regret"])
+              assert math.isclose(sum(row["instantaneous_regret"]), row["cumulative_regret"],
+                                  rel_tol=1e-9, abs_tol=1e-12)
+              assert math.isclose(row["cumulative_regret_curve"][-1], row["cumulative_regret"])
+              groups.setdefault(tuple(row[k] for k in keys), {})[row["seed"]] = row
+          summary = summarize_dynamic_benchmark(rows)
+          with (root / "dynamic_summary.csv").open("w", newline="") as stream:
+              writer = csv.DictWriter(stream, fieldnames=list(summary[0]))
+              writer.writeheader()
+              writer.writerows(summary)
+          with (root / "dynamic_curves.csv").open("w", newline="") as stream, (
+              root / "dynamic_paired.csv"
+          ).open("w", newline="") as paired_stream:
+              writer = csv.writer(stream)
+              paired = csv.writer(paired_stream)
+              writer.writerow([*keys, "round", "n", "mean", "sd"])
+              paired.writerow([*keys, "reference", "metric", "n_pairs", "mean_difference", "sd"])
+              for key, by_seed in sorted(groups.items()):
+                  assert set(by_seed) == set(seeds)
+                  for i in range(options["rounds"]):
+                      values = [r["cumulative_regret_curve"][i] for r in by_seed.values()]
+                      writer.writerow([*key, i + 1, len(values),
+                                       statistics.mean(values), statistics.stdev(values)])
+                  for reference in ("static", "sobol"):
+                      baseline = groups[(*key[:-1], reference)]
+                      for metric in ("cumulative_regret", "tracking_error", "elapsed_seconds"):
+                          diff = [r[metric] - baseline[s][metric] for s, r in by_seed.items()]
+                          paired.writerow([*key, reference, metric, len(diff),
+                                           statistics.mean(diff), statistics.stdev(diff)])
+          print(f"Verified {len(rows)} dynamic BO records")
+          PY
+      - name: Evaluate constrained dynamic multiobjective decisions
+        env:
+          OMP_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+        run: |
+          python benchmarks/temporal/temporal_multiobjective.py > temporal-output/multiobjective.jsonl
+          python - <<'PY'
+          import csv
+          import json
+          import math
+          import statistics
+          from collections import defaultdict
+          from pathlib import Path
+
+          root = Path("temporal-output")
+          rows = [json.loads(line) for line in (root / "multiobjective.jsonl").read_text().splitlines()]
+          expected = {(s, d, m) for s in (10, 11, 12) for d in (0.0, 0.2)
+                      for m in ("random", "unconstrained", "constrained")}
+          assert len(rows) == len(expected)
+          assert {(r["seed"], r["delay"], r["method"]) for r in rows} == expected
+          groups = defaultdict(dict)
+          metrics = ("mean_feasible_hv", "mean_grid_hv_gap", "violation_rate",
+                     "total_violation", "elapsed_seconds")
+          for row in rows:
+              assert len(row["feasible_hv_curve"]) == len(row["grid_hv_gap_curve"]) == row["rounds"]
+              assert 0 <= row["violation_rate"] <= 1
+              assert math.isclose(statistics.mean(row["feasible_hv_curve"]), row["mean_feasible_hv"])
+              for metric in metrics:
+                  value = row[metric]
+                  assert math.isfinite(value) and value >= 0
+                  groups[row["delay"], row["method"], metric][row["seed"]] = value
+          with (root / "multiobjective_summary.csv").open("w", newline="") as stream:
+              writer = csv.writer(stream)
+              writer.writerow(["delay", "method", "metric", "n", "mean", "sd",
+                               "reference", "paired_difference_mean", "paired_difference_sd"])
+              for key, by_seed in sorted(groups.items()):
+                  delay, method, metric = key
+                  baseline = groups[delay, "random", metric]
+                  assert set(by_seed) == set(baseline) == {10, 11, 12}
+                  values = list(by_seed.values())
+                  diff = [v - baseline[s] for s, v in by_seed.items()]
+                  writer.writerow([*key, len(values), statistics.mean(values),
+                                   statistics.stdev(values), "random",
+                                   statistics.mean(diff), statistics.stdev(diff)])
+          print(f"Verified {len(rows)} constrained multiobjective records")
+          PY
+      - name: Evaluate deadline-aware multifidelity decoupled selection
+        env:
+          OMP_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+        run: |
+          python benchmarks/temporal/temporal_decoupled.py > temporal-output/decoupled.jsonl
+          python - <<'PY'
+          import csv
+          import json
+          import math
+          import statistics
+          from collections import defaultdict
+          from pathlib import Path
+
+          root = Path("temporal-output")
+          rows = [json.loads(line) for line in (root / "decoupled.jsonl").read_text().splitlines()]
+          expected = {(s, d, m) for s in (10, 11, 12) for d in (0.7, 0.85)
+                      for m in ("coupled_high", "cost_aware", "deadline_aware")}
+          assert len(rows) == len(expected)
+          assert {(r["seed"], r["deadline"], r["method"]) for r in rows} == expected
+          groups = defaultdict(dict)
+          for row in rows:
+              assert 0 < row["cost"] <= row["budget"]
+              assert 0 <= row["timely_outputs"] <= row["paid_outputs"] <= 2
+              assert row["fidelity"] in (0.5, 1.0)
+              for metric in ("rmse", "initial_rmse", "mean_variance", "cost",
+                             "paid_outputs", "timely_outputs"):
+                  value = row[metric]
+                  assert math.isfinite(value) and value >= 0
+                  groups[row["deadline"], row["method"], metric][row["seed"]] = value
+          with (root / "decoupled_summary.csv").open("w", newline="") as stream:
+              writer = csv.writer(stream)
+              writer.writerow(["deadline", "method", "metric", "n", "mean", "sd",
+                               "reference", "paired_difference_mean", "paired_difference_sd"])
+              for key, by_seed in sorted(groups.items()):
+                  deadline, method, metric = key
+                  baseline = groups[deadline, "coupled_high", metric]
+                  assert set(by_seed) == set(baseline) == {10, 11, 12}
+                  values = list(by_seed.values())
+                  diff = [v - baseline[s] for s, v in by_seed.items()]
+                  writer.writerow([*key, len(values), statistics.mean(values),
+                                   statistics.stdev(values), "coupled_high",
+                                   statistics.mean(diff), statistics.stdev(diff)])
+          print(f"Verified {len(rows)} decoupled multifidelity records")
+          PY
+      - name: Evaluate dynamic safety screening
+        env:
+          OMP_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+        run: |
+          python benchmarks/temporal/temporal_safety.py > temporal-output/safety.jsonl
+          python - <<'PY'
+          import csv
+          import json
+          import math
+          import statistics
+          from collections import defaultdict
+          from pathlib import Path
+
+          root = Path("temporal-output")
+          rows = [json.loads(line) for line in (root / "safety.jsonl").read_text().splitlines()]
+          expected = {(s, c, m) for s in (10, 11, 12) for c in ("drift", "jump")
+                      for m in ("ucb", "screen_beta1", "screen_beta4")}
+          assert len(rows) == len(expected)
+          assert {(r["seed"], r["scenario"], r["method"]) for r in rows} == expected
+          groups = defaultdict(dict)
+          for row in rows:
+              assert row["launched"] + row["abstentions"] == row["opportunities"] == 6
+              assert len(row["records"]) == row["opportunities"]
+              assert 0 <= row["violations"] <= row["launched"]
+              if row["launched"]:
+                  assert math.isclose(row["violation_rate"], row["violations"] / row["launched"])
+              else:
+                  assert row["violation_rate"] is None
+              for metric in ("launched", "abstentions", "violations", "violation_rate",
+                             "total_violation", "mean_feasible_utility", "elapsed_seconds"):
+                  value = row[metric]
+                  assert value is None or (math.isfinite(value) and value >= 0)
+                  groups[row["scenario"], row["method"], metric][row["seed"]] = value
+          with (root / "safety_summary.csv").open("w", newline="") as stream:
+              writer = csv.writer(stream)
+              writer.writerow(["scenario", "method", "metric", "n_total", "n_finite", "mean", "sd",
+                               "reference", "n_pairs", "paired_difference_mean", "paired_difference_sd"])
+              for key, by_seed in sorted(groups.items()):
+                  scenario, method, metric = key
+                  baseline = groups[scenario, "ucb", metric]
+                  assert set(by_seed) == set(baseline) == {10, 11, 12}
+                  values = [v for v in by_seed.values() if v is not None]
+                  diff = [v - baseline[s] for s, v in by_seed.items()
+                          if v is not None and baseline[s] is not None]
+                  writer.writerow([*key, len(by_seed), len(values),
+                                   statistics.mean(values) if values else "",
+                                   statistics.stdev(values) if len(values) > 1 else "",
+                                   "ucb", len(diff), statistics.mean(diff) if diff else "",
+                                   statistics.stdev(diff) if len(diff) > 1 else ""])
+          print(f"Verified {len(rows)} dynamic safety records")
+          PY
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: temporal-dynamic-bo-pilot
+          path: temporal-output/
+          if-no-files-found: error
+
+  temporal-active-learning-benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Install CPU PyTorch
+        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4"
+      - name: Install benchmark dependencies
+        run: python -m pip install -e .
+      - name: Execute temporal active learning pilot
+        env:
+          OMP_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+        run: |
+          mkdir -p temporal-output
+          git rev-parse HEAD > temporal-output/revision.txt
+          python -m pip freeze > temporal-output/requirements.txt
+          python - <<'PY'
+          import csv
+          import json
+          import math
+          import statistics
+          from pathlib import Path
+          from robotorchan.benchmarks import temporal_al, temporal_classification_al, temporal_level_set
+          from robotorchan.benchmarks.temporal_al_sweep import (
+              METRICS, run_temporal_al_sweep, summarize_temporal_al_sweep,
+          )
+
+          root = Path("temporal-output")
+          configurations = [
+              ("regression", {"scenario": scenario, "methods": temporal_al.METHODS,
+                              "num_candidates": 16, "fit_steps": 3})
+              for scenario in temporal_al.SCENARIOS
+          ] + [
+              ("classification", {"family": family, "methods": temporal_classification_al.METHODS,
+                                  "num_candidates": 8, "epochs": 5, "num_samples": 16})
+              for family in ("binary", "multiclass", "ordinal")
+          ] + [
+              ("level_set", {"methods": temporal_level_set.METHODS, "num_candidates": 16,
+                             "fit_steps": 3, "grid_size": 9})
+          ]
+          common = {"budgets": (2, 4), "delays": (0.0, 0.3), "seeds": (10, 11, 12), "q": 1}
+          (root / "manifest.json").write_text(json.dumps(
+              {"common": common, "configurations": configurations}, indent=2
+          ))
+          groups = {}
+          rows = []
+          with (root / "active_learning.jsonl").open("w") as stream:
+              for task, config in configurations:
+                  for budget in common["budgets"]:
+                      for delay in common["delays"]:
+                          for seed in common["seeds"]:
+                              block = run_temporal_al_sweep(
+                                  task=task, budgets=(budget,), delays=(delay,), seeds=(seed,),
+                                  q=common["q"], **config
+                              )
+                              assert {r["method"] for r in block} == set(config["methods"])
+                              assert len(block) == len(config["methods"])
+                              for row in block:
+                                  assert row["observations"] == budget == row["budget"]
+                                  assert row["seed"] == seed and row["delay"] == delay
+                                  assert all(row[m] is None or math.isfinite(row[m])
+                                             for m in METRICS[task])
+                                  stream.write(json.dumps(row, allow_nan=False) + "\n")
+                                  stream.flush()
+                                  rows.append(row)
+                                  condition = tuple(sorted(
+                                      (k, v) for k, v in row.items()
+                                      if k not in (*METRICS[task], "seed", "method")
+                                  ))
+                                  by_method = groups.setdefault(condition, {}).setdefault(row["method"], {})
+                                  assert seed not in by_method
+                                  by_method[seed] = row
+          assert len(rows) == sum(len(c["methods"]) for _, c in configurations) * 12
+          for task in METRICS:
+              summary = summarize_temporal_al_sweep([r for r in rows if r["task"] == task])
+              with (root / f"{task}_summary.csv").open("w", newline="") as stream:
+                  writer = csv.DictWriter(stream, fieldnames=list(summary[0]))
+                  writer.writeheader()
+                  writer.writerows(summary)
+          with (root / "active_learning_paired.jsonl").open("w") as stream:
+              for condition, methods in groups.items():
+                  settings = dict(condition)
+                  baseline = methods["random"]
+                  for method, by_seed in methods.items():
+                      assert set(by_seed) == set(baseline) == set(common["seeds"])
+                      for metric in METRICS[settings["task"]]:
+                          diffs = [r[metric] - baseline[s][metric] for s, r in by_seed.items()
+                                   if r[metric] is not None and baseline[s][metric] is not None]
+                          result = {**settings, "method": method, "reference": "random",
+                                    "metric": metric, "n_pairs": len(diffs),
+                                    "mean_difference": statistics.mean(diffs) if diffs else None,
+                                    "sd": statistics.stdev(diffs) if len(diffs) > 1 else None}
+                          stream.write(json.dumps(result, allow_nan=False) + "\n")
+          print(f"Verified {len(rows)} temporal AL records")
+          PY
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: temporal-active-learning-pilot
+          path: temporal-output/
+          if-no-files-found: error
+
+  temporal-scalability-benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Install CPU PyTorch
+        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4"
+      - name: Install benchmark dependencies
+        run: python -m pip install -e .
+      - name: Evaluate temporal GP scaling and approximation sensitivity
+        env:
+          OMP_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+        run: |
+          mkdir -p temporal-output
+          git rev-parse HEAD > temporal-output/revision.txt
+          python -m pip freeze > temporal-output/requirements.txt
+          python - <<'PY'
+          import csv
+          import json
+          import math
+          import platform
+          import statistics
+          from collections import defaultdict
+          from dataclasses import asdict
+          from pathlib import Path
+          from robotorchan.temporal.scalable_benchmark import (
+              benchmark_temporal_gp_isolated, benchmark_temporal_sensitivity,
+              benchmark_ski_approximation, benchmark_structured_matmul,
+              benchmark_block_temporal_gp,
+          )
+
+          root = Path("temporal-output")
+          seeds = (10, 11, 12)
+          sizes = (64, 256, 1024)
+          methods = ("exact", "ski", "svgp", "local", "state_space")
+          settings = {"n_test": 24, "num_inducing": 32, "grid_size": 128,
+                      "local_size": 64, "steps": 5, "repeats": 3}
+          (root / "manifest.json").write_text(json.dumps(
+              {"platform": platform.platform(), "processor": platform.processor(),
+               "seeds": seeds, "sizes": sizes, "methods": methods, "settings": settings,
+               "sensitivity": {"n_train": 128, "inducing": [8, 16, 32],
+                               "grid": [32, 64, 128], "local": [16, 32, 64]},
+               "ski_diagnostic": {"n_train": 64, "n_test": 24, "grid_sizes": [16, 32, 64, 128]},
+               "matmul": {"time_sizes": [32, 128, 256], "task_size": 4, "repeats": 5},
+               "block": {"n_train": 32, "n_test": 12, "n_tasks": 3, "steps": 5}}, indent=2
+          ))
+          def append(name, row):
+              with (root / f"{name}.jsonl").open("a") as stream:
+                  stream.write(json.dumps(row, allow_nan=False) + "\n")
+          rows = []
+          metrics = ("fit_seconds", "cold_seconds", "warm_seconds", "rmse",
+                     "nlpd", "coverage_95", "peak_rss_bytes")
+          for seed in seeds:
+              for size in sizes:
+                  for method in methods:
+                      result, = benchmark_temporal_gp_isolated(
+                          n_train=size, seed=seed, methods=(method,), **settings
+                      )
+                      row = dict(asdict(result), seed=seed)
+                      assert all(row[m] is not None and math.isfinite(row[m]) for m in metrics)
+                      assert row["peak_rss_bytes"] > 0 and 0 <= row["coverage_95"] <= 1
+                      append("scaling", row)
+                      rows.append(row)
+              for row in benchmark_temporal_sensitivity(
+                  n_train=128, seed=seed, **settings
+              ):
+                  append("sensitivity", dict(row, seed=seed))
+              for row in benchmark_block_temporal_gp(seed=seed, steps=5):
+                  append("block", dict(row, seed=seed))
+          assert len(rows) == len(seeds) * len(sizes) * len(methods)
+          assert {(r["seed"], r["n_train"], r["method"]) for r in rows} == {
+              (s, n, m) for s in seeds for n in sizes for m in methods
+          }
+          groups = defaultdict(dict)
+          for row in rows:
+              for metric in metrics:
+                  groups[row["n_train"], row["method"], metric][row["seed"]] = row[metric]
+          with (root / "scaling_summary.csv").open("w", newline="") as stream:
+              writer = csv.writer(stream)
+              writer.writerow(["n_train", "method", "metric", "n", "mean", "sd",
+                               "paired_difference_vs_exact", "paired_difference_sd"])
+              for key, by_seed in sorted(groups.items()):
+                  size, method, metric = key
+                  reference = groups[size, "exact", metric]
+                  assert set(by_seed) == set(reference) == set(seeds)
+                  values = list(by_seed.values())
+                  differences = [v - reference[s] for s, v in by_seed.items()]
+                  writer.writerow([*key, len(values), statistics.mean(values),
+                                   statistics.stdev(values), statistics.mean(differences),
+                                   statistics.stdev(differences)])
+          for row in benchmark_ski_approximation():
+              append("ski_approximation", row)
+          for row in benchmark_structured_matmul(time_sizes=(32, 128, 256)):
+              assert row["relative_error"] < 1e-10
+              append("structured_matmul", row)
+          for name, count in (("sensitivity", 27), ("block", 6),
+                              ("ski_approximation", 4), ("structured_matmul", 6)):
+              assert len((root / f"{name}.jsonl").read_text().splitlines()) == count
+          print(f"Verified {len(rows)} scaling records plus 43 diagnostic records")
+          PY
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: temporal-scalability-pilot
+          path: temporal-output/
+          if-no-files-found: error
+
+  temporal-real-data-benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Install CPU PyTorch
+        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4"
+      - name: Install benchmark dependencies
+        run: python -m pip install -e .
+      - name: Download original UCI Air Quality archive
+        run: |
+          mkdir -p temporal-output
+          curl --fail --location --retry 3 --max-time 120 \
+            'https://archive.ics.uci.edu/static/public/360/air+quality.zip' \
+            --output air_quality.zip
+          git rev-parse HEAD > temporal-output/revision.txt
+          python -m pip freeze > temporal-output/requirements.txt
+      - name: Run chronological forecasting benchmark
+        env:
+          OMP_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+        run: |
+          python benchmarks/temporal/air_quality.py air_quality.zip --output temporal-output
+          python - <<'PY'
+          import csv
+          import json
+          import math
+          from collections import defaultdict
+          from pathlib import Path
+
+          root = Path("temporal-output")
+          manifest = json.loads((root / "air_quality_manifest.json").read_text())
+          blocks = [json.loads(line) for line in (root / "air_quality.jsonl").read_text().splitlines()]
+          rows = [dict(r, column=b["column"]) for b in blocks for r in b["horizons"]]
+          expected = {(s, c, m, h) for s in manifest["starts"] for c in manifest["columns"]
+                      for m in manifest["methods"] for h in range(1, 7)}
+          assert len(rows) == len(expected) == 324
+          assert {(r["start_hour"], r["column"], r["method"], r["horizon_hours"])
+                  for r in rows} == expected
+          groups = defaultdict(list)
+          for row in rows:
+              assert 0 <= row["count"] <= row["origins"]
+              for metric in ("rmse", "mae", "gaussian_nlpd", "coverage", "crps"):
+                  assert row[metric] is None or math.isfinite(row[metric])
+              groups[row["column"], row["method"], row["horizon_hours"]].append(row)
+          with (root / "air_quality_summary.csv").open("w", newline="") as stream:
+              writer = csv.writer(stream)
+              writer.writerow(["column", "method", "horizon_hours", "count", "rmse", "mae",
+                               "gaussian_nlpd", "coverage", "crps"])
+              for key, group in sorted(groups.items()):
+                  count = sum(r["count"] for r in group)
+                  scores = []
+                  for metric in ("rmse", "mae", "gaussian_nlpd", "coverage", "crps"):
+                      valid = [r for r in group if r[metric] is not None and r["count"]]
+                      n = sum(r["count"] for r in valid)
+                      if not n:
+                          scores.append("")
+                      elif metric == "rmse":
+                          scores.append(math.sqrt(sum(r[metric] ** 2 * r["count"] for r in valid) / n))
+                      else:
+                          scores.append(sum(r[metric] * r["count"] for r in valid) / n)
+                  writer.writerow([*key, count, *scores])
+          print(f"Verified {len(blocks)} real-data forecast blocks, {len(rows)} horizon records")
+          PY
+      - name: Run household electricity forecasting benchmark
+        env:
+          OMP_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+        run: |
+          curl --fail --location --retry 3 --max-time 180 \
+            'https://archive.ics.uci.edu/static/public/235/individual+household+electric+power+consumption.zip' \
+            --output household_power.zip
+          python benchmarks/temporal/household_power.py household_power.zip --output temporal-output
+          python - <<'PY'
+          import csv
+          import json
+          import math
+          from collections import defaultdict
+          from pathlib import Path
+
+          root = Path("temporal-output")
+          manifest = json.loads((root / "power_manifest.json").read_text())
+          blocks = [json.loads(line) for line in (root / "power.jsonl").read_text().splitlines()]
+          rows = [r for b in blocks for r in b["horizons"]]
+          expected = {(s, m, h) for s in manifest["starts"] for m in manifest["methods"]
+                      for h in range(1, 7)}
+          assert len(rows) == len(expected) == 108
+          assert {(r["start_hour"], r["method"], r["horizon_hours"]) for r in rows} == expected
+          groups = defaultdict(list)
+          for row in rows:
+              assert 0 <= row["count"] <= row["origins"]
+              for metric in ("rmse", "mae", "gaussian_nlpd", "coverage", "crps"):
+                  assert row[metric] is None or math.isfinite(row[metric])
+              groups[row["method"], row["horizon_hours"]].append(row)
+          with (root / "power_summary.csv").open("w", newline="") as stream:
+              writer = csv.writer(stream)
+              writer.writerow(["method", "horizon_hours", "count", "rmse", "mae",
+                               "gaussian_nlpd", "coverage", "crps"])
+              for key, group in sorted(groups.items()):
+                  scores = []
+                  for metric in ("rmse", "mae", "gaussian_nlpd", "coverage", "crps"):
+                      valid = [r for r in group if r[metric] is not None and r["count"]]
+                      n = sum(r["count"] for r in valid)
+                      if not n:
+                          scores.append("")
+                      elif metric == "rmse":
+                          scores.append(math.sqrt(sum(r[metric] ** 2 * r["count"] for r in valid) / n))
+                      else:
+                          scores.append(sum(r[metric] * r["count"] for r in valid) / n)
+                  writer.writerow([*key, sum(r["count"] for r in group), *scores])
+          print(f"Verified {len(blocks)} household power blocks, {len(rows)} horizon records")
+          PY
+      - name: Evaluate household power component decomposition
+        env:
+          OMP_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+        run: |
+          python benchmarks/temporal/real_decomposition.py household_power.zip --output temporal-output
+          python - <<'PY'
+          import csv
+          import json
+          import math
+          from collections import defaultdict
+          from pathlib import Path
+
+          root = Path("temporal-output")
+          rows = [json.loads(line) for line in
+                  (root / "power_decomposition.jsonl").read_text().splitlines()]
+          expected = {(24 * d, m) for d in (30, 180, 365)
+                      for m in ("periodic", "locally_periodic")}
+          assert len(rows) == 6
+          assert {(r["start_hour"], r["method"]) for r in rows} == expected
+          with (root / "power_components.csv").open() as stream:
+              components = list(csv.DictReader(stream))
+          assert len(components) == 1296
+          groups = defaultdict(list)
+          for row in components:
+              key = (int(row["start_hour"]), row["method"])
+              hour = int(row["hour"])
+              assert key in expected and 0 <= hour < 216
+              assert row["split"] == ("train" if hour < 168 else "test")
+              values = [float(row[k]) for k in
+                        ("baseline", "trend", "seasonal", "residual", "total",
+                         "trend_sd", "seasonal_sd", "residual_sd")]
+              assert all(math.isfinite(v) for v in values)
+              assert all(v >= 0 for v in values[5:])
+              assert math.isclose(sum(values[:4]), values[4], rel_tol=1e-8, abs_tol=1e-8)
+              if row["observed"]:
+                  assert math.isfinite(float(row["observed"]))
+              groups[key].append(row)
+          for row in rows:
+              key = (row["start_hour"], row["method"])
+              group = groups[key]
+              assert sorted(int(r["hour"]) for r in group) == list(range(216))
+              errors = [(float(r["total"]) - float(r["observed"])) ** 2 for r in group
+                        if r["split"] == "test" and r["observed"]]
+              assert len(errors) == row["count"] > 0
+              assert math.isclose(math.sqrt(sum(errors) / len(errors)), row["rmse"])
+          print("Verified 6 decomposition fits and 1296 component trajectory records")
+          PY
+      - name: Evaluate multistation air quality forecasting
+        env:
+          OMP_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+        run: |
+          curl --fail --location --retry 3 --max-time 180 \
+            'https://archive.ics.uci.edu/static/public/501/beijing+multi+site+air+quality+data.zip' \
+            --output beijing.zip
+          python benchmarks/temporal/beijing_air_quality.py beijing.zip --output temporal-output
+          python - <<'PY'
+          import csv
+          import json
+          import math
+          from collections import defaultdict
+          from pathlib import Path
+
+          root = Path("temporal-output")
+          manifest = json.loads((root / "beijing_manifest.json").read_text())
+          blocks = [json.loads(line) for line in (root / "beijing.jsonl").read_text().splitlines()]
+          expected = {(s, m, c) for s in manifest["starts"] for m in manifest["methods"]
+                      for c in ("native", "asynchronous")}
+          assert len(blocks) == len(expected) == 18
+          assert {(r["start_hour"], r["method"], r["missing"]) for r in blocks} == expected
+          groups = defaultdict(list)
+          counts = {}
+          for block in blocks:
+              assert len(block["stations"]) == 3
+              assert all(len(block[k]) == 12 for k in ("observed", "mean", "variance"))
+              assert math.isfinite(block["elapsed_seconds"]) and block["elapsed_seconds"] >= 0
+              for j, row in enumerate(block["stations"]):
+                  assert row["station"] == manifest["stations"][j]
+                  assert 0 <= row["count"] <= 12 and 0 < row["train_count"] <= 72
+                  key = (block["start_hour"], block["missing"], row["station"])
+                  count = (row["count"], row["train_count"])
+                  assert counts.setdefault(key, count) == count
+                  errors = []
+                  for obs, mean, var in zip(block["observed"], block["mean"], block["variance"]):
+                      assert len(obs) == len(mean) == len(var) == 3
+                      assert math.isfinite(mean[j]) and math.isfinite(var[j]) and var[j] >= 0
+                      if obs[j] is not None:
+                          errors.append(mean[j] - obs[j])
+                  assert len(errors) == row["count"]
+                  if errors:
+                      assert math.isclose(row["rmse"], math.sqrt(sum(e * e for e in errors) / len(errors)))
+                      assert math.isclose(row["mae"], sum(abs(e) for e in errors) / len(errors))
+                  if row["coverage"] is not None:
+                      assert 0 <= row["coverage"] <= 1
+                  groups[block["method"], block["missing"], row["station"]].append(row)
+          with (root / "beijing_summary.csv").open("w", newline="") as stream:
+              writer = csv.writer(stream)
+              writer.writerow(["method", "missing", "station", "count", "rmse", "mae", "coverage"])
+              for key, group in sorted(groups.items()):
+                  scores = []
+                  for metric in ("rmse", "mae", "coverage"):
+                      valid = [r for r in group if r[metric] is not None and r["count"]]
+                      n = sum(r["count"] for r in valid)
+                      if not n:
+                          scores.append("")
+                      elif metric == "rmse":
+                          scores.append(math.sqrt(sum(r[metric] ** 2 * r["count"] for r in valid) / n))
+                      else:
+                          scores.append(sum(r[metric] * r["count"] for r in valid) / n)
+                  writer.writerow([*key, sum(r["count"] for r in group), *scores])
+          print("Verified 18 multistation forecasts and 54 station-level evaluations")
+          PY
+      - name: Evaluate multistation sensor gap reconstruction
+        env:
+          OMP_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+        run: |
+          python benchmarks/temporal/beijing_missing.py beijing.zip --output temporal-output
+          python - <<'PY'
+          import csv
+          import json
+          import math
+          from collections import defaultdict
+          from pathlib import Path
+
+          root = Path("temporal-output")
+          manifest = json.loads((root / "beijing_manifest.json").read_text())
+          blocks = [json.loads(line) for line in
+                    (root / "beijing_missing.jsonl").read_text().splitlines()]
+          methods = ("linear", "independent_gp", "coregionalized_state_space")
+          expected = {(s, g, m) for s in manifest["starts"] for g in (6, 12) for m in methods}
+          assert len(blocks) == len(expected) == 18
+          assert {(b["start_hour"], b["gap_hours"], b["method"]) for b in blocks} == expected
+          groups = defaultdict(list)
+          targets = {}
+          for block in blocks:
+              assert len(block["stations"]) == 3
+              assert math.isfinite(block["elapsed_seconds"]) and block["elapsed_seconds"] >= 0
+              for j, row in enumerate(block["stations"]):
+                  assert row["station"] == manifest["stations"][j]
+                  n = row["count"]
+                  assert 0 <= n <= block["gap_hours"]
+                  assert all(len(row[k]) == n for k in ("hours", "observed", "mean", "variance"))
+                  assert len(set(row["hours"])) == n
+                  assert all(24 + 4*j <= h < 24 + 4*j + block["gap_hours"] for h in row["hours"])
+                  key = (block["start_hour"], block["gap_hours"], row["station"])
+                  target = (row["hours"], row["observed"])
+                  assert targets.setdefault(key, target) == target
+                  assert all(math.isfinite(v) for k in ("observed", "mean", "variance") for v in row[k])
+                  assert all(v >= 0 for v in row["variance"])
+                  errors = [p - y for p, y in zip(row["mean"], row["observed"])]
+                  if n:
+                      assert math.isclose(row["rmse"], math.sqrt(sum(e*e for e in errors)/n))
+                      assert math.isclose(row["mae"], sum(abs(e) for e in errors)/n)
+                      if block["method"] != "linear":
+                          covered = sum(abs(e) <= 1.96*math.sqrt(v)
+                                        for e, v in zip(errors, row["variance"]))
+                          assert math.isclose(row["coverage"], covered/n)
+                      else:
+                          assert row["coverage"] is None
+                  else:
+                      assert all(row[k] is None for k in ("rmse", "mae", "coverage"))
+                  groups[block["gap_hours"], block["method"], row["station"]].append(row)
+          with (root / "beijing_missing_summary.csv").open("w", newline="") as stream:
+              writer = csv.writer(stream)
+              writer.writerow(["gap_hours", "method", "station", "count", "rmse", "mae", "coverage"])
+              for key, group in sorted(groups.items()):
+                  scores = []
+                  for metric in ("rmse", "mae", "coverage"):
+                      valid = [r for r in group if r[metric] is not None and r["count"]]
+                      n = sum(r["count"] for r in valid)
+                      if not n:
+                          scores.append("")
+                      elif metric == "rmse":
+                          scores.append(math.sqrt(sum(r[metric]**2*r["count"] for r in valid)/n))
+                      else:
+                          scores.append(sum(r[metric]*r["count"] for r in valid)/n)
+                  writer.writerow([*key, sum(r["count"] for r in group), *scores])
+          print("Verified 18 sensor reconstruction experiments and 54 station-level evaluations")
+          PY
+      - name: Evaluate real power scalability and online adaptation
+        env:
+          OMP_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+        run: |
+          python benchmarks/temporal/power_adaptation.py household_power.zip --output temporal-output
+          python - <<'PY'
+          import csv
+          import json
+          import math
+          from pathlib import Path
+
+          root = Path("temporal-output")
+          rows = [json.loads(line) for line in
+                  (root / "power_adaptation.jsonl").read_text().splitlines()]
+          starts = (24 * 30, 24 * 365)
+          expected = {("scaling", s, n, m) for s in starts for n in (128, 512, 1024)
+                      for m in ("exact", "ski", "svgp", "local", "state_space")}
+          expected |= {("online", s, None, m) for s in starts
+                       for m in ("full_refit", "window", "streaming", "elapsed")}
+          assert len(rows) == len(expected) == 38
+          assert {(r["task"], r["start_hour"], r.get("n_train"), r["method"])
+                  for r in rows} == expected
+          counts = {}
+          for r in rows:
+              key = (r["task"], r["start_hour"], r.get("n_train"))
+              assert counts.setdefault(key, r["count"]) == r["count"] > 0
+              assert all(math.isfinite(r[k]) for k in ("rmse", "mae", "nlpd", "coverage"))
+              assert 0 <= r["coverage"] <= 1
+              assert all(math.isfinite(v) and v >= 0 for k, v in r.items()
+                         if k.endswith("_seconds"))
+              if r["task"] == "scaling":
+                  assert 0 < r["n_observed"] <= r["n_train"]
+              else:
+                  assert [b["hour"] for b in r["batches"]] == list(range(72, 144, 12))
+                  errors = []
+                  for b in r["batches"]:
+                      assert all(len(b[k]) == 12 for k in ("mean", "variance", "observed"))
+                      for y, p, v in zip(b["observed"], b["mean"], b["variance"]):
+                          assert math.isfinite(p) and math.isfinite(v) and v >= 0
+                          if y is not None:
+                              errors.append(y - p)
+                  assert len(errors) == r["count"]
+                  assert math.isclose(r["rmse"], math.sqrt(sum(e*e for e in errors)/len(errors)))
+          fields = sorted({k for r in rows for k in r if k != "batches"})
+          with (root / "power_adaptation_summary.csv").open("w", newline="") as stream:
+              writer = csv.DictWriter(stream, fieldnames=fields, extrasaction="ignore")
+              writer.writeheader()
+              writer.writerows(rows)
+          print("Verified 30 scaling and 8 online adaptation experiments")
+          PY
+      - name: Evaluate real NARX and future classification
+        env:
+          OMP_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+        run: |
+          python benchmarks/temporal/real_narx_classification.py air_quality.zip --output temporal-output
+          python - <<'PY'
+          import csv
+          import json
+          import math
+          from pathlib import Path
+
+          root = Path("temporal-output")
+          rows = [json.loads(line) for line in
+                  (root / "real_narx_classification.jsonl").read_text().splitlines()]
+          starts = (0, 24 * 60, 24 * 180)
+          horizons = (1, 3, 6)
+          expected = {(s, h, "regression", None, m) for s in starts for h in horizons
+                      for m in ("persistence", "linear_narx", "gp_nar", "gp_narx")}
+          expected |= {(s, h, "classification", c, m) for s in starts for h in horizons
+                       for c in (2, 3) for m in ("frequency", "persistence", "gp_nar", "gp_narx")}
+          assert len(rows) == len(expected) == 108
+          assert {(r["start_hour"], r["horizon"], r["task"], r.get("classes"), r["method"])
+                  for r in rows} == expected
+          paired = {}
+          for r in rows:
+              n = r["count"]
+              assert n > 0 and r["n_train"] >= 8
+              assert all(len(r[k]) == n for k in ("decision_rows", "target_rows", "observed"))
+              assert all(d >= 167 and t == d + r["horizon"] and t < 240
+                         for d, t in zip(r["decision_rows"], r["target_rows"]))
+              key = (r["start_hour"], r["horizon"])
+              target = (r["decision_rows"], r["target_rows"], r["observed"], r["n_train"])
+              assert paired.setdefault(key, target) == target
+              assert math.isfinite(r["elapsed_seconds"]) and r["elapsed_seconds"] >= 0
+              if r["task"] == "regression":
+                  assert len(r["mean"]) == n
+                  errors = [p-y for p, y in zip(r["mean"], r["observed"])]
+                  assert math.isclose(r["rmse"], math.sqrt(sum(e*e for e in errors)/n))
+                  assert math.isclose(r["mae"], sum(abs(e) for e in errors)/n)
+                  for k in ("nlpd", "coverage"):
+                      assert r[k] is None or math.isfinite(r[k])
+              else:
+                  c = r["classes"]
+                  assert len(r["labels"]) == len(r["probabilities"]) == n
+                  assert all(0 <= y < c for y in r["labels"])
+                  assert all(len(p) == c and all(0 <= v <= 1 for v in p)
+                             and math.isclose(sum(p), 1, abs_tol=1e-8) for p in r["probabilities"])
+                  assert all(math.isfinite(r[k]) for k in
+                             ("accuracy", "nll", "brier", "rps", "ordinal_mae"))
+                  assert 0 <= r["accuracy"] <= 1
+          fields = sorted({k for r in rows for k, v in r.items() if not isinstance(v, list)
+                           and k != "variance"})
+          with (root / "real_narx_classification_summary.csv").open("w", newline="") as stream:
+              writer = csv.DictWriter(stream, fieldnames=fields, extrasaction="ignore")
+              writer.writeheader()
+              writer.writerows(rows)
+          print("Verified 36 NARX regression and 72 future classification experiments")
+          PY
+      - name: Evaluate real temporal and decoupled sensor sampling
+        env:
+          OMP_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+        run: |
+          python benchmarks/temporal/real_temporal_al.py air_quality.zip --output temporal-output
+          python - <<'PY'
+          import csv
+          import json
+          import math
+          from pathlib import Path
+
+          root = Path("temporal-output")
+          rows = [json.loads(line) for line in
+                  (root / "real_temporal_al.jsonl").read_text().splitlines()]
+          starts = (0, 24 * 60, 24 * 180)
+          seeds = (10, 11, 12)
+          expected = {("scalar", s, seed, None, m) for s in starts for seed in seeds
+                      for m in ("random", "uncertainty", "ivr")}
+          expected |= {("decoupled", s, seed, d, m) for s in starts for seed in seeds
+                       for d in (60, 72) for m in ("coupled", "cost_aware", "deadline_aware")}
+          assert len(rows) == len(expected) == 81
+          assert {(r["task"], r["start_hour"], r["seed"], r.get("deadline_hour"), r["method"])
+                  for r in rows} == expected
+          flat = []
+          counts = {}
+          for r in rows:
+              assert 0 <= r["spent"] <= r["budget"]
+              assert math.isfinite(r["elapsed_seconds"]) and r["elapsed_seconds"] >= 0
+              if r["task"] == "scalar":
+                  hours = r["selected_hours"]
+                  assert len(hours) == r["spent"] <= 4
+                  assert all(48 <= h < 72 for h in hours)
+                  assert len({(h-48)//6 for h in hours}) == len(hours)
+                  key = (r["start_hour"], "CO")
+                  assert counts.setdefault(key, r["count"]) == r["count"] > 0
+                  scores = [dict(output="CO", count=r["count"], rmse=r["rmse"],
+                                 initial_rmse=r["initial_rmse"], coverage=r["coverage"])]
+              else:
+                  paid, timely = r["paid"], r["timely"]
+                  hour = r["selected_hour"]
+                  assert hour in range(48, 72, 3)
+                  assert len(paid) == len(timely) == 2 and any(paid)
+                  assert r["spent"] == sum(c for c, p in zip((2, 1), paid) if p)
+                  assert timely == [p and hour+d <= r["deadline_hour"]
+                                    for p, d in zip(paid, (4, 1))]
+                  if r["method"] == "coupled":
+                      assert all(paid)
+                  scores = r["scores"]
+                  assert [s["output"] for s in scores] == ["CO", "temperature"]
+              for score in scores:
+                  assert 0 <= score["count"] <= 24
+                  if score["count"]:
+                      assert all(math.isfinite(score[k]) for k in ("rmse", "initial_rmse", "coverage"))
+                      assert 0 <= score["coverage"] <= 1
+                  flat.append(dict(task=r["task"], start_hour=r["start_hour"], seed=r["seed"],
+                                   method=r["method"], deadline_hour=r.get("deadline_hour"),
+                                   budget=r["budget"], spent=r["spent"],
+                                   elapsed_seconds=r["elapsed_seconds"], **score))
+          with (root / "real_temporal_al_summary.csv").open("w", newline="") as stream:
+              writer = csv.DictWriter(stream, fieldnames=list(flat[0]))
+              writer.writeheader()
+              writer.writerows(flat)
+          print("Verified 27 scalar and 54 decoupled real sensor replay experiments")
+          PY
+      - name: Evaluate hydraulic equipment condition estimation
+        env:
+          OMP_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+        run: |
+          curl --fail --location --retry 3 --max-time 300 \
+            'https://archive.ics.uci.edu/static/public/447/condition+monitoring+of+hydraulic+systems.zip' \
+            --output hydraulic.zip
+          python benchmarks/temporal/hydraulic_condition.py hydraulic.zip --output temporal-output
+          python - <<'PY'
+          import csv
+          import json
+          import math
+          from pathlib import Path
+
+          root = Path("temporal-output")
+          manifest = json.loads((root / "hydraulic_manifest.json").read_text())
+          rows = [json.loads(line) for line in
+                  (root / "hydraulic_condition.jsonl").read_text().splitlines()]
+          expected = {(t, a, b, m) for t in manifest["targets"]
+                      for a, b in manifest["folds"] for m in manifest["methods"]}
+          assert len(rows) == len(expected) == 45
+          assert {(r["target"], r["train_end"], r["test_end"], r["method"])
+                  for r in rows} == expected
+          targets = {}
+          for r in rows:
+              n = r["count"]
+              assert n == 220 and r["n_train"] == 160
+              assert r["test_cycles"] == list(range(r["train_end"], r["test_end"]))
+              key = (r["target"], r["train_end"], r["test_end"])
+              target = (r["test_cycles"], r["observed"], r["labels"], r["train_class_counts"])
+              assert targets.setdefault(key, target) == target
+              c = len(r["levels"])
+              assert sum(r["train_class_counts"]) == 160
+              assert sum(r["test_class_counts"]) == n
+              assert all(len(r[k]) == n for k in ("mean", "observed", "labels", "predicted"))
+              assert all(0 <= v < c for k in ("labels", "predicted") for v in r[k])
+              assert all(math.isfinite(r[k]) for k in
+                         ("rmse", "mae", "accuracy", "ordinal_mae", "elapsed_seconds"))
+              errors = [p-y for p, y in zip(r["mean"], r["observed"])]
+              assert math.isclose(r["rmse"], math.sqrt(sum(e*e for e in errors)/n))
+              assert math.isclose(r["mae"], sum(abs(e) for e in errors)/n)
+              assert math.isclose(r["accuracy"], sum(p==y for p,y in
+                                 zip(r["predicted"], r["labels"]))/n)
+              assert math.isclose(r["ordinal_mae"], sum(abs(p-y) for p,y in
+                                 zip(r["predicted"], r["labels"]))/n)
+              if r["probabilities"] is not None:
+                  assert len(r["probabilities"]) == n
+                  assert all(len(p) == c and all(0 <= v <= 1 for v in p)
+                             and math.isclose(sum(p), 1, abs_tol=1e-8)
+                             for p in r["probabilities"])
+                  assert all(math.isfinite(r[k]) for k in ("nll", "rps"))
+              else:
+                  assert r["nll"] is None and r["rps"] is None
+          fields = ["target", "method", "train_end", "test_end", "n_train", "count",
+                    "rmse", "mae", "accuracy", "ordinal_mae", "nll", "rps", "elapsed_seconds",
+                    "train_class_counts", "test_class_counts"]
+          with (root / "hydraulic_summary.csv").open("w", newline="") as stream:
+              writer = csv.DictWriter(stream, fieldnames=fields, extrasaction="ignore")
+              writer.writeheader()
+              writer.writerows(rows)
+          print("Verified 45 blocked equipment condition estimation experiments")
+          PY
+      - name: Evaluate geographic spatiotemporal forecasting and station transfer
+        env:
+          OMP_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+        run: |
+          python benchmarks/temporal/beijing_spatial.py beijing.zip --output temporal-output
+          python - <<'PY'
+          import csv
+          import json
+          import math
+          from pathlib import Path
+
+          root = Path("temporal-output")
+          manifest = json.loads((root / "beijing_spatial_manifest.json").read_text())
+          rows = [json.loads(line) for line in
+                  (root / "beijing_spatial.jsonl").read_text().splitlines()]
+          stations = list(manifest["longitude_latitude"])
+          expected = {(s, h, m) for s in manifest["starts"]
+                      for h in [None, *stations] for m in manifest["methods"]}
+          assert len(rows) == len(expected) == 60
+          assert {(r["start_hour"], r["held_station"], r["method"]) for r in rows} == expected
+          paired = {}
+          for r in rows:
+              n = r["count"]
+              assert 0 < n <= 36 and r["n_train"] > 0
+              assert all(len(r[k]) == n for k in
+                         ("hours", "stations", "observed", "mean", "variance"))
+              assert all(72 <= h < 84 for h in r["hours"])
+              assert all(s in stations for s in r["stations"])
+              if r["held_station"] is not None:
+                  assert set(r["stations"]) == {r["held_station"]}
+                  assert r["n_train"] <= 144 and n <= 12
+              key = (r["start_hour"], r["held_station"])
+              truth = (r["hours"], r["stations"], r["observed"], r["n_train"])
+              assert paired.setdefault(key, truth) == truth
+              assert all(math.isfinite(v) for k in ("mean", "observed", "variance") for v in r[k])
+              assert all(v > 0 for v in r["variance"])
+              errors = [p-y for p,y in zip(r["mean"], r["observed"])]
+              assert math.isclose(r["rmse"], math.sqrt(sum(e*e for e in errors)/n))
+              assert math.isclose(r["mae"], sum(abs(e) for e in errors)/n)
+              nlpd = sum(0.5*(math.log(2*math.pi*v)+e*e/v)
+                         for e,v in zip(errors,r["variance"]))/n
+              assert math.isclose(r["nlpd"], nlpd, rel_tol=1e-8, abs_tol=1e-8)
+              coverage = sum(abs(e)<=1.96*math.sqrt(v) for e,v in zip(errors,r["variance"]))/n
+              assert math.isclose(r["coverage"], coverage)
+              assert math.isfinite(r["elapsed_seconds"]) and r["elapsed_seconds"] >= 0
+          fields = ["start_hour", "held_station", "method", "n_train", "count",
+                    "rmse", "mae", "nlpd", "coverage", "elapsed_seconds"]
+          with (root / "beijing_spatial_summary.csv").open("w", newline="") as stream:
+              writer = csv.DictWriter(stream, fieldnames=fields, extrasaction="ignore")
+              writer.writeheader()
+              writer.writerows(rows)
+          print("Verified 60 geographic space-time forecasting and station-transfer experiments")
+          PY
+      - name: Compare external time-series libraries on shared real-data splits
+        env:
+          OMP_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+        run: |
+          python -m pip install 'statsmodels>=0.14,<0.15' 'scikit-learn>=1.5,<2'
+          python -m pip freeze > temporal-output/external_requirements.txt
+          python benchmarks/temporal/external_forecast.py --air air_quality.zip --power household_power.zip --output temporal-output
+          python - <<'PY'
+          import csv
+          import json
+          import math
+          from collections import defaultdict
+          from pathlib import Path
+
+          root = Path("temporal-output")
+          base = []
+          for dataset, file in (("air_quality", "air_quality.jsonl"), ("power", "power.jsonl")):
+              for line in (root / file).read_text().splitlines():
+                  block = json.loads(line)
+                  column = block.get("column", "Global_active_power")
+                  base.extend(dict(h, dataset=dataset, column=column,
+                                   elapsed_seconds=block["elapsed_seconds"]) for h in block["horizons"])
+          external = []
+          for line in (root / "external_forecast.jsonl").read_text().splitlines():
+              block = json.loads(line)
+              external.extend(dict(h, dataset=block["dataset"], column=block["column"],
+                                   elapsed_seconds=block["elapsed_seconds"]) for h in block["horizons"])
+          def key(r):
+              return (r["dataset"], r["column"], r["start_hour"], r["horizon_hours"])
+          targets = {}
+          for r in base:
+              assert targets.setdefault(key(r), (r["count"], r["origins"])) == (r["count"], r["origins"])
+          methods = ("sarimax_ar1", "sarimax_daily", "sklearn_matern")
+          expected = {(k, m) for k in targets for m in methods}
+          assert len(base) == 432 and len(external) == len(expected) == 216
+          assert {(key(r), r["method"]) for r in external} == expected
+          for r in external:
+              assert targets[key(r)] == (r["count"], r["origins"])
+              for metric in ("rmse", "mae", "gaussian_nlpd", "coverage", "crps"):
+                  assert math.isfinite(r[metric]) if r["count"] else r[metric] is None
+              if r["count"]:
+                  assert 0 <= r["coverage"] <= 1
+              assert math.isfinite(r["elapsed_seconds"]) and r["elapsed_seconds"] >= 0
+          rows = base + external
+          with (root / "external_forecast_comparison.csv").open("w", newline="") as stream:
+              writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
+              writer.writeheader()
+              writer.writerows(rows)
+          groups = defaultdict(list)
+          for r in rows:
+              groups[r["dataset"], r["column"], r["method"], r["horizon_hours"]].append(r)
+          with (root / "external_forecast_summary.csv").open("w", newline="") as stream:
+              writer = csv.writer(stream)
+              writer.writerow(["dataset", "column", "method", "horizon_hours", "count",
+                               "rmse", "mae", "gaussian_nlpd", "coverage", "crps"])
+              for k, group in sorted(groups.items()):
+                  scores = []
+                  for metric in ("rmse", "mae", "gaussian_nlpd", "coverage", "crps"):
+                      valid = [r for r in group if r[metric] is not None and r["count"]]
+                      n = sum(r["count"] for r in valid)
+                      if not n:
+                          scores.append("")
+                      elif metric == "rmse":
+                          scores.append(math.sqrt(sum(r[metric]**2*r["count"] for r in valid)/n))
+                      else:
+                          scores.append(sum(r[metric]*r["count"] for r in valid)/n)
+                  writer.writerow([*k, sum(r["count"] for r in group), *scores])
+          print("Verified 216 external horizon records against 432 existing horizon records")
+          PY
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: temporal-real-data-pilot
+          path: temporal-output/
+          if-no-files-found: error
+
   package:
     runs-on: ubuntu-latest
 

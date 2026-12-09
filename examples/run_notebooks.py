@@ -125,6 +125,19 @@ SLOW_NOTEBOOKS = [
 ]
 
 EXCLUDED_NOTEBOOKS = [
+    "air_quality_forecasting.ipynb",
+    "household_power_forecasting.ipynb",
+    "household_power_decomposition.ipynb",
+    "beijing_multioutput_forecast.ipynb",
+    "beijing_sensor_gap_reconstruction.ipynb",
+    "power_scalable_gp.ipynb",
+    "power_online_gp.ipynb",
+    "air_quality_narx.ipynb",
+    "air_quality_future_classification.ipynb",
+    "hydraulic_condition_estimation.ipynb",
+    "beijing_spatiotemporal_gp.ipynb",
+    "air_quality_temporal_al.ipynb",
+    "air_quality_decoupled_temporal_al.ipynb",
     "22_expressive_surrogate_gp.ipynb",
     "23_non_gp_surrogates.ipynb",
     "25_mixed_preference_bo.ipynb",
