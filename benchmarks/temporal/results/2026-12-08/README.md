@@ -139,8 +139,9 @@ multi-class accuracy benchmark: its first test set has the same single class
 as training, and the second test set has only a different class. The first
 accumulator split includes unseen classes. Do not interpret aggregate accuracy
 as evidence of reliable degradation prediction. Pump is a more informative
-multi-class comparison here. A majority-class baseline and class-aware,
-chronologically defensible validation should be included in a later audit.
+multi-class comparison here. The hydraulic condition notebook now includes a training-majority baseline,
+unseen test-class counts and per-split probability visualization. Class-aware
+chronological validation remains important for deployment.
 The data are controlled condition settings, not natural run-to-failure data.
 
 ## Real-data notebook execution validation
@@ -215,6 +216,46 @@ python benchmarks/temporal/restore_campaign.py --source /path/to/original-zips -
 ```
 
 For long-term storage, preserve the original ZIPs and generated inventory.
-Do not substitute results from a later CI revision. The current PR still
-requires permanent repository storage and final provenance audit before
-closing Phase 18. No workflow write privileges have been added.
+Do not substitute results from a later CI revision. The coordinate provenance audit is complete (see below). Permanent repository
+storage remains an explicit outstanding acceptance item. No workflow write
+privileges have been added.
+
+
+## Final provenance and scope audit
+
+The three station coordinates used by beijing_spatial.py agree with the
+station table in [Sustainability 14, 5104 (2022)](https://doi.org/10.3390/su14095104)
+and independently with the station table in
+[Changing weekend effects of air pollutants in Beijing](https://pmc.ncbi.nlm.nih.gov/articles/PMC9510312/).
+
+| Station | Longitude | Latitude |
+| --- | ---: | ---: |
+| Aotizhongxin | 116.397 | 39.982 |
+| Changping | 116.230 | 40.217 |
+| Dongsi | 116.417 | 39.929 |
+
+These published coordinates are fixed for this campaign; they are not a
+survey-grade location guarantee. Other station tables can use different
+locations or naming conventions.
+
+The frozen campaign contains 2,172 primary JSONL experiment records across
+six archives. All six archive hashes and CRC checks were reverified, and
+the published numeric tables were recomputed from their original JSONL
+records. Later CI validation (run
+[48266902980](https://github.com/tanakakao/robotorchan/actions/runs/48266902980))
+also succeeded; it does not replace the frozen campaign.
+
+The evidence establishes pilot-level comparisons under the documented
+budgets, not universal superiority or exhaustive coverage of temporal APIs.
+In particular, convergence-matched fitting, broader scaling regimes,
+GP state-space particle-transition benchmarks, and full sequential
+cost/deadline-aware lookahead remain potential follow-up studies.
+The safety screening is not a formal safety guarantee, and hydraulic
+condition labels are controlled settings rather than remaining useful life.
+
+Phase 18 acceptance: implementation, pilot execution, all thirteen temporal
+case-study executions, report recomputation and geographic provenance are
+complete. The only outstanding storage task is committing the six original
+ZIPs to the development branch and verifying the resulting revision. Keep
+the PR open until that task is resolved or the maintainer explicitly accepts
+an alternative durable archive location.
