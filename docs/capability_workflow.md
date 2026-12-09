@@ -344,6 +344,9 @@ Studyは単目的のスカラー観測を対象とし、すべてのFactory構�
 | robotorchan.workflow | `check_compatibility(spec, model=..., acquisition=..., optimizer=..., search_strategy=...)` | WorkflowCompatibility |
 | robotorchan.workflow | `recommend(spec, ...)` | WorkflowRecommendationの候補集合 |
 | robotorchan.study | `create_study(..., recommendation=..., initial_trials=...)` | スカラー目的のStudy |
+| robotorchan.optim | `create_model_proposal(name, **kwargs)`, `list_model_proposals()` | モデル駆動型の候補提案Callableと登録名一覧 |
+| robotorchan.workflow | `forecast(model, ..., method=...)`, `backtest_forecast(times, values, predictor=..., ...)` | 学習済みモデルの予測、Rolling-origin評価 |
+| robotorchan.study | `create_decoupled_proposer(...)` | 部分測定の候補提案。時刻付き評価では `temporal=True` |
 
 Factoryの識別子は位置引数で渡します。モデル固有の引数は元のコンストラクタへ渡されます。
 公開名一覧には登録IDとクラス名の両方が含まれる場合があります。
@@ -359,6 +362,23 @@ Factoryの識別子は位置引数で渡します。モデル固有の引数は�
 Notebook 64のDataFrame出力には `dataframe` extraが必要です。
 `pip install -e ".[examples,dataframe]"` で実行環境を準備できます。
 
+
+## 時系列の共通APIを選ぶ
+
+以下は既存の公開入口の使い分けです。別の時系列専用FactoryやStudyを構築する必要はありません。
+
+| 利用目的 | 公開入口 | 契約 |
+| --- | --- | --- |
+| モデル・獲得関数の生成 | create_model / create_acquisition | 元のクラスまたはBuilderへ引数を渡す。学習は別途実行 |
+| 構造的な適合判定 | ProblemSpec(temporal=True), check_compatibility, recommend | 静的判定。履歴・posterior・候補制約は実行時に確認 |
+| 既知時刻の候補探索 | create_optimizer("optimize_acqf_at_time") | 元の探索関数の引数・戻り値を維持 |
+| モデル駆動型の候補提案 | `robotorchan.optim.create_model_proposal` | 状態・履歴・乱数の管理は呼出側 |
+| 学習済みモデルによる将来予測 | `robotorchan.workflow.forecast` | 既存の予測結果型を返す。自動fitは行わない |
+| 時系列予測の評価 | `robotorchan.workflow.backtest_forecast` | 回帰・分類の既存Rolling-origin評価結果型を返す。起点ごとの学習はpredictorの責務 |
+| 時刻付き逐次実験 | create_study、既存のask/tell | 対応するStudy契約内で判断・評価・到着時刻を管理 |
+| 時刻付き部分測定 | `robotorchan.study.create_decoupled_proposer` とStudy | 出力別到着、予約費用、実績費用の契約を確認 |
+
+モデルの選択は[Model selection](getting_started/model_selection.md)、実際の予測・測定計画は[応用事例](../examples/notebooks/case_studies/README.md)を参照してください。以下の既存の詳細節が各APIの条件を説明します。通常の時刻なしStudyの契約を変更せず、専用Optimizerの異なる戻り値をスカラーStudyに強制的に接続しません。
 
 ## Temporal model builders and acquisitions
 

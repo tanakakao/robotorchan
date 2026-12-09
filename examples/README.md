@@ -335,6 +335,9 @@ Accuracy・NLL・Brier score・ordinal MAEをCSVへ記録します。
 
 ### 時系列Gaussian Process
 
+時間カーネルから動的意思決定までの理論・実装の入口は[ドキュメント](../docs/README.md)を参照してください。[実データ応用事例](notebooks/case_studies/README.md)には時系列13本（予測、成分分解、欠損補間、多変量、オンライン、大規模、分類、設備状態、時空間、測定計画）を収録しています。[定量評価レポート](../benchmarks/temporal/results/2026-12-08/README.md)では評価条件と適用範囲を確認できます。
+
+
 [70. 時系列GPと時間カーネル](notebooks/70_temporal_gp.ipynb)：不規則時系列、時間カーネル比較、将来予測、固定時刻BO、Mixed・q-batch、独立多出力。
 
 [71. 加法GPによる時系列成分分解](notebooks/71_additive_temporal_gp.ipynb)：成分別予測、成分間共分散、同時軌跡、識別困難性、固定時刻BO。

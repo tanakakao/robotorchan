@@ -25,6 +25,22 @@
 - [63: Capability・Recommendation](../examples/notebooks/63_capability_recommendation.ipynb)
 - [64: Study・Benchmark](../benchmarks/notebooks/unified_study.ipynb)
 
+### 時系列モデリング・予測・動的意思決定を扱いたい
+
+時間を入力するGPによる予測、逐次学習、将来時刻での設計変数選択、測定時刻・項目の選択は、異なる問題設定です。目的に応じて対応するGuide・Theory・Notebookを選びます。
+
+| 目的 | 実装ガイド | 理論 |
+| --- | --- | --- |
+| 時系列の確率的予測 | [Guide](guide/temporal_forecasting.md) | [Theory](theory/temporal_forecasting.md) |
+| オンラインGP・忘却 | [Guide](guide/temporal_online_gp.md) | [Theory](theory/temporal_online_gp.md) |
+| 時系列分類 | [Guide](guide/temporal_classification.md) | [Theory](theory/temporal_classification.md) |
+| Dynamic BO | [Guide](guide/dynamic_bo.md) | [Theory](theory/dynamic_bo.md) |
+| Temporal Active Learning | [Guide](guide/temporal_active_learning.md) | [Theory](theory/temporal_active_learning.md) |
+| 多目的・部分測定・時間制約 | [Guide](guide/temporal_multiobjective.md) | [Theory](theory/temporal_decoupled_decision.md) |
+
+基本カーネル・成分分解・状態空間・自己回帰の実行例は[機能別Notebook](../examples/README.md)、統一Factoryは[Capability-aware workflow](capability_workflow.md)と[Notebook 91](../examples/notebooks/91_temporal_factory.ipynb)を参照してください。
+実測データの予測・分類・測定計画は[応用事例](../examples/notebooks/case_studies/README.md)、比較条件・評価の限界・再現方法は[時系列ベンチマーク](../benchmarks/temporal/results/2026-12-08/README.md)に整理しています。
+
 ### 理論を学びたい
 
 [理論ガイド](theory/README.md) は、ベイズ最適化、Gaussian Process、獲得関数から、高次元・ロバスト・入力不確かさ・次元削減までを扱います。

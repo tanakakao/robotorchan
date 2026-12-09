@@ -93,6 +93,28 @@ DeepGPは確率的な階層構造を持つvariational surrogateです。
 通常のExact GPと同じ学習手順を仮定しないでください。
 [DeepGP guide](../models/deep_gp.md) に入力構造と学習契約をまとめています。
 
+## 時系列モデルを選ぶ
+
+時間を入力に含むGPと、潜在状態の遷移を推定する状態空間モデルを区別します。まず時間カーネルを持つ標準GPを基準にし、周期性、欠損、出力間相関、計算予算、観測到着の条件に応じて拡張します。
+
+| 問題設定 | 主な候補 | 選択上の注意 |
+| --- | --- | --- |
+| 時刻に依存する連続応答 | SingleTaskGP＋Matérn / RBF | 時間単位と長さ尺度を揃える |
+| 周期変動・成分分解 | Periodic / Locally Periodic / Additive GP | 成分の識別性、周期の変化を確認 |
+| 不規則時刻・欠損 | StateSpaceMaternGP | 対応するMatérnの滑らかさ、時間順序を確認 |
+| 相関する複数センサー | MultiOutputStateSpaceMaternGP / LongFormatMultiOutputGP | 独立ModelListとの比較、観測形式と出力間相関 |
+| 非線形な潜在状態遷移 | GPStateSpaceModel | GP遷移と粒子推論。通常のGP回帰とは異なる |
+| 時間相関を持つ観測誤差 | ColoredNoiseStateSpaceGP / MultiOutputColoredNoiseStateSpaceGP | 潜在信号と観測誤差の時間相関を区別 |
+| 大量の履歴 | SKI / SVGP / Local GP / State-space GP | 格子・誘導点・局所範囲・カーネルの条件 |
+| 逐次更新・分布変化 | StreamingVariationalGP / Weighted GP / Window | 固定パラメータ更新と再学習を区別 |
+| 応答履歴・外部因子 | GP-NAR / GP-NARX | 履歴特徴量の構築、未来の外部因子の利用可能性 |
+| 将来の二値・順序・多クラス | 分類GP＋時間または履歴特徴量 | ラベルの生成過程と確率校正 |
+| 時変の目的関数を最適化 | Dynamic GP / Dynamic BO | 判断時刻、評価時刻、観測到着時刻を区別 |
+
+GP-NAR / GP-NARXは履歴特徴量と既存モデルを組み合わせる構成であり、専用モデルクラスを必須としません。Dynamic BOは予測モデルの種類ではなく、時変目的関数に対する意思決定です。Temporal ALも測定時刻・項目の選択を目的とし、通常の将来予測とは区別します。
+
+予測方法の選択は[時系列予測Guide](../guide/temporal_forecasting.md)、逐次更新は[オンラインGP Guide](../guide/temporal_online_gp.md)、候補選択は[Dynamic BO Guide](../guide/dynamic_bo.md)と[Temporal AL Guide](../guide/temporal_active_learning.md)を参照してください。[実データ事例](../../examples/notebooks/case_studies/README.md)と[定量評価](../../benchmarks/temporal/results/2026-12-08/README.md)では、単純なベースラインも含めて比較します。
+
 ## Capabilityによる構成選択
 
 `ProblemSpec` の `observation_kind` は regression / binary / multiclass / ordinal を区別します。

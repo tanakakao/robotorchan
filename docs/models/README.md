@@ -27,6 +27,24 @@
 多くの supervised wrapper は raw training data、`supports_mll`、`make_mll()` を共通化します。\nただし、Variational GP、DeepGP、Student-t GP、Fully Bayesian SAAS、Pairwise GP などは\n学習契約が異なります。`make_mll()` が利用可能であることとExact Gaussian MLLで\n学習できることは同義ではありません。モデル固有の契約を優先してください。
 
 この再編ではファイル数削減を目的にせず、public model の用途・仮定・制約・関連する Theory / Notebook への到達性を維持します。機械可読な対応表は [model_coverage.json](../model_coverage.json) です。
+この対応表の対象は `MODEL_REGISTRY` であり、Factoryで生成できるすべての専用モデル・Builderを列挙するものではありません。生成可能な名前は `list_models()` と `list_model_builders()` で確認し、静的な互換性判定とは区別してください。
+
+## 時系列モデル・推論の選択
+
+時間依存モデルは既存の標準GP・多出力GP・変分GPと時間カーネルを組み合わせる方法、および専用の推論契約を持つモデルに分けます。問題設定からの選択は[Model selection](../getting_started/model_selection.md)を参照してください。
+
+| モデル・構成 | 実装・利用の入口 |
+| --- | --- |
+| 時間カーネル、加法分解、変化点 | [時系列GP Notebook 70](../../examples/notebooks/70_temporal_gp.ipynb)、[成分分解 Notebook 71](../../examples/notebooks/71_additive_temporal_gp.ipynb)、[非定常 Notebook 72](../../examples/notebooks/72_temporal_regimes.ipynb) |
+| GP-NAR / GP-NARX（履歴特徴量と既存GP） | [自己回帰 Notebook 73](../../examples/notebooks/73_gp_narx.ipynb) |
+| StateSpaceMaternGP、GPStateSpaceModel | [状態空間 Notebook 74](../../examples/notebooks/74_state_space_gp.ipynb)、[時系列予測Guide](../guide/temporal_forecasting.md) |
+| MultiOutputStateSpaceMaternGP、LongFormatMultiOutputGP | [多出力・時空間 Notebook 75](../../examples/notebooks/75_multioutput_spatiotemporal_gp.ipynb) |
+| ColoredNoiseStateSpaceGP、MultiOutputColoredNoiseStateSpaceGP、CensoredSingleTaskGP | [ロバスト時系列 Notebook 76](../../examples/notebooks/76_robust_temporal_gp.ipynb) |
+| SKI、SVGP、Local GP | [大規模GP Notebook 77](../../examples/notebooks/77_scalable_temporal_gp.ipynb) |
+| StreamingVariationalGP、Weighted GP | [オンラインGP Guide](../guide/temporal_online_gp.md)、[Notebook 78](../../examples/notebooks/78_online_temporal_gp.ipynb) |
+| 時系列分類GP | [時系列分類Guide](../guide/temporal_classification.md)、[Notebook 80](../../examples/notebooks/80_temporal_classification.ipynb) |
+
+専用モデルのfit・posterior・逐次更新の契約は各クラスに従います。状態空間モデルやStreaming GPに標準Exact GPのMLL学習を一律に適用しません。クラスと履歴依存Builderの使い分けは[共通Factory](../capability_workflow.md)と[Notebook 91](../../examples/notebooks/91_temporal_factory.ipynb)で確認できます。
 
 ## Theory との責務分離
 

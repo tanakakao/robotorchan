@@ -168,3 +168,9 @@ Gaussian 観測では明示した観測分散を用い、カテゴリ観測で�
 有限標本の KG は負になることがある。離散幻想ラベルを含むため微分不要探索を使う。
 これは独立した出力モデルに対する有限集合の一段先読みであり、
 相関出力の共同事後分布、多段先読み、実時間スケジューラを提供するものではない。
+
+## 共通Factory・Studyと定量評価
+
+`create_acquisition` は `make_temporal_logehvi` などのBuilderを元の契約のまま呼び出す。`create_optimizer` は時刻固定・部分測定・候補別／出力別忠実度の各探索関数を設定する。既存Studyの時刻付き部分測定の対応範囲と、低層API固有の出力別忠実度・期限・Particle KGの条件を区別する。詳細は[共通Workflow](../capability_workflow.md)を参照する。
+
+[時系列ベンチマーク](../../benchmarks/temporal/results/2026-12-08/README.md)では、動的制約のスクリーニング、部分測定、費用・期限、動的多目的のPilot評価を扱う。有限候補と有限の観測予算での比較であり、一般的なPareto regret上界や安全保証、任意の費用分布での最適性を主張しない。
