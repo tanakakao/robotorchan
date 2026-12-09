@@ -55,7 +55,6 @@
 | CO濃度の1〜6時間先予測 | [大気質の将来予測](temporal/air_quality_forecasting.ipynb) | Matérn・局所周期GP、Rolling Origin、RMSE・NLPD・CRPS |
 | 家庭用電力の短期予測 | [電力消費の確率的予測](temporal/household_power_forecasting.ipynb) | 周期性、状態空間GP、予測区間、ホライズン別比較 |
 | 電力消費の潜在成分推定 | [加法GPによる成分分解](temporal/household_power_decomposition.ipynb) | 線形・周期・Matérn成分、成分事後分布と再構成 |
-
 | 3地点のPM2.5の将来予測 | [多変量・非同期センサー予測](temporal/beijing_multioutput_forecast.ipynb) | 独立GP、多出力状態空間GP、非同期観測 |
 | センサー欠損区間の復元 | [センサーデータの欠損補間](temporal/beijing_sensor_gap_reconstruction.ipynb) | 線形補間、独立GP、状態空間平滑化 |
 | 電力消費の大規模GP比較 | [大規模時系列GP](temporal/power_scalable_gp.ipynb) | Exact、SKI、SVGP、Local、State Space、計算時間 |
