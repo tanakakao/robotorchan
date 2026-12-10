@@ -23,7 +23,11 @@ from robotorchan.physics.stochastic import (
     multiply_correction_samples,
     product_expected_log_likelihood,
 )
-from robotorchan.physics.symmetry import RadialEquivariantKernel, RadialInvariantKernel
+from robotorchan.physics.symmetry import (
+    FiniteGroupEquivariantKernel,
+    RadialEquivariantKernel,
+    RadialInvariantKernel,
+)
 from robotorchan.physics.vector_kernels import CurlFreeRBFKernel, DivergenceFreeRBFKernel
 
 __all__ = [
@@ -32,6 +36,7 @@ __all__ = [
     "CurlFreeRBFKernel",
     "DimensionlessFeatures",
     "DivergenceFreeRBFKernel",
+    "FiniteGroupEquivariantKernel",
     "FiniteGroupInvariantKernel",
     "GreenFunctionKernel",
     "ModulatedResidualKernel",

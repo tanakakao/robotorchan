@@ -109,6 +109,30 @@ $
 平均も同じ制約を満たす必要がある。これは実空間の等方的構成であり、
 境界条件や任意の領域上の Helmholtz 分解を自動的に与えるものではない。
 
+## 8. 有限群の一般的な出力同変性
+
+入力の有限直交群 G と出力の直交表現 R を考える。
+R(gh)=R(g)R(h) が成り立つ必要がある。独立同分布のスカラー GP を
+p 成分並べた潜在ベクトル過程 Z から
+
+$
+f(u)=|G|^{-1}\sum_{g\in G}R(g)^T Z(gu)
+$
+
+と射影すると、群の閉性と表現の積保存性により f(hu)=R(h)f(u) となる。
+成分共分散は
+
+$
+K(u,v)=|G|^{-2}\sum_{g,h\in G} k_0(gu,hv)R(g)^T R(h)
+$
+
+である。線形射影されたガウス過程の共分散なので半正定値である。
+各引数を変換すると対応する側に表現行列が作用する。
+自明な一次元表現 R(g)=1 ならスカラー不変共分散に一致する。
+動径場への制約はないが、潜在場に独立同分布を仮定した射影であり、
+任意の同変共分散を網羅するわけではない。群作用・表現が物理的に
+正しい場合に利用し、平均関数も同変にする。
+
 ## 参考文献
 - Rasmussen and Williams (2006), Gaussian Processes for Machine Learning, chapter 4.
 - Paciorek and Schervish (2006), Spatial modelling using a new class of nonstationary covariance functions, doi:10.1002/env.785.

@@ -50,6 +50,35 @@ class PhysicalFeatureKernel(Kernel):
         return self.base_kernel(self._features(x1), self._features(x2), diag=diag, **params)
 
 
+def _validate_group(matrices: Tensor) -> Tensor:
+    """Validate and copy a finite orthogonal group in its supplied precision."""
+    if (
+        matrices.ndim != 3
+        or matrices.shape[0] == 0
+        or matrices.shape[1] == 0
+        or matrices.shape[1] != matrices.shape[2]
+        or not matrices.is_floating_point()
+        or not torch.isfinite(matrices).all()
+    ):
+        raise ValueError("Expected finite floating group matrices (g, d, d).")
+    matrices = matrices.detach().clone()
+    eye = torch.eye(matrices.shape[-1], dtype=matrices.dtype, device=matrices.device)
+    tol = 1e-5 if matrices.dtype == torch.float32 else 1e-8
+    if not torch.allclose(matrices @ matrices.transpose(-1, -2), eye, atol=tol, rtol=0):
+        raise ValueError("Group matrices must be orthogonal.")
+    if not ((matrices - eye).abs().amax(dim=(-2, -1)) <= tol).any():
+        raise ValueError("Group must contain the identity.")
+    distances = (matrices[:, None] - matrices[None, :]).abs().amax(dim=(-2, -1))
+    if (distances <= tol).sum(dim=-1).ne(1).any():
+        raise ValueError("Group matrices must be distinct.")
+    for matrix in matrices:
+        products = matrix @ matrices
+        distances = (products[:, None] - matrices[None, :]).abs().amax(dim=(-2, -1))
+        if not (distances <= tol).any(dim=-1).all():
+            raise ValueError("Group matrices must be closed under multiplication.")
+    return matrices
+
+
 class FiniteGroupInvariantKernel(Kernel):
     """Double-average a scalar kernel over a finite orthogonal matrix group.
 
@@ -66,30 +95,7 @@ class FiniteGroupInvariantKernel(Kernel):
         coordinates: AffinePhysicsCoordinates | None = None,
     ) -> None:
         super().__init__(batch_shape=base_kernel.batch_shape)
-        if (
-            matrices.ndim != 3
-            or matrices.shape[0] == 0
-            or matrices.shape[1] == 0
-            or matrices.shape[1] != matrices.shape[2]
-            or not matrices.is_floating_point()
-            or not torch.isfinite(matrices).all()
-        ):
-            raise ValueError("Expected finite floating group matrices (g, d, d).")
-        matrices = matrices.detach().clone()
-        eye = torch.eye(matrices.shape[-1], dtype=matrices.dtype, device=matrices.device)
-        tol = 1e-5 if matrices.dtype == torch.float32 else 1e-8
-        if not torch.allclose(matrices @ matrices.transpose(-1, -2), eye, atol=tol, rtol=0):
-            raise ValueError("Group matrices must be orthogonal.")
-        if not ((matrices - eye).abs().amax(dim=(-2, -1)) <= tol).any():
-            raise ValueError("Group must contain the identity.")
-        distances = (matrices[:, None] - matrices[None, :]).abs().amax(dim=(-2, -1))
-        if (distances <= tol).sum(dim=-1).ne(1).any():
-            raise ValueError("Group matrices must be distinct.")
-        for matrix in matrices:
-            products = matrix @ matrices
-            distances = (products[:, None] - matrices[None, :]).abs().amax(dim=(-2, -1))
-            if not (distances <= tol).any(dim=-1).all():
-                raise ValueError("Group matrices must be closed under multiplication.")
+        matrices = _validate_group(matrices)
         self.register_buffer("matrices", matrices)
         self.base_kernel = base_kernel
         self.coordinates = coordinates if coordinates is not None else AffinePhysicsCoordinates()
