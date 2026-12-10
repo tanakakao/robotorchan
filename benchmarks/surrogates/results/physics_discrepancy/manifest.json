@@ -1,0 +1,18 @@
+{
+  "source_revision": "e288485451e17eeb8a34f6b5978e5504805f5e83",
+  "workflow_run_id": 48453440339,
+  "job_id": 148835197052,
+  "artifact_id": 16357532230,
+  "artifact_digest": "sha256:2f9bf3cb0f15968ce7775710dff2c9513889785055397cfd37de00bb60476a6d",
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "n": 8,
+  "maxiter": 30,
+  "noise_std": 0.02,
+  "raw_records": 90,
+  "summary_records": 150,
+  "source": "CI job stdout summary.csv; raw and paired rows remain in Actions artifact"
+}

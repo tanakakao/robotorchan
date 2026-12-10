@@ -14,6 +14,7 @@ from robotorchan.physics.stochastic import (
     SharedLatentResidualKernel,
     independent_product_moments,
     multiply_correction_samples,
+    product_expected_log_likelihood,
 )
 
 __all__ = [
@@ -29,4 +30,5 @@ __all__ = [
     "independent_product_moments",
     "make_physics_transforms",
     "multiply_correction_samples",
+    "product_expected_log_likelihood",
 ]

@@ -1,5 +1,7 @@
 """Shared latent Gaussian corrections and non-Gaussian product predictions."""
 
+import math
+
 import torch
 from gpytorch.kernels import Kernel
 from torch import Tensor
@@ -88,3 +90,41 @@ def multiply_correction_samples(physical_samples: Tensor, residual_samples: Tens
     if not torch.isfinite(physical_samples).all() or not torch.isfinite(residual_samples).all():
         raise ValueError("Draws must be finite.")
     return physical_samples * (1 + residual_samples)
+
+
+def product_expected_log_likelihood(
+    target: Tensor,
+    mean_g: Tensor,
+    var_g: Tensor,
+    mean_delta: Tensor,
+    var_delta: Tensor,
+    noise_variance: Tensor,
+) -> Tensor:
+    """Expected Gaussian observation log likelihood for G*(1+delta).
+
+    Independent variational marginals for G and delta are assumed. The
+    product itself is not approximated as Gaussian. All inputs are
+    pointwise tensors of equal shape, except scalar noise is allowed.
+    The return is unreduced, for use in a variational objective with
+    separate KL penalties for the two latent processes.
+    """
+    if target.numel() == 0 or not target.is_floating_point():
+        raise ValueError("Targets must be nonempty floating point tensors.")
+    for value in (mean_g, var_g, mean_delta, var_delta, noise_variance):
+        if value.dtype != target.dtype or value.device != target.device:
+            raise ValueError("Inputs must share dtype and device.")
+        if not torch.isfinite(value).all():
+            raise ValueError("Inputs must be finite.")
+    if not torch.isfinite(target).all():
+        raise ValueError("Targets must be finite.")
+    if any(value.shape != target.shape for value in (mean_g, var_g, mean_delta, var_delta)):
+        raise ValueError("Latent marginal shapes must match targets.")
+    if noise_variance.ndim != 0 and noise_variance.shape != target.shape:
+        raise ValueError("Noise must be scalar or match targets.")
+    if (var_g < 0).any() or (var_delta < 0).any() or (noise_variance <= 0).any():
+        raise ValueError("Latent variances must be nonnegative and noise strictly positive.")
+    h = 1 + mean_delta
+    mean = mean_g * h
+    variance = var_g * var_delta + var_g * h.square() + var_delta * mean_g.square()
+    squared_error = (target - mean).square() + variance
+    return -0.5 * (math.log(2 * math.pi) + noise_variance.log() + squared_error / noise_variance)

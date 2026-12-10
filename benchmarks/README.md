@@ -125,3 +125,13 @@ CI の physics-discrepancy-benchmark では seed 0,1,2 の全90レコードを�
 raw.jsonl、summary.csv、通常 GP との差を seed 単位で集計した paired.csv、
 revision.txt と requirements.txt を physics-discrepancy-pilot artifact に保存します。
 結果は潜在真値に対する評価であり、観測値の予測区間評価とは区別します。
+
+初回の検証済み集計は
+[summary.csv](surrogates/results/physics_discrepancy/summary.csv) と
+[manifest.json](surrogates/results/physics_discrepancy/manifest.json) に保存しています。
+[CI run 48453440339](https://github.com/tanakakao/robotorchan/actions/runs/48453440339)
+のログから150集計行を取得したものです。生の90レコードと paired.csv は Actions artifact にあり、
+このコミットには含めていません。外挿 RMSE は通常 GP が全3条件で最小でした。
+逆方向の物理式では乗法補正の補間 RMSE が小さい一方、外挿被覆率は35.4%でした。
+アフィン補正の近似物理式条件では外挿 NLPD の seed 間ばらつきが大きく、
+点推定による過信に注意が必要です。3 seed・単一合成問題の結果です。
