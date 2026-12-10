@@ -120,3 +120,8 @@ covers executable examples by topic.
 決定論的基準には確率指標を付与しません。全 GP で同じ既知観測ノイズと RBF 系カーネルを使用し、
 乗法モデルでは物理重みによって共分散を変調します。合成問題であり、少数 seed の
 結果から一般的優位性を主張しません。[Guide](../docs/guide/physics_discrepancy.md)を参照してください。
+
+CI の physics-discrepancy-benchmark では seed 0,1,2 の全90レコードを検証し、
+raw.jsonl、summary.csv、通常 GP との差を seed 単位で集計した paired.csv、
+revision.txt と requirements.txt を physics-discrepancy-pilot artifact に保存します。
+結果は潜在真値に対する評価であり、観測値の予測区間評価とは区別します。

@@ -140,7 +140,9 @@ def test_gray_box_mixed_native_and_modulated_covariance():
 def test_modulated_covariance_state_dict_roundtrip():
     x = torch.linspace(0.1, 0.9, 4, dtype=torch.double).unsqueeze(-1)
     coords = AffinePhysicsCoordinates(input_offset=2.0, output_scale=3.0)
-    original = ModulatedResidualKernel(RBFKernel(), lambda u: u[..., 0], coordinates=coords).double()
+    original = ModulatedResidualKernel(
+        RBFKernel(), lambda u: u[..., 0], coordinates=coords
+    ).double()
     clone = ModulatedResidualKernel(RBFKernel(), lambda u: u[..., 0]).double()
     clone.load_state_dict(original.state_dict())
     torch.testing.assert_close(original(x).to_dense(), clone(x).to_dense())
