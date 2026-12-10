@@ -1,6 +1,7 @@
 # Physics-informed extension: design and roadmap
 
-Status: Phase 2 implementation accepted on tested PR head; merge pending.
+Status: Phase 3 implementation accepted on tested PR head; merge pending.
+Phase 2 is merged into main.
 Audited main commit: e01de9725cda3b0f08cdc79914608f48d85562f5.
 
 ## Existing interfaces and reuse (Phase 1 baseline)
@@ -86,6 +87,57 @@ Phase 3 may build additive, multiplicative, affine and input-dependent discrepan
 components on this foundation. It must distinguish deterministic corrections from
 stochastic physical predictions and report uncertainty assumptions and comparative
 evidence; it must not assume all corrections preserve Gaussianity.
+
+## Phase 3 acceptance record
+
+Verified PR #2133 head: 1d0e7b284af2ddc81824d3ffda08fafa96c4fd4e.
+CI run 48461576222: all 22 jobs successful, including Python 3.11–3.13.
+Python 3.13 core suite: 5258 passed, 19 skipped, no failures.
+Documentation links run 48461576223 and Notebook schema run 48461576191 succeeded.
+Default notebook job 148862985431 executed all 101 notebooks, including Notebook 93.
+Physics discrepancy job 148862985270 verified all 90 expected records.
+
+| Acceptance item | Implementation and evidence |
+| --- | --- |
+| Additive discrepancy | Reuse PhysicsMean with a residual kernel |
+| Affine and input-dependent deterministic correction | AffinePhysicalLaw with scalar, PhysicalParameter or callable coefficients |
+| Multiplicative discrepancy | ModulatedResidualKernel; analytic covariance, diagonal, PSD and gradient tests |
+| Independent stochastic physical prediction | PhysicalCovarianceKernel plus ordinary residual kernel; output-scale and covariance tests |
+| Correlated Gaussian components | SharedLatentResidualKernel; positive and negative cross-covariance, conditioning and fantasy tests |
+| Non-Gaussian product prediction | independent_product_moments and multiply_correction_samples; analytic and Monte Carlo checks |
+| Product observation learning | product_expected_log_likelihood; mean-field variational objective with two existing latent GPs, loss reduction and fitted sampling tests |
+| Existing model integration | Exact, native mixed mean, mixed covariance composition, transformed variational GP, acquisition gradient and state_dict tests |
+| Comparative evaluation | Five methods, three physical misspecification scenarios, three seeds, interpolation/extrapolation |
+| Documentation | Discrepancy Theory and Guide, executed Notebook 93 |
+
+The first validated pilot (run 48453440339) is archived as summary.csv and manifest.json
+under benchmarks/surrogates/results/physics_discrepancy/. The manifest identifies
+the original revision, job and artifact containing raw and paired records. The subsequent
+CI reran the same benchmark and verified its record completeness. This small synthetic
+pilot found standard GP had the lowest mean extrapolation RMSE in all three scenarios.
+Multiplicative correction had lower interpolation RMSE in the accurate and wrong-trend
+scenarios, but only 35.4% extrapolation coverage in the wrong-trend scenario. These results
+are not evidence of general superiority and motivate calibration, model uncertainty,
+and misspecification-aware decision making in later phases.
+
+Acceptance boundaries: deterministic scalar physical means and weights; supplied PSD
+physical covariance; structured shared-latent Gaussian dependence; independent-product
+moments and paired sample composition; independent mean-field latent variational
+distributions with a known positive Gaussian observation variance. The last case has a
+non-Gaussian latent response, not a non-Gaussian observation noise model. It exposes an
+objective component and an executable learning example, not a new automatic fit or
+BoTorch Model/Posteriors wrapper. General dependent product inference, component
+identifiability, arbitrary cross-covariance, automatic non-Gaussian BO/AL and lookahead
+are not established. Native mixed GP covariance replacement and all variational or
+multi-output combinations are not implied by the tested cases. Dense modulated covariance
+has quadratic matrix storage. No new dependency, physics-specific GP, Factory, Study
+or optimizer is introduced.
+
+Phase 4 starts from existing kernel composition and coordinate contracts. It should
+cover physical feature maps, invariance and symmetry, representative nonstationary,
+Green-function and vector-field constructions where mathematically justified. Reuse
+existing kernels where possible; validate PSD, symmetry, gradients and physical
+coordinate semantics before extending model capabilities.
 
 ## Reading baseline
 
