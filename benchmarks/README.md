@@ -108,3 +108,15 @@ covers executable examples by topic.
 ## 時系列分類
 
 `python benchmarks/temporal/temporal_classification.py --seeds 0,1,2` で6予測方式を共通起点で比較します。`python benchmarks/temporal/temporal_classification_adaptation.py --seeds 0,1,2` で固定モデル・全履歴再学習・Window・Adaptiveと、同一予測の校正前後を比較します。二値・多クラス・順序、定常・非定常・不規則・遅延の系列を使用し、JSONLで指標と再学習回数を出力します。予測比較と適応比較の起点は同一ではないため、別の実験として解釈してください。[Theory](../docs/theory/temporal_classification.md)・[Guide](../docs/guide/temporal_classification.md)・[Notebook 80](../examples/notebooks/80_temporal_classification.ipynb)を参照してください。
+
+## 物理モデルの誤指定と残差学習
+
+`python benchmarks/surrogates/physics_discrepancy.py --seeds 0,1,2 --n 8 --maxiter 30`
+で物理モデル単体・通常GP・加法・乗法・アフィン補正を比較します。
+近似物理式、係数の偏り、逆方向の傾向を持つ物理式の3条件で、同じ seed の学習点、
+観測ノイズ、評価点を共有します。補間は観測点の最小・最大の間、
+外挿は 0.71–1.0 です。JSONL の latent_nlpd と coverage95 は潜在真値に対する
+点ごとのガウス予測スコア・95%区間被覆率であり、観測ノイズ込みの予測とは異なります。
+決定論的基準には確率指標を付与しません。全 GP で同じ既知観測ノイズと RBF 系カーネルを使用し、
+乗法モデルでは物理重みによって共分散を変調します。合成問題であり、少数 seed の
+結果から一般的優位性を主張しません。[Guide](../docs/guide/physics_discrepancy.md)を参照してください。

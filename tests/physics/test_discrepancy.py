@@ -5,7 +5,8 @@ import torch
 from botorch.acquisition.logei import qLogExpectedImprovement
 from gpytorch.kernels import RBFKernel
 
-from robotorchan.models import SingleTaskGP
+from robotorchan.models import MixedSingleTaskGP, SingleTaskGP, SingleTaskVariationalGP
+from robotorchan.models.base import make_mixed_covar_module
 from robotorchan.physics import (
     AffinePhysicalLaw,
     AffinePhysicsCoordinates,
@@ -13,6 +14,7 @@ from robotorchan.physics import (
     PhysicalCovarianceKernel,
     PhysicalParameter,
     PhysicsMean,
+    make_physics_transforms,
 )
 
 
@@ -83,3 +85,62 @@ def test_multiplicative_residual_gp_and_acquisition():
     assert torch.isfinite(posterior.variance).all()
     acq = qLogExpectedImprovement(model=model, best_f=y.max())
     assert torch.isfinite(torch.autograd.grad(acq(query).sum(), query)[0]).all()
+
+
+def test_gray_box_variational_with_matched_transforms():
+    x = torch.linspace(10.0, 30.0, 8, dtype=torch.double).unsqueeze(-1)
+    y = 1.0 + x
+    coords, it, ot = make_physics_transforms(x, y)
+
+    def physical(u):
+        return 1.0 + u[..., 0]
+
+    kernel = ModulatedResidualKernel(RBFKernel(), physical, coordinates=coords)
+    model = SingleTaskVariationalGP(
+        x,
+        y,
+        mean_module=PhysicsMean(physical, coordinates=coords),
+        covar_module=kernel,
+        input_transform=it,
+        outcome_transform=ot,
+        inducing_points=4,
+    )
+    model.fit(epochs=3, batch_size=4)
+    query = x[:2].clone().requires_grad_()
+    posterior = model.posterior(query)
+    assert posterior.mean.shape == (2, 1)
+    assert torch.isfinite(posterior.variance).all()
+    assert torch.isfinite(torch.autograd.grad(posterior.mean.sum(), query)[0]).all()
+
+
+def test_gray_box_mixed_native_and_modulated_covariance():
+    x = torch.tensor([[0.1, 0.0], [0.3, 1.0], [0.7, 0.0], [0.9, 1.0]], dtype=torch.double)
+
+    def physical(u):
+        return 1.0 + u[..., 0] + 0.3 * u[..., 1]
+
+    y = physical(x).unsqueeze(-1)
+    native = MixedSingleTaskGP(
+        x,
+        y,
+        cat_dims=[1],
+        mean_module=PhysicsMean(AffinePhysicalLaw(physical)),
+        outcome_transform=None,
+    )
+    torch.testing.assert_close(native.posterior(x).mean, y)
+    kernel = ModulatedResidualKernel(make_mixed_covar_module(input_dim=2, cat_dims=[1]), physical)
+    model = SingleTaskGP(
+        x, y, mean_module=PhysicsMean(physical), covar_module=kernel, outcome_transform=None
+    )
+    posterior = model.posterior(x)
+    torch.testing.assert_close(posterior.mean, y)
+    assert torch.isfinite(posterior.variance).all()
+
+
+def test_modulated_covariance_state_dict_roundtrip():
+    x = torch.linspace(0.1, 0.9, 4, dtype=torch.double).unsqueeze(-1)
+    coords = AffinePhysicsCoordinates(input_offset=2.0, output_scale=3.0)
+    original = ModulatedResidualKernel(RBFKernel(), lambda u: u[..., 0], coordinates=coords).double()
+    clone = ModulatedResidualKernel(RBFKernel(), lambda u: u[..., 0]).double()
+    clone.load_state_dict(original.state_dict())
+    torch.testing.assert_close(original(x).to_dense(), clone(x).to_dense())
