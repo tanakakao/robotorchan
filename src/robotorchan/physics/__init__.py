@@ -2,6 +2,12 @@
 
 from robotorchan.physics.anisotropic import PhysicalAnisotropicKernel
 from robotorchan.physics.coordinates import AffinePhysicsCoordinates, make_physics_transforms
+from robotorchan.physics.derivatives import (
+    DerivativeConstantMean,
+    DerivativeObservationKernel,
+    derivative_inputs,
+    derivative_targets,
+)
 from robotorchan.physics.discrepancy import (
     AffinePhysicalLaw,
     ModulatedResidualKernel,
@@ -34,6 +40,8 @@ __all__ = [
     "AffinePhysicalLaw",
     "AffinePhysicsCoordinates",
     "CurlFreeRBFKernel",
+    "DerivativeConstantMean",
+    "DerivativeObservationKernel",
     "DimensionlessFeatures",
     "DivergenceFreeRBFKernel",
     "FiniteGroupEquivariantKernel",
@@ -50,6 +58,8 @@ __all__ = [
     "RadialInvariantKernel",
     "SharedLatentResidualKernel",
     "SimulatorAdapter",
+    "derivative_inputs",
+    "derivative_targets",
     "dirichlet_poisson_green_1d",
     "independent_product_moments",
     "make_physics_transforms",
