@@ -1,5 +1,6 @@
 """Composable physical knowledge for existing probabilistic models."""
 
+from robotorchan.physics.anisotropic import PhysicalAnisotropicKernel
 from robotorchan.physics.coordinates import AffinePhysicsCoordinates, make_physics_transforms
 from robotorchan.physics.discrepancy import (
     AffinePhysicalLaw,
@@ -21,6 +22,7 @@ from robotorchan.physics.stochastic import (
     multiply_correction_samples,
     product_expected_log_likelihood,
 )
+from robotorchan.physics.symmetry import RadialEquivariantKernel, RadialInvariantKernel
 
 __all__ = [
     "AffinePhysicalLaw",
@@ -28,11 +30,14 @@ __all__ = [
     "DimensionlessFeatures",
     "FiniteGroupInvariantKernel",
     "ModulatedResidualKernel",
+    "PhysicalAnisotropicKernel",
     "PhysicalCovarianceKernel",
     "PhysicalFeatureKernel",
     "PhysicalGibbsKernel",
     "PhysicalParameter",
     "PhysicsMean",
+    "RadialEquivariantKernel",
+    "RadialInvariantKernel",
     "SharedLatentResidualKernel",
     "SimulatorAdapter",
     "independent_product_moments",
