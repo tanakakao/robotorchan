@@ -121,6 +121,7 @@ DEFAULT_NOTEBOOKS = [
     "lpbf_optical_regime_active_learning.ipynb",
     "nasa_milling_wear_temporal_learning.ipynb",
     "wbm_oxide_cost_aware_screening.ipynb",
+    "jarvis_band_gap_multi_fidelity.ipynb",
 ]
 
 SLOW_NOTEBOOKS = [
