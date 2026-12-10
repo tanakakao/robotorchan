@@ -132,5 +132,17 @@
     "outcomes": [
       "dft_hull_eV_per_atom"
     ]
+  },
+  "nasa_milling_wear": {
+    "file": "nasa_milling_wear-catalog.csv.gz",
+    "csv_sha256": "68afedaabc3173a8dbb8de1ef65a7e69b157b97a47c551aefbf547001c52529e",
+    "source_url": "https://data.nasa.gov/docs/legacy/mill.zip",
+    "source_sha256": "de9c8685cb0e07b4f39459dc282b49192a3ad660e9577ff99b68dc9994e35d27",
+    "landing_page": "https://data.nasa.gov/dataset/milling-wear",
+    "source_rows": 167,
+    "candidates": 146,
+    "outcomes": [
+      "flank_wear_mm"
+    ]
   }
 }

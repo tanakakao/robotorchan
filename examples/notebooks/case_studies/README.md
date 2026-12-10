@@ -25,7 +25,8 @@
 | 178のP3HT/CNT配合から高導電率の薄膜を探索 | [導電性薄膜の配合最適化](manufacturing/p3ht_cnt_conductivity_optimization.ipynb) | 繰り返し測定の集約、LogEI、導電率目標への到達率・到達試験数 |
 | 2装置の造形データを使い、3台目の装置でTi–6Al–4Vの条件を探索 | [LPBFの装置間移管](manufacturing/lpbf_titanium_process_transfer.ipynb) | 3論文・33条件、RGPE、伸び制約下の降伏強さ |
 | Zn–Ni–Co–O薄膜で透過率と導電率を両立 | [HTEM薄膜の組成・成膜条件探索](manufacturing/htem_thin_film_process_multiobjective.ipynb) | 4基板・175地点、組成と成膜条件を使うGP、qLogEHVIとHypervolume |
-| 光センサー波形からLPBFの溶融状態を推定し、次の断面観察を選ぶ | [LPBFの溶融状態の能動学習](manufacturing/lpbf_optical_regime_active_learning.ipynb) | 2材料・120条件、二値変分GP、予測エントロピー、試験片単位の評価 |
+| 光センサー波形からLPBFの溶融状態を推定し、次の断面観察を選ぶ | [LPBFの溶融状態の能動学習](manufacturing/lpbf_optical_regime_active_learning.ipynb) | 2材料・120条件、二値変分GP、予測エントロピー、2種類の試験片分割と誤判定率 |
+| 新しい切削工具で次に逃げ面摩耗を検査する時点を選ぶ | [NASA切削工具摩耗の時系列能動学習](manufacturing/nasa_milling_wear_temporal_learning.ipynb) | 既存工具データ、時間カーネル、同じ検査回数での測定前RMSE・MAE |
 
 ## 工学設計
 
@@ -95,6 +96,7 @@ python examples/run_notebooks.py --only air_quality_forecasting.ipynb
 | 組成と成膜条件から、光学・電気特性のトレードオフを探索する | [HTEM薄膜の組成・成膜条件探索](manufacturing/htem_thin_film_process_multiobjective.ipynb) |
 | 光センサー波形から次に断面観察する条件を選ぶ | [LPBFの溶融状態の能動学習](manufacturing/lpbf_optical_regime_active_learning.ipynb) |
 | 安価な推定を利用してDFT計算の順番を決める | [WBMの費用を考慮した結晶探索](materials/wbm_oxide_cost_aware_screening.ipynb) |
+| 過去の工具計測を利用して、次の検査時点を選ぶ | [NASA切削工具摩耗の時系列能動学習](manufacturing/nasa_milling_wear_temporal_learning.ipynb) |
 
 ## 実測をこれから集める研究計画
 
@@ -111,7 +113,7 @@ python -m pip install -e ".[examples,dataframe]" scikit-learn
 ```
 
 JupyterLabで読む場合は同じ環境から `python -m jupyterlab` を起動し、先頭からセルを実行します。
-端末からは、次のコマンドで全37事例を実行できます。時系列事例は初回に原データ取得のためネットワーク接続が必要です。
+端末からは、次のコマンドで全38事例を実行できます。時系列事例は初回に原データ取得のためネットワーク接続が必要です。
 
 ```sh
 python examples/run_notebooks.py --case-studies
@@ -143,7 +145,7 @@ Remove-Item Env:ROBOTORCHAN_CASE_STUDY_MODE
 
 ## データと比較結果
 
-従来の24事例ではチェックアウトに同梱されたデータを利用できます。時系列事例はUCIの原データを取得・キャッシュします。Notebookの冒頭で出典、ライセンス、SHA-256、実行条件を確認できます。
+材料・製造・工学・能動学習の25事例ではチェックアウトに同梱されたデータを利用できます。時系列事例はUCIの原データを取得・キャッシュします。Notebookの冒頭で出典、ライセンス、SHA-256、実行条件を確認できます。
 コンクリートと工学設計は検証済みの原データから候補表を作ります。建物の冷暖房負荷はEcotectによるシミュレーション値です。
 超電導体とチタン合金は元データの出典を記録した候補表を、分類・能動学習は原ZIPを使います。
 近赤外スペクトルは、参照水分値を含むトウモロコシの原CSVを同梱しています。
@@ -151,6 +153,7 @@ Remove-Item Env:ROBOTORCHAN_CASE_STUDY_MODE
 導電性薄膜は公開CSVから作成した配合別の実測平均を使います。両事例とも通常の実行にAPIキーは不要です。
 装置間移管とHTEM薄膜の事例も、出典とチェックサムを記録した固定候補表を使います。
 LPBFの溶融状態推定では光計測から抽出した特徴量と顕微鏡観察の判定を、WBMの結晶探索ではMPの既存計算とWBMのDFT評価値を同梱しています。
+切削工具の時系列能動学習ではNASAの実測VBと切削条件を同梱しています。
 既定のデータキャッシュは `~/.cache/robotorchan/case_studies` です。
 `ROBOTORCHAN_CASE_STUDY_CACHE` で書き込み先を指定できます。
 
