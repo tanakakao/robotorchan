@@ -10,6 +10,9 @@ from torch import Tensor
 from robotorchan.physics.coordinates import AffinePhysicsCoordinates
 
 
+_EMPTY_BATCH_SHAPE = torch.Size()
+
+
 def derivative_inputs(x: Tensor, kind: int | Tensor = 0) -> Tensor:
     """Append an observation index: zero for value, j+1 for partial j.
 
@@ -50,7 +53,7 @@ class DerivativeObservationKernel(Kernel):
         *,
         kind: Literal["rbf", "matern52"] = "rbf",
         coordinates: AffinePhysicsCoordinates | None = None,
-        batch_shape: torch.Size = torch.Size(),
+        batch_shape: torch.Size = _EMPTY_BATCH_SHAPE,
     ) -> None:
         super().__init__(batch_shape=batch_shape)
         if type(spatial_dim) is not int or spatial_dim < 1:
