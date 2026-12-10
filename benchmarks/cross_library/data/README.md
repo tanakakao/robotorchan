@@ -229,3 +229,44 @@ python -m benchmarks.cross_library.case_studies.export_nasa_milling mill.zip --o
 The [tool-wear notebook](../../../examples/notebooks/case_studies/manufacturing/nasa_milling_wear_temporal_learning.ipynb)
 uses the archived inspection opportunities in chronological order, with case 1–4
 as historical training tools and case 9–12 as the separate evaluation tools.
+
+## WBM initial geometries and JARVIS paired band gaps
+
+`wbm_initial_geometry-catalog.csv.gz` joins the original 389 WBM candidates
+to the unrelaxed structures from [Matbench Discovery](https://doi.org/10.6084/m9.figshare.22715158)
+(CC BY 4.0). The initial-structure gzip downloaded from StructureCloud/WBM has
+the same MD5 as the official initial structure file (Figshare file 53161835).
+The five descriptors use the periodic initial cells: volume per atom, and mean
+and population standard deviation of each non-oxygen atom's nearest oxygen
+distance and oxygen coordination number (cutoff 1.25 times its nearest distance).
+The 389 IDs and atomic fractions are checked against the existing candidate catalog.
+
+`jarvis_band_gap_fidelity-catalog.csv.gz` combines the OptB88vdW and TB-mBJ
+band-gap targets from [NIST's JARVIS Leaderboard](https://github.com/usnistgov/jarvis_leaderboard)
+with chemical formulas joined by JARVIS ID from
+[Choudhary's DiffractGPT JARVIS dataset](https://huggingface.co/datasets/knc6/diffractgpt_jarvis_dft).
+Only the formula text is used from the latter source.
+The derived CSV includes six composition statistics, the ID, formula, and two
+band gaps. It excludes relaxed-geometry quantities. Identical duplicate
+targets across upstream train/validation/test maps are deduplicated, and
+384 IDs are chosen by hash from all IDs with both targets and composition.
+The JARVIS data paper is [Choudhary et al.](https://doi.org/10.1038/sdata.2018.82).
+All input URLs and hashes are recorded in the [catalog manifest](material-catalogs.json).
+
+With the pinned inputs from the manifest, run:
+
+```sh
+python -m pip install -e ".[dataframe]" ase pyarrow
+python -m benchmarks.cross_library.case_studies.export_wbm_initial_geometry \
+    --initial-structures wbm-init-structs.jsonl.gz \
+    --candidates benchmarks/cross_library/data/wbm_oxide_screening-catalog.csv.gz \
+    --output screening-catalogs
+python -m benchmarks.cross_library.case_studies.export_jarvis_band_gaps \
+    --opt dft_3d_optb88vdw_bandgap.json.zip --mbj dft_3d_mbj_bandgap.json.zip \
+    --composition-train train-00000-of-00001.parquet \
+    --composition-test test-00000-of-00001.parquet --output screening-catalogs
+```
+
+The [WBM screening notebook](../../../examples/notebooks/case_studies/materials/wbm_oxide_cost_aware_screening.ipynb)
+and [JARVIS multi-fidelity notebook](../../../examples/notebooks/case_studies/materials/jarvis_band_gap_multi_fidelity.ipynb)
+read the bundled snapshots offline.

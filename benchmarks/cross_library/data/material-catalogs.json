@@ -144,5 +144,41 @@
     "outcomes": [
       "flank_wear_mm"
     ]
+  },
+  "wbm_initial_geometry": {
+    "file": "wbm_initial_geometry-catalog.csv.gz",
+    "csv_sha256": "1fd9eb73d90e1e363ef496c4892b59ff3e2c397e53233bc6dd6252e065bee597",
+    "source_url": "https://figshare.com/files/53161835",
+    "mirror_url": "https://huggingface.co/datasets/StructureCloud/WBM/resolve/93c815b6e8180b3e05ec9f7ca26896365cc0673e/raw/wbm-init-structs.jsonl.gz",
+    "source_sha256": "98d545172c1ea9060f03f40cace6f8173a4ac06f1ee875ccd963765211519b58",
+    "source_md5": "b809f101dd42a745ec2baabe7eb16f11",
+    "candidate_csv_sha256": "b856154f3950604166863bde2370c06027e77ed677bd351df3cd0d0808c8760d",
+    "candidates": 389,
+    "outcomes": []
+  },
+  "jarvis_band_gap_fidelity": {
+    "file": "jarvis_band_gap_fidelity-catalog.csv.gz",
+    "csv_sha256": "cb5e4c4a940837c9807a6769700fccab233e7b335ac45d83eda94eb53623561e",
+    "source_url": "https://raw.githubusercontent.com/usnistgov/jarvis_leaderboard/4f1356e3304d64d28217161b870af68668653911/jarvis_leaderboard/benchmarks/AI/SinglePropertyPrediction/dft_3d_mbj_bandgap.json.zip",
+    "source_sha256": "7aee71bfea2f67e10a9aad4cc6b83636b58e09b46e01c713a82a333e9632fd95",
+    "opt_url": "https://raw.githubusercontent.com/usnistgov/jarvis_leaderboard/4f1356e3304d64d28217161b870af68668653911/jarvis_leaderboard/benchmarks/AI/SinglePropertyPrediction/dft_3d_optb88vdw_bandgap.json.zip",
+    "opt_sha256": "6d9f7f6a7c321497649afa10f11e5e3b17f5ae7de4ff508e5e1ec2ee7cfb59e9",
+    "composition_files": {
+      "train": {
+        "url": "https://huggingface.co/datasets/knc6/diffractgpt_jarvis_dft/resolve/b086d9e03ee544c7ffb46ea066a3781423d8a6db/data/train-00000-of-00001.parquet",
+        "sha256": "62784a3e4f516a20a424ab865a607845f45365d4c421a372c60cf3e84b1cae81"
+      },
+      "test": {
+        "url": "https://huggingface.co/datasets/knc6/diffractgpt_jarvis_dft/resolve/b086d9e03ee544c7ffb46ea066a3781423d8a6db/data/test-00000-of-00001.parquet",
+        "sha256": "1016af848b4b88e9c746ea0f9407d99ae9fd1fc543982249f8a131de7238e9fb"
+      }
+    },
+    "paired_source_rows": 18165,
+    "sample_rule": "384 smallest SHA-256 hashes of matched paired JARVIS IDs",
+    "candidates": 384,
+    "outcomes": [
+      "opt_gap_eV",
+      "mbj_gap_eV"
+    ]
   }
 }
