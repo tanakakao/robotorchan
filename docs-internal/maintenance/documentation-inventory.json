@@ -7646,6 +7646,16 @@
       "path": "docs/theory/physics_informed_foundation.md",
       "category": "Theory",
       "reason": "Physical mean, affine coordinate consistency and parameter estimation foundations."
+    },
+    {
+      "path": "docs/theory/physics_discrepancy.md",
+      "category": "Theory",
+      "reason": "Gray-box discrepancy, deterministic modulation and stochastic covariance assumptions."
+    },
+    {
+      "path": "docs/guide/physics_discrepancy.md",
+      "category": "Guide",
+      "reason": "Composable discrepancy and physical covariance API contracts."
     }
   ],
   "status": "Documentation restructuring complete; local validation passed. Remote CI has not been run.",

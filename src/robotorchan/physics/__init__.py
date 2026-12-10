@@ -1,16 +1,34 @@
 """Composable physical knowledge for existing probabilistic models."""
 
 from robotorchan.physics.coordinates import AffinePhysicsCoordinates, make_physics_transforms
+from robotorchan.physics.discrepancy import (
+    AffinePhysicalLaw,
+    ModulatedResidualKernel,
+    PhysicalCovarianceKernel,
+)
 from robotorchan.physics.features import DimensionlessFeatures
 from robotorchan.physics.means import PhysicsMean
 from robotorchan.physics.parameters import PhysicalParameter
 from robotorchan.physics.simulator import SimulatorAdapter
+from robotorchan.physics.stochastic import (
+    SharedLatentResidualKernel,
+    independent_product_moments,
+    multiply_correction_samples,
+    product_expected_log_likelihood,
+)
 
 __all__ = [
+    "AffinePhysicalLaw",
     "AffinePhysicsCoordinates",
     "DimensionlessFeatures",
+    "ModulatedResidualKernel",
+    "PhysicalCovarianceKernel",
     "PhysicalParameter",
     "PhysicsMean",
+    "SharedLatentResidualKernel",
     "SimulatorAdapter",
+    "independent_product_moments",
     "make_physics_transforms",
+    "multiply_correction_samples",
+    "product_expected_log_likelihood",
 ]

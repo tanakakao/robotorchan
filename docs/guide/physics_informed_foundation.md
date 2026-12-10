@@ -75,3 +75,5 @@ Exact GP の追加引数はキーワード専用で、既定値では従来の B
 
 [理論](../theory/physics_informed_foundation.md)では物理平均、条件付き分布、
 座標変換と物理パラメータ推定の前提を説明します。
+
+補正モデルの構成は[残差学習ガイド](physics_discrepancy.md)を参照してください。
