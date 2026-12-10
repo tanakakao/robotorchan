@@ -7656,6 +7656,16 @@
       "path": "docs/guide/physics_discrepancy.md",
       "category": "Guide",
       "reason": "Composable discrepancy and physical covariance API contracts."
+    },
+    {
+      "path": "docs/theory/physics_kernels.md",
+      "category": "Theory",
+      "reason": "Physical feature pullbacks, finite-group projection and nonstationary covariance."
+    },
+    {
+      "path": "docs/guide/physics_kernels.md",
+      "category": "Guide",
+      "reason": "Physical covariance composition and symmetry contracts."
     }
   ],
   "status": "Documentation restructuring complete; local validation passed. Remote CI has not been run.",

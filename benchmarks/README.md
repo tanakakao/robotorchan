@@ -135,3 +135,25 @@ revision.txt と requirements.txt を physics-discrepancy-pilot artifact に保�
 逆方向の物理式では乗法補正の補間 RMSE が小さい一方、外挿被覆率は35.4%でした。
 アフィン補正の近似物理式条件では外挿 NLPD の seed 間ばらつきが大きく、
 点推定による過信に注意が必要です。3 seed・単一合成問題の結果です。
+
+## 物理カーネルの対称性とデータ効率
+
+`python benchmarks/surrogates/physics_kernels.py --seeds 0,1,2 --budgets 4,8 --maxiter 30 --output physics-kernel-output`
+で通常 RBF GP と反射不変 GP を比較します。真の反射対称性が正しい場合と、
+奇関数成分を含む誤指定の場合を分け、正側だけで学習し正側と反射側で評価します。
+各条件で観測点・ノイズを共有し、RMSE、MAE、潜在 NLPD、95%被覆率・幅、
+正負対応点の予測平均差の RMSE を記録します。4点と8点の予算は独立の比較であり、
+同じ seed の予算間の観測集合やノイズの入れ子性は保証しません。
+対称性残差は制約充足の指標であり、誤指定条件で小さい値が正確な予測を意味しません。
+CI の physics-kernel-benchmark は48レコードを検証し、生データ・集計・paired差分を
+ログと artifact に残します。単一合成問題の予備評価であり一般的優位性は主張しません。
+
+検証済みの初回結果を [raw.jsonl](surrogates/results/physics_kernels/raw.jsonl)、
+[summary.csv](surrogates/results/physics_kernels/summary.csv)、
+[paired.csv](surrogates/results/physics_kernels/paired.csv)、
+[manifest.json](surrogates/results/physics_kernels/manifest.json) に保存しました。
+[CI run 48505559829](https://github.com/tanakakao/robotorchan/actions/runs/48505559829)
+の実行ログから全48生レコード、96集計行、48対応差分行を取得しています。
+8点の正しい対称性では反射側RMSEが0.6301から0.0443へ低下しました。
+誤った対称性ではRMSEが1.1612から0.7520へ低下する一方、95%被覆率は40%から2.5%へ
+悪化しました。制約充足と予測精度、不確実性の校正は別々に評価する必要があります。

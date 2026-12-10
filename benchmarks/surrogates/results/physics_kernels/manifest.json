@@ -1,0 +1,45 @@
+{
+  "benchmark": "physics_kernels",
+  "revision": "9b62245f9ddf2c3819d73894d4a3f28f60618c20",
+  "workflow_run_id": 48505559829,
+  "job_id": 149010422430,
+  "artifact": {
+    "id": 16382192570,
+    "name": "physics-kernel-pilot",
+    "digest": "sha256:e82f67c5d93fe4b96660e006d8ea7e861c224435e418c23712809226317009ac",
+    "expires_at": "2027-03-10T08:32:26Z"
+  },
+  "source": "Successful CI job stdout, exact data lines between BEGIN and END markers; LF line endings.",
+  "configuration": {
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "budgets": [
+      4,
+      8
+    ],
+    "maxiter": 30,
+    "noise_std": 0.03,
+    "scenarios": [
+      "symmetric",
+      "asymmetric"
+    ],
+    "methods": [
+      "gp",
+      "invariant"
+    ],
+    "regions": [
+      "observed_side",
+      "reflected_side"
+    ]
+  },
+  "records": {
+    "raw.jsonl": 48,
+    "summary.csv": 96,
+    "paired.csv": 48
+  },
+  "environment": "Original requirements.txt and revision.txt are retained in the CI artifact; dependency versions are not copied here.",
+  "limitations": "Synthetic single problem, three seeds, no general superiority claim. Budgets are not guaranteed nested. Symmetry residual measures imposed consistency, not truth accuracy."
+}

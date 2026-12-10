@@ -1,5 +1,6 @@
 """Composable physical knowledge for existing probabilistic models."""
 
+from robotorchan.physics.anisotropic import PhysicalAnisotropicKernel
 from robotorchan.physics.coordinates import AffinePhysicsCoordinates, make_physics_transforms
 from robotorchan.physics.discrepancy import (
     AffinePhysicalLaw,
@@ -7,6 +8,12 @@ from robotorchan.physics.discrepancy import (
     PhysicalCovarianceKernel,
 )
 from robotorchan.physics.features import DimensionlessFeatures
+from robotorchan.physics.green import GreenFunctionKernel, dirichlet_poisson_green_1d
+from robotorchan.physics.kernels import (
+    FiniteGroupInvariantKernel,
+    PhysicalFeatureKernel,
+    PhysicalGibbsKernel,
+)
 from robotorchan.physics.means import PhysicsMean
 from robotorchan.physics.parameters import PhysicalParameter
 from robotorchan.physics.simulator import SimulatorAdapter
@@ -16,17 +23,34 @@ from robotorchan.physics.stochastic import (
     multiply_correction_samples,
     product_expected_log_likelihood,
 )
+from robotorchan.physics.symmetry import (
+    FiniteGroupEquivariantKernel,
+    RadialEquivariantKernel,
+    RadialInvariantKernel,
+)
+from robotorchan.physics.vector_kernels import CurlFreeRBFKernel, DivergenceFreeRBFKernel
 
 __all__ = [
     "AffinePhysicalLaw",
     "AffinePhysicsCoordinates",
+    "CurlFreeRBFKernel",
     "DimensionlessFeatures",
+    "DivergenceFreeRBFKernel",
+    "FiniteGroupEquivariantKernel",
+    "FiniteGroupInvariantKernel",
+    "GreenFunctionKernel",
     "ModulatedResidualKernel",
+    "PhysicalAnisotropicKernel",
     "PhysicalCovarianceKernel",
+    "PhysicalFeatureKernel",
+    "PhysicalGibbsKernel",
     "PhysicalParameter",
     "PhysicsMean",
+    "RadialEquivariantKernel",
+    "RadialInvariantKernel",
     "SharedLatentResidualKernel",
     "SimulatorAdapter",
+    "dirichlet_poisson_green_1d",
     "independent_product_moments",
     "make_physics_transforms",
     "multiply_correction_samples",
