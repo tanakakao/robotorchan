@@ -8,6 +8,7 @@ from robotorchan.physics.discrepancy import (
     PhysicalCovarianceKernel,
 )
 from robotorchan.physics.features import DimensionlessFeatures
+from robotorchan.physics.green import GreenFunctionKernel, dirichlet_poisson_green_1d
 from robotorchan.physics.kernels import (
     FiniteGroupInvariantKernel,
     PhysicalFeatureKernel,
@@ -23,12 +24,16 @@ from robotorchan.physics.stochastic import (
     product_expected_log_likelihood,
 )
 from robotorchan.physics.symmetry import RadialEquivariantKernel, RadialInvariantKernel
+from robotorchan.physics.vector_kernels import CurlFreeRBFKernel, DivergenceFreeRBFKernel
 
 __all__ = [
     "AffinePhysicalLaw",
     "AffinePhysicsCoordinates",
+    "CurlFreeRBFKernel",
     "DimensionlessFeatures",
+    "DivergenceFreeRBFKernel",
     "FiniteGroupInvariantKernel",
+    "GreenFunctionKernel",
     "ModulatedResidualKernel",
     "PhysicalAnisotropicKernel",
     "PhysicalCovarianceKernel",
@@ -40,6 +45,7 @@ __all__ = [
     "RadialInvariantKernel",
     "SharedLatentResidualKernel",
     "SimulatorAdapter",
+    "dirichlet_poisson_green_1d",
     "independent_product_moments",
     "make_physics_transforms",
     "multiply_correction_samples",
