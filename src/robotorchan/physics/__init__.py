@@ -7,6 +7,11 @@ from robotorchan.physics.discrepancy import (
     PhysicalCovarianceKernel,
 )
 from robotorchan.physics.features import DimensionlessFeatures
+from robotorchan.physics.kernels import (
+    FiniteGroupInvariantKernel,
+    PhysicalFeatureKernel,
+    PhysicalGibbsKernel,
+)
 from robotorchan.physics.means import PhysicsMean
 from robotorchan.physics.parameters import PhysicalParameter
 from robotorchan.physics.simulator import SimulatorAdapter
@@ -21,8 +26,11 @@ __all__ = [
     "AffinePhysicalLaw",
     "AffinePhysicsCoordinates",
     "DimensionlessFeatures",
+    "FiniteGroupInvariantKernel",
     "ModulatedResidualKernel",
     "PhysicalCovarianceKernel",
+    "PhysicalFeatureKernel",
+    "PhysicalGibbsKernel",
     "PhysicalParameter",
     "PhysicsMean",
     "SharedLatentResidualKernel",

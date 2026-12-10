@@ -45,6 +45,7 @@
 - [時間制約下の分離評価・多忠実度・異種観測の意思決定](temporal_decoupled_decision.md)
 - [物理知識を用いたガウス過程の基礎](physics_informed_foundation.md)
 - [残差学習とGray-boxモデル](physics_discrepancy.md)
+- [物理特徴量・対称性・非定常共分散](physics_kernels.md)
 - [獲得関数の詳細理論](acquisition/README.md)
 - [候補最適化の詳細理論](optimization/README.md)
 

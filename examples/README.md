@@ -372,3 +372,4 @@ Accuracy・NLL・Brier score・ordinal MAEをCSVへ記録します。
 
 - [92. 物理平均関数と物理モデル統合](notebooks/92_physics_informed_foundation.ipynb)：残差GP、物理座標、制約付き物理パラメータ、無次元特徴量、外部シミュレータ。
 - [93. Δ学習とGray-boxモデル](notebooks/93_physics_discrepancy.ipynb)：物理平均・乗法残差・アフィン補正の比較。
+- [94. 物理カーネルと対称性](notebooks/94_physics_kernels.ipynb)：無次元特徴、有限群不変性、局所長さ尺度。
