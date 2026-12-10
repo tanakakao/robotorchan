@@ -79,3 +79,8 @@ FiniteGroupEquivariantKernel は有限直交群と対応する直交出力表現
 
 [物理カーネル比較](../../benchmarks/surrogates/physics_kernels.py)では反射対称性が
 正しい場合と誤っている場合の予測性能を同じ観測データで評価します。
+
+検証済みの比較結果は[ベンチマーク結果](../../benchmarks/surrogates/results/physics_kernels/summary.csv)
+を参照してください。8点の正しい対称性では未観測側のRMSEが大きく改善しましたが、
+誤った対称性では予測区間の被覆率が2.5%まで低下しました。
+物理制約の妥当性を独立に評価し、制約が誤っている可能性を考慮してください。

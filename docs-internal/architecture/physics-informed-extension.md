@@ -1,7 +1,7 @@
 # Physics-informed extension: design and roadmap
 
-Status: Phase 3 implementation accepted on tested PR head; merge pending.
-Phase 2 is merged into main.
+Status: Phase 4 implementation accepted on tested PR head; merge pending.
+Phases 2 and 3 are merged into main.
 Audited main commit: e01de9725cda3b0f08cdc79914608f48d85562f5.
 
 ## Existing interfaces and reuse (Phase 1 baseline)
@@ -138,6 +138,59 @@ cover physical feature maps, invariance and symmetry, representative nonstationa
 Green-function and vector-field constructions where mathematically justified. Reuse
 existing kernels where possible; validate PSD, symmetry, gradients and physical
 coordinate semantics before extending model capabilities.
+
+## Phase 4 acceptance record
+
+Verified PR #2134 head: 9b62245f9ddf2c3819d73894d4a3f28f60618c20.
+CI run 48505559829: all 23 jobs successful, including Python 3.11–3.13.
+Python 3.13 core suite: 5279 passed, 19 skipped, no failures.
+Documentation links run 48505559683 and Notebook schema run 48505560161 succeeded.
+Default notebook job 149010422592 executed all 102 notebooks, including Notebook 94.
+Physics kernel job 149010422430 verified 48 evaluation records.
+
+| Acceptance item | Implementation and evidence |
+| --- | --- |
+| Physical feature covariance | PhysicalFeatureKernel with dimensionless features, fixed affine coordinates, gradient and diagonal tests |
+| Finite scalar symmetry | FiniteGroupInvariantKernel; group closure, independent argument invariance, PSD, exact GP and acquisition tests |
+| Continuous orthogonal scalar symmetry | RadialInvariantKernel; arbitrary-angle invariance and transformed variational GP |
+| Continuous radial vector symmetry | RadialEquivariantKernel; component covariance, equivariant posterior and invalid component tests |
+| Finite vector symmetry | FiniteGroupEquivariantKernel; orthogonal representations, multiplication validation, nonradial variance, posterior and serialization |
+| Nonstationary covariance | PhysicalGibbsKernel and PhysicalAnisotropicKernel; stationary and isotropic limits, batched covariance, PSD, gradients |
+| Green response | GreenFunctionKernel and unit-interval Dirichlet Poisson response; quadrature covariance, boundary and posterior tests |
+| Differential constraints | CurlFreeRBFKernel and DivergenceFreeRBFKernel; PSD, derivative identities, exact GP and posterior gradients |
+| Native workflow | Existing create_model, Study ask/tell, qLogEI, conditioning and fantasy for tested reflection-invariant scalar exact GP |
+| Documentation | Physics kernel Theory, Guide, executed Notebook 94 |
+
+The reflection-symmetry pilot is archived under benchmarks/surrogates/results/physics_kernels/
+with all 48 raw records, 96 summary rows, 48 paired differences, and a provenance manifest.
+At eight observations, correct symmetry reduced mean reflected-side RMSE from 0.630060
+to 0.044322 (93.0%); latent 95% coverage was 100% versus 97.9%.
+With false symmetry, the same comparison gave RMSE 1.161183 versus 0.752044 but coverage
+40.0% versus 2.5%. Imposed symmetry residual was numerically zero in both scenarios.
+Thus structural constraints can improve extrapolation while creating overconfidence
+when misspecified. This is a small synthetic pilot, not a benchmark of every kernel
+or general superiority. Four- and eight-point budgets are not a guaranteed nested sequence.
+
+Acceptance boundaries: fixed affine physical coordinates; finite orthogonal group
+projection and exact radial continuous symmetry, not arbitrary Lie groups; independent
+latent components for finite equivariance; scalar or positive-definite local Gaussian
+lengthscale matrices; fixed quadrature of correlated forcing, not a general PDE solver;
+isotropic analytic RBF curl/divergence-free vector covariance in Euclidean space.
+Mean functions must obey the same structural constraints; use common output units
+for vector components and exclude discrete component indices from normalization and
+continuous optimization. Finite quadrature does not guarantee exact continuous forcing
+equations; boundary preservation is specific to the response and mean. Dense matrices,
+quadratic group averaging and pairwise Cholesky costs limit scalability. No universal
+multi-output posterior wrapper, arbitrary continuous equivariance, native mixed
+kernel integration, or blanket fantasy support is claimed. Factory/Study evidence
+is for the tested scalar configuration. No new dependencies, GP classes, Factory,
+Study or optimizer were introduced.
+
+Phase 5 should reuse the coordinate contracts and analytic differential covariance
+experience. Start by auditing native derivative kernels and their output ordering,
+then implement mixed function/partial-derivative observations only where needed.
+Validate chain-rule scaling, joint covariance blocks, missing observations,
+PSD, fit/posterior and prediction/decision compatibility before claiming support.
 
 ## Reading baseline
 

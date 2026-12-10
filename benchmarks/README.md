@@ -147,3 +147,13 @@ revision.txt と requirements.txt を physics-discrepancy-pilot artifact に保�
 対称性残差は制約充足の指標であり、誤指定条件で小さい値が正確な予測を意味しません。
 CI の physics-kernel-benchmark は48レコードを検証し、生データ・集計・paired差分を
 ログと artifact に残します。単一合成問題の予備評価であり一般的優位性は主張しません。
+
+検証済みの初回結果を [raw.jsonl](surrogates/results/physics_kernels/raw.jsonl)、
+[summary.csv](surrogates/results/physics_kernels/summary.csv)、
+[paired.csv](surrogates/results/physics_kernels/paired.csv)、
+[manifest.json](surrogates/results/physics_kernels/manifest.json) に保存しました。
+[CI run 48505559829](https://github.com/tanakakao/robotorchan/actions/runs/48505559829)
+の実行ログから全48生レコード、96集計行、48対応差分行を取得しています。
+8点の正しい対称性では反射側RMSEが0.6301から0.0443へ低下しました。
+誤った対称性ではRMSEが1.1612から0.7520へ低下する一方、95%被覆率は40%から2.5%へ
+悪化しました。制約充足と予測精度、不確実性の校正は別々に評価する必要があります。
