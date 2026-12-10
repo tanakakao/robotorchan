@@ -70,3 +70,12 @@ FiniteGroupEquivariantKernel は有限直交群と対応する直交出力表現
 固定座標の動径不変共分散は既存の SingleTaskVariationalGP とも組み合わせられます。
 保存復元時はカーネル構造、コールバック、群の形状を一致させます。
 成分番号付きの入力では番号を入力変換から除外します。
+
+既存の create_model に covar_module を指定できます。Study の model に
+呼び出し可能なビルダーを渡すと、再学習ごとに新しい物理カーネルを構築できます。
+固定構造のカーネルを繰り返し学習する場合も、意図しないパラメータ共有を避けます。
+反射不変の単一出力 exact GP について条件付け・Fantasize・Factory・Study をテストします。
+離散成分付きベクトル場をそのまま通常の連続 BO の探索変数にはしません。
+
+[物理カーネル比較](../../benchmarks/surrogates/physics_kernels.py)では反射対称性が
+正しい場合と誤っている場合の予測性能を同じ観測データで評価します。

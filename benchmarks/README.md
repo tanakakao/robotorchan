@@ -135,3 +135,15 @@ revision.txt と requirements.txt を physics-discrepancy-pilot artifact に保�
 逆方向の物理式では乗法補正の補間 RMSE が小さい一方、外挿被覆率は35.4%でした。
 アフィン補正の近似物理式条件では外挿 NLPD の seed 間ばらつきが大きく、
 点推定による過信に注意が必要です。3 seed・単一合成問題の結果です。
+
+## 物理カーネルの対称性とデータ効率
+
+`python benchmarks/surrogates/physics_kernels.py --seeds 0,1,2 --budgets 4,8 --maxiter 30 --output physics-kernel-output`
+で通常 RBF GP と反射不変 GP を比較します。真の反射対称性が正しい場合と、
+奇関数成分を含む誤指定の場合を分け、正側だけで学習し正側と反射側で評価します。
+各条件で観測点・ノイズを共有し、RMSE、MAE、潜在 NLPD、95%被覆率・幅、
+正負対応点の予測平均差の RMSE を記録します。4点と8点の予算は独立の比較であり、
+同じ seed の予算間の観測集合やノイズの入れ子性は保証しません。
+対称性残差は制約充足の指標であり、誤指定条件で小さい値が正確な予測を意味しません。
+CI の physics-kernel-benchmark は48レコードを検証し、生データ・集計・paired差分を
+ログと artifact に残します。単一合成問題の予備評価であり一般的優位性は主張しません。
