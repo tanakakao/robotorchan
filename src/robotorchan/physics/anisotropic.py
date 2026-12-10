@@ -40,7 +40,7 @@ class PhysicalAnisotropicKernel(Kernel):
             or (diagonal <= 0).any()
             or (factor != factor.tril()).any()
         ):
-            raise ValueError("Local factors must be finite lower triangular with positive diagonal.")
+            raise ValueError("Local factors must be finite triangular with positive diagonal.")
         return factor @ factor.transpose(-1, -2), 2 * diagonal.log().sum(dim=-1)
 
     def forward(self, x1: Tensor, x2: Tensor, diag: bool = False, **params) -> Tensor:
