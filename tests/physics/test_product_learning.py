@@ -8,7 +8,11 @@ from gpytorch.kernels import RBFKernel, ScaleKernel
 from gpytorch.means import ZeroMean
 
 from robotorchan.models import SingleTaskVariationalGP
-from robotorchan.physics import PhysicsMean, product_expected_log_likelihood
+from robotorchan.physics import (
+    PhysicsMean,
+    multiply_correction_samples,
+    product_expected_log_likelihood,
+)
 
 
 def test_product_expected_log_likelihood_exact_moments():
@@ -64,3 +68,13 @@ def test_product_variational_objective_updates_existing_latent_gps():
     final = loss().detach()
     assert torch.isfinite(final)
     assert final < initial
+
+    g.eval()
+    d.eval()
+    query = torch.linspace(0.1, 1.0, 12, dtype=x.dtype).unsqueeze(-1)
+    with torch.no_grad():
+        pg, pd = g.model(query), d.model(query)
+        shape = torch.Size([64])
+        draws = multiply_correction_samples(pg.rsample(shape), pd.rsample(shape))
+    assert draws.shape == (64, 12)
+    assert torch.isfinite(draws).all()
