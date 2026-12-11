@@ -56,6 +56,7 @@ def test_directional_covariance_psd_and_physical_scale():
 def test_physical_mean_and_trainable_parameters():
     x = torch.tensor([[0.2], [0.6]], dtype=torch.double)
     coords = AffinePhysicsCoordinates(input_offset=1.0, input_scale=2.0, output_scale=4.0)
+
     class Law(torch.nn.Module):
         def __init__(self):
             super().__init__()

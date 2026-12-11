@@ -151,9 +151,7 @@ class DifferentialPhysicsMean(Mean):
                 u = u.detach().requires_grad_()
             value = self.base_mean(u)
             direction = direction / self.base_mean.coordinates.input_scale.to(u)
-            gradient = torch.autograd.grad(
-                value.sum() + 0 * u.sum(), u, create_graph=True
-            )[0]
+            gradient = torch.autograd.grad(value.sum() + 0 * u.sum(), u, create_graph=True)[0]
             first = (gradient * direction).sum(dim=-1)
             result = torch.where(order == 0, value, first)
             if (order == 2).any():
