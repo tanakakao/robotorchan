@@ -94,6 +94,7 @@ DEFAULT_NOTEBOOKS = [
     "92_physics_informed_foundation.ipynb",
     "93_physics_discrepancy.ipynb",
     "94_physics_kernels.ipynb",
+    "95_physics_derivatives.ipynb",
     "cross_library_comparison.ipynb",
     "concrete_strength_optimization.ipynb",
     "superconductor_composition.ipynb",

@@ -7666,6 +7666,16 @@
       "path": "docs/guide/physics_kernels.md",
       "category": "Guide",
       "reason": "Physical covariance composition and symmetry contracts."
+    },
+    {
+      "path": "docs/theory/physics_derivatives.md",
+      "category": "Theory",
+      "reason": "Joint value and derivative covariance and physical chain rule."
+    },
+    {
+      "path": "docs/guide/physics_derivatives.md",
+      "category": "Guide",
+      "reason": "Partial derivative observation encoding and native GP composition."
     }
   ],
   "status": "Documentation restructuring complete; local validation passed. Remote CI has not been run.",

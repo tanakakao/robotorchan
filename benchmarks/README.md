@@ -157,3 +157,23 @@ CI の physics-kernel-benchmark は48レコードを検証し、生データ・�
 8点の正しい対称性では反射側RMSEが0.6301から0.0443へ低下しました。
 誤った対称性ではRMSEが1.1612から0.7520へ低下する一方、95%被覆率は40%から2.5%へ
 悪化しました。制約充足と予測精度、不確実性の校正は別々に評価する必要があります。
+
+### Physics derivative pilot
+
+Run `python benchmarks/surrogates/physics_derivatives.py --output physics-derivative-output`.
+The default design uses three seeds, 4 and 8 base value observations, three
+sensitivity-noise/bias scenarios, seven methods, and two evaluation regions
+(252 records). All methods share the initial values. The first- and second-
+derivative methods use 2n and 3n scalar observations; value-only controls at
+the same row counts use additional independently sampled locations. This is
+a row-count comparison, not an equal-cost comparison. All nonphysics methods
+use zero mean; the physical mean is the known trend x. Exact models receive
+known random-noise variances, but not the additive systematic derivative
+bias. The variational comparison uses fixed value inducing points and a
+learned common Gaussian noise, so it is not an isolated approximation
+comparison. Fit time includes construction and training, excludes prediction,
+and depends on runner hardware. Latent RMSE, MAE, NLPD, 95% coverage and
+interval width use noise-free truth, not future noisy measurements.
+The CI artifact retains raw records, summaries, paired differences, revision
+and installed dependencies. This is a small synthetic pilot, not evidence
+of universal superiority or production-scale speedup.
