@@ -53,9 +53,7 @@ def test_variational_probit_objective_gradients():
     rng = torch.Generator().manual_seed(9)
     samples = torch.randn(4096, 2, dtype=mean.dtype, generator=rng)
     lower = torch.zeros_like(mean)
-    objective = probit_expected_log_likelihood(
-        mean, variance, lower, softness=0.2, samples=samples
-    )
+    objective = probit_expected_log_likelihood(mean, variance, lower, softness=0.2, samples=samples)
     assert (objective <= 0).all()
     assert objective[1] > objective[0]
     objective.sum().backward()
