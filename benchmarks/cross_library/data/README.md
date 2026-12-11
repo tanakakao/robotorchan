@@ -210,3 +210,22 @@ python -m benchmarks.cross_library.case_studies.export_wbm_screening \
 The [LPBF optical regime notebook](../../../examples/notebooks/case_studies/manufacturing/lpbf_optical_regime_active_learning.ipynb)
 and [WBM screening notebook](../../../examples/notebooks/case_studies/materials/wbm_oxide_cost_aware_screening.ipynb)
 use these bundles offline.
+
+## NASA Milling Wear catalog
+
+`nasa_milling_wear-catalog.csv.gz` retains all 146 runs with measured flank wear
+(VB) from the 167 runs in [NASA Milling Wear](https://data.nasa.gov/dataset/milling-wear).
+The data were contributed by A. Agogino and K. Goebel, BEST Lab at UC Berkeley
+(2007), to the NASA Prognostics Data Repository. NASA's data portal lists the
+U.S. government works terms. The catalog preserves case, cut sequence, original
+elapsed-time values, depth, feed, material code and measured wear.
+The source ZIP and the derived CSV checksums are pinned in the
+[catalog manifest](material-catalogs.json).
+
+```sh
+python -m benchmarks.cross_library.case_studies.export_nasa_milling mill.zip --output screening-catalogs
+```
+
+The [tool-wear notebook](../../../examples/notebooks/case_studies/manufacturing/nasa_milling_wear_temporal_learning.ipynb)
+uses the archived inspection opportunities in chronological order, with case 1–4
+as historical training tools and case 9–12 as the separate evaluation tools.
