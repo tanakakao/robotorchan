@@ -27,6 +27,13 @@ from robotorchan.physics.equations import (
 )
 from robotorchan.physics.features import DimensionlessFeatures
 from robotorchan.physics.green import GreenFunctionKernel, dirichlet_poisson_green_1d
+from robotorchan.physics.integral import (
+    combine_operator_inputs,
+    pad_operator_inputs,
+    quadrature_operator_inputs,
+    quadrature_operator_targets,
+    trapezoid_weights,
+)
 from robotorchan.physics.kernels import (
     FiniteGroupInvariantKernel,
     PhysicalFeatureKernel,
@@ -79,6 +86,7 @@ __all__ = [
     "RadialInvariantKernel",
     "SharedLatentResidualKernel",
     "SimulatorAdapter",
+    "combine_operator_inputs",
     "derivative_inputs",
     "derivative_targets",
     "differential_inputs",
@@ -91,6 +99,10 @@ __all__ = [
     "make_physics_transforms",
     "mixed_derivative_inputs",
     "multiply_correction_samples",
+    "pad_operator_inputs",
     "product_expected_log_likelihood",
+    "quadrature_operator_inputs",
+    "quadrature_operator_targets",
     "robin_operator_inputs",
+    "trapezoid_weights",
 ]
