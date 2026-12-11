@@ -9,7 +9,6 @@ from torch import Tensor
 
 from robotorchan.physics.coordinates import AffinePhysicsCoordinates
 
-
 _EMPTY_BATCH_SHAPE = torch.Size()
 
 
