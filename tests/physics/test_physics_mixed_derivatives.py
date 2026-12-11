@@ -35,6 +35,11 @@ def test_mixed_covariance_against_autograd(p, q):
         expected = (torch.autograd.grad(expected, v, create_graph=True)[0] * direction).sum()
     x = mixed_derivative_inputs(u, a, c) if p == 2 else differential_inputs(u, p, a if p else None)
     y = mixed_derivative_inputs(v, b, d) if q == 2 else differential_inputs(v, q, b if q else None)
+    if x.shape[-1] != y.shape[-1]:
+        if p != 2:
+            x = extend_differential_inputs(x, 2)
+        if q != 2:
+            y = extend_differential_inputs(y, 2)
     torch.testing.assert_close(kernel(x, y).to_dense().squeeze(), expected)
     torch.testing.assert_close(kernel(x, y, diag=True).squeeze(), expected)
 
