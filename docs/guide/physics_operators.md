@@ -139,3 +139,13 @@ Study の callable model builder は値観測履歴と固定の方程式観測�
 ADF・厳密有限等式・棄却サンプリングは有限 joint posterior の
 後処理であり、一般の BO acquisition にそのまま差し替え可能な
 非ガウス Model/Posterior を提供するものではありません。
+
+## 実行例と比較評価
+
+[Notebook 96](../../examples/notebooks/96_physics_operators.ipynb) は一次元
+Poisson 境界値問題、総量観測、有限厳密等式、ADF と切断サンプルを扱います。
+[比較評価](../../benchmarks/README.md) は通常の値観測、曲率観測、
+単調性の符号観測、両者の組合せを比較します。
+誤った曲率と誤った単調性の条件を分け、真の方程式に対する残差、
+潜在値の予測精度、被覆率、平均微分の負値率を評価します。
+有限点の負値率は全域の確率的な制約充足率とは異なります。

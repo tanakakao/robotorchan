@@ -177,3 +177,22 @@ interval width use noise-free truth, not future noisy measurements.
 The CI artifact retains raw records, summaries, paired differences, revision
 and installed dependencies. This is a small synthetic pilot, not evidence
 of universal superiority or production-scale speedup.
+
+### Physics operator pilot
+
+Run `python benchmarks/surrogates/physics_operators.py --output physics-operator-output`.
+Three seeds, two base value budgets (4, 8), three scenarios and five methods
+produce 90 records. All methods use the same operator kernel and initial
+noisy value observations. Controls use n or 2n value rows; equation methods
+add n finite curvature observations with noise standard deviation 0.15.
+Shape methods apply n soft derivative sign observations by ADF (slack
+standard deviation 1.0) after Gaussian training. Correct physics, biased
+curvature and a genuinely nonmonotone truth are separate conditions.
+The latter retains the correct curvature but supplies a false monotone prior.
+Report latent RMSE, NLPD, 95% coverage and width, true-equation residual RMSE
+and fraction of grid locations with negative posterior mean derivative.
+That fraction is not posterior joint feasibility or a violation of the true
+physics in the nonmonotone scenario. Fit time excludes ADF and prediction.
+Additional physical information is not equivalent to additional experimental
+cost. The pilot is a one-dimensional synthetic problem, not a general PDE
+benchmark. CI saves raw, summary, paired comparisons, revision and environment.
