@@ -38,10 +38,7 @@ class _SpatialAcquisition(AcquisitionFunction):
         self.derivative = derivative
 
     def forward(self, x):
-        if self.derivative:
-            rows = local_operator_inputs(x, gradient=x.new_ones(1))
-        else:
-            rows = _values(x)
+        rows = local_operator_inputs(x, gradient=x.new_ones(1)) if self.derivative else _values(x)
         return self.acquisition(rows)
 
 
