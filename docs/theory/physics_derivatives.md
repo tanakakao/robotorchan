@@ -78,9 +78,9 @@ $$
 α=−r^T a、β=r^T b、A=a^T a、B=b^T b、C=a^T b とすると、
 一次同士の共分散は (αβ+C)k、二階同士は
 
-$
+$$
 [(\alpha^2-A)(\beta^2-B)+4C\alpha\beta+2C^2]k
-$
+$$
 
 となる。値から二階までの各組合せは同じ基礎過程の微分であるため
 半正定値性を保つ。二階方向微分には十分な四階共分散微分が必要である。
@@ -104,14 +104,14 @@ g に適用したものとなる。残差過程の共分散も同じ作用素で
 α=−r^T a、γ=−r^T c、β=r^T b、η=r^T d とおく。
 二階同士の共分散は
 
-$
+$$
 \begin{aligned}
 D_aD_cD_b'D_d'k/k={}&(\alpha\gamma-a^Tc)(\beta\eta-b^Td)\\
 &+(a^Tb)\gamma\eta+(a^Td)\gamma\beta\\
 &+(c^Tb)\alpha\eta+(c^Td)\alpha\beta\\
 &+(a^Tb)(c^Td)+(a^Td)(c^Tb).
 \end{aligned}
-$
+$$
 
 同一方向を代入すれば二階方向微分に一致する。
 混合偏微分は a,c を異なる座標軸とする特殊例である。
@@ -136,11 +136,11 @@ Var[Lf(x) | データ] を評価できる。ただし関数値と偏微分では
 物理単位が異なる。異なる観測種別の選択には共通の意思決定目標が必要である。
 例えば潜在関数値の分散減少は、追加観測 Lf(x) の雑音分散を τ² とすると
 
-$
+$$
 \Delta V(u;x,L)=
 \frac{\operatorname{Cov}(f(u),Lf(x)\mid\mathcal D)^2}
 {\operatorname{Var}(Lf(x)\mid\mathcal D)+\tau^2}.
-$
+$$
 
 この式はガウス条件付き分布から得られる。
 観測種別自身の分散最大化とは異なる基準である。

@@ -1,7 +1,7 @@
 # Physics-informed extension: design and roadmap
 
-Status: Phase 4 implementation accepted on tested PR head; merge pending.
-Phases 2 and 3 are merged into main.
+Status: Phase 5 implementation accepted on tested PR head; merge pending.
+Phases 2 through 4 are merged into main.
 Audited main commit: e01de9725cda3b0f08cdc79914608f48d85562f5.
 
 ## Existing interfaces and reuse (Phase 1 baseline)
@@ -191,6 +191,68 @@ experience. Start by auditing native derivative kernels and their output orderin
 then implement mixed function/partial-derivative observations only where needed.
 Validate chain-rule scaling, joint covariance blocks, missing observations,
 PSD, fit/posterior and prediction/decision compatibility before claiming support.
+
+
+## Phase 5 acceptance record
+
+Verified PR #2135 head: 32b7361fa3d405cdb506b41e03451d1d2d6b0914.
+CI run 48717715852: all 24 jobs successful, including Python 3.11–3.13.
+Python 3.13 core suite: 5312 passed, 19 skipped, no failures.
+Documentation links run 48717715761 and Notebook schema run 48717715775 succeeded.
+Default notebook job 149756236914 executed Notebook 95 successfully.
+Physics derivative job 149756236549 verified all 252 expected records.
+
+| Acceptance item | Implementation and evidence |
+| --- | --- |
+| Native first partial covariance | DerivativeObservationKernel selects RBFKernelGrad and Matern52KernelGrad rows; analytic, batch, PSD and gradient tests |
+| Missing observations and known noise | Indexed rows; omit missing rows; explicit per-row variance in exact GP |
+| Physical units | derivative_targets and fixed affine chain rule; no transform of observation metadata |
+| First and second directional covariance | DirectionalDerivativeRBFKernel; all nine order pairs checked against automatic differentiation |
+| Mixed second derivatives | Two physical directions; extended rows; analytic covariance, PSD and posterior Hessian checks |
+| Gray-box derivative mean | DifferentialPhysicsMean reuses PhysicsMean; parameter gradients, no_grad prediction and physical scaling |
+| Variational inference | Existing SingleTaskVariationalGP with fixed value inducing points and minibatch ELBO; first-order tests and second-order pilot |
+| Native decisions | Existing create_model, create_optimizer, qLogEI and qPosteriorVariance with fixed observation metadata; value-only Study history plus fixed auxiliary sensitivities |
+| Conditioning and fantasy | Tested single-output exact GP with known row noise and partial derivative observations |
+| Documentation | Derivative Theory, Guide, executed Notebook 95 |
+| Comparative evaluation | Seven methods, two budgets, three noise/bias scenarios and three seeds; 252 records |
+
+The validated pilot summary and provenance manifest are archived under
+benchmarks/surrogates/results/physics_derivatives/. Raw and paired records,
+dependency snapshot and revision remain in the referenced CI artifact; they
+are not copied into the repository. At base budget eight, accurate sensitivity
+data improved mean extrapolation RMSE relative to the 24-row value-only GP
+from 0.253468 to 0.040086 (second-order) and 0.027044 (with physical mean).
+Latent 95% coverage increased from 62.5% to 100% for both. With systematic
+derivative bias, the corresponding coverages collapsed to 1.25% and 0%,
+and interpolation RMSE was 0.093577 and 0.093313 versus 0.014388 for the
+24-row value-only control. The tested SVGP achieved 0.244143 interpolation
+RMSE and 0.045691 extrapolation RMSE in the accurate scenario, with 100%
+coverage; this is not evidence of well-calibrated or superior sparse inference.
+Its common learned noise differs from the exact GP's known row-specific noise.
+Small-problem fit times are not a scalability benchmark. Equal scalar
+observation counts do not imply equal experimental costs. No general
+superiority or closed-loop BO/AL performance claim follows from this pilot.
+
+Acceptance boundaries: scalar latent Gaussian responses and fixed affine
+coordinates; first partials for RBF and Matern 5/2, arbitrary first and
+bilinear second directional observations for RBF only. All rows of a GP
+must have the same encoding width, and metadata are not continuous decision
+variables. Physical means must be differentiable and row-independent;
+inference_mode, multiplicative and stochastic physical derivative models,
+higher-than-second derivative observations and arbitrary kernel differentiation
+are not established. Fixed inducing points with common Gaussian noise are
+supported in the tested cases; learnable spatial-only inducing points and
+heteroscedastic variational likelihoods are not implemented. Study evidence
+is limited to maximizing function values with fixed auxiliary sensitivity
+data; no automatic derivative-history management, asynchronous pending,
+or cross-observation information-gain acquisition is claimed. Dense covariance
+costs remain; the native first-partial selector materializes complete blocks.
+No new dependency, GP class, Factory, Study or optimizer was introduced.
+
+Phase 6 should reuse these differential covariance and coordinate contracts
+for general linear operators, representative ODE/PDE and boundary observations.
+Distinguish exact structural constraints from finite virtual observations and
+soft approximations. Do not interpret this acceptance as a general PDE solver.
 
 ## Reading baseline
 
