@@ -64,9 +64,7 @@ def run(seed, n, maxiter, epochs):
             train_x, train_y, noise = map(torch.cat, (parts, targets, variances))
             kernel = DirectionalDerivativeRBFKernel(1)
             if method == "physics":
-                mean = DifferentialPhysicsMean(
-                    lambda u: u[..., 0], spatial_dim=1, directional=True
-                )
+                mean = DifferentialPhysicsMean(lambda u: u[..., 0], spatial_dim=1, directional=True)
             else:
                 mean = ZeroMean()
         start = time.perf_counter()
