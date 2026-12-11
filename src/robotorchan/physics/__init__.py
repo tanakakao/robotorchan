@@ -8,6 +8,11 @@ from robotorchan.physics.derivatives import (
     derivative_inputs,
     derivative_targets,
 )
+from robotorchan.physics.differential import (
+    DifferentialPhysicsMean,
+    DirectionalDerivativeRBFKernel,
+    differential_inputs,
+)
 from robotorchan.physics.discrepancy import (
     AffinePhysicalLaw,
     ModulatedResidualKernel,
@@ -42,7 +47,9 @@ __all__ = [
     "CurlFreeRBFKernel",
     "DerivativeConstantMean",
     "DerivativeObservationKernel",
+    "DifferentialPhysicsMean",
     "DimensionlessFeatures",
+    "DirectionalDerivativeRBFKernel",
     "DivergenceFreeRBFKernel",
     "FiniteGroupEquivariantKernel",
     "FiniteGroupInvariantKernel",
@@ -60,6 +67,7 @@ __all__ = [
     "SimulatorAdapter",
     "derivative_inputs",
     "derivative_targets",
+    "differential_inputs",
     "dirichlet_poisson_green_1d",
     "independent_product_moments",
     "make_physics_transforms",
