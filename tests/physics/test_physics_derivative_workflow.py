@@ -96,7 +96,7 @@ def test_derivative_native_study_with_auxiliary_sensitivities():
     for _ in range(4):
         trial = study.ask()
         assert set(trial.params) == {"x"}
-        study.tell(trial, -(trial.params["x"] - 0.6) ** 2)
+        study.tell(trial, -((trial.params["x"] - 0.6) ** 2))
     assert len(study.trials) == 4
     assert all(trial.state is TrialState.COMPLETE for trial in study.trials)
     assert study.best_value <= 0
