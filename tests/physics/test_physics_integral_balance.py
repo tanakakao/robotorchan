@@ -40,7 +40,8 @@ def test_quadrature_physical_units_and_flux():
     torch.testing.assert_close(mean(integral), target.squeeze(-1))
     torch.testing.assert_close(noise, physical.new_tensor([[0.01]]))
     flux = quadrature_operator_inputs(nodes, weights, directions=torch.ones_like(nodes))
-    target, _ = quadrature_operator_targets(physical.new_tensor([[2.0]]), weights, coords, flux=True)
+    flux_value = physical.new_tensor([[2.0]])
+    target, _ = quadrature_operator_targets(flux_value, weights, coords, flux=True)
     torch.testing.assert_close(mean(flux), target.squeeze(-1))
 
 
