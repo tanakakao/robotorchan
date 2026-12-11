@@ -1,6 +1,11 @@
 """Composable physical knowledge for existing probabilistic models."""
 
 from robotorchan.physics.anisotropic import PhysicalAnisotropicKernel
+from robotorchan.physics.constrained_gaussian import (
+    condition_gaussian_equalities,
+    probit_expected_log_likelihood,
+    sample_truncated_gaussian,
+)
 from robotorchan.physics.coordinates import AffinePhysicsCoordinates, make_physics_transforms
 from robotorchan.physics.derivatives import (
     DerivativeConstantMean,
@@ -92,6 +97,7 @@ __all__ = [
     "SharedLatentResidualKernel",
     "SimulatorAdapter",
     "combine_operator_inputs",
+    "condition_gaussian_equalities",
     "condition_gaussian_inequalities",
     "derivative_inputs",
     "derivative_targets",
@@ -108,9 +114,11 @@ __all__ = [
     "mixed_derivative_inputs",
     "multiply_correction_samples",
     "pad_operator_inputs",
+    "probit_expected_log_likelihood",
     "product_expected_log_likelihood",
     "quadrature_operator_inputs",
     "quadrature_operator_targets",
     "robin_operator_inputs",
+    "sample_truncated_gaussian",
     "trapezoid_weights",
 ]
