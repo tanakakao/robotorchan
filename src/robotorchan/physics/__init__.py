@@ -27,6 +27,11 @@ from robotorchan.physics.equations import (
 )
 from robotorchan.physics.features import DimensionlessFeatures
 from robotorchan.physics.green import GreenFunctionKernel, dirichlet_poisson_green_1d
+from robotorchan.physics.inequalities import (
+    condition_gaussian_inequalities,
+    inequality_probability,
+    linearize_scalar_constraint,
+)
 from robotorchan.physics.integral import (
     combine_operator_inputs,
     pad_operator_inputs,
@@ -87,13 +92,16 @@ __all__ = [
     "SharedLatentResidualKernel",
     "SimulatorAdapter",
     "combine_operator_inputs",
+    "condition_gaussian_inequalities",
     "derivative_inputs",
     "derivative_targets",
     "differential_inputs",
     "dirichlet_poisson_green_1d",
     "extend_differential_inputs",
     "independent_product_moments",
+    "inequality_probability",
     "linear_operator_inputs",
+    "linearize_scalar_constraint",
     "local_operator_inputs",
     "local_operator_targets",
     "make_physics_transforms",
