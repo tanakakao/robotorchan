@@ -12,6 +12,8 @@ from robotorchan.physics.differential import (
     DifferentialPhysicsMean,
     DirectionalDerivativeRBFKernel,
     differential_inputs,
+    extend_differential_inputs,
+    mixed_derivative_inputs,
 )
 from robotorchan.physics.discrepancy import (
     AffinePhysicalLaw,
@@ -69,8 +71,10 @@ __all__ = [
     "derivative_targets",
     "differential_inputs",
     "dirichlet_poisson_green_1d",
+    "extend_differential_inputs",
     "independent_product_moments",
     "make_physics_transforms",
+    "mixed_derivative_inputs",
     "multiply_correction_samples",
     "product_expected_log_likelihood",
 ]

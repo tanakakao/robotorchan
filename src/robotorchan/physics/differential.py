@@ -38,6 +38,18 @@ def differential_inputs(x: Tensor, order: int, direction: Tensor | None = None) 
     return torch.cat([x, x.new_full((*x.shape[:-1], 1), order), direction], dim=-1)
 
 
+def mixed_derivative_inputs(x: Tensor, first: Tensor, second: Tensor) -> Tensor:
+    """Encode a single mixed second directional observation D_first D_second f.
+
+    The extended layout appends a second direction to the ordinary order-two
+    row. Both directions are physical vectors; no synthetic observations or
+    independent noise assumptions are introduced.
+    """
+    left = differential_inputs(x, 2, first)
+    right = differential_inputs(x, 2, second)
+    return torch.cat([left, right[..., x.shape[-1] + 1 :]], dim=-1)
+
+
 def _split(x: Tensor, spatial_dim: int) -> tuple[Tensor, Tensor, Tensor]:
     if x.shape[-1] != 2 * spatial_dim + 1:
         raise ValueError("Expected spatial coordinates, order and direction.")
@@ -53,8 +65,31 @@ def _split(x: Tensor, spatial_dim: int) -> tuple[Tensor, Tensor, Tensor]:
     return u, order, direction
 
 
+def _split_extended(x: Tensor, spatial_dim: int) -> tuple[Tensor, Tensor, Tensor, Tensor]:
+    """Read ordinary or extended directional rows, with two directions."""
+    if x.shape[-1] == 2 * spatial_dim + 1:
+        u, order, a = _split(x, spatial_dim)
+        return u, order, a, a
+    if x.shape[-1] != 3 * spatial_dim + 1:
+        raise ValueError("Expected ordinary or extended differential input.")
+    u, order, a = _split(x[..., : 2 * spatial_dim + 1], spatial_dim)
+    b = x[..., 2 * spatial_dim + 1 :]
+    if not torch.isfinite(b).all():
+        raise ValueError("Second direction must be finite.")
+    if ((b == 0).all(dim=-1) != (order != 2)).any():
+        raise ValueError("Only second-order rows require a nonzero second direction.")
+    return u, order, a, b
+
+
+def extend_differential_inputs(x: Tensor, spatial_dim: int) -> Tensor:
+    """Make ordinary directional rows compatible with mixed-derivative rows."""
+    u, order, direction = _split(x, spatial_dim)
+    second = torch.where(order.unsqueeze(-1) == 2, direction, torch.zeros_like(u))
+    return torch.cat([x, second], dim=-1)
+
+
 class DirectionalDerivativeRBFKernel(Kernel):
-    """Analytic covariance for value, first and repeated second directional rows.
+    """Analytic covariance for value, first and mixed second directional rows.
 
     Directions are in physical coordinates; spatial inputs are in model
     coordinates. Covariances are in common standardized output units.
@@ -77,29 +112,38 @@ class DirectionalDerivativeRBFKernel(Kernel):
     def forward(self, x1: Tensor, x2: Tensor, diag: bool = False, **params) -> Tensor:
         if params.get("last_dim_is_batch", False):
             raise ValueError("Directional derivatives require full spatial inputs.")
-        u, p, a = _split(x1, self.spatial_dim)
-        v, q, b = _split(x2, self.spatial_dim)
+        u, p, a, c = _split_extended(x1, self.spatial_dim)
+        v, q, b, d = _split_extended(x2, self.spatial_dim)
         scale = self.coordinates.input_scale.to(u)
         if scale.ndim and scale.numel() != self.spatial_dim:
             raise ValueError("Input scale dimension does not match.")
         length = self.base_kernel.lengthscale
         a, b = a / scale / length, b / scale / length
+        c, d = c / scale / length, d / scale / length
         u, v = u / length, v / length
         if not diag:
             u, v = u.unsqueeze(-2), v.unsqueeze(-3)
             a, b = a.unsqueeze(-2), b.unsqueeze(-3)
+            c, d = c.unsqueeze(-2), d.unsqueeze(-3)
             p, q = p.unsqueeze(-1), q.unsqueeze(-2)
         r = u - v
         alpha = -(r * a).sum(dim=-1)
         beta = (r * b).sum(dim=-1)
-        aa = a.square().sum(dim=-1)
-        bb = b.square().sum(dim=-1)
+        gamma = -(r * c).sum(dim=-1)
+        eta = (r * d).sum(dim=-1)
+        ac = (a * c).sum(dim=-1)
+        bd = (b * d).sum(dim=-1)
         ab = (a * b).sum(dim=-1)
-        a2, b2 = alpha.square() - aa, beta.square() - bb
+        ad = (a * d).sum(dim=-1)
+        cb = (c * b).sum(dim=-1)
+        cd = (c * d).sum(dim=-1)
+        a2, b2 = alpha * gamma - ac, beta * eta - bd
+        cross = a2 * b2 + ab * gamma * eta + ad * gamma * beta
+        cross = cross + cb * alpha * eta + cd * alpha * beta + ab * cd + ad * cb
         terms = (
             (torch.ones_like(alpha + beta), beta, b2),
-            (alpha, alpha * beta + ab, alpha * b2 + 2 * ab * beta),
-            (a2, a2 * beta + 2 * ab * alpha, a2 * b2 + 4 * ab * alpha * beta + 2 * ab.square()),
+            (alpha, alpha * beta + ab, alpha * b2 + ab * eta + ad * beta),
+            (a2, a2 * beta + ab * gamma + cb * alpha, cross),
         )
         polynomial = torch.zeros_like(alpha + beta)
         for i, row in enumerate(terms):
@@ -112,7 +156,7 @@ class DifferentialPhysicsMean(Mean):
     """Apply the same observation operator to a differentiable physical mean.
 
     By default use the original partial-index encoding. Set directional=True
-    for value, first and repeated second directional observations.
+    for value, first and mixed second directional observations.
     The physical function must act independently on each input row.
     """
 
@@ -133,7 +177,7 @@ class DifferentialPhysicsMean(Mean):
 
     def forward(self, x: Tensor) -> Tensor:
         if self.directional:
-            u, order, direction = _split(x, self.spatial_dim)
+            u, order, direction, second_direction = _split_extended(x, self.spatial_dim)
         else:
             from robotorchan.physics.derivatives import derivative_inputs
 
@@ -143,6 +187,7 @@ class DifferentialPhysicsMean(Mean):
             index = derivative_inputs(u, x[..., -1])[..., -1].long()
             order = (index != 0).long()
             direction = torch.nn.functional.one_hot(index, self.spatial_dim + 1)[..., 1:].to(x)
+            second_direction = direction
         if not (order != 0).any():
             return self.base_mean(u)
         retain = torch.is_grad_enabled()
@@ -158,6 +203,7 @@ class DifferentialPhysicsMean(Mean):
                 second_gradient = torch.autograd.grad(
                     first.sum() + 0 * u.sum(), u, create_graph=retain
                 )[0]
-                second = (second_gradient * direction).sum(dim=-1)
+                second_direction = second_direction / self.base_mean.coordinates.input_scale.to(u)
+                second = (second_gradient * second_direction).sum(dim=-1)
                 result = torch.where(order == 2, second, result)
         return result if retain else result.detach()
