@@ -28,6 +28,11 @@ from robotorchan.physics.kernels import (
     PhysicalGibbsKernel,
 )
 from robotorchan.physics.means import PhysicsMean
+from robotorchan.physics.operators import (
+    LinearOperatorKernel,
+    LinearOperatorMean,
+    linear_operator_inputs,
+)
 from robotorchan.physics.parameters import PhysicalParameter
 from robotorchan.physics.simulator import SimulatorAdapter
 from robotorchan.physics.stochastic import (
@@ -56,6 +61,8 @@ __all__ = [
     "FiniteGroupEquivariantKernel",
     "FiniteGroupInvariantKernel",
     "GreenFunctionKernel",
+    "LinearOperatorKernel",
+    "LinearOperatorMean",
     "ModulatedResidualKernel",
     "PhysicalAnisotropicKernel",
     "PhysicalCovarianceKernel",
@@ -73,6 +80,7 @@ __all__ = [
     "dirichlet_poisson_green_1d",
     "extend_differential_inputs",
     "independent_product_moments",
+    "linear_operator_inputs",
     "make_physics_transforms",
     "mixed_derivative_inputs",
     "multiply_correction_samples",

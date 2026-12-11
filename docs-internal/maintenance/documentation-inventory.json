@@ -7676,6 +7676,16 @@
       "path": "docs/guide/physics_derivatives.md",
       "category": "Guide",
       "reason": "Partial derivative observation encoding and native GP composition."
+    },
+    {
+      "path": "docs/theory/physics_operators.md",
+      "category": "Theory",
+      "reason": "Finite linear observation operators and differential equation conditioning."
+    },
+    {
+      "path": "docs/guide/physics_operators.md",
+      "category": "Guide",
+      "reason": "Linear operator composition, packed observation rows and boundary conditions."
     }
   ],
   "status": "Documentation restructuring complete; local validation passed. Remote CI has not been run.",

@@ -1,7 +1,6 @@
 # Physics-informed extension: design and roadmap
 
-Status: Phase 5 implementation accepted on tested PR head; merge pending.
-Phases 2 through 4 are merged into main.
+Status: Phase 6 implementation started; Phases 2 through 5 are merged into main.
 Audited main commit: e01de9725cda3b0f08cdc79914608f48d85562f5.
 
 ## Existing interfaces and reuse (Phase 1 baseline)
@@ -253,6 +252,19 @@ Phase 6 should reuse these differential covariance and coordinate contracts
 for general linear operators, representative ODE/PDE and boundary observations.
 Distinguish exact structural constraints from finite virtual observations and
 soft approximations. Do not interpret this acceptance as a general PDE solver.
+
+## Phase 6 implementation scope
+
+Start with finite linear observations of one scalar latent field, composed
+from the existing differential kernel and mean. Each row represents one
+weighted sum, possibly across distinct points, with its own noise variance.
+Use fixed term counts and explicit zero-weight padding. Do not split one
+measured residual into independent synthetic observations. Operator
+coefficients are supplied in physical units with a common response scale.
+A zero mean or correctly transformed operator mean is required. Subsequent
+work covers representative PDE and boundary helpers, quadrature and
+conservation, shape constraints and uncertainty semantics. Distinguish
+soft finite observations from globally exact constraints.
 
 ## Reading baseline
 
