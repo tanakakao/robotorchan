@@ -20,6 +20,11 @@ from robotorchan.physics.discrepancy import (
     ModulatedResidualKernel,
     PhysicalCovarianceKernel,
 )
+from robotorchan.physics.equations import (
+    local_operator_inputs,
+    local_operator_targets,
+    robin_operator_inputs,
+)
 from robotorchan.physics.features import DimensionlessFeatures
 from robotorchan.physics.green import GreenFunctionKernel, dirichlet_poisson_green_1d
 from robotorchan.physics.kernels import (
@@ -81,8 +86,11 @@ __all__ = [
     "extend_differential_inputs",
     "independent_product_moments",
     "linear_operator_inputs",
+    "local_operator_inputs",
+    "local_operator_targets",
     "make_physics_transforms",
     "mixed_derivative_inputs",
     "multiply_correction_samples",
     "product_expected_log_likelihood",
+    "robin_operator_inputs",
 ]
