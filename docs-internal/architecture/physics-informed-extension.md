@@ -340,3 +340,36 @@ constraint implementation as a general inverse-problem solver.
 - Brunton, Proctor and Kutz (2016), Discovering governing equations from data by sparse identification of nonlinear dynamical systems, DOI 10.1073/pnas.1517384113.
 
 These are foundational reading candidates; method-level literature verification is required before implementing each phase. This design does not assert that all proposed methods are currently supported.
+
+
+## Phase 7 acceptance
+
+The calibration core and its tests, Notebook 97, and the paired 96-record
+linear Gaussian pilot passed all 26 CI jobs at revision
+`1a48e6cb6c8811899caa81690a4d8e50d105fc48`
+([run 49000438427](https://github.com/tanakakao/robotorchan/actions/runs/49000438427)).
+The public API covers Gaussian likelihood, MAP, Laplace, random-walk
+Metropolis, diagonal VI, joint physical/discrepancy parameter inference,
+local mean sensitivity, prior sensitivity, predictive mixture moments and
+sampling. PhysicalParameter transformations are functional and include
+raw-coordinate prior Jacobians. Numerical prediction jitter is explicit.
+
+The acceptance scope is scalar Gaussian calibration with caller-provided
+differentiable callbacks for gradient-based methods, and dense covariance.
+The benchmark uses known covariance hyperparameters and a linear physical
+model; it does not validate general nonlinear or joint hyperparameter recovery.
+Local identifiability, prior sensitivity and joint discrepancy gradients
+are covered by focused tests, not a separate multi-seed campaign.
+Classical split R-hat is a diagnostic, not convergence certification.
+HMC/NUTS, full covariance VI, generic non-Gaussian likelihoods, and a
+BoTorch model representing the complete calibration mixture are outside
+this acceptance scope. The native BO/AL integration tests use a plug-in
+physical mean and do not propagate full parameter uncertainty into acquisition.
+
+See the [calibration guide](../../docs/guide/physics_calibration.md),
+[theory](../../docs/theory/physics_calibration.md),
+[Notebook 97](../../examples/notebooks/97_physics_calibration.ipynb) and
+[benchmark summary](../../benchmarks/surrogates/results/physics_calibration/summary.csv).
+Phase 7 is eligible for merge after final documentation-only changes pass CI.
+Phase 8 should reuse existing multi-fidelity GP and acquisition interfaces
+rather than create a parallel calibration-specific optimization framework.
