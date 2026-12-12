@@ -204,3 +204,15 @@ are clipped to zero; larger defects raise. All methods use the same rule.
 Raw records include psd_atol and psd_correction; summaries include the
 spectral norm of the correction. This is a numerical safeguard, not an
 additional observation-noise term or relaxation of an exact constraint.
+
+The verified first result is archived in
+[summary.csv](surrogates/results/physics_operators/summary.csv) and
+[manifest.json](surrogates/results/physics_operators/manifest.json).
+[CI run 48914898656](https://github.com/tanakakao/robotorchan/actions/runs/48914898656)
+validated 90 raw records and 240 summary rows. Raw and paired records remain
+in the original artifact, not in this commit. With eight base observations
+and correct physics, equation-plus-shape RMSE was 0.018724 versus 0.070917
+for the 16-value control; coverage was 100% versus 75.6%.
+Wrong curvature reduced equation-plus-shape coverage to 20.3%, despite zero
+negative mean-derivative rate. This illustrates the need to evaluate
+misspecified physics and calibration separately from constraint satisfaction.
