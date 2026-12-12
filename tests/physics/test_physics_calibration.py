@@ -3,6 +3,8 @@ import torch
 from torch.distributions import MultivariateNormal
 
 from robotorchan.physics.calibration import (
+    GaussianCalibration,
+    calibration_identifiability,
     calibration_laplace,
     fit_calibration_map,
     fit_calibration_variational,
@@ -97,3 +99,52 @@ def test_variational_gaussian_moments():
     torch.testing.assert_close(result.posterior.stddev, scale, atol=0.15, rtol=0)
     assert result.elbo_history.shape == (500,)
     assert torch.isfinite(result.elbo_history).all()
+
+
+def test_joint_calibration_and_conditional_prediction():
+    x = torch.tensor([[0.0], [1.0]], dtype=torch.double)
+    y = torch.tensor([2.0, 3.0], dtype=x.dtype)
+    theta = torch.tensor([1.0, 0.0], dtype=x.dtype, requires_grad=True)
+
+    def physical_model(inputs, params):
+        return params[0] * inputs[:, 0]
+
+    def kernel(left, right, params):
+        distance = (left - right.mT).square()
+        return params[1].exp() * (-distance / 2).exp()
+
+    calibration = GaussianCalibration(
+        x, y, physical_model, kernel, 0.2, lambda t: -t.square().sum() / 2
+    )
+    cov = kernel(x, x, theta)
+    total = cov + 0.2 * torch.eye(2, dtype=x.dtype)
+    mean = physical_model(x, theta)
+    expected = MultivariateNormal(mean, total).log_prob(y) - theta.square().sum() / 2
+    torch.testing.assert_close(calibration(theta), expected)
+    gradient = torch.autograd.grad(calibration(theta), theta)[0]
+    assert torch.isfinite(gradient).all()
+    assert (gradient.abs() > 1e-6).all()
+    prediction = calibration.conditional_prediction(x, theta)
+    torch.testing.assert_close(prediction.mean, mean + cov @ torch.linalg.solve(total, y - mean))
+    expected_covariance = cov - cov @ torch.linalg.solve(total, cov)
+    torch.testing.assert_close(prediction.covariance_matrix, expected_covariance)
+
+
+def test_identifiability_detects_confounded_parameters():
+    theta = torch.ones(2, dtype=torch.double)
+    x = torch.arange(1, 4, dtype=theta.dtype)
+    result = calibration_identifiability(lambda t: x * t.sum(), theta)
+    assert result.rank == 1
+    assert torch.isinf(result.condition_number)
+    torch.testing.assert_close(
+        result.right_singular_vectors[-1].sum(), theta.new_tensor(0.0), atol=1e-8, rtol=0
+    )
+
+
+def test_identifiability_whitened_full_rank():
+    theta = torch.ones(2, dtype=torch.double)
+    covariance = torch.diag(theta.new_tensor([4.0, 1.0]))
+    result = calibration_identifiability(lambda t: t, theta, covariance=covariance)
+    assert result.rank == 2
+    torch.testing.assert_close(result.singular_values, theta.new_tensor([1.0, 0.5]))
+    torch.testing.assert_close(result.condition_number, theta.new_tensor(2.0))
