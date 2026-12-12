@@ -1,16 +1,20 @@
 import pytest
 import torch
+from gpytorch.priors import GammaPrior
 from torch.distributions import MultivariateNormal
 
 from robotorchan.physics.calibration import (
     GaussianCalibration,
     calibration_identifiability,
     calibration_laplace,
+    calibration_predictive_moments,
+    calibration_prior_sensitivity,
     fit_calibration_map,
     fit_calibration_variational,
     gaussian_calibration_log_likelihood,
     sample_calibration_mcmc,
 )
+from robotorchan.physics.parameters import PhysicalParameter
 
 
 def test_linear_gaussian_calibration():
@@ -148,3 +152,53 @@ def test_identifiability_whitened_full_rank():
     assert result.rank == 2
     torch.testing.assert_close(result.singular_values, theta.new_tensor([1.0, 0.5]))
     torch.testing.assert_close(result.condition_number, theta.new_tensor(2.0))
+
+
+def test_predictive_total_covariance():
+    samples = torch.tensor([[[-1.0], [1.0]]], dtype=torch.double)
+    covariance = torch.eye(2, dtype=samples.dtype) * 0.5
+
+    def predict(theta):
+        return MultivariateNormal(theta.expand(2), covariance)
+
+    result = calibration_predictive_moments(predict, samples)
+    torch.testing.assert_close(result.mean, torch.zeros(2, dtype=samples.dtype))
+    torch.testing.assert_close(result.conditional_covariance, covariance)
+    torch.testing.assert_close(result.parameter_covariance, torch.ones_like(covariance))
+    torch.testing.assert_close(result.covariance_matrix, covariance + 1)
+
+
+def test_prior_sensitivity_analytic_modes():
+    initial = torch.zeros(1, dtype=torch.double)
+
+    def likelihood(theta):
+        return -0.5 * (theta - 2).square().sum()
+
+    results = calibration_prior_sensitivity(
+        likelihood,
+        [lambda t: -0.5 * t.square().sum(), lambda t: -1.5 * t.square().sum()],
+        initial,
+    )
+    torch.testing.assert_close(results[0].mode, initial + 1)
+    torch.testing.assert_close(results[1].mode, initial + 0.5)
+
+
+def test_physical_parameter_raw_prior_jacobian():
+    parameter = PhysicalParameter(
+        torch.tensor(1.0, dtype=torch.double),
+        trainable=True,
+        lower=0.0,
+        prior=GammaPrior(2.0, 1.0),
+    ).double()
+    raw = torch.tensor(0.3, dtype=torch.double, requires_grad=True)
+    original = parameter.value.detach().clone()
+    value = parameter.value_from_raw(raw)
+    expected = parameter.physical_prior.log_prob(value) + torch.nn.functional.logsigmoid(raw)
+    actual = parameter.raw_log_prior(raw)
+    torch.testing.assert_close(actual, expected)
+    torch.testing.assert_close(
+        torch.autograd.grad(actual, raw)[0], torch.autograd.grad(expected, raw)[0]
+    )
+    with torch.no_grad():
+        torch.testing.assert_close(parameter.raw_log_prior(raw.detach()), expected.detach())
+    torch.testing.assert_close(parameter.value, original)
