@@ -34,9 +34,7 @@ def test_multifidelity_physics_mean(linear_truncated):
 
 
 def test_mixed_multifidelity_physics_mean():
-    x = torch.tensor(
-        [[0.1, 0.0, 0.2], [0.5, 1.0, 0.5], [0.9, 0.0, 1.0]], dtype=torch.double
-    )
+    x = torch.tensor([[0.1, 0.0, 0.2], [0.5, 1.0, 0.5], [0.9, 0.0, 1.0]], dtype=torch.double)
 
     def physical(inputs):
         return inputs[..., 0] + inputs[..., 1] * 0.2 + (1 - inputs[..., 2]) * 0.3
