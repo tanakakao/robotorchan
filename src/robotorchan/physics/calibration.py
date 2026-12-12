@@ -209,3 +209,117 @@ def fit_calibration_variational(
         history.append(elbo.detach())
     posterior = MultivariateNormal(loc.detach(), scale_tril=torch.diag(log_scale.detach().exp()))
     return CalibrationVIResult(posterior, torch.stack(history))
+
+
+class GaussianCalibration:
+    """Marginalize a zero-mean GP discrepancy while inferring its hyperparameters.
+
+    The caller supplies a physical mean, a discrepancy covariance (for example
+    from a GPyTorch kernel), and a joint prior in explicit inference coordinates.
+    Both model callbacks receive the complete parameter vector. Noise variance
+    may be scalar or observation-specific, in squared physical output units.
+    """
+
+    def __init__(
+        self,
+        inputs: Tensor,
+        observed: Tensor,
+        physical_model: Callable[[Tensor, Tensor], Tensor],
+        discrepancy_covariance: Callable[[Tensor, Tensor, Tensor], Tensor],
+        noise_variance: Tensor | float,
+        log_prior: Callable[[Tensor], Tensor],
+    ) -> None:
+        if inputs.ndim != 2 or observed.shape != inputs.shape[:1] or not observed.numel():
+            raise ValueError("Expected inputs (n, d) and observations (n,).")
+        noise = torch.as_tensor(noise_variance, dtype=observed.dtype, device=observed.device)
+        if noise.ndim == 0:
+            noise = noise.expand_as(observed)
+        if noise.shape != observed.shape or not torch.isfinite(noise).all() or (noise <= 0).any():
+            raise ValueError("Noise variances must be finite and strictly positive.")
+        self.inputs = inputs
+        self.observed = observed
+        self.physical_model = physical_model
+        self.discrepancy_covariance = discrepancy_covariance
+        self.noise_variance = noise
+        self.log_prior = log_prior
+
+    def log_likelihood(self, theta: Tensor) -> Tensor:
+        """Gaussian marginal likelihood after integrating out the discrepancy."""
+        mean = self.physical_model(self.inputs, theta)
+        covariance = self.discrepancy_covariance(self.inputs, self.inputs, theta)
+        if covariance.shape != (self.observed.numel(), self.observed.numel()):
+            raise ValueError("Discrepancy covariance must have shape (n, n).")
+        covariance = covariance + torch.diag(self.noise_variance)
+        return gaussian_calibration_log_likelihood(self.observed, mean, covariance)
+
+    def __call__(self, theta: Tensor) -> Tensor:
+        """Unnormalized joint log posterior, compatible with all four inference methods."""
+        prior = self.log_prior(theta)
+        if prior.ndim != 0:
+            raise ValueError("Expected a scalar joint log prior.")
+        if torch.isneginf(prior):
+            return prior
+        return self.log_likelihood(theta) + prior
+
+    def conditional_prediction(self, inputs: Tensor, theta: Tensor) -> MultivariateNormal:
+        """Latent response distribution conditional on a joint parameter draw.
+
+        This conditions the discrepancy on the training residuals. Observation
+        noise at new locations is not included.
+        """
+        if inputs.ndim != 2 or inputs.shape[-1] != self.inputs.shape[-1]:
+            raise ValueError("Prediction inputs must match the training feature dimension.")
+        train_mean = self.physical_model(self.inputs, theta)
+        test_mean = self.physical_model(inputs, theta)
+        kernel = self.discrepancy_covariance
+        train_cov = kernel(self.inputs, self.inputs, theta) + torch.diag(self.noise_variance)
+        cross_cov = kernel(self.inputs, inputs, theta)
+        test_cov = kernel(inputs, inputs, theta)
+        factor = torch.linalg.cholesky(train_cov)
+        weights = torch.cholesky_solve((self.observed - train_mean).unsqueeze(-1), factor)
+        mean = test_mean + (cross_cov.mT @ weights).squeeze(-1)
+        covariance = test_cov - cross_cov.mT @ torch.cholesky_solve(cross_cov, factor)
+        covariance = (covariance + covariance.mT) / 2
+        return MultivariateNormal(mean, covariance_matrix=covariance)
+
+
+@dataclass(frozen=True)
+class CalibrationIdentifiability:
+    """Local data sensitivity, not a proof of global parameter identifiability."""
+
+    singular_values: Tensor
+    right_singular_vectors: Tensor
+    rank: int
+    condition_number: Tensor
+
+
+def calibration_identifiability(
+    prediction: Callable[[Tensor], Tensor],
+    theta: Tensor,
+    *,
+    covariance: Tensor | None = None,
+    relative_tolerance: float = 1e-6,
+) -> CalibrationIdentifiability:
+    """SVD of the local mean Jacobian, optionally whitened by fixed covariance.
+
+    Rank and conditioning depend on parameter units. This diagnostic does not
+    measure information carried by parameter-dependent covariance or priors.
+    """
+    if theta.ndim != 1 or not theta.numel() or not 0 < relative_tolerance < 1:
+        raise ValueError("Expected a parameter vector and tolerance between zero and one.")
+    jacobian = torch.autograd.functional.jacobian(prediction, theta)
+    if jacobian.ndim != 2 or not jacobian.numel() or not torch.isfinite(jacobian).all():
+        raise ValueError("Expected a finite vector-valued prediction Jacobian.")
+    if covariance is not None:
+        if covariance.shape != (jacobian.shape[0], jacobian.shape[0]):
+            raise ValueError("Covariance shape must match prediction dimension.")
+        factor = torch.linalg.cholesky(covariance)
+        jacobian = torch.linalg.solve_triangular(factor, jacobian, upper=False)
+    _, singular, directions = torch.linalg.svd(jacobian, full_matrices=True)
+    rank = int((singular > relative_tolerance * singular.max()).sum().item())
+    condition = (
+        singular[0] / singular[-1]
+        if rank == theta.numel()
+        else singular.new_tensor(float("inf"))
+    )
+    return CalibrationIdentifiability(singular, directions, rank, condition)
