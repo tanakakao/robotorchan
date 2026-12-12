@@ -90,7 +90,6 @@ class PhysicalParameter(Module):
     def forward(self) -> Tensor:
         return self.value
 
-
     def value_from_raw(self, raw: Tensor) -> Tensor:
         """Evaluate the physical coordinate without changing module state."""
         constraint = getattr(self, "raw_value_constraint", None)
