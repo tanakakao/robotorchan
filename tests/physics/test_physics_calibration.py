@@ -252,3 +252,24 @@ def test_predictive_mixture_sampling_preserves_joint_parameter_draw():
     assert (draws.abs() > 2).all()
     assert (draws[:, 0] > 0).any()
     assert (draws[:, 0] < 0).any()
+
+
+def test_calibration_prediction_explicit_jitter():
+    x = torch.tensor([[0.0], [1.0]], dtype=torch.double)
+    theta = x.new_ones(1)
+
+    def mean(inputs, params):
+        return inputs[:, 0] * params[0]
+
+    def kernel(left, right, params):
+        return params[0] * (-(left - right.mT).square()).exp()
+
+    problem = GaussianCalibration(x, x[:, 0], mean, kernel, 0.01, lambda t: -t.square().sum())
+    query = x[:1].expand(3, 1)
+    result = problem.conditional_prediction(query, theta, jitter=1e-10)
+    assert torch.linalg.eigvalsh(result.covariance_matrix).min() > 0
+    single = problem.conditional_prediction(x[:1], theta)
+    expected = single.covariance_matrix.expand(3, 3) + 1e-10 * torch.eye(3, dtype=x.dtype)
+    torch.testing.assert_close(result.covariance_matrix, expected)
+    with pytest.raises(ValueError, match="jitter"):
+        problem.conditional_prediction(query, theta, jitter=-1.0)
