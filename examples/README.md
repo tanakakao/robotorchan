@@ -374,3 +374,4 @@ Accuracy・NLL・Brier score・ordinal MAEをCSVへ記録します。
 - [93. Δ学習とGray-boxモデル](notebooks/93_physics_discrepancy.ipynb)：物理平均・乗法残差・アフィン補正の比較。
 - [94. 物理カーネルと対称性](notebooks/94_physics_kernels.ipynb)：無次元特徴、有限群不変性、局所長さ尺度。
 - [95. 微分観測GP](notebooks/95_physics_derivatives.ipynb)：関数値と部分的な偏微分観測の同時学習。
+- [97. Bayesian calibration](notebooks/97_physics_calibration.ipynb)：物理パラメータ推定、事後予測、校正済み物理平均によるBO・AL。
