@@ -7,12 +7,15 @@ from robotorchan.physics.calibration import (
     GaussianCalibration,
     calibration_identifiability,
     calibration_laplace,
+    calibration_posterior_sensitivity,
     calibration_predictive_moments,
     calibration_prior_sensitivity,
+    calibration_split_rhat,
     fit_calibration_map,
     fit_calibration_variational,
     gaussian_calibration_log_likelihood,
     sample_calibration_mcmc,
+    sample_calibration_prediction,
 )
 from robotorchan.physics.parameters import PhysicalParameter
 
@@ -202,3 +205,50 @@ def test_physical_parameter_raw_prior_jacobian():
     with torch.no_grad():
         torch.testing.assert_close(parameter.raw_log_prior(raw.detach()), expected.detach())
     torch.testing.assert_close(parameter.value, original)
+
+
+def test_split_rhat_separated_and_constant_chains():
+    generator = torch.Generator().manual_seed(44)
+    draws = torch.randn(4, 1000, 2, dtype=torch.double, generator=generator)
+    assert (calibration_split_rhat(draws) < 1.02).all()
+    draws[0, :, 0] += 5
+    assert calibration_split_rhat(draws)[0] > 1.1
+    assert torch.isinf(calibration_split_rhat(torch.ones_like(draws))).all()
+
+
+def test_posterior_sensitivity_uses_alternative_priors():
+    initial = torch.zeros(1, dtype=torch.double)
+
+    def likelihood(theta):
+        return -0.5 * (theta - 2).square().sum()
+
+    def infer(density):
+        mode = fit_calibration_map(density, initial).mode
+        posterior = calibration_laplace(density, mode)
+        return torch.stack((posterior.mean, posterior.stddev))
+
+    results = calibration_posterior_sensitivity(
+        likelihood,
+        [lambda t: -0.5 * t.square().sum(), lambda t: -1.5 * t.square().sum()],
+        infer,
+    )
+    torch.testing.assert_close(results[0][:, 0], initial.new_tensor([1.0, 2**-0.5]))
+    torch.testing.assert_close(results[1][:, 0], initial.new_tensor([0.5, 0.5]))
+
+
+def test_predictive_mixture_sampling_preserves_joint_parameter_draw():
+    samples = torch.tensor([[-3.0], [3.0]], dtype=torch.double)
+    covariance = torch.eye(2, dtype=samples.dtype) * 0.01
+    factor = torch.linalg.cholesky(covariance)
+
+    def predict(theta):
+        return MultivariateNormal(theta.expand(2), scale_tril=factor)
+
+    draws = sample_calibration_prediction(
+        predict, samples, num_samples=300, generator=torch.Generator().manual_seed(7)
+    )
+    assert draws.shape == (300, 2)
+    assert (draws[:, 0] * draws[:, 1] > 0).all()
+    assert (draws.abs() > 2).all()
+    assert (draws[:, 0] > 0).any()
+    assert (draws[:, 0] < 0).any()
