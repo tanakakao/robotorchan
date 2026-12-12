@@ -7686,6 +7686,16 @@
       "path": "docs/guide/physics_operators.md",
       "category": "Guide",
       "reason": "Linear operator composition, packed observation rows and boundary conditions."
+    },
+    {
+      "path": "docs/theory/physics_calibration.md",
+      "category": "Theory",
+      "reason": "Bayesian inverse problems, discrepancy marginalization and posterior uncertainty."
+    },
+    {
+      "path": "docs/guide/physics_calibration.md",
+      "category": "Guide",
+      "reason": "Calibration inference contracts, diagnostics and integration boundaries."
     }
   ],
   "status": "Documentation restructuring complete; local validation passed. Remote CI has not been run.",
