@@ -89,3 +89,26 @@ class PhysicalParameter(Module):
 
     def forward(self) -> Tensor:
         return self.value
+
+
+    def value_from_raw(self, raw: Tensor) -> Tensor:
+        """Evaluate the physical coordinate without changing module state."""
+        constraint = getattr(self, "raw_value_constraint", None)
+        return raw if constraint is None else constraint.transform(raw)
+
+    def raw_log_prior(self, raw: Tensor) -> Tensor:
+        """Log prior density in raw coordinates, including the Jacobian.
+
+        Requires a trainable parameter with a registered physical prior.
+        This is a density for sampling or integration in raw coordinates;
+        its mode need not equal the physical-coordinate MAP.
+        """
+        prior = getattr(self, "physical_prior", None)
+        if prior is None:
+            raise ValueError("A registered physical prior is required.")
+        with torch.enable_grad():
+            coordinate = raw if raw.requires_grad else raw.detach().requires_grad_(True)
+            value = self.value_from_raw(coordinate)
+            derivative = torch.autograd.grad(value.sum(), coordinate, create_graph=True)[0]
+            result = prior.log_prob(value) + derivative.abs().log()
+        return result if raw.requires_grad else result.detach()
