@@ -318,8 +318,6 @@ def calibration_identifiability(
     _, singular, directions = torch.linalg.svd(jacobian, full_matrices=True)
     rank = int((singular > relative_tolerance * singular.max()).sum().item())
     condition = (
-        singular[0] / singular[-1]
-        if rank == theta.numel()
-        else singular.new_tensor(float("inf"))
+        singular[0] / singular[-1] if rank == theta.numel() else singular.new_tensor(float("inf"))
     )
     return CalibrationIdentifiability(singular, directions, rank, condition)
