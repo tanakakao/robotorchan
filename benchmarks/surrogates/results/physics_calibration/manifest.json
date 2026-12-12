@@ -1,0 +1,31 @@
+{
+  "source_commit": "1a48e6cb6c8811899caa81690a4d8e50d105fc48",
+  "workflow_run_id": 49000438427,
+  "job_id": 150715632413,
+  "artifact_id": 16628036172,
+  "artifact_name": "physics-calibration-pilot",
+  "artifact_digest": "sha256:b698f0ab358334c171c7c38ffd3c8504dc527b049da3d3eae20949c51b87a3d7",
+  "source": "CI job log BEGIN summary.csv / END summary.csv",
+  "raw_record_count": 96,
+  "summary_row_count": 224,
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "budgets": [
+    8,
+    16
+  ],
+  "mcmc_draws": 500,
+  "vi_steps": 300,
+  "retained_files": [
+    "summary.csv"
+  ],
+  "artifact_only_files": [
+    "raw.jsonl",
+    "paired.csv",
+    "revision.txt",
+    "requirements.txt"
+  ]
+}
