@@ -321,3 +321,69 @@ def calibration_identifiability(
         singular[0] / singular[-1] if rank == theta.numel() else singular.new_tensor(float("inf"))
     )
     return CalibrationIdentifiability(singular, directions, rank, condition)
+
+
+@dataclass(frozen=True)
+class CalibrationPredictiveMoments:
+    """Moments of a posterior predictive mixture, not a Gaussian approximation."""
+
+    mean: Tensor
+    conditional_covariance: Tensor
+    parameter_covariance: Tensor
+
+    @property
+    def covariance_matrix(self) -> Tensor:
+        return self.conditional_covariance + self.parameter_covariance
+
+
+def calibration_predictive_moments(
+    predict: Callable[[Tensor], MultivariateNormal],
+    samples: Tensor,
+) -> CalibrationPredictiveMoments:
+    """Integrate conditional predictions using equally weighted joint draws.
+
+    Leading sample dimensions (including chains) are flattened. The covariance
+    decomposition uses the law of total covariance and empirical mixture weights.
+    """
+    if samples.ndim < 2 or not samples.numel() or not torch.isfinite(samples).all():
+        raise ValueError("Expected nonempty finite parameter draws.")
+    means = []
+    covariances = []
+    for theta in samples.reshape(-1, samples.shape[-1]):
+        distribution = predict(theta)
+        if distribution.mean.ndim != 1:
+            raise ValueError("Expected unbatched vector predictions.")
+        means.append(distribution.mean)
+        covariances.append(distribution.covariance_matrix)
+    stacked = torch.stack(means)
+    mean = stacked.mean(dim=0)
+    centered = stacked - mean
+    return CalibrationPredictiveMoments(
+        mean,
+        torch.stack(covariances).mean(dim=0),
+        centered.mT @ centered / stacked.shape[0],
+    )
+
+
+def calibration_prior_sensitivity(
+    log_likelihood: Callable[[Tensor], Tensor],
+    log_priors: list[Callable[[Tensor], Tensor]],
+    initial: Tensor,
+    *,
+    max_iter: int = 100,
+) -> tuple[CalibrationResult, ...]:
+    """Refit MAP estimates under alternative priors in the same coordinates.
+
+    All fits use the same initial state. This is a local MAP sensitivity
+    diagnostic, not a comparison of complete posterior distributions.
+    """
+    if not log_priors:
+        raise ValueError("At least one prior is required.")
+    results = []
+    for prior in log_priors:
+
+        def density(theta: Tensor, current_prior=prior) -> Tensor:
+            return log_likelihood(theta) + current_prior(theta)
+
+        results.append(fit_calibration_map(density, initial, max_iter=max_iter))
+    return tuple(results)
