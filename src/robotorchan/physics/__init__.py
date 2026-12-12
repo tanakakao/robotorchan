@@ -2,9 +2,12 @@
 
 from robotorchan.physics.anisotropic import PhysicalAnisotropicKernel
 from robotorchan.physics.calibration import (
+    CalibrationIdentifiability,
     CalibrationMCMCResult,
     CalibrationResult,
     CalibrationVIResult,
+    GaussianCalibration,
+    calibration_identifiability,
     calibration_laplace,
     fit_calibration_map,
     fit_calibration_variational,
@@ -84,6 +87,7 @@ from robotorchan.physics.vector_kernels import CurlFreeRBFKernel, DivergenceFree
 __all__ = [
     "AffinePhysicalLaw",
     "AffinePhysicsCoordinates",
+    "CalibrationIdentifiability",
     "CalibrationMCMCResult",
     "CalibrationResult",
     "CalibrationVIResult",
@@ -96,6 +100,7 @@ __all__ = [
     "DivergenceFreeRBFKernel",
     "FiniteGroupEquivariantKernel",
     "FiniteGroupInvariantKernel",
+    "GaussianCalibration",
     "GreenFunctionKernel",
     "LinearOperatorKernel",
     "LinearOperatorMean",
@@ -110,6 +115,7 @@ __all__ = [
     "RadialInvariantKernel",
     "SharedLatentResidualKernel",
     "SimulatorAdapter",
+    "calibration_identifiability",
     "calibration_laplace",
     "combine_operator_inputs",
     "condition_gaussian_equalities",
