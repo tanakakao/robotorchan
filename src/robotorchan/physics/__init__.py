@@ -1,6 +1,12 @@
 """Composable physical knowledge for existing probabilistic models."""
 
 from robotorchan.physics.anisotropic import PhysicalAnisotropicKernel
+from robotorchan.physics.calibration import (
+    CalibrationResult,
+    calibration_laplace,
+    fit_calibration_map,
+    gaussian_calibration_log_likelihood,
+)
 from robotorchan.physics.constrained_gaussian import (
     condition_gaussian_equalities,
     probit_expected_log_likelihood,
@@ -73,6 +79,7 @@ from robotorchan.physics.vector_kernels import CurlFreeRBFKernel, DivergenceFree
 
 __all__ = [
     "AffinePhysicalLaw",
+    "CalibrationResult",
     "AffinePhysicsCoordinates",
     "CurlFreeRBFKernel",
     "DerivativeConstantMean",
@@ -97,6 +104,9 @@ __all__ = [
     "RadialInvariantKernel",
     "SharedLatentResidualKernel",
     "SimulatorAdapter",
+    "calibration_laplace",
+    "fit_calibration_map",
+    "gaussian_calibration_log_likelihood",
     "combine_operator_inputs",
     "condition_gaussian_equalities",
     "condition_gaussian_inequalities",
