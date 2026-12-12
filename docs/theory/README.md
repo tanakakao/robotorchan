@@ -46,6 +46,7 @@
 - [物理知識を用いたガウス過程の基礎](physics_informed_foundation.md)
 - [残差学習とGray-boxモデル](physics_discrepancy.md)
 - [物理特徴量・対称性・非定常共分散](physics_kernels.md)
+- [Bayesian calibration と逆問題](physics_calibration.md)
 - [獲得関数の詳細理論](acquisition/README.md)
 - [候補最適化の詳細理論](optimization/README.md)
 

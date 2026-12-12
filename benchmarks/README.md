@@ -216,3 +216,43 @@ for the 16-value control; coverage was 100% versus 75.6%.
 Wrong curvature reduced equation-plus-shape coverage to 20.3%, despite zero
 negative mean-derivative rate. This illustrates the need to evaluate
 misspecified physics and calibration separately from constraint satisfaction.
+
+
+### Bayesian calibration pilot
+
+Run `python benchmarks/surrogates/physics_calibration.py --output physics-calibration-output`.
+Three seeds, two observation budgets (8, 16), two truth scenarios (with and
+without GP discrepancy), two assumed covariance models and four inference
+methods produce 96 paired records. All methods share observations and test
+truth within each seed and budget. Budgets are not nested. The Gaussian
+linear model has a known analytic posterior for each assumed covariance;
+the covariance hyperparameters and measurement variance are fixed, not inferred.
+MCMC uses analytic curvature whitening, so runtime and mixing do not represent
+a general nonlinear inverse problem. VI uses the default diagonal Gaussian
+in original coordinates. MAP reports point errors only.
+
+Metrics include parameter recovery RMSE, error relative to the analytic
+posterior mean and covariance, extrapolation latent prediction RMSE,
+moment-based Gaussian NLPD, pointwise 95% coverage and width, and inference
+time. MCMC reports acceptance and classical split R-hat. Prediction metrics
+for MCMC use estimated moments, not the exact empirical mixture density.
+The held-out latent truth excludes new measurement noise. The CI job retains
+raw JSONL, seed summaries, paired differences against noise-only calibration,
+revision and dependency versions. This small synthetic pilot tests numerical
+behavior and confounding; it does not establish universal inference rankings.
+See [calibration guide](../docs/guide/physics_calibration.md).
+
+
+The verified run [49000438427](https://github.com/tanakakao/robotorchan/actions/runs/49000438427)
+completed all 96 records. The 224 aggregate rows are retained in
+[summary.csv](surrogates/results/physics_calibration/summary.csv), with
+[provenance](surrogates/results/physics_calibration/manifest.json).
+The raw records, paired differences, revision and dependency files remain in
+the Actions artifact; they are not included in the repository snapshot.
+For the GP-discrepancy truth, 16 observations and Laplace inference, modeling
+the discrepancy reduced mean parameter RMSE from 0.3851 to 0.2907 and
+extrapolation RMSE from 0.1656 to 0.0818. Pointwise latent 95% coverage changed
+from 52.8% to 100%. Laplace covariance error was approximately 1.25e-17
+under the correctly specified covariance. Diagonal VI covariance error was
+0.0636, versus 0.0123 for the curvature-whitened MCMC. These are three-seed
+pilot averages, not evidence of general superiority or calibrated coverage.
