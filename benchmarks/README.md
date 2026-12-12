@@ -241,3 +241,18 @@ raw JSONL, seed summaries, paired differences against noise-only calibration,
 revision and dependency versions. This small synthetic pilot tests numerical
 behavior and confounding; it does not establish universal inference rankings.
 See [calibration guide](../docs/guide/physics_calibration.md).
+
+
+The verified run [49000438427](https://github.com/tanakakao/robotorchan/actions/runs/49000438427)
+completed all 96 records. The 224 aggregate rows are retained in
+[summary.csv](surrogates/results/physics_calibration/summary.csv), with
+[provenance](surrogates/results/physics_calibration/manifest.json).
+The raw records, paired differences, revision and dependency files remain in
+the Actions artifact; they are not included in the repository snapshot.
+For the GP-discrepancy truth, 16 observations and Laplace inference, modeling
+the discrepancy reduced mean parameter RMSE from 0.3851 to 0.2907 and
+extrapolation RMSE from 0.1656 to 0.0818. Pointwise latent 95% coverage changed
+from 52.8% to 100%. Laplace covariance error was approximately 1.25e-17
+under the correctly specified covariance. Diagonal VI covariance error was
+0.0636, versus 0.0123 for the curvature-whitened MCMC. These are three-seed
+pilot averages, not evidence of general superiority or calibrated coverage.
