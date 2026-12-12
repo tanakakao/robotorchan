@@ -34,9 +34,7 @@ def test_calibrated_mean_standard_acquisitions():
         LogExpectedImprovement(model, best_f=y.max()),
         PosteriorStandardDeviation(model),
     ):
-        candidate, value = optimize_acqf(
-            acquisition, bounds, q=1, num_restarts=2, raw_samples=8
-        )
+        candidate, value = optimize_acqf(acquisition, bounds, q=1, num_restarts=2, raw_samples=8)
         assert candidate.shape == (1, 1)
         assert ((candidate >= 0) & (candidate <= 1)).all()
         assert torch.isfinite(value).all()
