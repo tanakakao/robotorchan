@@ -9,41 +9,7 @@
 入力は (n, d)、観測は (n,) です。ノイズは標準偏差ではなく分散を指定します。
 次の例では傾きと残差の対数分散を同時推定します。
 
-```python
-import torch
-from robotorchan.physics import (
-    GaussianCalibration,
-    calibration_laplace,
-    calibration_predictive_moments,
-    fit_calibration_map,
-)
-
-x = torch.linspace(0, 1, 10, dtype=torch.double).unsqueeze(-1)
-y = 2 * x[:, 0] + 0.1 * torch.sin(5 * x[:, 0])
-
-
-def physical_model(inputs, theta):
-    return theta[0] * inputs[:, 0]
-
-
-def covariance(left, right, theta):
-    distance = torch.cdist(left, right).square()
-    return theta[1].exp() * (-distance / 0.18).exp()
-
-
-def log_prior(theta):
-    return -0.5 * ((theta - theta.new_tensor([1.0, -3.0])) ** 2).sum()
-
-
-problem = GaussianCalibration(x, y, physical_model, covariance, 0.01, log_prior)
-result = fit_calibration_map(problem, x.new_tensor([1.0, -3.0]))
-posterior = calibration_laplace(problem, result.mode)
-draws = posterior.sample((128,))
-test_x = torch.linspace(0, 1, 20, dtype=x.dtype).unsqueeze(-1)
-moments = calibration_predictive_moments(
-    lambda theta: problem.conditional_prediction(test_x, theta), draws
-)
-```
+実行可能な校正と事後予測の例は [Notebook 97](../../examples/notebooks/97_physics_calibration.ipynb) の第1節を参照してください。
 
 MAP の勾配ノルムを確認してください。Laplace は正定値曲率を要求し、
 非正定値の場合は例外となります。正定値でも近似精度は保証されません。
@@ -82,25 +48,7 @@ raw_log_prior は登録済み物理 prior に変換 Jacobian を加えます。
 物理単位を維持する場合は outcome_transform=None とし、
 標準化する場合は対応する座標変換を用います。
 
-```python
-from botorch.acquisition.analytic import LogExpectedImprovement, PosteriorStandardDeviation
-from gpytorch.kernels import RBFKernel
-from robotorchan.models import SingleTaskGP
-from robotorchan.physics import PhysicsMean
-
-estimate = result.mode.detach()
-model = SingleTaskGP(
-    train_X=x,
-    train_Y=y.unsqueeze(-1),
-    train_Yvar=torch.full_like(x, 0.01),
-    mean_module=PhysicsMean(lambda inputs: estimate[0] * inputs[..., 0]),
-    covar_module=RBFKernel(),
-    outcome_transform=None,
-)
-model.fit()
-bo = LogExpectedImprovement(model, best_f=y.max())
-al = PosteriorStandardDeviation(model)
-```
+候補生成までの実行例は [Notebook 97](../../examples/notebooks/97_physics_calibration.ipynb) の第2節を参照してください。
 
 この例は点推定を固定する plug-in 方式です。残差カーネルは再学習され、
 校正パラメータの事後分布全体を BoTorch posterior に渡すものではありません。
