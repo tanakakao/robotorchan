@@ -196,3 +196,11 @@ physics in the nonmonotone scenario. Fit time excludes ADF and prediction.
 Additional physical information is not equivalent to additional experimental
 cost. The pilot is a one-dimensional synthetic problem, not a general PDE
 benchmark. CI saves raw, summary, paired comparisons, revision and environment.
+
+For the operator pilot, dense posterior covariance is checked and repaired
+only within an explicit spectral tolerance of 1e-8 times the maximum prior
+marginal variance (scale floor 1). Negative eigenvalues within that budget
+are clipped to zero; larger defects raise. All methods use the same rule.
+Raw records include psd_atol and psd_correction; summaries include the
+spectral norm of the correction. This is a numerical safeguard, not an
+additional observation-noise term or relaxation of an exact constraint.

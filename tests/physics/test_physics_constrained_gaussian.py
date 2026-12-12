@@ -8,6 +8,7 @@ import torch
 from robotorchan.physics import (
     condition_gaussian_equalities,
     probit_expected_log_likelihood,
+    repair_gaussian_covariance,
     sample_truncated_gaussian,
 )
 
@@ -61,3 +62,22 @@ def test_variational_probit_objective_gradients():
     assert torch.isfinite(variance.grad).all()
     with pytest.raises(ValueError, match="positive"):
         probit_expected_log_likelihood(mean, variance, lower, softness=0, samples=samples)
+
+
+def test_bounded_covariance_repair_before_exact_conditioning():
+    mean = torch.zeros(3, dtype=torch.double)
+    covariance = torch.diag(mean.new_tensor([1.0, 0.5, -1e-10]))
+    repaired = repair_gaussian_covariance(covariance, atol=1e-9)
+    torch.testing.assert_close(repaired, torch.diag(mean.new_tensor([1.0, 0.5, 0.0])))
+    assert torch.linalg.matrix_norm(repaired - covariance, ord=2) <= 1e-9
+    matrix = mean.new_tensor([[1.0, 1.0, 0.0]])
+    target = mean.new_tensor([1.0])
+    updated, remaining = condition_gaussian_equalities(mean, repaired, matrix, target)
+    torch.testing.assert_close(matrix @ updated, target)
+    torch.testing.assert_close(matrix @ remaining, torch.zeros_like(matrix), atol=1e-12, rtol=0)
+    with pytest.raises(ValueError, match="indefinite beyond tolerance"):
+        repair_gaussian_covariance(covariance, atol=1e-12)
+    skewed = covariance.clone()
+    skewed[0, 1] = 0.1
+    with pytest.raises(ValueError, match="asymmetry"):
+        repair_gaussian_covariance(skewed, atol=1e-9)

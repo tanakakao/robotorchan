@@ -4,6 +4,7 @@ from robotorchan.physics.anisotropic import PhysicalAnisotropicKernel
 from robotorchan.physics.constrained_gaussian import (
     condition_gaussian_equalities,
     probit_expected_log_likelihood,
+    repair_gaussian_covariance,
     sample_truncated_gaussian,
 )
 from robotorchan.physics.coordinates import AffinePhysicsCoordinates, make_physics_transforms
@@ -118,6 +119,7 @@ __all__ = [
     "product_expected_log_likelihood",
     "quadrature_operator_inputs",
     "quadrature_operator_targets",
+    "repair_gaussian_covariance",
     "robin_operator_inputs",
     "sample_truncated_gaussian",
     "trapezoid_weights",

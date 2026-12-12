@@ -10,6 +10,7 @@ import time
 from collections import defaultdict
 from pathlib import Path
 
+import gpytorch
 import torch
 from gpytorch.kernels import ScaleKernel
 from gpytorch.means import ZeroMean
@@ -20,6 +21,7 @@ from robotorchan.physics import (
     LinearOperatorKernel,
     condition_gaussian_inequalities,
     local_operator_inputs,
+    repair_gaussian_covariance,
 )
 
 METHODS = ("value_n", "value_2n", "equation", "shape", "equation_shape")
@@ -35,7 +37,7 @@ def truth(x, scenario):
 
 def curvature(x, scenario):
     if scenario == "wrong_shape":
-        return -torch.pi**2 * torch.sin(2 * torch.pi * x)
+        return -(torch.pi**2) * torch.sin(2 * torch.pi * x)
     return torch.full_like(x, 2.0)
 
 
@@ -78,10 +80,14 @@ def run(seed, n, maxiter):
         )
         model.fit(optimizer_kwargs={"options": {"maxiter": maxiter}})
         fit_seconds = time.perf_counter() - start
-        with torch.no_grad():
+        with torch.no_grad(), gpytorch.settings.fast_pred_var(False):
             posterior = model.posterior(joint)
             mean = posterior.mean.squeeze(-1)
-            cov = posterior.distribution.covariance_matrix
+            original = posterior.distribution.covariance_matrix
+            prior_scale = model.covar_module(joint, diag=True).abs().max().item()
+            psd_atol = 1e-8 * max(1.0, prior_scale)
+            cov = repair_gaussian_covariance(original, atol=psd_atol)
+            psd_correction = torch.linalg.matrix_norm(cov - original, ord=2).item()
             if method in ("shape", "equation_shape"):
                 # Soft sign observations; the final distribution is an ADF Gaussian approximation.
                 mean, cov = condition_gaussian_inequalities(
@@ -106,6 +112,8 @@ def run(seed, n, maxiter):
                     "equation_observations": n if method in ("equation", "equation_shape") else 0,
                     "sign_observations": n if method in ("shape", "equation_shape") else 0,
                     "fit_seconds": fit_seconds,
+                    "psd_atol": psd_atol,
+                    "psd_correction": psd_correction,
                     "rmse": error.square().mean().sqrt().item(),
                     "latent_nlpd": nlpd.mean().item(),
                     "coverage95": (error.abs() <= 1.959964 * var.sqrt()).double().mean().item(),
@@ -124,7 +132,7 @@ def write_results(rows, output, seeds, budgets):
         raise ValueError("Missing or duplicate benchmark records.")
     groups = defaultdict(dict)
     for row in rows:
-        for metric in (*METRICS, "fit_seconds"):
+        for metric in (*METRICS, "fit_seconds", "psd_correction"):
             value = row[metric]
             if not math.isfinite(value) or (metric != "latent_nlpd" and value < 0):
                 raise ValueError("Invalid metric.")

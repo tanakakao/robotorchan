@@ -19,6 +19,40 @@ def _validate_gaussian(mean: Tensor, covariance: Tensor) -> None:
         raise ValueError("Covariance must be symmetric.")
 
 
+def repair_gaussian_covariance(covariance: Tensor, *, atol: float) -> Tensor:
+    """Clip negative eigenvalues within an explicit absolute error budget.
+
+    Intended for roundoff in dense Gaussian posterior covariance matrices.
+    The tolerance is in covariance units (spectral norm); choose it using
+    the numerical scale of the original covariance computation. Material
+    indefiniteness is rejected. No positive diagonal jitter is introduced.
+    """
+    if not math.isfinite(atol) or atol < 0:
+        raise ValueError("atol must be finite and nonnegative.")
+    if (
+        covariance.ndim != 2
+        or covariance.shape[0] != covariance.shape[1]
+        or covariance.shape[0] == 0
+        or not covariance.is_floating_point()
+    ):
+        raise ValueError("Expected a nonempty floating square covariance.")
+    if not torch.isfinite(covariance).all():
+        raise ValueError("Covariance must be finite.")
+    skew = (covariance - covariance.T) / 2
+    if torch.linalg.matrix_norm(skew, ord=2) > atol:
+        raise ValueError("Covariance asymmetry exceeds the repair tolerance.")
+    symmetric = (covariance + covariance.T) / 2
+    eigenvalues, vectors = torch.linalg.eigh(symmetric)
+    if eigenvalues[0] < -atol:
+        raise ValueError(
+            f"Covariance is indefinite beyond tolerance: {eigenvalues[0].item():.6g} < {-atol:.6g}."
+        )
+    if eigenvalues[0] >= 0:
+        return symmetric
+    repaired = (vectors * eigenvalues.clamp_min(0)) @ vectors.T
+    return (repaired + repaired.T) / 2
+
+
 def condition_gaussian_equalities(
     mean: Tensor, covariance: Tensor, matrix: Tensor, target: Tensor
 ) -> tuple[Tensor, Tensor]:
