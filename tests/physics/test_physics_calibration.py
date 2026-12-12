@@ -10,8 +10,8 @@ from robotorchan.physics.calibration import (
 
 
 def test_linear_gaussian_calibration():
-    x = torch.tensor([[1., 0.], [1., 1.], [1., 2.]], dtype=torch.double)
-    y = torch.tensor([1., 2., 4.], dtype=x.dtype)
+    x = torch.tensor([[1.0, 0.0], [1.0, 1.0], [1.0, 2.0]], dtype=torch.double)
+    y = torch.tensor([1.0, 2.0, 4.0], dtype=x.dtype)
     covariance = 0.2 * torch.eye(3, dtype=x.dtype) + 0.1 * torch.ones(3, 3, dtype=x.dtype)
     identity = torch.eye(2, dtype=x.dtype)
 
@@ -34,7 +34,7 @@ def test_flat_direction_rejected():
 
 
 def test_likelihood_matches_distribution():
-    y = torch.tensor([1., 2.], dtype=torch.double)
+    y = torch.tensor([1.0, 2.0], dtype=torch.double)
     mean = torch.zeros_like(y)
     cov = torch.eye(2, dtype=y.dtype)
     torch.testing.assert_close(
