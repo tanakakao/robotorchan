@@ -387,3 +387,80 @@ def calibration_prior_sensitivity(
 
         results.append(fit_calibration_map(density, initial, max_iter=max_iter))
     return tuple(results)
+
+
+def calibration_split_rhat(samples: Tensor) -> Tensor:
+    """Classical split R-hat per parameter, for at least two chains.
+
+    Constant chains return infinity rather than falsely indicating convergence.
+    This is not rank-normalized R-hat and cannot certify convergence.
+    """
+    if (
+        samples.ndim != 3
+        or samples.shape[0] < 2
+        or samples.shape[1] < 4
+        or samples.shape[2] < 1
+        or not samples.is_floating_point()
+        or not torch.isfinite(samples).all()
+    ):
+        raise ValueError("Expected finite draws from at least two chains with four draws each.")
+    half = samples.shape[1] // 2
+    split = torch.cat((samples[:, :half], samples[:, -half:]), dim=0)
+    within = split.var(dim=1, unbiased=True).mean(dim=0)
+    between = half * split.mean(dim=1).var(dim=0, unbiased=True)
+    pooled = (half - 1) / half * within + between / half
+    return torch.where(within > 0, (pooled / within).sqrt(), torch.full_like(within, torch.inf))
+
+
+def calibration_posterior_sensitivity(
+    log_likelihood: Callable[[Tensor], Tensor],
+    log_priors: list[Callable[[Tensor], Tensor]],
+    infer: Callable[[Callable[[Tensor], Tensor]], Tensor],
+) -> tuple[Tensor, ...]:
+    """Refit posterior draws under each prior using a caller-specified inference method.
+
+    The inference callback controls initialization and sampling settings. Returned
+    draws retain their original chain dimensions and use the same coordinates.
+    """
+    if not log_priors:
+        raise ValueError("At least one prior is required.")
+    results = []
+    for prior in log_priors:
+
+        def density(theta: Tensor, current_prior=prior) -> Tensor:
+            return log_likelihood(theta) + current_prior(theta)
+
+        draws = infer(density)
+        if draws.ndim < 2 or not draws.numel() or not torch.isfinite(draws).all():
+            raise ValueError("Inference must return nonempty finite parameter draws.")
+        results.append(draws)
+    return tuple(results)
+
+
+def sample_calibration_prediction(
+    predict: Callable[[Tensor], MultivariateNormal],
+    samples: Tensor,
+    *,
+    num_samples: int = 1000,
+    generator: torch.Generator | None = None,
+) -> Tensor:
+    """Sample an equally weighted predictive mixture without Gaussian moment matching.
+
+    A single joint parameter draw is used for all prediction locations in each
+    sample, preserving spatial correlation. The generator must match the device.
+    """
+    if samples.ndim < 2 or not samples.numel() or not torch.isfinite(samples).all():
+        raise ValueError("Expected nonempty finite parameter draws.")
+    if num_samples < 1:
+        raise ValueError("Expected a positive sample count.")
+    flat = samples.reshape(-1, samples.shape[-1])
+    indices = torch.randint(flat.shape[0], (num_samples,), device=flat.device, generator=generator)
+    draws = []
+    for index in indices:
+        distribution = predict(flat[index])
+        mean = distribution.mean
+        if mean.ndim != 1:
+            raise ValueError("Expected unbatched vector predictions.")
+        noise = torch.randn(mean.shape, dtype=mean.dtype, device=mean.device, generator=generator)
+        draws.append(mean + distribution.scale_tril @ noise)
+    return torch.stack(draws)
