@@ -43,9 +43,7 @@ def run(seed, n, draws, steps):
     truth = x.new_tensor([1.0, 2.0])
     all_x = torch.cat((x, test))
     joint = kernel(all_x, all_x) + 1e-12 * torch.eye(len(all_x), dtype=x.dtype)
-    residual = torch.linalg.cholesky(joint) @ torch.randn(
-        len(all_x), dtype=x.dtype, generator=rng
-    )
+    residual = torch.linalg.cholesky(joint) @ torch.randn(len(all_x), dtype=x.dtype, generator=rng)
     noise = 0.05 * torch.randn(n, dtype=x.dtype, generator=rng)
     prior_precision = torch.eye(2, dtype=x.dtype)
     rows = []
@@ -168,7 +166,7 @@ def write_results(rows, output, seeds, budgets):
                 raise ValueError("Negative metric.")
             if metric == "coverage95" and value > 1:
                 raise ValueError("Invalid coverage.")
-            groups[tuple(row[k] for k in keys[1:]) + (metric,)][row["seed"]] = value
+            groups[(*tuple(row[k] for k in keys[1:]), metric)][row["seed"]] = value
     output.mkdir(parents=True, exist_ok=True)
     (output / "raw.jsonl").write_text(
         "".join(json.dumps(row, allow_nan=False) + "\n" for row in rows), encoding="utf-8"
@@ -183,13 +181,21 @@ def write_results(rows, output, seeds, budgets):
         paired.writerow([*columns, "reference_assumption", "n_pairs", "mean_difference", "sd"])
         for key, values in sorted(groups.items()):
             samples = list(values.values())
-            writer.writerow([*key, len(samples), statistics.mean(samples), statistics.stdev(samples)])
+            writer.writerow(
+                [*key, len(samples), statistics.mean(samples), statistics.stdev(samples)]
+            )
             n, scenario, assumption, method, metric = key
             if assumption == "gp_discrepancy":
                 baseline = groups[n, scenario, "noise_only", method, metric]
                 diffs = [value - baseline[seed] for seed, value in values.items()]
                 paired.writerow(
-                    [*key, "noise_only", len(diffs), statistics.mean(diffs), statistics.stdev(diffs)]
+                    [
+                        *key,
+                        "noise_only",
+                        len(diffs),
+                        statistics.mean(diffs),
+                        statistics.stdev(diffs),
+                    ]
                 )
     print(f"Verified {len(rows)} calibration records")
     print("BEGIN summary.csv")
