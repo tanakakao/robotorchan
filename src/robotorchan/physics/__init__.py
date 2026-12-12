@@ -2,10 +2,14 @@
 
 from robotorchan.physics.anisotropic import PhysicalAnisotropicKernel
 from robotorchan.physics.calibration import (
+    CalibrationMCMCResult,
     CalibrationResult,
+    CalibrationVIResult,
     calibration_laplace,
     fit_calibration_map,
+    fit_calibration_variational,
     gaussian_calibration_log_likelihood,
+    sample_calibration_mcmc,
 )
 from robotorchan.physics.constrained_gaussian import (
     condition_gaussian_equalities,
@@ -80,7 +84,9 @@ from robotorchan.physics.vector_kernels import CurlFreeRBFKernel, DivergenceFree
 __all__ = [
     "AffinePhysicalLaw",
     "AffinePhysicsCoordinates",
+    "CalibrationMCMCResult",
     "CalibrationResult",
+    "CalibrationVIResult",
     "CurlFreeRBFKernel",
     "DerivativeConstantMean",
     "DerivativeObservationKernel",
@@ -114,6 +120,7 @@ __all__ = [
     "dirichlet_poisson_green_1d",
     "extend_differential_inputs",
     "fit_calibration_map",
+    "fit_calibration_variational",
     "gaussian_calibration_log_likelihood",
     "independent_product_moments",
     "inequality_probability",
@@ -131,6 +138,7 @@ __all__ = [
     "quadrature_operator_targets",
     "repair_gaussian_covariance",
     "robin_operator_inputs",
+    "sample_calibration_mcmc",
     "sample_truncated_gaussian",
     "trapezoid_weights",
 ]
