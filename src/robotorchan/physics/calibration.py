@@ -207,7 +207,5 @@ def fit_calibration_variational(
         loc.grad, log_scale.grad = gradients
         optimizer.step()
         history.append(elbo.detach())
-    posterior = MultivariateNormal(
-        loc.detach(), scale_tril=torch.diag(log_scale.detach().exp())
-    )
+    posterior = MultivariateNormal(loc.detach(), scale_tril=torch.diag(log_scale.detach().exp()))
     return CalibrationVIResult(posterior, torch.stack(history))
