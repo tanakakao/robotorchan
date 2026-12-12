@@ -132,8 +132,10 @@ def run(seed, n, draws, steps):
             }
             if posterior_cov is not None:
                 variance = (
-                    conditional_cov + prediction_design @ posterior_cov @ prediction_design.mT
-                ).diagonal().clamp_min(1e-12)
+                    (conditional_cov + prediction_design @ posterior_cov @ prediction_design.mT)
+                    .diagonal()
+                    .clamp_min(1e-12)
+                )
                 radius = 1.959964 * variance.sqrt()
                 row.update(
                     reference_covariance_error=(posterior_cov - reference_cov).norm().item(),
@@ -141,7 +143,9 @@ def run(seed, n, draws, steps):
                     width95=(2 * radius).mean().item(),
                     prediction_nlpd=(
                         0.5 * (math.log(2 * math.pi) + variance.log() + error.square() / variance)
-                    ).mean().item(),
+                    )
+                    .mean()
+                    .item(),
                 )
             rows.append(row)
     return rows
