@@ -5,8 +5,8 @@ physical coordinates must include the change-of-variables Jacobian if inference
 is performed in transformed coordinates.
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Callable
 
 import torch
 from torch import Tensor
