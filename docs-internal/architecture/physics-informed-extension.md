@@ -1,7 +1,6 @@
 # Physics-informed extension: design and roadmap
 
-Status: Phase 5 implementation accepted on tested PR head; merge pending.
-Phases 2 through 4 are merged into main.
+Status: Phase 6 acceptance verified in PR #2138; Phases 2 through 5 are merged into main.
 Audited main commit: e01de9725cda3b0f08cdc79914608f48d85562f5.
 
 ## Existing interfaces and reuse (Phase 1 baseline)
@@ -253,6 +252,84 @@ Phase 6 should reuse these differential covariance and coordinate contracts
 for general linear operators, representative ODE/PDE and boundary observations.
 Distinguish exact structural constraints from finite virtual observations and
 soft approximations. Do not interpret this acceptance as a general PDE solver.
+
+## Phase 6 implementation scope
+
+Start with finite linear observations of one scalar latent field, composed
+from the existing differential kernel and mean. Each row represents one
+weighted sum, possibly across distinct points, with its own noise variance.
+Use fixed term counts and explicit zero-weight padding. Do not split one
+measured residual into independent synthetic observations. Operator
+coefficients are supplied in physical units with a common response scale.
+A zero mean or correctly transformed operator mean is required. Subsequent
+work covers representative PDE and boundary helpers, quadrature and
+conservation, shape constraints and uncertainty semantics. Distinguish
+soft finite observations from globally exact constraints.
+
+## Phase 6 acceptance record
+
+Verified PR #2138 head: cde0484ce6be72bffd9244959e11413e10f4a470.
+CI run 48914898656: all 25 jobs successful, including Python 3.11–3.13.
+Python 3.13 core suite: 5333 passed, 19 skipped, no failures.
+Documentation links run 48914898646 and Notebook schema run 48914898663 succeeded.
+Default notebook job 150439303838 executed all 104 notebooks, including Notebook 96.
+Physics operator job 150439302974 verified all 90 expected records.
+
+| Acceptance item | Implementation and evidence |
+| --- | --- |
+| Linear operator covariance and mean | Finite weighted differential rows; explicit matrix contraction, PSD, diagonal, rectangular, batch and gradient tests |
+| Local ODE/PDE and boundaries | Local value/gradient/Hessian coefficients, mixed derivatives, physical scaling, Robin and mixed boundary tests; Poisson analytic example |
+| Nonlocal observations and balances | Physical quadrature weights, directional flux, padding, signed combinations and integral conditioning tests |
+| Soft shape knowledge | One-sided marginal probabilities, exact single-event moments and sequential ADF; joint value/gradient/curvature tests |
+| Finite hard constraints | Exact Gaussian equality conditioning and independent truncated Gaussian rejection samples; analytic and Monte Carlo tests |
+| Nonlinear approximation | Local scalar linearization and Taylor remainder test; no global nonlinear solver |
+| Variational shape learning | Probit expected log likelihood and full-data mixed Gaussian/sign ELBO with existing variational GP and fixed inducing rows |
+| Native decision workflow | Existing create_model, create_optimizer, qLogEI, qPosteriorVariance, Study ask/tell, conditioning and fantasy tests |
+| Numerical stability | Explicit spectral-budget covariance repair; rejects material indefiniteness and asymmetry; correction recorded |
+| Comparative evaluation | Five methods, two budgets, three scenarios, three seeds; 90 raw records and 240 summary rows |
+| Documentation | Operator Theory and Guide, executed Notebook 96 |
+
+The verified pilot summary and provenance are archived under
+benchmarks/surrogates/results/physics_operators/. Raw and paired records,
+revision and environment remain in the original CI artifact.
+At base budget eight, correct equation observations reduced mean latent RMSE
+from 0.070917 for the 16-value control to 0.019617; adding soft shape knowledge
+gave 0.018724. True-equation residual RMSE changed from 1.846606 to 0.043965
+and 0.043956 respectively. Latent 95% coverage was 75.6%, 100%, and 100%.
+With wrong curvature, equation-only RMSE was 0.157501 and coverage 19.5%;
+the equation-plus-shape approximation gave 0.156762 and 20.3%.
+The imposed monotonicity violation rate was zero in both wrong-curvature
+cases despite degraded predictions. For nonmonotone truth, the correct
+equation-plus-shape method retained a 26.8% negative mean-derivative rate;
+soft signs do not enforce hard feasibility. The maximum group-mean spectral
+covariance correction was 2.6226e-12 in covariance units.
+This is a small one-dimensional pilot, not general PDE, cost-equivalent,
+closed-loop decision, or posterior calibration evidence.
+
+Acceptance boundaries: scalar latent field, finite linear combinations of
+value and first/second directional observations with RBF differential
+covariance, fixed affine coordinates and known deterministic physical
+coefficients. Local Hessian coefficients are non-divergence form. General
+coupled PDEs, nonlinear PDE solvers, unknown coefficient inference, automatic
+mesh construction and exact continuous-domain constraints are not established.
+Quadrature is finite; noise and discretization errors must be distinguished.
+ADF is order-dependent, approximate and not a truncated distribution.
+Rejection sampling requires positive definite covariance and sufficient
+acceptance probability; exact equalities may yield singular covariance.
+The explicit repair budget is a numerical safeguard, not constraint noise.
+Mixed variational training is a full-data example, not automatic mixed
+likelihood fit or minibatch scaling. The tested BO/AL/Study workflow uses
+Gaussian operator observations; arbitrary non-Gaussian posterior integration,
+cross-observation information gain and global hard shape-constrained decisions
+are not established. No new GP class, dependency, Factory, Study or optimizer
+was introduced. Finite dense operator covariance and repeated term evaluation
+limit scaling.
+
+Phase 7 may now proceed after merge, reusing physical parameters, means,
+discrepancy components and finite observation operators. Separate calibration
+parameter uncertainty, measurement noise and structural discrepancy, and test
+identifiability and posterior predictive uncertainty. Do not treat the finite
+constraint implementation as a general inverse-problem solver.
 
 ## Reading baseline
 

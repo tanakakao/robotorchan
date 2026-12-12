@@ -177,3 +177,42 @@ interval width use noise-free truth, not future noisy measurements.
 The CI artifact retains raw records, summaries, paired differences, revision
 and installed dependencies. This is a small synthetic pilot, not evidence
 of universal superiority or production-scale speedup.
+
+### Physics operator pilot
+
+Run `python benchmarks/surrogates/physics_operators.py --output physics-operator-output`.
+Three seeds, two base value budgets (4, 8), three scenarios and five methods
+produce 90 records. All methods use the same operator kernel and initial
+noisy value observations. Controls use n or 2n value rows; equation methods
+add n finite curvature observations with noise standard deviation 0.15.
+Shape methods apply n soft derivative sign observations by ADF (slack
+standard deviation 1.0) after Gaussian training. Correct physics, biased
+curvature and a genuinely nonmonotone truth are separate conditions.
+The latter retains the correct curvature but supplies a false monotone prior.
+Report latent RMSE, NLPD, 95% coverage and width, true-equation residual RMSE
+and fraction of grid locations with negative posterior mean derivative.
+That fraction is not posterior joint feasibility or a violation of the true
+physics in the nonmonotone scenario. Fit time excludes ADF and prediction.
+Additional physical information is not equivalent to additional experimental
+cost. The pilot is a one-dimensional synthetic problem, not a general PDE
+benchmark. CI saves raw, summary, paired comparisons, revision and environment.
+
+For the operator pilot, dense posterior covariance is checked and repaired
+only within an explicit spectral tolerance of 1e-8 times the maximum prior
+marginal variance (scale floor 1). Negative eigenvalues within that budget
+are clipped to zero; larger defects raise. All methods use the same rule.
+Raw records include psd_atol and psd_correction; summaries include the
+spectral norm of the correction. This is a numerical safeguard, not an
+additional observation-noise term or relaxation of an exact constraint.
+
+The verified first result is archived in
+[summary.csv](surrogates/results/physics_operators/summary.csv) and
+[manifest.json](surrogates/results/physics_operators/manifest.json).
+[CI run 48914898656](https://github.com/tanakakao/robotorchan/actions/runs/48914898656)
+validated 90 raw records and 240 summary rows. Raw and paired records remain
+in the original artifact, not in this commit. With eight base observations
+and correct physics, equation-plus-shape RMSE was 0.018724 versus 0.070917
+for the 16-value control; coverage was 100% versus 75.6%.
+Wrong curvature reduced equation-plus-shape coverage to 20.3%, despite zero
+negative mean-derivative rate. This illustrates the need to evaluate
+misspecified physics and calibration separately from constraint satisfaction.

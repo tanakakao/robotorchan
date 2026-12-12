@@ -1,6 +1,12 @@
 """Composable physical knowledge for existing probabilistic models."""
 
 from robotorchan.physics.anisotropic import PhysicalAnisotropicKernel
+from robotorchan.physics.constrained_gaussian import (
+    condition_gaussian_equalities,
+    probit_expected_log_likelihood,
+    repair_gaussian_covariance,
+    sample_truncated_gaussian,
+)
 from robotorchan.physics.coordinates import AffinePhysicsCoordinates, make_physics_transforms
 from robotorchan.physics.derivatives import (
     DerivativeConstantMean,
@@ -20,14 +26,36 @@ from robotorchan.physics.discrepancy import (
     ModulatedResidualKernel,
     PhysicalCovarianceKernel,
 )
+from robotorchan.physics.equations import (
+    local_operator_inputs,
+    local_operator_targets,
+    robin_operator_inputs,
+)
 from robotorchan.physics.features import DimensionlessFeatures
 from robotorchan.physics.green import GreenFunctionKernel, dirichlet_poisson_green_1d
+from robotorchan.physics.inequalities import (
+    condition_gaussian_inequalities,
+    inequality_probability,
+    linearize_scalar_constraint,
+)
+from robotorchan.physics.integral import (
+    combine_operator_inputs,
+    pad_operator_inputs,
+    quadrature_operator_inputs,
+    quadrature_operator_targets,
+    trapezoid_weights,
+)
 from robotorchan.physics.kernels import (
     FiniteGroupInvariantKernel,
     PhysicalFeatureKernel,
     PhysicalGibbsKernel,
 )
 from robotorchan.physics.means import PhysicsMean
+from robotorchan.physics.operators import (
+    LinearOperatorKernel,
+    LinearOperatorMean,
+    linear_operator_inputs,
+)
 from robotorchan.physics.parameters import PhysicalParameter
 from robotorchan.physics.simulator import SimulatorAdapter
 from robotorchan.physics.stochastic import (
@@ -56,6 +84,8 @@ __all__ = [
     "FiniteGroupEquivariantKernel",
     "FiniteGroupInvariantKernel",
     "GreenFunctionKernel",
+    "LinearOperatorKernel",
+    "LinearOperatorMean",
     "ModulatedResidualKernel",
     "PhysicalAnisotropicKernel",
     "PhysicalCovarianceKernel",
@@ -67,14 +97,30 @@ __all__ = [
     "RadialInvariantKernel",
     "SharedLatentResidualKernel",
     "SimulatorAdapter",
+    "combine_operator_inputs",
+    "condition_gaussian_equalities",
+    "condition_gaussian_inequalities",
     "derivative_inputs",
     "derivative_targets",
     "differential_inputs",
     "dirichlet_poisson_green_1d",
     "extend_differential_inputs",
     "independent_product_moments",
+    "inequality_probability",
+    "linear_operator_inputs",
+    "linearize_scalar_constraint",
+    "local_operator_inputs",
+    "local_operator_targets",
     "make_physics_transforms",
     "mixed_derivative_inputs",
     "multiply_correction_samples",
+    "pad_operator_inputs",
+    "probit_expected_log_likelihood",
     "product_expected_log_likelihood",
+    "quadrature_operator_inputs",
+    "quadrature_operator_targets",
+    "repair_gaussian_covariance",
+    "robin_operator_inputs",
+    "sample_truncated_gaussian",
+    "trapezoid_weights",
 ]
