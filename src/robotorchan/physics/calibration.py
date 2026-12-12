@@ -7,10 +7,13 @@ is performed in transformed coordinates.
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from math import isfinite
 
 import torch
 from torch import Tensor
 from torch.distributions import MultivariateNormal
+
+from robotorchan.physics.constrained_gaussian import repair_gaussian_covariance
 
 
 def gaussian_calibration_log_likelihood(
@@ -261,14 +264,20 @@ class GaussianCalibration:
             return prior
         return self.log_likelihood(theta) + prior
 
-    def conditional_prediction(self, inputs: Tensor, theta: Tensor) -> MultivariateNormal:
+    def conditional_prediction(
+        self, inputs: Tensor, theta: Tensor, *, jitter: float = 0.0
+    ) -> MultivariateNormal:
         """Latent response distribution conditional on a joint parameter draw.
 
         This conditions the discrepancy on the training residuals. Observation
-        noise at new locations is not included.
+        noise at new locations is not included. Positive jitter explicitly adds
+        a diagonal numerical regularizer in squared output units. Negative
+        eigenvalues beyond that budget are rejected, not silently repaired.
         """
         if inputs.ndim != 2 or inputs.shape[-1] != self.inputs.shape[-1]:
             raise ValueError("Prediction inputs must match the training feature dimension.")
+        if not isfinite(jitter) or jitter < 0:
+            raise ValueError("Prediction jitter must be finite and nonnegative.")
         train_mean = self.physical_model(self.inputs, theta)
         test_mean = self.physical_model(inputs, theta)
         kernel = self.discrepancy_covariance
@@ -280,6 +289,11 @@ class GaussianCalibration:
         mean = test_mean + (cross_cov.mT @ weights).squeeze(-1)
         covariance = test_cov - cross_cov.mT @ torch.cholesky_solve(cross_cov, factor)
         covariance = (covariance + covariance.mT) / 2
+        if jitter > 0:
+            covariance = repair_gaussian_covariance(covariance, atol=jitter)
+            covariance = covariance + jitter * torch.eye(
+                covariance.shape[-1], dtype=covariance.dtype, device=covariance.device
+            )
         return MultivariateNormal(mean, covariance_matrix=covariance)
 
 
