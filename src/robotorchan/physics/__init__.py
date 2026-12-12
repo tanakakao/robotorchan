@@ -79,8 +79,8 @@ from robotorchan.physics.vector_kernels import CurlFreeRBFKernel, DivergenceFree
 
 __all__ = [
     "AffinePhysicalLaw",
-    "CalibrationResult",
     "AffinePhysicsCoordinates",
+    "CalibrationResult",
     "CurlFreeRBFKernel",
     "DerivativeConstantMean",
     "DerivativeObservationKernel",
@@ -105,8 +105,6 @@ __all__ = [
     "SharedLatentResidualKernel",
     "SimulatorAdapter",
     "calibration_laplace",
-    "fit_calibration_map",
-    "gaussian_calibration_log_likelihood",
     "combine_operator_inputs",
     "condition_gaussian_equalities",
     "condition_gaussian_inequalities",
@@ -115,6 +113,8 @@ __all__ = [
     "differential_inputs",
     "dirichlet_poisson_green_1d",
     "extend_differential_inputs",
+    "fit_calibration_map",
+    "gaussian_calibration_log_likelihood",
     "independent_product_moments",
     "inequality_probability",
     "linear_operator_inputs",
