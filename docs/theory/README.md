@@ -49,6 +49,7 @@
 - [Bayesian calibration と逆問題](physics_calibration.md)
 - [物理知識を用いたマルチフィデリティ GP](physics_multifidelity.md)
 - [シンボリック回帰と支配方程式発見](physics_symbolic.md)
+- [物理知識を用いた時系列GPと状態ダイナミクス](physics_temporal.md)
 - [獲得関数の詳細理論](acquisition/README.md)
 - [候補最適化の詳細理論](optimization/README.md)
 
