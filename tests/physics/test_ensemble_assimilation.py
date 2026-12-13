@@ -1,0 +1,42 @@
+import torch
+
+from robotorchan.physics.assimilation import extended_kalman_filter
+from robotorchan.physics.ensemble_assimilation import ensemble_assimilation
+
+
+def test_sigma_points_match_linear_filter():
+    times = torch.tensor([0.0, 0.5, 2.0], dtype=torch.double)
+    observations = times.new_tensor([[1.0, 2.0], [float("nan"), 1.0], [0.0, 1.0]])
+    kwargs = dict(
+        transition=lambda x, t0, t1: x * (1 + t1 - t0),
+        observation=lambda x, t: x,
+        process_covariance=lambda x, t0, t1: torch.diag(x.new_tensor([0.1, 0.2])),
+        observation_covariance=times.new_tensor([[1.0, 0.2], [0.2, 1.0]]),
+    )
+    args = (times, observations, times.new_zeros(2), torch.eye(2, dtype=times.dtype))
+    exact = extended_kalman_filter(*args, **kwargs)
+    result = ensemble_assimilation(*args, **kwargs)
+    torch.testing.assert_close(result.filtered_mean, exact.filtered_mean)
+    torch.testing.assert_close(result.filtered_covariance, exact.filtered_covariance)
+    assert result.ensembles is None
+
+
+def test_seeded_ensemble_approximates_scalar_conditioning():
+    times = torch.tensor([0.0], dtype=torch.double)
+    result = ensemble_assimilation(
+        times,
+        times.new_tensor([[2.0]]),
+        times.new_zeros(1),
+        times.new_ones((1, 1)),
+        transition=lambda x, t0, t1: x,
+        observation=lambda x, t: x,
+        process_covariance=lambda x, t0, t1: x.new_zeros((1, 1)),
+        observation_covariance=times.new_ones((1, 1)),
+        ensemble_size=4096,
+        generator=torch.Generator().manual_seed(42),
+    )
+    torch.testing.assert_close(result.filtered_mean, times.new_ones((1, 1)), atol=0.06, rtol=0)
+    torch.testing.assert_close(
+        result.filtered_covariance, times.new_full((1, 1, 1), 0.5), atol=0.06, rtol=0
+    )
+    assert result.ensembles.shape == (1, 4096, 1)
