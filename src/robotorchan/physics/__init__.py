@@ -1,6 +1,7 @@
 """Composable physical knowledge for existing probabilistic models."""
 
 from robotorchan.physics.anisotropic import PhysicalAnisotropicKernel
+from robotorchan.physics.assimilation import extended_kalman_filter
 from robotorchan.physics.calibration import (
     CalibrationIdentifiability,
     CalibrationMCMCResult,
@@ -186,6 +187,7 @@ __all__ = [
     "equation_calibration",
     "equation_rollout",
     "extend_differential_inputs",
+    "extended_kalman_filter",
     "fit_calibration_map",
     "fit_calibration_variational",
     "fit_sparse_equations",
