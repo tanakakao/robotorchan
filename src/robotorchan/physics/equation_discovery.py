@@ -8,6 +8,7 @@ from itertools import combinations_with_replacement
 import torch
 from torch import Tensor, nn
 
+from robotorchan.physics.parameters import PhysicalParameter
 from robotorchan.physics.symbolic import SymbolicPhysicalLaw
 
 
@@ -59,8 +60,8 @@ class SparseEquationResult:
     iterations: int
     converged: bool
 
-    def to_law(self, output: int = 0) -> SymbolicPhysicalLaw:
-        """Convert one fitted output to a fixed differentiable physical law."""
+    def to_law(self, output: int = 0, *, trainable: bool = False) -> SymbolicPhysicalLaw:
+        """Convert one fitted output to a differentiable physical law."""
         if type(output) is not int or not 0 <= output < self.coefficients.shape[1]:
             raise ValueError("Output index is outside fitted equations.")
         terms = []
@@ -71,7 +72,9 @@ class SparseEquationResult:
                 while name in self.variables:
                     name += "_"
                 terms.append(f"{name}*({expression})")
-                parameters[name] = self.coefficients[j, output].item()
+                parameters[name] = PhysicalParameter(
+                    self.coefficients[j, output].detach().clone(), trainable=trainable
+                )
         law = SymbolicPhysicalLaw(
             "+".join(terms) if terms else "0", self.variables, parameters=parameters
         )
