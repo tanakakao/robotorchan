@@ -70,15 +70,15 @@ from robotorchan.physics.kernels import (
     PhysicalGibbsKernel,
 )
 from robotorchan.physics.means import PhysicsMean
-from robotorchan.physics.operators import (
-    LinearOperatorKernel,
-    LinearOperatorMean,
-    linear_operator_inputs,
-)
 from robotorchan.physics.multifidelity import (
     AutoregressiveFidelityLoading,
     FidelityBias,
     autoregressive_fidelity_kernel,
+)
+from robotorchan.physics.operators import (
+    LinearOperatorKernel,
+    LinearOperatorMean,
+    linear_operator_inputs,
 )
 from robotorchan.physics.parameters import PhysicalParameter
 from robotorchan.physics.simulator import SimulatorAdapter
