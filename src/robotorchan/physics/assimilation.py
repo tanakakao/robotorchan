@@ -81,7 +81,7 @@ def extended_kalman_filter(
         A = eye
         if i:
             previous = times[i - 1]
-            A = torch.func.jacrev(lambda state: transition(state, previous, time))(mean)
+            A = torch.func.jacrev(transition, argnums=0)(mean, previous, time)
             Q = process_covariance(mean, previous, time)
             covariance(Q, d)
             mean = transition(mean, previous, time)
@@ -95,7 +95,7 @@ def extended_kalman_filter(
         mask = ~observations[i].isnan()
         if mask.any():
             prediction = observation(mean, time)
-            H = torch.func.jacrev(lambda state: observation(state, time))(mean)
+            H = torch.func.jacrev(observation, argnums=0)(mean, time)
             aligned(prediction, (m,))
             aligned(H, (m, d))
             H = H[mask]
