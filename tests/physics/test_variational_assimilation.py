@@ -71,8 +71,12 @@ def test_weak_constraint_matches_joint_gaussian_conditioning():
     )
     prior = times.new_tensor([[1, 1, 1], [1, 2, 2], [1, 2, 3]])
     H = times.new_tensor([[1, 0, 0], [0, 0, 1]])
-    expected = prior @ H.T @ torch.linalg.solve(
-        H @ prior @ H.T + torch.eye(2, dtype=times.dtype), observations[[0, 2], 0]
+    expected = (
+        prior
+        @ H.T
+        @ torch.linalg.solve(
+            H @ prior @ H.T + torch.eye(2, dtype=times.dtype), observations[[0, 2], 0]
+        )
     )
     torch.testing.assert_close(result.trajectory[:, 0], expected, atol=1e-5, rtol=1e-5)
     assert result.optimization.gradient_norm < 1e-5
