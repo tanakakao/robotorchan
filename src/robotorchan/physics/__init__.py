@@ -76,6 +76,7 @@ from robotorchan.physics.multifidelity import (
     autoregressive_fidelity_kernel,
 )
 from robotorchan.physics.nonlinear_fidelity import (
+    NonlinearFidelityModel,
     NonlinearFidelityPredictor,
     nonlinear_fidelity_training_inputs,
 )
@@ -123,6 +124,7 @@ __all__ = [
     "LinearOperatorKernel",
     "LinearOperatorMean",
     "ModulatedResidualKernel",
+    "NonlinearFidelityModel",
     "NonlinearFidelityPredictor",
     "PhysicalAnisotropicKernel",
     "PhysicalCovarianceKernel",
