@@ -1,6 +1,6 @@
 # Physics-informed extension: design and roadmap
 
-Status: Phase 6 acceptance verified in PR #2138; Phases 2 through 5 are merged into main.
+Status: Phase 8 implementation and acceptance evidence verified in PR #2140; Phases 1 through 7 are merged into main.
 Audited main commit: e01de9725cda3b0f08cdc79914608f48d85562f5.
 
 ## Existing interfaces and reuse (Phase 1 baseline)
@@ -373,3 +373,60 @@ See the [calibration guide](../../docs/guide/physics_calibration.md),
 Phase 7 is eligible for merge after final documentation-only changes pass CI.
 Phase 8 should reuse existing multi-fidelity GP and acquisition interfaces
 rather than create a parallel calibration-specific optimization framework.
+
+
+## Phase 8 acceptance record
+
+Verified implementation and archive revision in PR #2140:
+`01d72b3bf885586b7bf37f3f9d69dffd0e0c659c`.
+[CI run 49066193172](https://github.com/tanakakao/robotorchan/actions/runs/49066193172)
+passed all 27 jobs. Python 3.13 core suite: 5363 passed, 19 skipped.
+Documentation links run 49066193142 and notebook schema run 49066193180 passed.
+Default notebook job 150930285826 executed Notebook 98; benchmark job
+150930285749 reran the multi-fidelity pilot successfully.
+
+| Acceptance item | Implementation and evidence |
+| --- | --- |
+| Physical mean integration | Native continuous and mixed multi-fidelity GP mean_module extension; existing defaults retained |
+| Fidelity bias | FidelityBias with deterministic target-vanishing term and explicit physical coordinate |
+| Hierarchical Gaussian residual | autoregressive_fidelity_kernel with independent innovation covariance, scalar and input-dependent deterministic transfer; analytic PSD, batch, diagonal and gradient tests |
+| Nonlinear transfer | NonlinearFidelityPredictor with joint pathwise uncertainty propagation through independently fitted scalar Gaussian stages |
+| Sample-based decision model | NonlinearFidelityModel with empirical EnsemblePosterior, fixed common random numbers, q-batch and qEI gradient tests |
+| Bayesian calibration | Existing GaussianCalibration with hierarchical discrepancy, analytic MAP/Laplace reference and target predictive uncertainty test |
+| BO and AL | Target LogEI, native MF-KG and affine cost utility, target EPIG, budgeted two-step AL and notebook refitting |
+| Comparative evaluation | Equal-cost fixed allocations, six methods, three scenario labels, two budgets, three seeds; 108 records, 252 summary rows, 210 paired differences |
+| Documentation | Theory, Guide, executed Notebook 98, documentation navigation and inventory |
+
+The original successful pilot archive is under
+[physics_multifidelity results](../../benchmarks/surrogates/results/physics_multifidelity/manifest.json).
+Raw, summary and paired rows are committed; all aggregates were independently
+recomputed from the raw rows with agreement within 1e-9. The archive revision
+and its benchmark job are distinct from the full successful CI revision.
+At cost 48, linear AR RMSE was 0.06265 versus 0.10495 for high-only,
+while its coverage and recommendation regret were worse. Correct nonlinear
+physics MF RMSE was 0.03465 versus 0.07483 for high-only, with lower coverage
+and worse moment NLPD. Wrong physics MF RMSE was 0.36128 versus 0.09649 for
+native MF. Nonlinear AR did not outperform high-only in this pilot.
+The wrong-physics scenario reuses linear truth and observations, with only
+the supplied physical prior changed. See the [benchmark analysis](../../benchmarks/README.md)
+for the comparison design and limitations.
+
+Acceptance scope: single-output physical means and explicit affine coordinate
+contracts; discrete hierarchical residuals require integer fidelity codes.
+The nonlinear model is an independently trained hierarchy with latent
+Gaussian stage posteriors and empirical fixed-target predictions, not a
+jointly trained deep GP. No Gaussian analytic or fantasy acquisition support
+is claimed for that empirical posterior. Nonlinear fidelity selection,
+uncertain training-input integration, general calibration-mixture acquisitions,
+and adaptive equal-budget BO performance comparisons remain outside this
+verified scope. The input-dependent transfer benchmark uses a fixed function,
+not a learned nonlinear transfer. Fixed-allocation regret is grid
+recommendation regret, not cumulative regret. New dedicated model adapter
+is justified by posterior semantics; no parallel Factory, Study, optimizer
+or dependency was added. Full registry integration of the new empirical
+model is not asserted.
+
+Phase 8 functional acceptance is satisfied on the verified revision.
+The final analysis/acceptance documentation changes must pass CI before merge.
+Phase 9 may proceed after merge, focusing on symbolic physical structure
+and equation discovery without introducing chemistry-specific scope.
