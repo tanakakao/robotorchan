@@ -542,3 +542,44 @@ forecasts are exercised together. The first tests cover irregular time
 steps, time-dependent forcing, differentiability and native GP posterior
 sampling. The integrator is not a stiff solver, adaptive error controller
 or stochastic differential equation solver. Step counts are discrete.
+
+
+## Phase 10 acceptance evidence
+
+PhysicalTrajectory, PhysicalTransition, PhysicalLinearDynamics,
+physical_trajectory_forecast and physical_rate_forecast are implemented
+with native GP means, existing recursive sampling and ForecastResult.
+Tests cover irregular times, parameter gradients, analytic SDE moments,
+paired draws, online chunk equivalence and space-time residual prediction.
+Theory, Guide and Notebook 100 are registered. The notebook runner supports
+numeric prefixes beyond 99. A dense linear operator preserves the
+semidefinite transformed rate covariance until conditional sampling.
+
+[Forecast pilot](../../benchmarks/surrogates/results/physics_temporal/manifest.json)
+and [dynamics pilot](../../benchmarks/surrogates/results/physics_temporal_dynamics/manifest.json)
+contain 75 measured records, 128 summary rows and 60 paired differences.
+All archived summaries were recomputed. At 16 observations the correct
+physical mean improves long-horizon RMSE versus standard GP, but physics
+alone is best in this scenario. In the separate misspecified rate pilot
+at 16 Euler steps, RMSE is 0.01727 with the physical rate GP, 0.01072 with
+standard rate GP and 0.09465 with physics alone. Paired initial state
+and parameter draws yield terminal variance 0.10284 versus analytic
+0.104 and permuted-draw 0.19528. See the
+[analysis](../../benchmarks/surrogates/results/physics_temporal/README.md)
+for experimental limitations. No general performance guarantee is claimed.
+
+Full CI at revision 245410cc4d8d0c0f67513a395919b52212c8c8d7 passed
+all 30 jobs ([run 49120987123](https://github.com/tanakakao/robotorchan/actions/runs/49120987123)).
+Documentation links run 49120987098 and notebook schema run 49120987078
+also passed. Dynamics job 151102041286 and notebook job 151102041287
+passed. Acceptance boundaries: deterministic nonstiff RK4 and fixed-grid
+interpolation; explicit Euler for Gaussian rate trajectories; constant
+linear SDE with specified initial moments; fixed-mean streaming;
+state-level discrepancy draws are distinct from process noise.
+General nonlinear SDE integration, adaptive or stiff solvers and
+nonstationary observation assimilation are not provided in this phase.
+
+Phase 10 functional acceptance is satisfied on the tested revision.
+The archive and acceptance documentation changes must pass their checks
+before merge. Phase 11 data assimilation follows merge; no merge is
+asserted here.
