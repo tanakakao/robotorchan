@@ -377,3 +377,4 @@ Accuracy・NLL・Brier score・ordinal MAEをCSVへ記録します。
 - [97. Bayesian calibration](notebooks/97_physics_calibration.ipynb)：物理パラメータ推定、事後予測、校正済み物理平均によるBO・AL。
 - [98. Physics-informed Multi-Fidelity](notebooks/98_physics_multifidelity.ipynb)：連続・離散忠実度、非線形伝播、目標忠実度BOと費用考慮型AL。
 - [99. シンボリック方程式発見](notebooks/99_physics_symbolic.ipynb)：スパース同定、独立軌道検証、係数校正、残差GPとBO・AL。
+- [100. 物理ダイナミクスと時系列GP](notebooks/100_physics_temporal.ipynb)：物理軌道、微分残差、確率状態方程式、オンライン更新。
