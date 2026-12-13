@@ -10,9 +10,7 @@ from robotorchan.physics.parameters import PhysicalParameter
 from robotorchan.physics.symbolic import SymbolicPhysicalLaw
 
 
-def import_symbolic_expression(
-    expression: str, variables: Sequence[str]
-) -> SymbolicPhysicalLaw:
+def import_symbolic_expression(expression: str, variables: Sequence[str]) -> SymbolicPhysicalLaw:
     """Import a Python-style scalar expression exported by an external tool.
 
     Only the existing restricted symbolic grammar is accepted. The caller
