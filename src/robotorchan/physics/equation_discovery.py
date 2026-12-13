@@ -138,7 +138,9 @@ def fit_sparse_equations(
             return coefficients
 
         converged = False
-        for iteration in range(1, max_iter + 1):
+        iteration = 0
+        for _ in range(max_iter):
+            iteration += 1
             scaled = refit(support)
             updated = support & (scaled.abs() >= threshold)
             if torch.equal(updated, support):
