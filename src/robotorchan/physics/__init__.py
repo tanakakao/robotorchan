@@ -105,6 +105,10 @@ from robotorchan.physics.nonlinear_fidelity import (
     NonlinearFidelityPredictor,
     nonlinear_fidelity_training_inputs,
 )
+from robotorchan.physics.online_discrepancy import (
+    OnlineDiscrepancyResult,
+    sequential_discrepancy_update,
+)
 from robotorchan.physics.operators import (
     LinearOperatorKernel,
     LinearOperatorMean,
@@ -164,6 +168,7 @@ __all__ = [
     "ModulatedResidualKernel",
     "NonlinearFidelityModel",
     "NonlinearFidelityPredictor",
+    "OnlineDiscrepancyResult",
     "PhysicalAnisotropicKernel",
     "PhysicalCovarianceKernel",
     "PhysicalFeatureKernel",
@@ -231,6 +236,7 @@ __all__ = [
     "sample_calibration_prediction",
     "sample_truncated_gaussian",
     "select_sparse_equations",
+    "sequential_discrepancy_update",
     "trajectory_derivative_data",
     "trapezoid_weights",
     "validate_equations",
