@@ -17,9 +17,7 @@ from robotorchan.physics import (
 
 def test_nonlinear_fidelity_paths_preserve_uncertainty():
     x = torch.linspace(0.1, 0.9, 5, dtype=torch.double).unsqueeze(-1)
-    low = SingleTaskGP(
-        x, x, train_Yvar=torch.full_like(x, 0.02), outcome_transform=None
-    )
+    low = SingleTaskGP(x, x, train_Yvar=torch.full_like(x, 0.02), outcome_transform=None)
     augmented = nonlinear_fidelity_training_inputs(x, lambda u: u)
     high = SingleTaskGP(
         augmented,
@@ -54,9 +52,7 @@ def test_nonlinear_fidelity_paths_preserve_uncertainty():
 
 
 def test_physics_multifidelity_target_decisions():
-    x = torch.tensor(
-        [[0.1, 0.5], [0.5, 0.5], [0.9, 1.0], [0.3, 1.0]], dtype=torch.double
-    )
+    x = torch.tensor([[0.1, 0.5], [0.5, 0.5], [0.9, 1.0], [0.3, 1.0]], dtype=torch.double)
 
     def physics(u):
         return u[..., 0] + 0.2 * (1 - u[..., 1])
