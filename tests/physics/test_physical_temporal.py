@@ -10,9 +10,7 @@ def test_time_dependent_physical_rollout():
     times = torch.tensor([0.0, 0.1, 0.4, 0.8, 1.0], dtype=torch.double)
     rate = times.new_tensor(2.0).requires_grad_()
     initial = times.new_tensor([1.0]).requires_grad_()
-    path = physical_rollout(
-        lambda t, x: rate * t.expand_as(x), initial, times, max_step=0.05
-    )
+    path = physical_rollout(lambda t, x: rate * t.expand_as(x), initial, times, max_step=0.05)
     torch.testing.assert_close(path[:, 0], 1 + times.square())
     gradient = torch.autograd.grad(path[-1].sum(), (rate, initial))
     torch.testing.assert_close(gradient[0], times.new_tensor(0.5))
