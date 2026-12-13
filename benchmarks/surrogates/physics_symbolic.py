@@ -34,9 +34,7 @@ def static_rows(seed, n, maxiter):
     discovery_x = torch.rand(32, 1, dtype=torch.double, generator=generator) * 0.6
     discovery_noise = torch.randn(32, 1, dtype=torch.double, generator=generator)
     train_x = torch.rand(n, 1, dtype=torch.double, generator=generator) * 0.8
-    train_y = truth(train_x) + 0.03 * torch.randn(
-        n, 1, dtype=torch.double, generator=generator
-    )
+    train_y = truth(train_x) + 0.03 * torch.randn(n, 1, dtype=torch.double, generator=generator)
     query = torch.linspace(0, 1, 81, dtype=torch.double).unsqueeze(-1)
     target = truth(query).squeeze(-1)
     rows = []
@@ -56,8 +54,7 @@ def static_rows(seed, n, maxiter):
         )
         discovery_seconds = time.perf_counter() - start
         selected = {
-            term for term, active in zip(expressions, result.support[:, 0], strict=True)
-            if active
+            term for term, active in zip(expressions, result.support[:, 0], strict=True) if active
         }
         true_terms = {"x", "x**2", "sin(6*x)"}
         coefficient_map = dict(zip(expressions, result.coefficients[:, 0].tolist(), strict=True))
@@ -143,9 +140,7 @@ def trajectory_rows(seed, n):
         return amplitude * torch.stack(((t + phase).cos(), -(t + phase).sin()), dim=-1)
 
     clean = [trajectory(times, phase, 1.0) for phase in (0.0, 1.0)]
-    noisy = [
-        x + 0.002 * torch.randn(x.shape, dtype=x.dtype, generator=generator) for x in clean
-    ]
+    noisy = [x + 0.002 * torch.randn(x.shape, dtype=x.dtype, generator=generator) for x in clean]
     test_t = torch.linspace(0, 4, 81, dtype=torch.double)
     test_x = trajectory(test_t, 0.4, 1.5)
     test_rates = torch.stack((test_x[:, 1], -test_x[:, 0]), dim=-1)
