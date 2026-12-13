@@ -45,6 +45,12 @@ from robotorchan.physics.discrepancy import (
     ModulatedResidualKernel,
     PhysicalCovarianceKernel,
 )
+from robotorchan.physics.equation_discovery import (
+    EquationLibrary,
+    SparseEquationResult,
+    fit_sparse_equations,
+    polynomial_equation_library,
+)
 from robotorchan.physics.equations import (
     local_operator_inputs,
     local_operator_targets,
@@ -117,6 +123,7 @@ __all__ = [
     "DimensionlessFeatures",
     "DirectionalDerivativeRBFKernel",
     "DivergenceFreeRBFKernel",
+    "EquationLibrary",
     "FidelityBias",
     "FiniteGroupEquivariantKernel",
     "FiniteGroupInvariantKernel",
@@ -137,6 +144,7 @@ __all__ = [
     "RadialInvariantKernel",
     "SharedLatentResidualKernel",
     "SimulatorAdapter",
+    "SparseEquationResult",
     "SymbolicPhysicalLaw",
     "autoregressive_fidelity_kernel",
     "calibration_identifiability",
@@ -155,6 +163,7 @@ __all__ = [
     "extend_differential_inputs",
     "fit_calibration_map",
     "fit_calibration_variational",
+    "fit_sparse_equations",
     "gaussian_calibration_log_likelihood",
     "independent_product_moments",
     "inequality_probability",
@@ -167,6 +176,7 @@ __all__ = [
     "multiply_correction_samples",
     "nonlinear_fidelity_training_inputs",
     "pad_operator_inputs",
+    "polynomial_equation_library",
     "probit_expected_log_likelihood",
     "product_expected_log_likelihood",
     "quadrature_operator_inputs",
