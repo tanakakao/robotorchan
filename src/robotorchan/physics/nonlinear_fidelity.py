@@ -4,6 +4,7 @@ from collections.abc import Callable, Sequence
 
 import torch
 from botorch.models.model import Model
+from linear_operator.utils.cholesky import psd_safe_cholesky
 from torch import Tensor, nn
 
 
@@ -62,11 +63,7 @@ class NonlinearFidelityPredictor(nn.Module):
             posterior = model.posterior(inputs)
             mean = posterior.mean.squeeze(-1)
             covariance = posterior.mvn.covariance_matrix
-            # Use the native posterior sampler, retaining correlations across q.
-            return posterior.rsample_from_base_samples(
-                sample_shape=torch.Size(noise.shape[: noise.ndim - mean.ndim]),
-                base_samples=noise,
-            ) if covariance.shape[-1] == 0 else _draw_gaussian(mean, covariance, noise)
+            return _draw_gaussian(mean, covariance, noise)
 
         paths = draw(self.models[0], X, base_samples[0])
         design = X.expand(num_samples, -1, -1)
@@ -77,9 +74,7 @@ class NonlinearFidelityPredictor(nn.Module):
 
 
 def _draw_gaussian(mean: Tensor, covariance: Tensor, noise: Tensor) -> Tensor:
-    # Joint Cholesky sampling; use GPyTorch's existing numerical safeguard.
-    from linear_operator.utils.cholesky import psd_safe_cholesky
-
+    # Joint Cholesky sampling; use the existing numerical safeguard.
     factor = psd_safe_cholesky(covariance)
     return mean + (factor @ noise.unsqueeze(-1)).squeeze(-1)
 
