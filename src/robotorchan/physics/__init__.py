@@ -60,6 +60,10 @@ from robotorchan.physics.equation_dynamics import (
     trajectory_derivative_data,
     validate_equations,
 )
+from robotorchan.physics.equation_import import (
+    import_equation_coefficients,
+    import_symbolic_expression,
+)
 from robotorchan.physics.equations import (
     local_operator_inputs,
     local_operator_targets,
@@ -178,6 +182,8 @@ __all__ = [
     "fit_sparse_equations",
     "fit_trajectory_equations",
     "gaussian_calibration_log_likelihood",
+    "import_equation_coefficients",
+    "import_symbolic_expression",
     "independent_product_moments",
     "inequality_probability",
     "linear_operator_inputs",
