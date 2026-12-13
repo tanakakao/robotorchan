@@ -51,7 +51,8 @@ def ensemble_assimilation(
     Process covariance is evaluated at the previous analysis mean.
     Missing sensor components are omitted. This is not a training objective.
     """
-    d, m = initial_mean.numel(), observations.shape[-1]
+    d = initial_mean.numel()
+    m = observations.shape[1] if observations.ndim == 2 else 0
     if (
         times.ndim != 1
         or not times.numel()
@@ -88,9 +89,12 @@ def ensemble_assimilation(
     denominator = n - 1 if stochastic else n
 
     def noise(cov: Tensor) -> Tensor:
-        return torch.randn(
-            (n, cov.shape[0]), dtype=times.dtype, device=times.device, generator=generator
-        ) @ _root(cov).T
+        return (
+            torch.randn(
+                (n, cov.shape[0]), dtype=times.dtype, device=times.device, generator=generator
+            )
+            @ _root(cov).T
+        )
 
     def points(mean: Tensor, cov: Tensor) -> Tensor:
         if stochastic:
@@ -111,6 +115,7 @@ def ensemble_assimilation(
             previous = times[i - 1]
             Q = process_covariance(mean, previous, time)
             check(Q, (d, d))
+            _root(Q)
             samples = torch.stack([transition(x, previous, time) for x in samples])
             check(samples, (n, d))
             if stochastic:
