@@ -3,12 +3,16 @@ import torch
 from botorch.acquisition.analytic import LogExpectedImprovement
 from botorch.acquisition.cost_aware import InverseCostWeightedUtility
 from botorch.acquisition.knowledge_gradient import qMultiFidelityKnowledgeGradient
+from botorch.acquisition.monte_carlo import qExpectedImprovement
 from botorch.models.cost import AffineFidelityCostModel
+from botorch.sampling.index_sampler import IndexSampler
 from gpytorch.kernels import RBFKernel
 
 from robotorchan.acquisition import qJointExpectedPredictiveInformationGain
+from robotorchan.acquisition.temporal_cost import TemporalCostAwareAcquisition
 from robotorchan.models import SingleTaskGP, SingleTaskMultiFidelityGP
 from robotorchan.physics import (
+    NonlinearFidelityModel,
     NonlinearFidelityPredictor,
     PhysicsMean,
     nonlinear_fidelity_training_inputs,
@@ -87,3 +91,71 @@ def test_physics_multifidelity_target_decisions():
     )
     augmented = x.new_tensor([[[0.4, 0.5], [0.2, 1.0], [0.7, 1.0]]])
     assert torch.isfinite(kg(augmented)).all()
+
+
+def test_nonlinear_empirical_model_mc_bo():
+    x = torch.linspace(0.1, 0.9, 5, dtype=torch.double).unsqueeze(-1)
+    low = SingleTaskGP(x, x, train_Yvar=torch.full_like(x, 0.02), outcome_transform=None)
+    high = SingleTaskGP(
+        torch.cat((x, x), dim=-1),
+        x.square(),
+        train_Yvar=torch.full_like(x, 0.02),
+        outcome_transform=None,
+    )
+    model = NonlinearFidelityModel(NonlinearFidelityPredictor([low, high]), num_samples=32)
+    model.eval()
+    query = x[:4].reshape(2, 2, 1).clone().requires_grad_()
+    posterior = model.posterior(query)
+    assert posterior.values.shape == (2, 32, 2, 1)
+    torch.testing.assert_close(posterior.values, model.posterior(query).values)
+    acquisition = qExpectedImprovement(
+        model, best_f=0.0, sampler=IndexSampler(torch.Size([32]), seed=12)
+    )
+    value = acquisition(query)
+    assert value.shape == (2,)
+    assert torch.isfinite(value).all()
+    assert torch.isfinite(torch.autograd.grad(value.sum(), query)[0]).all()
+    with pytest.raises(NotImplementedError, match="latent"):
+        model.posterior(query, observation_noise=True)
+
+
+def test_cost_aware_target_learning_closed_loop():
+    x = torch.tensor([[0.1, 0.5], [0.9, 0.5], [0.2, 1.0], [0.8, 1.0]], dtype=torch.double)
+
+    def physics(u):
+        return u[..., 0] + 0.2 * (1 - u[..., 1])
+
+    def evaluate(u):
+        return (physics(u) + 0.1 * u[..., 0].square()).unsqueeze(-1)
+
+    def cost(u):
+        return 0.1 + u[..., 1]
+
+    y = evaluate(x)
+    grid = torch.linspace(0.05, 0.95, 9, dtype=x.dtype)
+    target = torch.stack((grid, torch.ones_like(grid)), dim=-1)
+    pool = torch.cat((target, torch.stack((grid, torch.full_like(grid, 0.5)), dim=-1)))
+    remaining = 2.5
+    for _ in range(2):
+        model = SingleTaskMultiFidelityGP(
+            x,
+            y,
+            train_Yvar=torch.full_like(y, 0.01),
+            data_fidelities=[1],
+            mean_module=PhysicsMean(physics),
+            outcome_transform=None,
+        )
+        model.eval()
+        al = qJointExpectedPredictiveInformationGain(model, target, observation_noise=0.01)
+        utility = TemporalCostAwareAcquisition(al, cost=cost)
+        eligible = pool[cost(pool) <= remaining]
+        with torch.no_grad():
+            scores = utility(eligible.unsqueeze(-2))
+            assert torch.isfinite(scores).all()
+            candidate = eligible[scores.argmax()].unsqueeze(0)
+        remaining -= cost(candidate).item()
+        x = torch.cat((x, candidate))
+        y = torch.cat((y, evaluate(candidate)))
+        pool = pool[(pool != candidate).any(dim=-1)]
+    assert len(x) == 6
+    assert remaining >= 0
