@@ -1,7 +1,7 @@
 """Trajectory-based identification and independent validation of autonomous equations."""
 
 import math
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 import torch
@@ -105,9 +105,34 @@ def equation_rollout(
         raise ValueError("Library must match the fitted equation.")
     if initial_state.ndim != 1 or initial_state.shape[0] != len(library.variables):
         raise ValueError("Initial state must match library variables.")
-    _validate_trajectory(times, initial_state.expand(len(times), -1))
     if result.coefficients.shape != (len(library.expressions), initial_state.numel()):
         raise ValueError("Rollout requires one equation per state dimension.")
+    coefficients = result.coefficients.to(initial_state)
+
+    def rhs(time: Tensor, state: Tensor) -> Tensor:
+        return (library(state.unsqueeze(0)) @ coefficients).squeeze(0)
+
+    return physical_rollout(rhs, initial_state, times, max_step=max_step, max_substeps=max_substeps)
+
+
+def physical_rollout(
+    rhs: Callable[[Tensor, Tensor], Tensor],
+    initial_state: Tensor,
+    times: Tensor,
+    *,
+    max_step: float | None = None,
+    max_substeps: int = 10000,
+) -> Tensor:
+    """Differentiable nonstiff RK4 for explicit time-dependent physical dynamics.
+
+    The callable receives scalar physical time and a state vector. Known
+    forcing can be evaluated inside it at each RK4 stage. No future observed
+    states are consumed. Gradients through states and RHS parameters are
+    retained; step counts are discrete and not differentiable.
+    """
+    if initial_state.ndim != 1:
+        raise ValueError("Initial state must be a vector.")
+    _validate_trajectory(times, initial_state.expand(len(times), -1))
     if max_step is not None and (not math.isfinite(max_step) or max_step <= 0):
         raise ValueError("Maximum step must be finite and positive.")
     if type(max_substeps) is not int or max_substeps < 1:
@@ -116,20 +141,29 @@ def equation_rollout(
     counts = [1 if max_step is None else math.ceil(dt.item() / max_step) for dt in intervals]
     if sum(counts) > max_substeps:
         raise ValueError("Rollout exceeds the substep limit.")
-    coefficients = result.coefficients.to(initial_state)
 
-    def rhs(state):
-        return (library(state.unsqueeze(0)) @ coefficients).squeeze(0)
+    def rate(t: Tensor, x: Tensor) -> Tensor:
+        value = rhs(t, x)
+        if (
+            not isinstance(value, Tensor)
+            or value.shape != x.shape
+            or value.dtype != x.dtype
+            or value.device != x.device
+            or not torch.isfinite(value).all()
+        ):
+            raise ValueError("RHS must return finite rates matching the state.")
+        return value
 
     state = initial_state
     path = [state]
-    for interval, count in zip(intervals, counts, strict=True):
+    for t, interval, count in zip(times[:-1], intervals, counts, strict=True):
         h = interval / count
-        for _ in range(count):
-            k1 = rhs(state)
-            k2 = rhs(state + h * k1 / 2)
-            k3 = rhs(state + h * k2 / 2)
-            k4 = rhs(state + h * k3)
+        for j in range(count):
+            step_time = t + j * h
+            k1 = rate(step_time, state)
+            k2 = rate(step_time + h / 2, state + h * k1 / 2)
+            k3 = rate(step_time + h / 2, state + h * k2 / 2)
+            k4 = rate(step_time + h, state + h * k3)
             state = state + h * (k1 + 2 * k2 + 2 * k3 + k4) / 6
             if not torch.isfinite(state).all():
                 raise ValueError("Nonfinite equation rollout.")

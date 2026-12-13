@@ -51,6 +51,68 @@ jobs:
           --ignore=tests/models/high_dimensional/test_fully_bayesian_multi_task_gp.py
           --ignore=tests/models/high_dimensional/test_mixed_fully_bayesian.py
 
+  physics-temporal-benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Install CPU PyTorch
+        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4"
+      - name: Install benchmark dependencies
+        run: python -m pip install -e .
+      - name: Execute paired physics temporal pilot
+        env:
+          OMP_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+        run: |
+          mkdir -p physics-temporal-output
+          git rev-parse HEAD > physics-temporal-output/revision.txt
+          python -m pip freeze > physics-temporal-output/requirements.txt
+          python benchmarks/surrogates/physics_temporal.py --seeds 0,1,2 --budgets 8,16 --maxiter 20 --output physics-temporal-output
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: physics-temporal-pilot
+          path: physics-temporal-output/
+          if-no-files-found: error
+
+  physics-temporal-dynamics-benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Install CPU PyTorch
+        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4"
+      - name: Install benchmark dependencies
+        run: python -m pip install -e .
+      - name: Execute paired physics temporal dynamics pilot
+        env:
+          OMP_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+        run: |
+          mkdir -p physics-temporal-dynamics-output
+          git rev-parse HEAD > physics-temporal-dynamics-output/revision.txt
+          python -m pip freeze > physics-temporal-dynamics-output/requirements.txt
+          python benchmarks/surrogates/physics_temporal_dynamics.py --seeds 0,1,2 --draws 64 --output physics-temporal-dynamics-output
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: physics-temporal-dynamics-pilot
+          path: physics-temporal-dynamics-output/
+          if-no-files-found: error
+
   physics-symbolic-benchmark:
     runs-on: ubuntu-latest
     timeout-minutes: 15

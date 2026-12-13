@@ -56,6 +56,7 @@ from robotorchan.physics.equation_dynamics import (
     EquationValidation,
     equation_rollout,
     fit_trajectory_equations,
+    physical_rollout,
     select_sparse_equations,
     trajectory_derivative_data,
     validate_equations,
@@ -105,7 +106,9 @@ from robotorchan.physics.operators import (
     linear_operator_inputs,
 )
 from robotorchan.physics.parameters import PhysicalParameter
+from robotorchan.physics.rate_forecast import physical_rate_forecast
 from robotorchan.physics.simulator import SimulatorAdapter
+from robotorchan.physics.state_space import PhysicalLinearDynamics
 from robotorchan.physics.stochastic import (
     SharedLatentResidualKernel,
     independent_product_moments,
@@ -118,6 +121,9 @@ from robotorchan.physics.symmetry import (
     RadialEquivariantKernel,
     RadialInvariantKernel,
 )
+from robotorchan.physics.trajectory_mean import PhysicalTrajectory
+from robotorchan.physics.trajectory_uncertainty import physical_trajectory_forecast
+from robotorchan.physics.transition import PhysicalTransition
 from robotorchan.physics.vector_kernels import CurlFreeRBFKernel, DivergenceFreeRBFKernel
 
 __all__ = [
@@ -152,7 +158,10 @@ __all__ = [
     "PhysicalCovarianceKernel",
     "PhysicalFeatureKernel",
     "PhysicalGibbsKernel",
+    "PhysicalLinearDynamics",
     "PhysicalParameter",
+    "PhysicalTrajectory",
+    "PhysicalTransition",
     "PhysicsMean",
     "RadialEquivariantKernel",
     "RadialInvariantKernel",
@@ -195,6 +204,9 @@ __all__ = [
     "multiply_correction_samples",
     "nonlinear_fidelity_training_inputs",
     "pad_operator_inputs",
+    "physical_rate_forecast",
+    "physical_rollout",
+    "physical_trajectory_forecast",
     "polynomial_equation_library",
     "probit_expected_log_likelihood",
     "product_expected_log_likelihood",

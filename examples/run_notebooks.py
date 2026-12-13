@@ -99,6 +99,7 @@ DEFAULT_NOTEBOOKS = [
     "97_physics_calibration.ipynb",
     "98_physics_multifidelity.ipynb",
     "99_physics_symbolic.ipynb",
+    "100_physics_temporal.ipynb",
     "cross_library_comparison.ipynb",
     "concrete_strength_optimization.ipynb",
     "superconductor_composition.ipynb",
@@ -179,7 +180,7 @@ def validate_notebook_manifest() -> dict[str, Path]:
         for number in range(1, len(prefixes) + len(RETIRED_NOTEBOOK_NUMBERS) + 1)
         if number not in RETIRED_NOTEBOOK_NUMBERS
     ]
-    if sorted(prefixes) != expected:
+    if sorted(prefixes, key=int) != expected:
         raise ValueError("Notebook の番号は 01 から重複・欠番なく連続させてください。")
     groups = {
         "default": set(DEFAULT_NOTEBOOKS),

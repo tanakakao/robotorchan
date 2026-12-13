@@ -510,3 +510,76 @@ The original archive contains 264 summary and 126 paired rows.
 Phase 9 functional acceptance is satisfied on this verified revision.
 This acceptance-record-only change must pass its checks before merge.
 Phase 10 may proceed after merge; no merge is asserted here.
+
+## Phase 10 implementation scope
+
+Reuse existing temporal forecasts, temporal and spatiotemporal kernels,
+state-space representations, filtering contracts, physical parameters,
+symbolic equations and residual GP models. No separate temporal Factory,
+Study or GP fitting engine is planned.
+
+1. Shared differentiable nonstiff RK4 for explicit time-dependent dynamics;
+   preserve the existing autonomous symbolic rollout interface.
+2. Physical trajectory mean and temporal residual GP, including irregular
+   times and independent forecast origins, with explicit physical units.
+3. Physics-informed autoregressive transition and derivative residual
+   learning; distinguish state-level discrepancy from rate discrepancy.
+4. Linear physical state-space dynamics and process uncertainty, reusing
+   existing Kalman primitives where their stationary contracts apply;
+   nonstationary initial distributions require explicit treatment.
+5. Propagation of uncertain initial states and physical parameters with
+   coherent joint trajectories; distinguish parameter, residual and process
+   uncertainty. No independent resampling of static parameters per step.
+6. Temporal forecasting and streaming compatibility, spatiotemporal
+   residuals where appropriate, independent validation and uncertainty
+   evaluation. Data assimilation algorithms belong to Phase 11.
+7. Theory, Guide, notebook and paired synthetic benchmarks with correct
+   and misspecified dynamics, forecast accuracy, calibration and runtime.
+
+Initial implementation generalizes the Phase 9 RK4 implementation rather
+than creating a parallel integrator. Existing physical means and joint
+forecasts are exercised together. The first tests cover irregular time
+steps, time-dependent forcing, differentiability and native GP posterior
+sampling. The integrator is not a stiff solver, adaptive error controller
+or stochastic differential equation solver. Step counts are discrete.
+
+
+## Phase 10 acceptance evidence
+
+PhysicalTrajectory, PhysicalTransition, PhysicalLinearDynamics,
+physical_trajectory_forecast and physical_rate_forecast are implemented
+with native GP means, existing recursive sampling and ForecastResult.
+Tests cover irregular times, parameter gradients, analytic SDE moments,
+paired draws, online chunk equivalence and space-time residual prediction.
+Theory, Guide and Notebook 100 are registered. The notebook runner supports
+numeric prefixes beyond 99. A dense linear operator preserves the
+semidefinite transformed rate covariance until conditional sampling.
+
+[Forecast pilot](../../benchmarks/surrogates/results/physics_temporal/manifest.json)
+and [dynamics pilot](../../benchmarks/surrogates/results/physics_temporal_dynamics/manifest.json)
+contain 75 measured records, 128 summary rows and 60 paired differences.
+All archived summaries were recomputed. At 16 observations the correct
+physical mean improves long-horizon RMSE versus standard GP, but physics
+alone is best in this scenario. In the separate misspecified rate pilot
+at 16 Euler steps, RMSE is 0.01727 with the physical rate GP, 0.01072 with
+standard rate GP and 0.09465 with physics alone. Paired initial state
+and parameter draws yield terminal variance 0.10284 versus analytic
+0.104 and permuted-draw 0.19528. See the
+[analysis](../../benchmarks/surrogates/results/physics_temporal/README.md)
+for experimental limitations. No general performance guarantee is claimed.
+
+Full CI at revision 245410cc4d8d0c0f67513a395919b52212c8c8d7 passed
+all 30 jobs ([run 49120987123](https://github.com/tanakakao/robotorchan/actions/runs/49120987123)).
+Documentation links run 49120987098 and notebook schema run 49120987078
+also passed. Dynamics job 151102041286 and notebook job 151102041287
+passed. Acceptance boundaries: deterministic nonstiff RK4 and fixed-grid
+interpolation; explicit Euler for Gaussian rate trajectories; constant
+linear SDE with specified initial moments; fixed-mean streaming;
+state-level discrepancy draws are distinct from process noise.
+General nonlinear SDE integration, adaptive or stiff solvers and
+nonstationary observation assimilation are not provided in this phase.
+
+Phase 10 functional acceptance is satisfied on the tested revision.
+The archive and acceptance documentation changes must pass their checks
+before merge. Phase 11 data assimilation follows merge; no merge is
+asserted here.
