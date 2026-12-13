@@ -10,9 +10,13 @@ from robotorchan.models import (
 from robotorchan.physics import (
     AutoregressiveFidelityLoading,
     FidelityBias,
+    GaussianCalibration,
     PhysicalParameter,
     PhysicsMean,
     autoregressive_fidelity_kernel,
+    calibration_laplace,
+    calibration_predictive_moments,
+    fit_calibration_map,
 )
 
 
@@ -120,3 +124,56 @@ def test_trainable_transition_and_native_gp():
     posterior = model.posterior(x.new_tensor([[0.3, 1.0]]))
     assert torch.isfinite(posterior.mean).all()
     assert (posterior.variance > 0).all()
+
+
+def test_design_dependent_fidelity_loading():
+    x = torch.tensor([[0.2, 0.0], [0.7, 1.0], [0.2, 1.0]], dtype=torch.double)
+    k0, k1 = RBFKernel(active_dims=[0]).double(), RBFKernel(active_dims=[0]).double()
+
+    def scale(u):
+        return 1 + u[..., 0].square()
+
+    kernel = autoregressive_fidelity_kernel([k0, k1], [scale], fidelity_dim=1)
+    high = x[:, 1]
+    weights = torch.where(high == 1, scale(x), torch.ones_like(high))
+    expected = k0(x).to_dense() * weights[:, None] * weights[None, :]
+    expected = expected + k1(x).to_dense() * high[:, None] * high[None, :]
+    torch.testing.assert_close(kernel(x).to_dense(), expected)
+    torch.testing.assert_close(kernel(x, diag=True), expected.diagonal())
+    assert torch.linalg.eigvalsh(expected).min() > 0
+
+
+def test_multifidelity_calibration_analytic_posterior():
+    x = torch.tensor([[0.1, 0.0], [0.4, 0.0], [0.2, 1.0], [0.8, 1.0]], dtype=torch.double)
+    y = x[:, 0] * 2 + 0.3 * (1 - x[:, 1])
+    k0, k1 = RBFKernel(active_dims=[0]).double(), RBFKernel(active_dims=[0]).double()
+    kernel = autoregressive_fidelity_kernel([k0, k1], [0.8], fidelity_dim=1)
+
+    def features(inputs):
+        return torch.stack((inputs[:, 0], 1 - inputs[:, 1]), dim=-1)
+
+    def mean(inputs, theta):
+        return features(inputs) @ theta
+
+    def covariance(left, right, theta):
+        return kernel(left, right).to_dense().detach()
+
+    problem = GaussianCalibration(
+        x, y, mean, covariance, 0.01, lambda theta: -0.5 * theta.square().sum()
+    )
+    design = features(x)
+    cov = covariance(x, x, None) + 0.01 * torch.eye(len(x), dtype=x.dtype)
+    precision = torch.eye(2, dtype=x.dtype) + design.mT @ torch.linalg.solve(cov, design)
+    expected = torch.linalg.solve(precision, design.mT @ torch.linalg.solve(cov, y))
+    result = fit_calibration_map(problem, x.new_zeros(2))
+    torch.testing.assert_close(result.mode, expected, atol=1e-5, rtol=1e-5)
+    posterior = calibration_laplace(problem, result.mode)
+    torch.testing.assert_close(posterior.covariance_matrix, torch.linalg.inv(precision))
+    query = x.new_tensor([[0.3, 1.0], [0.6, 1.0]])
+    draws = torch.stack((result.mode - 0.1, result.mode + 0.1))
+    moments = calibration_predictive_moments(
+        lambda theta: problem.conditional_prediction(query, theta), draws
+    )
+    assert moments.mean.shape == (2,)
+    assert (moments.covariance_matrix.diagonal() > 0).all()
+    assert moments.parameter_covariance.diagonal().sum() > 0
