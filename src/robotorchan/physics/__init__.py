@@ -45,6 +45,25 @@ from robotorchan.physics.discrepancy import (
     ModulatedResidualKernel,
     PhysicalCovarianceKernel,
 )
+from robotorchan.physics.equation_calibration import equation_calibration
+from robotorchan.physics.equation_discovery import (
+    EquationLibrary,
+    SparseEquationResult,
+    fit_sparse_equations,
+    polynomial_equation_library,
+)
+from robotorchan.physics.equation_dynamics import (
+    EquationValidation,
+    equation_rollout,
+    fit_trajectory_equations,
+    select_sparse_equations,
+    trajectory_derivative_data,
+    validate_equations,
+)
+from robotorchan.physics.equation_import import (
+    import_equation_coefficients,
+    import_symbolic_expression,
+)
 from robotorchan.physics.equations import (
     local_operator_inputs,
     local_operator_targets,
@@ -93,6 +112,7 @@ from robotorchan.physics.stochastic import (
     multiply_correction_samples,
     product_expected_log_likelihood,
 )
+from robotorchan.physics.symbolic import SymbolicPhysicalLaw
 from robotorchan.physics.symmetry import (
     FiniteGroupEquivariantKernel,
     RadialEquivariantKernel,
@@ -116,6 +136,8 @@ __all__ = [
     "DimensionlessFeatures",
     "DirectionalDerivativeRBFKernel",
     "DivergenceFreeRBFKernel",
+    "EquationLibrary",
+    "EquationValidation",
     "FidelityBias",
     "FiniteGroupEquivariantKernel",
     "FiniteGroupInvariantKernel",
@@ -136,6 +158,8 @@ __all__ = [
     "RadialInvariantKernel",
     "SharedLatentResidualKernel",
     "SimulatorAdapter",
+    "SparseEquationResult",
+    "SymbolicPhysicalLaw",
     "autoregressive_fidelity_kernel",
     "calibration_identifiability",
     "calibration_laplace",
@@ -150,10 +174,16 @@ __all__ = [
     "derivative_targets",
     "differential_inputs",
     "dirichlet_poisson_green_1d",
+    "equation_calibration",
+    "equation_rollout",
     "extend_differential_inputs",
     "fit_calibration_map",
     "fit_calibration_variational",
+    "fit_sparse_equations",
+    "fit_trajectory_equations",
     "gaussian_calibration_log_likelihood",
+    "import_equation_coefficients",
+    "import_symbolic_expression",
     "independent_product_moments",
     "inequality_probability",
     "linear_operator_inputs",
@@ -165,6 +195,7 @@ __all__ = [
     "multiply_correction_samples",
     "nonlinear_fidelity_training_inputs",
     "pad_operator_inputs",
+    "polynomial_equation_library",
     "probit_expected_log_likelihood",
     "product_expected_log_likelihood",
     "quadrature_operator_inputs",
@@ -174,5 +205,8 @@ __all__ = [
     "sample_calibration_mcmc",
     "sample_calibration_prediction",
     "sample_truncated_gaussian",
+    "select_sparse_equations",
+    "trajectory_derivative_data",
     "trapezoid_weights",
+    "validate_equations",
 ]

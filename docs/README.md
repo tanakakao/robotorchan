@@ -30,6 +30,7 @@
 [Physics-informed GPの基礎](guide/physics_informed_foundation.md) で物理平均関数、物理パラメータ、座標変換を確認できます。
 [Bayesian calibration](guide/physics_calibration.md) では未知物理パラメータの推論と予測不確実性を扱います。
 [Physics-informed Multi-Fidelity](guide/physics_multifidelity.md) では物理平均、階層残差、非線形予測と費用考慮型探索を扱います。
+[シンボリック方程式と残差GP](guide/physics_symbolic.md) では候補項同定、軌道検証、係数校正とBO・ALへの接続を扱います。
 
 ### 理論を学びたい
 

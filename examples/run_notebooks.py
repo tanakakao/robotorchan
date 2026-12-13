@@ -98,6 +98,7 @@ DEFAULT_NOTEBOOKS = [
     "96_physics_operators.ipynb",
     "97_physics_calibration.ipynb",
     "98_physics_multifidelity.ipynb",
+    "99_physics_symbolic.ipynb",
     "cross_library_comparison.ipynb",
     "concrete_strength_optimization.ipynb",
     "superconductor_composition.ipynb",

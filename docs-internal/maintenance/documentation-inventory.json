@@ -7706,6 +7706,21 @@
       "path": "docs/guide/physics_multifidelity.md",
       "category": "Guide",
       "reason": "Physics-informed fidelity model selection, input contracts and acquisition compatibility."
+    },
+    {
+      "path": "docs/theory/physics_symbolic.md",
+      "category": "Theory",
+      "reason": "Sparse equation identification, trajectory validation and coefficient uncertainty."
+    },
+    {
+      "path": "docs/guide/physics_symbolic.md",
+      "category": "Guide",
+      "reason": "Symbolic equation workflow and external data interchange contracts."
+    },
+    {
+      "path": "benchmarks/surrogates/results/physics_symbolic/README.md",
+      "category": "Benchmark Results",
+      "reason": "Symbolic discovery pilot provenance, paired results and limitations."
     }
   ],
   "status": "Documentation restructuring complete; local validation passed. Remote CI has not been run.",
