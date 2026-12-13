@@ -68,3 +68,17 @@ PhysicalLinearDynamics.discretize の離散共分散を利用できる。
 KalmanResult を返し、予測共分散が正則なら既存の kalman_smoother に接続できる。
 平滑化は未来の観測を利用するため逐次予測の評価には使用しない。
 実装: src/robotorchan/physics/assimilation.py
+
+ensemble_assimilation は同じ状態遷移・観測関数・共分散の契約を使用する。
+ensemble_size=None は等重みの 2*d 点による cubature 方式であり、
+一般の重み付きUKFではない。正整数を指定すると確率的EnKFとなる。
+generator により乱数を制御できる。EnsembleAssimilationResult の
+ensembles は確率的方式でのみ返される。いずれも微分不要の推定処理である。
+実装: src/robotorchan/physics/ensemble_assimilation.py
+
+多峰性や非ガウス観測には既存の bootstrap_particle_filter を使用できる。
+初期粒子は最初の観測時刻の事前分布から生成する。
+transition は粒子行列、前時刻の行番号、generator を受け取り、
+observation_log_prob は粒子行列、観測行、現在の行番号を受け取る。
+部分欠損の処理は尤度関数側で行う。完全欠損行は既存フィルタが処理する。
+実装: src/robotorchan/temporal/particle_filter.py
