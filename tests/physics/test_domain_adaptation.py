@@ -15,9 +15,7 @@ def test_domain_covariance_and_sequential_adaptation():
     expected = x.new_tensor([[2.0, 1.0], [1.0, 2.0]])
     torch.testing.assert_close(kernel(x).to_dense(), expected)
     torch.testing.assert_close(kernel(x, diag=True), expected.diagonal())
-    model = SingleTaskGP(
-        x[:1], x.new_tensor([[1.0]]), covar_module=kernel, outcome_transform=None
-    )
+    model = SingleTaskGP(x[:1], x.new_tensor([[1.0]]), covar_module=kernel, outcome_transform=None)
 
     def baseline(inputs):
         return 2 * inputs[:, 0]
