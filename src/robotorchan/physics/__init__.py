@@ -75,6 +75,11 @@ from robotorchan.physics.operators import (
     LinearOperatorMean,
     linear_operator_inputs,
 )
+from robotorchan.physics.multifidelity import (
+    AutoregressiveFidelityLoading,
+    FidelityBias,
+    autoregressive_fidelity_kernel,
+)
 from robotorchan.physics.parameters import PhysicalParameter
 from robotorchan.physics.simulator import SimulatorAdapter
 from robotorchan.physics.stochastic import (
@@ -93,6 +98,7 @@ from robotorchan.physics.vector_kernels import CurlFreeRBFKernel, DivergenceFree
 __all__ = [
     "AffinePhysicalLaw",
     "AffinePhysicsCoordinates",
+    "AutoregressiveFidelityLoading",
     "CalibrationIdentifiability",
     "CalibrationMCMCResult",
     "CalibrationPredictiveMoments",
@@ -105,6 +111,7 @@ __all__ = [
     "DimensionlessFeatures",
     "DirectionalDerivativeRBFKernel",
     "DivergenceFreeRBFKernel",
+    "FidelityBias",
     "FiniteGroupEquivariantKernel",
     "FiniteGroupInvariantKernel",
     "GaussianCalibration",
@@ -122,6 +129,7 @@ __all__ = [
     "RadialInvariantKernel",
     "SharedLatentResidualKernel",
     "SimulatorAdapter",
+    "autoregressive_fidelity_kernel",
     "calibration_identifiability",
     "calibration_laplace",
     "calibration_posterior_sensitivity",
