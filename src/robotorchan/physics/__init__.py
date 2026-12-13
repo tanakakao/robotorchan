@@ -120,6 +120,7 @@ from robotorchan.physics.symmetry import (
     RadialInvariantKernel,
 )
 from robotorchan.physics.trajectory_mean import PhysicalTrajectory
+from robotorchan.physics.transition import PhysicalTransition
 from robotorchan.physics.vector_kernels import CurlFreeRBFKernel, DivergenceFreeRBFKernel
 
 __all__ = [
@@ -156,6 +157,7 @@ __all__ = [
     "PhysicalGibbsKernel",
     "PhysicalParameter",
     "PhysicalTrajectory",
+    "PhysicalTransition",
     "PhysicsMean",
     "RadialEquivariantKernel",
     "RadialInvariantKernel",
