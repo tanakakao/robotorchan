@@ -256,3 +256,39 @@ from 52.8% to 100%. Laplace covariance error was approximately 1.25e-17
 under the correctly specified covariance. Diagonal VI covariance error was
 0.0636, versus 0.0123 for the curvature-whitened MCMC. These are three-seed
 pilot averages, not evidence of general superiority or calibrated coverage.
+
+
+### Physics-informed multi-fidelity pilot
+
+Run `python benchmarks/surrogates/physics_multifidelity.py --output physics-multifidelity-output`.
+Three seeds, two allocation sizes (3, 6), three scenarios (linear, nonlinear,
+wrong physical prior), and six methods yield 108 records. The high-only GP
+uses 2n high observations; mixed methods use n high and 4n low observations.
+High and low evaluation costs are 4 and 1 respectively, so total cost is 8n
+for every method. Mixed methods share data exactly; high-only includes the
+same n high observations plus n additional high observations. Budgets need
+not be nested. Low data include paired noisy observations at upper training
+sites. The nonlinear stage uses these observed low responses as features,
+without integrating training-input measurement uncertainty.
+
+Methods are high-only GP, native multi-fidelity GP, physics-mean native GP,
+linear autoregressive residual GP with trainable scalar transfer, input-dependent
+autoregressive GP with fixed transfer 0.5+x, and independent nonlinear stages
+with 64 predictive paths. The physical mean is deliberately misspecified in
+the wrong-physics scenario; other methods do not receive that mean.
+The prior is supplied at no extra evaluation cost, so the budget comparison
+does not account for prior acquisition or simulator development.
+
+Report latent RMSE, pointwise 95% coverage and width, moment-based Gaussian
+NLPD (not exact nonlinear mixture log density), recommendation regret on the
+same 41-point target grid, fit and prediction times. Nonlinear intervals use
+empirical quantiles; Gaussian intervals use normal quantiles. Regret is the
+difference between the best grid truth and truth at the posterior-mean
+maximizer, not cumulative BO regret or continuous global regret.
+The pilot compares fixed allocations, not adaptive fidelity selection;
+closed-loop cost-aware acquisition is tested separately. Fit and prediction
+times are runner-dependent and nonlinear prediction uses finite Monte Carlo.
+CI validates full record coverage, equal cost and finite metrics; artifacts
+and bounded log sections retain raw JSONL, summary CSV, paired differences
+against high-only, revision and dependency versions.
+See [guide](../docs/guide/physics_multifidelity.md).
