@@ -81,3 +81,45 @@ def sequential_discrepancy_update(
                 kwargs["noise"] = observation_variance[i : i + 1]
             current = current.condition_on_observations(X=x, Y=residual, **kwargs)
     return OnlineDiscrepancyResult(torch.stack(means), torch.stack(variances), current)
+
+
+@torch.no_grad()
+def transition_discrepancy_data(
+    times: Tensor,
+    states: Tensor,
+    transition: Callable[[Tensor, Tensor, Tensor], Tensor],
+    *,
+    component: int = 0,
+) -> tuple[Tensor, Tensor]:
+    """Build physical transition residuals from independently measured states.
+
+    Features are [previous state, previous time, duration], and targets are
+    next-state minus physical prediction for one component. A missing
+    previous state invalidates the interval; missing next components are
+    omitted. Filtered states may be substituted only as a plug-in
+    approximation; their errors are not independent observation noise.
+    """
+    if (
+        times.ndim != 1
+        or times.numel() < 2
+        or not times.is_floating_point()
+        or not torch.isfinite(times).all()
+        or not (times.diff() > 0).all()
+        or states.ndim != 2
+        or states.shape[0] != len(times)
+        or states.dtype != times.dtype
+        or states.device != times.device
+        or torch.isinf(states).any()
+        or not 0 <= component < states.shape[1]
+    ):
+        raise ValueError("Expected aligned increasing times and state observations.")
+    valid = torch.isfinite(states[:-1]).all(dim=-1) & states[1:, component].isfinite()
+    features = torch.cat((states[:-1], times[:-1, None], times.diff()[:, None]), dim=-1)
+    targets = []
+    for i in valid.nonzero().flatten().tolist():
+        predicted = transition(states[i], times[i], times[i + 1])
+        if predicted.shape != states[i].shape or not torch.isfinite(predicted).all():
+            raise ValueError("Transition must return a finite state vector.")
+        targets.append(states[i + 1, component] - predicted[component])
+    residuals = torch.stack(targets)[:, None] if targets else states.new_empty((0, 1))
+    return features[valid], residuals
