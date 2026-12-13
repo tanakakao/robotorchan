@@ -94,7 +94,9 @@ def run(seed, n, maxiter, draws):
                 maxiter,
             )
         elif method in ("native", "physics"):
-            mean = PhysicsMean(lambda u: physics(u, scenario)) if method == "physics" else None
+            mean = None
+            if method == "physics":
+                mean = PhysicsMean(lambda u, scenario=scenario: physics(u, scenario))
             model = fit(
                 SingleTaskMultiFidelityGP(
                     mixed_x,
