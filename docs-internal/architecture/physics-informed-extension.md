@@ -472,3 +472,33 @@ The grammar and parameter mapping are constructor configuration, not
 encoded by state_dict; reconstruct the same expression before loading state.
 Finite output validation is not proof of differentiability at every point
 or dimensional consistency. No external symbolic backend is required.
+
+## Phase 9 acceptance evidence (pending final CI)
+
+The implementation includes restricted expression conversion, scaled STLSQ,
+independent trajectory validation and threshold selection, trainable symbolic
+physical means, existing GaussianCalibration integration and native BO/AL
+workflow tests. External expressions and coefficient tables are imported as
+data without a new backend dependency. Theory, Guide and Notebook 99 are
+registered. CI, documentation and notebook schema checks passed at revision
+058e5402e7bdac47405a2f3ac63f1b7cc7257561 before benchmark integration.
+
+The [symbolic benchmark archive](../../benchmarks/surrogates/results/physics_symbolic/manifest.json)
+contains 90 measured records from successful job 151008338241, run
+49091316628, revision 407f261eaa0eb02898c805b8b9eb2b1d0c6e854d.
+Summary and paired statistics were independently recomputed. At 16 target
+observations, fixed residual GP RMSE was 0.017544 versus 0.082278 for standard
+GP with the correct library, but 0.128706 with missing terms and 0.259923
+with noisy discovery. Symbolic approaches use 32 additional discovery
+observations, so this is not an equal-total-cost comparison. The oscillator
+support was recovered in all three seeds per derivative scenario at 16
+observations per trajectory. These are synthetic pilot results, not general
+performance guarantees. See the [analysis](../../benchmarks/surrogates/results/physics_symbolic/README.md).
+
+Acceptance boundaries: finite candidate library, autonomous nonstiff ODE,
+point-estimated derivatives, fixed selected structure for calibration,
+plug-in residual GP acquisitions, no external search backend execution,
+no structural Bayesian averaging or full calibration-mixture acquisition.
+Final acceptance requires successful full CI including the corrected
+benchmark, documentation inventory and notebook execution. Do not mark the
+phase merged or accepted before that evidence is available.
