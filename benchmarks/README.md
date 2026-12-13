@@ -292,3 +292,45 @@ CI validates full record coverage, equal cost and finite metrics; artifacts
 and bounded log sections retain raw JSONL, summary CSV, paired differences
 against high-only, revision and dependency versions.
 See [guide](../docs/guide/physics_multifidelity.md).
+
+
+The first verified archive contains [108 raw records](surrogates/results/physics_multifidelity/raw.jsonl),
+[252 aggregate rows](surrogates/results/physics_multifidelity/summary.csv),
+[210 paired differences](surrogates/results/physics_multifidelity/paired.csv)
+and [provenance](surrogates/results/physics_multifidelity/manifest.json).
+The aggregates and paired sample standard deviations were independently
+recomputed from the saved raw rows and agreed within 1e-9.
+The archive comes from successful benchmark job 150928168229
+([run 49065943036](https://github.com/tanakakao/robotorchan/actions/runs/49065943036)).
+Full CI at the subsequent archive revision passed all 27 jobs
+([run 49066193172](https://github.com/tanakakao/robotorchan/actions/runs/49066193172)).
+
+At equal cost 48 (n=6), mean latent RMSE is:
+
+| Method | Linear | Nonlinear | Wrong physics |
+| --- | ---: | ---: | ---: |
+| High-only | 0.10495 | 0.07483 | 0.10495 |
+| Native MF | 0.09649 | 0.53914 | 0.09649 |
+| Physics MF | 0.12064 | 0.03465 | 0.36128 |
+| AR | 0.06265 | 0.51682 | 0.06265 |
+| Input-dependent AR | 0.20116 | 0.38899 | 0.20116 |
+| Nonlinear AR | 0.23698 | 0.29647 | 0.23698 |
+
+Linear AR reduces RMSE by 40.3% relative to high-only, but its pointwise
+95% coverage is 72.4% versus 81.3% and recommendation regret is 0.00732
+versus 0.00196. Correct nonlinear physics reduces RMSE by 53.7% relative
+to high-only (93.6% relative to native MF), with zero grid recommendation
+regret for both physics MF and high-only. Its coverage is 78.9% versus
+97.6% for high-only; moment NLPD is -1.223 versus -1.933.
+Wrong physics raises RMSE to 3.74 times native MF and recommendation regret
+to 0.35829 versus 0.03236. The linear and wrong-physics truth and data are
+identical by design; only the physical mean changes, so the unaffected
+methods are not independent replications of a third data-generating process.
+
+The nonlinear stage predictor is not superior to the high-only control
+under this allocation and limited upper-level sample size. Its input
+measurement uncertainty is not integrated at training time. A larger
+nested-data study, learned input-dependent transfer, and adaptive allocation
+comparisons are useful future work, not established improvements.
+No statistically general superiority, calibrated coverage, or full Bayesian
+nonlinear hierarchy is claimed from these three-seed results.
