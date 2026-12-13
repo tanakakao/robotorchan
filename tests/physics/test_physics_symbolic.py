@@ -9,9 +9,7 @@ from robotorchan.physics import PhysicalParameter, PhysicsMean, SymbolicPhysical
 def test_symbolic_values_gradients_and_state():
     x = torch.tensor([[0.2, 0.5], [0.4, 0.8]], dtype=torch.double, requires_grad=True)
     a = PhysicalParameter(2.0, trainable=True)
-    law = SymbolicPhysicalLaw(
-        "a * sin(x) + y**2 - 0.5", ["x", "y"], parameters={"a": a}
-    ).double()
+    law = SymbolicPhysicalLaw("a * sin(x) + y**2 - 0.5", ["x", "y"], parameters={"a": a}).double()
     expected = 2 * x[:, 0].sin() + x[:, 1].square() - 0.5
     torch.testing.assert_close(law(x), expected)
     grad_x, grad_a = torch.autograd.grad(law(x).sum(), (x, a.raw_value))
@@ -70,7 +68,5 @@ def test_symbolic_residual_gp():
     query = x[:2].clone().requires_grad_()
     posterior = model.posterior(query)
     torch.testing.assert_close(posterior.mean.squeeze(-1), law(query))
-    torch.testing.assert_close(
-        torch.autograd.grad(posterior.mean.sum(), query)[0], 2 + query.cos()
-    )
+    torch.testing.assert_close(torch.autograd.grad(posterior.mean.sum(), query)[0], 2 + query.cos())
     assert (posterior.variance > 0).all()
