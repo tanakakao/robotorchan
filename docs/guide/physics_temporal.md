@@ -1,0 +1,56 @@
+# 物理ダイナミクスと時系列GP
+
+[理論](../theory/physics_temporal.md) | [Notebook 100](../../examples/notebooks/100_physics_temporal.ipynb)
+
+## APIの選択
+
+| 目的 | API |
+| --- | --- |
+| 時間依存ODEの積分 | physical_rollout |
+| 固定積分グリッドの物理平均 | PhysicalTrajectory |
+| 状態遷移・微分平均 | PhysicalTransition |
+| 非定常線形SDEの同時モーメント | PhysicalLinearDynamics |
+| 初期状態・係数の同時伝播 | physical_trajectory_forecast |
+| 微分GPのEuler軌道予測 | physical_rate_forecast |
+
+## 1. 物理軌道と残差GP
+
+PhysicalTrajectory の RHS は (time, state) を受け取り状態変化率を返す。
+initial_state は状態ベクトル、integration_times は厳密に増加する物理時刻。
+component と time_dim で状態成分と入力列を選ぶ。積分グリッド外の時刻は拒否する。
+PhysicsMean と既存GPを使用し、物理出力単位なら outcome_transform=None とする。
+固定座標変換を使う際は平均関数とGP変換を整合させる。
+学習可能係数は RHS の登録済みモジュールで保持する。
+固定グリッドの線形補間は節点で滑らかではない。
+
+## 2. 状態遷移・微分残差
+
+PhysicalTransition の入力は [state, time, duration, controls]。
+rate_only=True の場合は duration を除く。RHS はバッチ対応の
+(time, state, controls) を受け取る。controls は区間内で一定。
+状態遷移モデルは次状態を学習し、既存の recursive_forecast に接続する。
+微分モデルは微分値を学習し、physical_rate_forecast に渡す。
+後者は陽的Eulerで、controls は積分区間数に対応する。
+観測雑音をプロセス雑音として扱わない。num_samples=0 の分散は局所条件付き分散。
+複数出力の共分散順序はモデルの契約に合わせる。
+
+## 3. 確率的物理軌道
+
+PhysicalLinearDynamics は F、diffusion、H を指定し、初期平均と初期共分散を
+joint_moments に渡す。返却値は (n,m) の平均と点優先 (n*m,n*m) 共分散。
+初期時刻も含み、観測雑音や観測更新は含まない。
+physical_trajectory_forecast は対応する (draws,d) 初期状態と
+(draws,p) 係数のサンプルを受け取る。MCMCのチェーン軸は事前に平坦化する。
+同時事後分布を使うときサンプルの組を崩さない。
+discrepancy は (times,path,theta) を受け取る状態レベルの同時残差サンプル。
+初期状態にも補正が加わるため、初期条件を固定する場合はそこで残差をゼロにする。
+物理軌道自体の誤差と残差GPを重複して計上しない。
+
+## 4. 横断利用と評価
+
+固定物理平均付き変分GPは既存 StreamingVariationalGP に接続できる。
+ストリーミング中は物理平均とカーネルを固定する。
+時空間残差は make_spatiotemporal_kernel で構成する。
+学習、将来予測、独立起点での評価は既存時系列APIを使用する。
+[時系列予測](temporal_forecasting.md) と [オンラインGP](temporal_online_gp.md) を参照。
+実行手順はNotebook 100にまとめる。
