@@ -1,6 +1,6 @@
 # Physics-informed extension: design and roadmap
 
-Status: Phase 8 implementation and acceptance evidence verified in PR #2140; Phases 1 through 7 are merged into main.
+Status: Phases 1 through 8 merged into main; Phase 9 symbolic structure implementation started.
 Audited main commit: e01de9725cda3b0f08cdc79914608f48d85562f5.
 
 ## Existing interfaces and reuse (Phase 1 baseline)
@@ -430,3 +430,45 @@ Phase 8 functional acceptance is satisfied on the verified revision.
 The final analysis/acceptance documentation changes must pass CI before merge.
 Phase 9 may proceed after merge, focusing on symbolic physical structure
 and equation discovery without introducing chemistry-specific scope.
+
+
+## Phase 9 implementation scope
+
+Audit of main after Phase 8 found physical means, parameters, coordinate
+transforms and derivative/operator observations but no symbolic-expression
+adapter or SINDy implementation. Existing PhysicsMean and SingleTaskGP
+provide the residual GP interface. This phase focuses on equation discovery
+adapters and finite candidate-library identification, not a general symbolic
+search engine or chemistry-specific descriptors.
+
+1. Restricted differentiable scalar expression conversion with explicit
+   input names and registered physical parameters; no eval or arbitrary calls.
+2. Candidate-equation library and sparse identification with column scaling,
+   threshold/refit, explicit regularization and support diagnostics; reuse
+   PyTorch linear algebra without adding mandatory dependencies.
+3. Observed derivative / externally estimated derivative equation discovery;
+   time alignment, train/validation separation and independent trajectory
+   or equation residual validation; no silent future-information leakage.
+4. Selected expressions and coefficient uncertainty/calibration integration
+   with PhysicsMean, residual GP and relevant derivative/operator contracts.
+5. Symbolic model alternatives and misspecification comparisons; existing
+   BO/AL interfaces for compatible differentiable residual GPs.
+6. Theory, Guide, executable notebook and matched-seed benchmark with
+   equation recovery, coefficient error, prediction and extrapolation,
+   uncertainty and cost where applicable.
+
+External symbolic-search packages are optional adapter candidates, subject
+to license, CPU/Windows and Python version checks before any new dependency.
+Do not claim global symbolic discovery or general nonlinear PDE inversion
+from a fixed candidate library. Expression validity, units and domain are
+separate from evidence that an equation describes the underlying physics.
+
+Initial implementation: SymbolicPhysicalLaw uses a restricted AST grammar
+(real constants, named variables/parameters, arithmetic, unary signs and
+sin/cos/tanh/exp/log/sqrt/abs) and torch operations. It registers
+PhysicalParameter modules, preserves batch and input derivatives, rejects
+unknown syntax and nonfinite outputs, and can be passed to PhysicsMean.
+The grammar and parameter mapping are constructor configuration, not
+encoded by state_dict; reconstruct the same expression before loading state.
+Finite output validation is not proof of differentiability at every point
+or dimensional consistency. No external symbolic backend is required.
