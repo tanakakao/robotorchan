@@ -129,9 +129,7 @@ def run(seed, n, maxiter, draws):
             )
             upper_x = torch.cat((high_x[:n], low_y[:n]), dim=-1)
             high = fit(
-                SingleTaskGP(
-                    upper_x, high_y[:n], train_Yvar=torch.full_like(high_y[:n], 0.03**2)
-                ),
+                SingleTaskGP(upper_x, high_y[:n], train_Yvar=torch.full_like(high_y[:n], 0.03**2)),
                 maxiter,
             )
             model = NonlinearFidelityPredictor([low, high]).eval()
