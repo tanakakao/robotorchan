@@ -1,0 +1,19 @@
+{
+  "revision": "245410cc4d8d0c0f67513a395919b52212c8c8d7",
+  "workflow_run": 49120987123,
+  "job": 151102041286,
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "rate_steps": [
+    8,
+    16
+  ],
+  "rate_draws": 64,
+  "uncertainty_draws": 256,
+  "records": 27,
+  "summary_rows": 44,
+  "source": "Successful CI job log; independently checked all keys and recomputed summary statistics."
+}
