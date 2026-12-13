@@ -39,20 +39,9 @@ with measured states enables learning from measurements. This does not
 guarantee identifiability: weak excitation or confounded parameters
 can prevent reliable estimation.
 
-`robotorchan.physics.extended_kalman_filter` returns the existing
-`KalmanResult`. The existing RTS smoother can use these linearized
-moments when predicted covariances are nonsingular; smoothing is not
-causal and must not be used for past-only evaluation.
+## 適用限界
 
-For linear dynamics the update is exact under the stated Gaussian
-assumptions. Nonlinear dynamics give only a local approximation.
-Strong nonlinearities and multimodal states may require particle
-filtering, available through the existing temporal API. All callbacks
-must be differentiable with respect to state where Jacobians are
-required, and all values must use consistent physical units.
-Process noise is a discrete covariance, not a continuous diffusion
-intensity. For linear SDEs, use the existing PhysicalLinearDynamics
-discretization to obtain the transition and covariance.
-
-This initial implementation does not perform GP discrepancy learning,
-ensemble filtering, variational assimilation or cross-domain transfer.
+線形ガウスモデルでは更新は厳密であるが、非線形モデルでは局所近似となる。
+平滑化は未来の観測を利用するため、逐次予測の評価とは区別する。
+強い非線形性や多峰性には粒子フィルタなどが必要になる。
+連続時間の拡散強度と離散時間のプロセス雑音共分散は区別する。
