@@ -211,7 +211,8 @@ def select_sparse_equations(
         scores.append(score)
     best = min(
         range(len(scores)),
-        key=lambda i: scores[i].derivative_rmse.mean().item()
-        + complexity_penalty * scores[i].active_terms,
+        key=lambda i: (
+            scores[i].derivative_rmse.mean().item() + complexity_penalty * scores[i].active_terms
+        ),
     )
     return results[best], tuple(scores)
