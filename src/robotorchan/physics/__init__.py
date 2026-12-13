@@ -121,6 +121,7 @@ from robotorchan.physics.symmetry import (
     RadialInvariantKernel,
 )
 from robotorchan.physics.trajectory_mean import PhysicalTrajectory
+from robotorchan.physics.trajectory_uncertainty import physical_trajectory_forecast
 from robotorchan.physics.transition import PhysicalTransition
 from robotorchan.physics.vector_kernels import CurlFreeRBFKernel, DivergenceFreeRBFKernel
 
@@ -203,6 +204,7 @@ __all__ = [
     "nonlinear_fidelity_training_inputs",
     "pad_operator_inputs",
     "physical_rollout",
+    "physical_trajectory_forecast",
     "polynomial_equation_library",
     "probit_expected_log_likelihood",
     "product_expected_log_likelihood",
