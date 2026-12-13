@@ -2,7 +2,11 @@ import pytest
 import torch
 from gpytorch.kernels import RBFKernel
 
-from robotorchan.models import MixedSingleTaskMultiFidelityGP, SingleTaskGP, SingleTaskMultiFidelityGP
+from robotorchan.models import (
+    MixedSingleTaskMultiFidelityGP,
+    SingleTaskGP,
+    SingleTaskMultiFidelityGP,
+)
 from robotorchan.physics import (
     AutoregressiveFidelityLoading,
     FidelityBias,
