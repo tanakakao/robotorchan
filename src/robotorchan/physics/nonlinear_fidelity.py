@@ -173,7 +173,5 @@ class NonlinearFidelityModel(Model):
             )
             for points in X.reshape(-1, *X.shape[-2:])
         ]
-        samples = torch.stack(values).reshape(
-            *X.shape[:-2], self.num_samples, X.shape[-2], 1
-        )
+        samples = torch.stack(values).reshape(*X.shape[:-2], self.num_samples, X.shape[-2], 1)
         return make_ensemble_posterior(samples)
