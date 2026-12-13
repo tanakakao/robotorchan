@@ -71,7 +71,9 @@ KalmanResult を返し、予測共分散が正則なら既存の kalman_smoother
 
 ensemble_assimilation は同じ状態遷移・観測関数・共分散の契約を使用する。
 ensemble_size=None は等重みの 2*d 点による cubature 方式であり、
-一般の重み付きUKFではない。正整数を指定すると確率的EnKFとなる。
+unscented_parameters=(alpha, beta, kappa) を指定すると重み付きUKFとなる。
+この指定と ensemble_size は併用できない。負の共分散重みにより数値的な
+不定性が生じる場合がある。ensemble_size に正整数を指定すると確率的EnKFとなる。
 generator により乱数を制御できる。EnsembleAssimilationResult の
 ensembles は確率的方式でのみ返される。いずれも微分不要の推定処理である。
 実装: src/robotorchan/physics/ensemble_assimilation.py
