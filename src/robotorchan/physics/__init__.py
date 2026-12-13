@@ -109,6 +109,7 @@ from robotorchan.physics.nonlinear_fidelity import (
 from robotorchan.physics.online_discrepancy import (
     OnlineDiscrepancyResult,
     sequential_discrepancy_update,
+    transition_discrepancy_data,
 )
 from robotorchan.physics.operators import (
     LinearOperatorKernel,
@@ -240,6 +241,7 @@ __all__ = [
     "select_sparse_equations",
     "sequential_discrepancy_update",
     "trajectory_derivative_data",
+    "transition_discrepancy_data",
     "trapezoid_weights",
     "validate_equations",
     "variational_assimilation",
