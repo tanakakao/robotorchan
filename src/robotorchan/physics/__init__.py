@@ -46,6 +46,10 @@ from robotorchan.physics.discrepancy import (
     ModulatedResidualKernel,
     PhysicalCovarianceKernel,
 )
+from robotorchan.physics.ensemble_assimilation import (
+    EnsembleAssimilationResult,
+    ensemble_assimilation,
+)
 from robotorchan.physics.equation_calibration import equation_calibration
 from robotorchan.physics.equation_discovery import (
     EquationLibrary,
@@ -143,6 +147,7 @@ __all__ = [
     "DimensionlessFeatures",
     "DirectionalDerivativeRBFKernel",
     "DivergenceFreeRBFKernel",
+    "EnsembleAssimilationResult",
     "EquationLibrary",
     "EquationValidation",
     "FidelityBias",
@@ -184,6 +189,7 @@ __all__ = [
     "derivative_targets",
     "differential_inputs",
     "dirichlet_poisson_green_1d",
+    "ensemble_assimilation",
     "equation_calibration",
     "equation_rollout",
     "extend_differential_inputs",
