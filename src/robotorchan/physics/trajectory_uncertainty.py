@@ -48,8 +48,8 @@ def physical_trajectory_forecast(
     paths = []
     for initial, theta in zip(initial_states, parameters, strict=True):
 
-        def dynamics(t: Tensor, state: Tensor) -> Tensor:
-            return rhs(t, state, theta)
+        def dynamics(t: Tensor, state: Tensor, current_theta: Tensor = theta) -> Tensor:
+            return rhs(t, state, current_theta)
 
         path = physical_rollout(
             dynamics, initial, times, max_step=max_step, max_substeps=max_substeps
