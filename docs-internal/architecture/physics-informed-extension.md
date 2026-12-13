@@ -510,3 +510,35 @@ The original archive contains 264 summary and 126 paired rows.
 Phase 9 functional acceptance is satisfied on this verified revision.
 This acceptance-record-only change must pass its checks before merge.
 Phase 10 may proceed after merge; no merge is asserted here.
+
+## Phase 10 implementation scope
+
+Reuse existing temporal forecasts, temporal and spatiotemporal kernels,
+state-space representations, filtering contracts, physical parameters,
+symbolic equations and residual GP models. No separate temporal Factory,
+Study or GP fitting engine is planned.
+
+1. Shared differentiable nonstiff RK4 for explicit time-dependent dynamics;
+   preserve the existing autonomous symbolic rollout interface.
+2. Physical trajectory mean and temporal residual GP, including irregular
+   times and independent forecast origins, with explicit physical units.
+3. Physics-informed autoregressive transition and derivative residual
+   learning; distinguish state-level discrepancy from rate discrepancy.
+4. Linear physical state-space dynamics and process uncertainty, reusing
+   existing Kalman primitives where their stationary contracts apply;
+   nonstationary initial distributions require explicit treatment.
+5. Propagation of uncertain initial states and physical parameters with
+   coherent joint trajectories; distinguish parameter, residual and process
+   uncertainty. No independent resampling of static parameters per step.
+6. Temporal forecasting and streaming compatibility, spatiotemporal
+   residuals where appropriate, independent validation and uncertainty
+   evaluation. Data assimilation algorithms belong to Phase 11.
+7. Theory, Guide, notebook and paired synthetic benchmarks with correct
+   and misspecified dynamics, forecast accuracy, calibration and runtime.
+
+Initial implementation generalizes the Phase 9 RK4 implementation rather
+than creating a parallel integrator. Existing physical means and joint
+forecasts are exercised together. The first tests cover irregular time
+steps, time-dependent forcing, differentiability and native GP posterior
+sampling. The integrator is not a stiff solver, adaptive error controller
+or stochastic differential equation solver. Step counts are discrete.
