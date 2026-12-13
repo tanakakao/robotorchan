@@ -82,3 +82,18 @@ transition は粒子行列、前時刻の行番号、generator を受け取り�
 observation_log_prob は粒子行列、観測行、現在の行番号を受け取る。
 部分欠損の処理は尤度関数側で行う。完全欠損行は既存フィルタが処理する。
 実装: src/robotorchan/temporal/particle_filter.py
+
+## 6. 変分データ同化
+
+variational_assimilation は背景平均・背景共分散、観測窓、状態遷移と観測関数を
+受け取り、既存のMAP最適化を用いて状態軌道を推定する。
+process_covariance=None は強拘束方式であり、初期状態だけを最適化する。
+process_covariance に正定値の離散共分散 (d,d) を指定すると弱拘束方式となり、
+全時刻の状態を最適化する。共分散は全区間で共通であり、時間間隔に応じた
+連続拡散強度の自動変換は行わない。背景・観測共分散も正定値とする。
+単一時刻の窓は3D-Varに対応する。NaNの観測成分は除外する。
+結果の trajectory は (n,d)、optimization はMAP診断を保持する。
+弱拘束方式の optimization.mode は点優先で平坦化した全状態、
+強拘束方式では初期状態である。最適化の収束診断を確認する。
+事後共分散を直接返す機能ではなく、窓全体を使用する非因果的な状態推定である。
+実装: src/robotorchan/physics/variational_assimilation.py
