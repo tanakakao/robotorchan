@@ -87,9 +87,6 @@ def static_rows(seed, n, maxiter):
             with torch.no_grad():
                 if method == "symbolic":
                     mean = model(query)
-                    nlpd = 0.5 * (
-                        math.log(2 * math.pi) + variance.log() + error.square() / variance
-                    )
                     uncertainty = {}
                 else:
                     posterior = model.posterior(query)
@@ -97,6 +94,9 @@ def static_rows(seed, n, maxiter):
                     variance = posterior.variance.squeeze(-1).clamp_min(1e-12)
                     radius = 1.959964 * variance.sqrt()
                     error = mean - target
+                    nlpd = 0.5 * (
+                        math.log(2 * math.pi) + variance.log() + error.square() / variance
+                    )
                     uncertainty = {
                         "coverage95": (error.abs() <= radius).double().mean().item(),
                         "width95": (2 * radius).mean().item(),
