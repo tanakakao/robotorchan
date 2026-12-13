@@ -4,8 +4,11 @@ from collections.abc import Callable, Sequence
 
 import torch
 from botorch.models.model import Model
+from botorch.posteriors.ensemble import EnsemblePosterior
 from linear_operator.utils.cholesky import psd_safe_cholesky
 from torch import Tensor, nn
+
+from robotorchan.models.non_gp.posterior import make_ensemble_posterior
 
 
 class NonlinearFidelityPredictor(nn.Module):
@@ -100,3 +103,77 @@ def nonlinear_fidelity_training_inputs(
     ):
         raise ValueError("Lower response must be finite and aligned with design rows.")
     return torch.cat((X, response), dim=-1)
+
+
+class NonlinearFidelityModel(Model):
+    """Target-level empirical posterior of a fitted nonlinear fidelity hierarchy.
+
+    Fixed common random numbers make the empirical posterior deterministic
+    during acquisition optimization. This adapter supports sample-based BO,
+    not Gaussian analytic acquisitions or fantasy conditioning. Inputs
+    contain design coordinates only; the target level is fixed.
+    """
+
+    def __init__(
+        self,
+        predictor: NonlinearFidelityPredictor,
+        *,
+        num_samples: int = 128,
+        target_level: int | None = None,
+        seed: int = 0,
+    ) -> None:
+        super().__init__()
+        level = len(predictor.models) - 1 if target_level is None else target_level
+        if type(level) is not int or not 0 <= level < len(predictor.models):
+            raise ValueError("Target level is outside the fidelity hierarchy.")
+        if type(num_samples) is not int or num_samples < 2:
+            raise ValueError("Require at least two predictive samples.")
+        self.predictor = predictor
+        self.num_samples = num_samples
+        self.target_level = level
+        self.seed = seed
+
+    @property
+    def num_outputs(self) -> int:
+        return 1
+
+    @property
+    def batch_shape(self) -> torch.Size:
+        return torch.Size()
+
+    def posterior(
+        self,
+        X: Tensor,
+        output_indices: list[int] | None = None,
+        observation_noise: bool | Tensor = False,
+        posterior_transform=None,
+        **kwargs,
+    ) -> EnsemblePosterior:
+        if output_indices is not None and output_indices != [0]:
+            raise ValueError("Only scalar output zero is supported.")
+        if observation_noise is not False or posterior_transform is not None:
+            raise NotImplementedError("Only untransformed latent predictions are supported.")
+        if X.ndim < 2 or X.numel() == 0:
+            raise ValueError("Expected nonempty design inputs (..., q, d).")
+        generator = torch.Generator(device=X.device).manual_seed(self.seed)
+        noise = torch.randn(
+            self.target_level + 1,
+            self.num_samples,
+            X.shape[-2],
+            generator=generator,
+            dtype=X.dtype,
+            device=X.device,
+        )
+        values = [
+            self.predictor.sample_paths(
+                points,
+                num_samples=self.num_samples,
+                target_level=self.target_level,
+                base_samples=noise,
+            )
+            for points in X.reshape(-1, *X.shape[-2:])
+        ]
+        samples = torch.stack(values).reshape(
+            *X.shape[:-2], self.num_samples, X.shape[-2], 1
+        )
+        return make_ensemble_posterior(samples)
