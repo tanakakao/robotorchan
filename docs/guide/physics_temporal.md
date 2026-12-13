@@ -54,3 +54,17 @@ discrepancy は (times,path,theta) を受け取る状態レベルの同時残差
 学習、将来予測、独立起点での評価は既存時系列APIを使用する。
 [時系列予測](temporal_forecasting.md) と [オンラインGP](temporal_online_gp.md) を参照。
 実行手順はNotebook 100にまとめる。
+
+## 5. データ同化
+
+[データ同化の理論](../theory/physics_data_assimilation.md) を参照。
+
+extended_kalman_filter は初期平均・共分散と厳密に増加する時刻、
+状態遷移、観測関数、離散プロセス共分散、観測共分散を受け取る。
+状態遷移とプロセス共分散の引数は (state, previous_time, current_time)、
+観測関数の引数は (state, time)。状態遷移と観測関数は状態について微分可能とする。
+観測の NaN 成分は更新から除外する。物理パラメータは状態に追加できる。
+PhysicalLinearDynamics.discretize の離散共分散を利用できる。
+KalmanResult を返し、予測共分散が正則なら既存の kalman_smoother に接続できる。
+平滑化は未来の観測を利用するため逐次予測の評価には使用しない。
+実装: src/robotorchan/physics/assimilation.py
