@@ -7731,6 +7731,11 @@
       "path": "docs/guide/physics_temporal.md",
       "category": "Guide",
       "reason": "Physical temporal API contracts and workflow selection."
+    },
+    {
+      "path": "benchmarks/surrogates/results/physics_temporal/README.md",
+      "category": "Benchmark Results",
+      "reason": "Physical temporal forecast pilot provenance, paired results and limitations."
     }
   ],
   "status": "Documentation restructuring complete; local validation passed. Remote CI has not been run.",
