@@ -47,24 +47,29 @@ class AutoregressiveFidelityLoading(Module):
 
     Levels are encoded by integers 0,...,L-1. For innovation j, its loading at
     level i is zero for i<j and the product of transition scales j+1,...,i
-    otherwise. Transition scales may be trainable PhysicalParameters.
+    otherwise. Scales may be trainable PhysicalParameters or deterministic
+    functions of design inputs. A callable must give the same scale across
+    fidelity codes at a fixed design; this is a caller contract.
     """
 
     def __init__(
         self,
         innovation: int,
-        transitions: Sequence[float | PhysicalParameter],
+        transitions: Sequence[float | PhysicalParameter | PhysicalFunction],
         *,
         fidelity_dim: int,
     ) -> None:
         super().__init__()
-        if not 0 <= innovation <= len(transitions):
+        if type(innovation) is not int or not 0 <= innovation <= len(transitions):
             raise ValueError("Innovation index must be within the fidelity levels.")
         self.innovation = innovation
         self.fidelity_dim = fidelity_dim
-        self.transitions = torch.nn.ModuleList(
-            [v if isinstance(v, PhysicalParameter) else PhysicalParameter(v) for v in transitions]
+        self.transitions = tuple(
+            PhysicalParameter(v) if isinstance(v, (int, float)) else v for v in transitions
         )
+        for i, transition in enumerate(self.transitions):
+            if isinstance(transition, torch.nn.Module):
+                self.add_module(f"transition_{i}", transition)
 
     def forward(self, x: Tensor) -> Tensor:
         level = x[..., self.fidelity_dim]
@@ -73,14 +78,19 @@ class AutoregressiveFidelityLoading(Module):
             raise ValueError("Expected integer fidelity levels within the hierarchy.")
         loading = torch.ones_like(level)
         for i in range(self.innovation, count):
-            scale = self.transitions[i]().to(x)
+            transition = self.transitions[i]
+            scale = (
+                transition().to(x)
+                if isinstance(transition, PhysicalParameter)
+                else _evaluate(transition, x)
+            )
             loading = loading * torch.where(level > i, scale, torch.ones_like(level))
         return torch.where(level >= self.innovation, loading, torch.zeros_like(level))
 
 
 def autoregressive_fidelity_kernel(
     kernels: Sequence[Kernel],
-    transitions: Sequence[float | PhysicalParameter],
+    transitions: Sequence[float | PhysicalParameter | PhysicalFunction],
     *,
     fidelity_dim: int,
     coordinates: AffinePhysicsCoordinates | None = None,
@@ -92,13 +102,15 @@ def autoregressive_fidelity_kernel(
     shared loading scale follows ModulatedResidualKernel's unit convention.
     Use the result as the full covariance of an ordinary SingleTaskGP, not
     inside a second native fidelity kernel. Fidelity codes are discrete.
+    Input-dependent transition functions preserve Gaussianity conditional on
+    their parameters; nonlinear transformations of random outputs do not.
     """
     if not kernels or len(kernels) != len(transitions) + 1:
         raise ValueError("Require one innovation kernel per fidelity level.")
     if len({id(kernel) for kernel in kernels}) != len(kernels):
         raise ValueError("Innovation kernels must be distinct modules.")
     scales = [
-        value if isinstance(value, PhysicalParameter) else PhysicalParameter(value)
+        PhysicalParameter(value) if isinstance(value, (int, float)) else value
         for value in transitions
     ]
     terms = [
