@@ -87,6 +87,9 @@ def static_rows(seed, n, maxiter):
             with torch.no_grad():
                 if method == "symbolic":
                     mean = model(query)
+                    nlpd = 0.5 * (
+                        math.log(2 * math.pi) + variance.log() + error.square() / variance
+                    )
                     uncertainty = {}
                 else:
                     posterior = model.posterior(query)
@@ -97,12 +100,11 @@ def static_rows(seed, n, maxiter):
                     uncertainty = {
                         "coverage95": (error.abs() <= radius).double().mean().item(),
                         "width95": (2 * radius).mean().item(),
-                        "nlpd": (
-                            0.5 * (math.log(2 * math.pi) + variance.log() + error.square() / variance)
-                        ).mean().item(),
+                        "nlpd": nlpd.mean().item(),
                     }
                 prediction_seconds = time.perf_counter() - start
                 error = mean - target
+                extrapolation_error = error[query[:, 0] > 0.8]
                 rows.append(
                     {
                         "kind": "static",
@@ -113,7 +115,7 @@ def static_rows(seed, n, maxiter):
                         "n_discovery": 0 if method == "standard_gp" else 32,
                         "n_target": 0 if method == "symbolic" else n,
                         "rmse": error.square().mean().sqrt().item(),
-                        "extrapolation_rmse": error[query[:, 0] > 0.8].square().mean().sqrt().item(),
+                        "extrapolation_rmse": extrapolation_error.square().mean().sqrt().item(),
                         "recommendation_regret": (target.max() - target[mean.argmax()]).item(),
                         "fit_seconds": fit_seconds,
                         "prediction_seconds": prediction_seconds,
@@ -224,14 +226,22 @@ def write_results(rows, output, seeds, budgets):
             if set(values) != set(seeds):
                 raise ValueError("Incomplete metric seed coverage.")
             samples = list(values.values())
-            writer.writerow([*key, len(samples), statistics.mean(samples), statistics.stdev(samples)])
+            writer.writerow(
+                [*key, len(samples), statistics.mean(samples), statistics.stdev(samples)]
+            )
             kind, n, scenario, method, metric = key
             reference = (kind, n, scenario, "standard_gp", metric)
             if kind == "static" and method != "standard_gp" and reference in groups:
                 baseline = groups[reference]
                 diffs = [value - baseline[seed] for seed, value in values.items()]
                 paired.writerow(
-                    [*key, "standard_gp", len(diffs), statistics.mean(diffs), statistics.stdev(diffs)]
+                    [
+                        *key,
+                        "standard_gp",
+                        len(diffs),
+                        statistics.mean(diffs),
+                        statistics.stdev(diffs),
+                    ]
                 )
     print(f"Verified {len(rows)} symbolic benchmark records")
     for name in ("summary.csv", "paired.csv", "raw.jsonl"):
