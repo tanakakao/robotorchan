@@ -7721,6 +7721,16 @@
       "path": "benchmarks/surrogates/results/physics_symbolic/README.md",
       "category": "Benchmark Results",
       "reason": "Symbolic discovery pilot provenance, paired results and limitations."
+    },
+    {
+      "path": "docs/theory/physics_temporal.md",
+      "category": "Theory",
+      "reason": "Physical temporal dynamics, state transitions and uncertainty propagation."
+    },
+    {
+      "path": "docs/guide/physics_temporal.md",
+      "category": "Guide",
+      "reason": "Physical temporal API contracts and workflow selection."
     }
   ],
   "status": "Documentation restructuring complete; local validation passed. Remote CI has not been run.",
