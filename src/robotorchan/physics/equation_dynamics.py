@@ -71,7 +71,9 @@ def fit_trajectory_equations(
     if not trajectories or (derivatives is not None and len(derivatives) != len(trajectories)):
         raise ValueError("Require trajectories and one derivative array per supplied trajectory.")
     aligned = [
-        trajectory_derivative_data(t, x, derivatives=None if derivatives is None else derivatives[i])
+        trajectory_derivative_data(
+            t, x, derivatives=None if derivatives is None else derivatives[i]
+        )
         for i, (t, x) in enumerate(trajectories)
     ]
     states, rates = zip(*aligned, strict=True)
@@ -111,9 +113,7 @@ def equation_rollout(
     if type(max_substeps) is not int or max_substeps < 1:
         raise ValueError("Require a positive substep limit.")
     intervals = times.diff()
-    counts = [
-        1 if max_step is None else math.ceil(dt.item() / max_step) for dt in intervals
-    ]
+    counts = [1 if max_step is None else math.ceil(dt.item() / max_step) for dt in intervals]
     if sum(counts) > max_substeps:
         raise ValueError("Rollout exceeds the substep limit.")
     coefficients = result.coefficients.to(initial_state)
