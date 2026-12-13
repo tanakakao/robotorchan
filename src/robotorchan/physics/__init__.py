@@ -46,6 +46,7 @@ from robotorchan.physics.discrepancy import (
     ModulatedResidualKernel,
     PhysicalCovarianceKernel,
 )
+from robotorchan.physics.domain_adaptation import physical_domain_kernel
 from robotorchan.physics.ensemble_assimilation import (
     EnsembleAssimilationResult,
     ensemble_assimilation,
@@ -222,6 +223,7 @@ __all__ = [
     "multiply_correction_samples",
     "nonlinear_fidelity_training_inputs",
     "pad_operator_inputs",
+    "physical_domain_kernel",
     "physical_rate_forecast",
     "physical_rollout",
     "physical_trajectory_forecast",
