@@ -93,6 +93,7 @@ from robotorchan.physics.stochastic import (
     multiply_correction_samples,
     product_expected_log_likelihood,
 )
+from robotorchan.physics.symbolic import SymbolicPhysicalLaw
 from robotorchan.physics.symmetry import (
     FiniteGroupEquivariantKernel,
     RadialEquivariantKernel,
@@ -136,6 +137,7 @@ __all__ = [
     "RadialInvariantKernel",
     "SharedLatentResidualKernel",
     "SimulatorAdapter",
+    "SymbolicPhysicalLaw",
     "autoregressive_fidelity_kernel",
     "calibration_identifiability",
     "calibration_laplace",
