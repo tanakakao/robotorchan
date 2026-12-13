@@ -129,6 +129,10 @@ from robotorchan.physics.symmetry import (
 from robotorchan.physics.trajectory_mean import PhysicalTrajectory
 from robotorchan.physics.trajectory_uncertainty import physical_trajectory_forecast
 from robotorchan.physics.transition import PhysicalTransition
+from robotorchan.physics.variational_assimilation import (
+    VariationalAssimilationResult,
+    variational_assimilation,
+)
 from robotorchan.physics.vector_kernels import CurlFreeRBFKernel, DivergenceFreeRBFKernel
 
 __all__ = [
@@ -175,6 +179,7 @@ __all__ = [
     "SimulatorAdapter",
     "SparseEquationResult",
     "SymbolicPhysicalLaw",
+    "VariationalAssimilationResult",
     "autoregressive_fidelity_kernel",
     "calibration_identifiability",
     "calibration_laplace",
@@ -229,4 +234,5 @@ __all__ = [
     "trajectory_derivative_data",
     "trapezoid_weights",
     "validate_equations",
+    "variational_assimilation",
 ]
