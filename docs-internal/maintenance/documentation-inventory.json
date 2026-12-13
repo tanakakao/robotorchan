@@ -7696,6 +7696,16 @@
       "path": "docs/guide/physics_calibration.md",
       "category": "Guide",
       "reason": "Calibration inference contracts, diagnostics and integration boundaries."
+    },
+    {
+      "path": "docs/theory/physics_multifidelity.md",
+      "category": "Theory",
+      "reason": "Physical fidelity bias, autoregressive covariance, nonlinear prediction and information per cost."
+    },
+    {
+      "path": "docs/guide/physics_multifidelity.md",
+      "category": "Guide",
+      "reason": "Physics-informed fidelity model selection, input contracts and acquisition compatibility."
     }
   ],
   "status": "Documentation restructuring complete; local validation passed. Remote CI has not been run.",
