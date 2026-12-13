@@ -17,17 +17,7 @@
 
 ## 1. 候補項とGP
 
-```python
-from robotorchan.physics import EquationLibrary, fit_sparse_equations, PhysicsMean
-from robotorchan.models import SingleTaskGP
-
-library = EquationLibrary(["x", "y"], ["1", "x", "y", "x*y", "sin(x)"])
-result = fit_sparse_equations(library, discovery_X, discovery_Y, threshold=0.05)
-law = result.to_law(output=0, trainable=True)
-model = SingleTaskGP(train_X, train_Y, mean_module=PhysicsMean(law),
-                     outcome_transform=None)
-model.fit()
-```
+候補ライブラリを `fit_sparse_equations` に渡し、`result.to_law(output=0, trainable=True)` で物理式を構築する。`PhysicsMean(law)` を `SingleTaskGP` の `mean_module` に指定し、物理出力単位で学習する場合は `outcome_transform=None` とする。完全な実行手順は冒頭のNotebook 99の第1節を参照。
 
 入力は物理単位の浮動小数点Tensor。ターゲットは (n,) または (n,m)。
 係数は (候補項数, 出力数)。threshold はRMSスケール後の係数の閾値で、
@@ -38,13 +28,7 @@ ridge は正規化係数に対する正則化。trainable=False が既定。
 
 ## 2. 時系列と検証
 
-```python
-from robotorchan.physics import fit_trajectory_equations, validate_equations
-
-result = fit_trajectory_equations(library, training_trajectories, threshold=0.05)
-score = validate_equations(library, result, test_trajectories, max_step=0.01)
-print(score.derivative_rmse, score.trajectory_rmse)
-```
+`fit_trajectory_equations` に訓練軌道を渡し、`validate_equations` に独立評価軌道と積分刻み幅 `max_step` を指定する。実行例はNotebook 99の第2節を参照。
 
 各軌道は (times, states) の組で、時刻は厳密に増加し、states は (n,d)。
 観測済み微分を derivatives に渡せる。未指定時は内部点の3点差分。
