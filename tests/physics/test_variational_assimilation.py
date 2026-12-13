@@ -16,9 +16,7 @@ def test_variational_window_matches_linear_gaussian_map():
         observation=lambda x, t: x,
         observation_covariance=times.new_ones((1, 1)),
     )
-    torch.testing.assert_close(
-        result.trajectory[:, 0], 4 / 3 + 2 * times, atol=1e-6, rtol=1e-6
-    )
+    torch.testing.assert_close(result.trajectory[:, 0], 4 / 3 + 2 * times, atol=1e-6, rtol=1e-6)
     assert result.optimization.gradient_norm < 1e-6
 
 
