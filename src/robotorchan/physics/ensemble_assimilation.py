@@ -1,5 +1,6 @@
 """Derivative-free Gaussian assimilation with ensemble or cubature points."""
 
+import math
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -41,12 +42,16 @@ def ensemble_assimilation(
     observation_covariance: Tensor,
     ensemble_size: int | None = None,
     generator: torch.Generator | None = None,
+    unscented_parameters: tuple[float, float, float] | None = None,
 ) -> EnsembleAssimilationResult:
     """Use symmetric sigma points or a stochastic ensemble Kalman filter.
 
     With ensemble_size=None, use 2*d equal-weight cubature sigma points
     (the unscented transform with alpha=1, beta=0, kappa=0).
     Otherwise use perturbed observations and sample covariance (N-1).
+    Optionally specify (alpha, beta, kappa) for a scaled unscented transform
+    instead of cubature. Negative covariance weights may cause numerical
+    indefiniteness; materially indefinite covariances are rejected.
     Callbacks accept individual states, as in extended_kalman_filter.
     Process covariance is evaluated at the previous analysis mean.
     Missing sensor components are omitted. This is not a training objective.
@@ -83,10 +88,31 @@ def ensemble_assimilation(
     torch.linalg.cholesky(observation_covariance)
     _root(observation_covariance)
     stochastic = ensemble_size is not None
-    n = ensemble_size if ensemble_size is not None else 2 * d
+    if stochastic and unscented_parameters is not None:
+        raise ValueError("Unscented parameters cannot be combined with an ensemble size.")
+    weighted = unscented_parameters is not None
+    n = ensemble_size if ensemble_size is not None else 2 * d + int(weighted)
     if type(n) is not int or n < 2:
         raise ValueError("Ensemble size must be at least two.")
     denominator = n - 1 if stochastic else n
+    scale = float(d)
+    mean_weights = times.new_full((n,), 1 / n)
+    cov_weights = times.new_full((n,), 1 / denominator)
+    if unscented_parameters is not None:
+        alpha, beta, kappa = unscented_parameters
+        scale = alpha**2 * (d + kappa)
+        if (
+            not all(math.isfinite(v) for v in (alpha, beta, kappa, scale))
+            or alpha <= 0
+            or scale <= 0
+        ):
+            raise ValueError("Invalid scaled unscented transform parameters.")
+        mean_weights.fill_(0.5 / scale)
+        mean_weights[0] = 1 - d / scale
+        cov_weights = mean_weights.clone()
+        cov_weights[0] += 1 - alpha**2 + beta
+        if not torch.isfinite(cov_weights).all():
+            raise ValueError("Nonfinite unscented weights.")
 
     def noise(cov: Tensor) -> Tensor:
         return (
@@ -99,13 +125,15 @@ def ensemble_assimilation(
     def points(mean: Tensor, cov: Tensor) -> Tensor:
         if stochastic:
             return mean + noise(cov)
-        offsets = _root(cov).T * d**0.5
+        offsets = _root(cov).T * scale**0.5
+        if weighted:
+            return mean + torch.cat((torch.zeros_like(mean)[None], offsets, -offsets))
         return mean + torch.cat((offsets, -offsets))
 
     def moments(samples: Tensor) -> tuple[Tensor, Tensor]:
-        mean = samples.mean(0)
+        mean = (mean_weights[:, None] * samples).sum(0)
         centered = samples - mean
-        return mean, centered.T @ centered / denominator
+        return mean, centered.T @ (cov_weights[:, None] * centered)
 
     mean, cov = initial_mean, initial_covariance
     samples = points(mean, cov)
@@ -133,7 +161,7 @@ def ensemble_assimilation(
             predicted = predicted[:, mask]
             y_mean, y_cov = moments(predicted)
             R = observation_covariance[mask][:, mask]
-            cross = (samples - mean).T @ (predicted - y_mean) / denominator
+            cross = (samples - mean).T @ (cov_weights[:, None] * (predicted - y_mean))
             S = y_cov + R
             gain = torch.linalg.solve(S, cross.T).T
             residual = observations[i, mask] - predicted
@@ -141,9 +169,10 @@ def ensemble_assimilation(
                 samples = samples + (residual + noise(R)) @ gain.T
                 mean, cov = moments(samples)
             else:
+                centered = samples - mean - (predicted - y_mean) @ gain.T
                 mean = mean + gain @ (observations[i, mask] - y_mean)
-                centered = samples - samples.mean(0) - (predicted - y_mean) @ gain.T
-                cov = centered.T @ centered / denominator + gain @ R @ gain.T
+                cov = centered.T @ (cov_weights[:, None] * centered) + gain @ R @ gain.T
+                cov = (cov + cov.T) / 2
                 samples = points(mean, cov)
         fm.append(mean)
         fc.append(cov)
