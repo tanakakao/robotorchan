@@ -4,6 +4,7 @@ import torch
 from botorch.models.model import Model
 from botorch.posteriors.gpytorch import GPyTorchPosterior
 from gpytorch.distributions import MultitaskMultivariateNormal, MultivariateNormal
+from linear_operator.operators import DenseLinearOperator
 from torch import Tensor
 
 from robotorchan.temporal.forecast import ForecastResult
@@ -72,10 +73,14 @@ def physical_rate_forecast(
             cov = _point_covariance(rate, q, d, covariance_layout)
             scale = duration.repeat_interleave(d, dim=-1)
             cov = cov * scale.unsqueeze(-1) * scale.unsqueeze(-2)
+            # A latent trajectory covariance can be positive semidefinite rather
+            # than strictly positive definite. Keep it as a linear operator so
+            # the recursive sampler handles its conditional blocks and jitter.
+            operator = DenseLinearOperator((cov + cov.transpose(-1, -2)) * 0.5)
             if d == 1:
-                distribution = MultivariateNormal(mean.squeeze(-1), cov)
+                distribution = MultivariateNormal(mean.squeeze(-1), operator)
             else:
-                distribution = MultitaskMultivariateNormal(mean, cov, interleaved=True)
+                distribution = MultitaskMultivariateNormal(mean, operator, interleaved=True)
             return GPyTorchPosterior(distribution)
 
     features = torch.stack((times[:-1], times.diff()), dim=-1)
