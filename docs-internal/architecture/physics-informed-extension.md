@@ -473,7 +473,7 @@ encoded by state_dict; reconstruct the same expression before loading state.
 Finite output validation is not proof of differentiability at every point
 or dimensional consistency. No external symbolic backend is required.
 
-## Phase 9 acceptance evidence (pending final CI)
+## Phase 9 acceptance evidence
 
 The implementation includes restricted expression conversion, scaled STLSQ,
 independent trajectory validation and threshold selection, trainable symbolic
@@ -499,6 +499,14 @@ Acceptance boundaries: finite candidate library, autonomous nonstiff ODE,
 point-estimated derivatives, fixed selected structure for calibration,
 plug-in residual GP acquisitions, no external search backend execution,
 no structural Bayesian averaging or full calibration-mixture acquisition.
-Final acceptance requires successful full CI including the corrected
-benchmark, documentation inventory and notebook execution. Do not mark the
-phase merged or accepted before that evidence is available.
+Full CI passed at revision 1976721a179ebb33c231ac38686d59a75613ff7a:
+[run 49093753805](https://github.com/tanakakao/robotorchan/actions/runs/49093753805)
+passed all 28 jobs, with 5388 passed and 19 skipped in the Python 3.13
+core suite. Documentation links run 49093753809 and notebook schema run
+49093753815 passed. Notebook job 151015964497 executed Notebook 99
+successfully, and benchmark job 151015964278 verified all 90 records again.
+The original archive contains 264 summary and 126 paired rows.
+
+Phase 9 functional acceptance is satisfied on this verified revision.
+This acceptance-record-only change must pass its checks before merge.
+Phase 10 may proceed after merge; no merge is asserted here.
