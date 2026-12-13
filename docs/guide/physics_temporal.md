@@ -99,3 +99,21 @@ process_covariance に正定値の離散共分散 (d,d) を指定すると弱拘
 強拘束方式では初期状態である。最適化の収束診断を確認する。
 事後共分散を直接返す機能ではなく、窓全体を使用する非因果的な状態推定である。
 実装: src/robotorchan/physics/variational_assimilation.py
+
+## 7. 残差の逐次更新と設備間適応
+
+sequential_discrepancy_update は残差で学習済みの単一出力 Exact GP と
+固定物理モデルを受け取る。各行について観測前の予測を保存し、観測値から
+物理予測を引いた残差で条件付けする。NaN 観測は更新しない。
+入力の順序は呼び出し側が管理する。返却分散は潜在残差の分散であり、
+観測雑音や物理モデルの不確実性は含めない。ハイパーパラメータは固定する。
+固定雑音モデルでは observation_variance を指定する。
+実装: src/robotorchan/physics/online_discrepancy.py
+
+physical_domain_kernel は共通残差カーネルと設備ごとの独立残差カーネルを
+合成する。設備コードは 0 から始まる整数とし、domain_dim で指定する。
+各カーネルの active_dims は設備コードを除外する。入力変換で設備コードを
+変更しないこと。既存 GP の共分散として使用し、対象設備の観測で逐次更新する。
+共通残差が設備間で共有可能であることは仮定であり、負の転移がないことを
+保証しない。未知設備の追加にはカーネルの再構成が必要となる。
+実装: src/robotorchan/physics/domain_adaptation.py
