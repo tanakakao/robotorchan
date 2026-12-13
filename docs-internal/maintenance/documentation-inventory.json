@@ -7716,6 +7716,11 @@
       "path": "docs/guide/physics_symbolic.md",
       "category": "Guide",
       "reason": "Symbolic equation workflow and external data interchange contracts."
+    },
+    {
+      "path": "benchmarks/surrogates/results/physics_symbolic/README.md",
+      "category": "Benchmark Results",
+      "reason": "Symbolic discovery pilot provenance, paired results and limitations."
     }
   ],
   "status": "Documentation restructuring complete; local validation passed. Remote CI has not been run.",
