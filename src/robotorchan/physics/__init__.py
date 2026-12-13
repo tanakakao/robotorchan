@@ -106,6 +106,7 @@ from robotorchan.physics.operators import (
     linear_operator_inputs,
 )
 from robotorchan.physics.parameters import PhysicalParameter
+from robotorchan.physics.rate_forecast import physical_rate_forecast
 from robotorchan.physics.simulator import SimulatorAdapter
 from robotorchan.physics.state_space import PhysicalLinearDynamics
 from robotorchan.physics.stochastic import (
@@ -203,6 +204,7 @@ __all__ = [
     "multiply_correction_samples",
     "nonlinear_fidelity_training_inputs",
     "pad_operator_inputs",
+    "physical_rate_forecast",
     "physical_rollout",
     "physical_trajectory_forecast",
     "polynomial_equation_library",
