@@ -16,7 +16,9 @@ def test_irregular_quadratic_derivative():
     states = torch.stack((t.square(), 2 * t + 1), dim=-1)
     x, rates = trajectory_derivative_data(t, states)
     torch.testing.assert_close(x, states[1:-1])
-    torch.testing.assert_close(rates, torch.stack((2 * t[1:-1], torch.full_like(t[1:-1], 2)), dim=-1))
+    torch.testing.assert_close(
+        rates, torch.stack((2 * t[1:-1], torch.full_like(t[1:-1], 2)), dim=-1)
+    )
     with pytest.raises(ValueError, match="strictly increasing"):
         trajectory_derivative_data(t.flip(0), states)
 
