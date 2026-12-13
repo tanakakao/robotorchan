@@ -107,6 +107,7 @@ from robotorchan.physics.operators import (
 )
 from robotorchan.physics.parameters import PhysicalParameter
 from robotorchan.physics.simulator import SimulatorAdapter
+from robotorchan.physics.state_space import PhysicalLinearDynamics
 from robotorchan.physics.stochastic import (
     SharedLatentResidualKernel,
     independent_product_moments,
@@ -155,6 +156,7 @@ __all__ = [
     "PhysicalCovarianceKernel",
     "PhysicalFeatureKernel",
     "PhysicalGibbsKernel",
+    "PhysicalLinearDynamics",
     "PhysicalParameter",
     "PhysicalTrajectory",
     "PhysicalTransition",
