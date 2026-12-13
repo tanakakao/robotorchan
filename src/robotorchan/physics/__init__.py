@@ -45,6 +45,7 @@ from robotorchan.physics.discrepancy import (
     ModulatedResidualKernel,
     PhysicalCovarianceKernel,
 )
+from robotorchan.physics.equation_calibration import equation_calibration
 from robotorchan.physics.equation_discovery import (
     EquationLibrary,
     SparseEquationResult,
@@ -169,6 +170,7 @@ __all__ = [
     "derivative_targets",
     "differential_inputs",
     "dirichlet_poisson_green_1d",
+    "equation_calibration",
     "equation_rollout",
     "extend_differential_inputs",
     "fit_calibration_map",
