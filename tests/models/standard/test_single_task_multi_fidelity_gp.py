@@ -31,10 +31,13 @@ def test_multi_fidelity_gp_matches_upstream_constructor_surface() -> None:
     wrapper = inspect.signature(SingleTaskMultiFidelityGP.__init__)
     upstream = inspect.signature(BoTorchSingleTaskMultiFidelityGP.__init__)
 
-    assert tuple(wrapper.parameters) == tuple(upstream.parameters)
-    for name in wrapper.parameters:
+    assert tuple(wrapper.parameters) == (*upstream.parameters, "mean_module")
+    for name in upstream.parameters:
         assert wrapper.parameters[name].kind == upstream.parameters[name].kind
         assert wrapper.parameters[name].default == upstream.parameters[name].default
+    extension = wrapper.parameters["mean_module"]
+    assert extension.kind == inspect.Parameter.KEYWORD_ONLY
+    assert extension.default is None
 
 
 def test_multi_fidelity_gp_uses_common_wrapper_contract() -> None:

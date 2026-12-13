@@ -70,6 +70,16 @@ from robotorchan.physics.kernels import (
     PhysicalGibbsKernel,
 )
 from robotorchan.physics.means import PhysicsMean
+from robotorchan.physics.multifidelity import (
+    AutoregressiveFidelityLoading,
+    FidelityBias,
+    autoregressive_fidelity_kernel,
+)
+from robotorchan.physics.nonlinear_fidelity import (
+    NonlinearFidelityModel,
+    NonlinearFidelityPredictor,
+    nonlinear_fidelity_training_inputs,
+)
 from robotorchan.physics.operators import (
     LinearOperatorKernel,
     LinearOperatorMean,
@@ -93,6 +103,7 @@ from robotorchan.physics.vector_kernels import CurlFreeRBFKernel, DivergenceFree
 __all__ = [
     "AffinePhysicalLaw",
     "AffinePhysicsCoordinates",
+    "AutoregressiveFidelityLoading",
     "CalibrationIdentifiability",
     "CalibrationMCMCResult",
     "CalibrationPredictiveMoments",
@@ -105,6 +116,7 @@ __all__ = [
     "DimensionlessFeatures",
     "DirectionalDerivativeRBFKernel",
     "DivergenceFreeRBFKernel",
+    "FidelityBias",
     "FiniteGroupEquivariantKernel",
     "FiniteGroupInvariantKernel",
     "GaussianCalibration",
@@ -112,6 +124,8 @@ __all__ = [
     "LinearOperatorKernel",
     "LinearOperatorMean",
     "ModulatedResidualKernel",
+    "NonlinearFidelityModel",
+    "NonlinearFidelityPredictor",
     "PhysicalAnisotropicKernel",
     "PhysicalCovarianceKernel",
     "PhysicalFeatureKernel",
@@ -122,6 +136,7 @@ __all__ = [
     "RadialInvariantKernel",
     "SharedLatentResidualKernel",
     "SimulatorAdapter",
+    "autoregressive_fidelity_kernel",
     "calibration_identifiability",
     "calibration_laplace",
     "calibration_posterior_sensitivity",
@@ -148,6 +163,7 @@ __all__ = [
     "make_physics_transforms",
     "mixed_derivative_inputs",
     "multiply_correction_samples",
+    "nonlinear_fidelity_training_inputs",
     "pad_operator_inputs",
     "probit_expected_log_likelihood",
     "product_expected_log_likelihood",

@@ -13,6 +13,7 @@ from botorch.models.transforms.outcome import OutcomeTransform
 from botorch.utils.types import DEFAULT, _DefaultType
 from gpytorch.kernels import MaternKernel, ScaleKernel
 from gpytorch.likelihoods import Likelihood
+from gpytorch.means import Mean
 from gpytorch.module import Module
 from torch import Tensor
 
@@ -47,6 +48,8 @@ class SingleTaskMultiFidelityGP(FittableExactGPModelMixin, BoTorchSingleTaskMult
         likelihood: Likelihood | None = None,
         outcome_transform: OutcomeTransform | _DefaultType | None = DEFAULT,
         input_transform: InputTransform | None = None,
+        *,
+        mean_module: Mean | None = None,
     ) -> None:
         """Initialize the multi-fidelity GP while retaining raw training tensors."""
         raw_train_X = train_X.detach().clone()
@@ -66,6 +69,8 @@ class SingleTaskMultiFidelityGP(FittableExactGPModelMixin, BoTorchSingleTaskMult
             outcome_transform=outcome_transform,
             input_transform=input_transform,
         )
+        if mean_module is not None:
+            self.mean_module = mean_module.to(train_X)
         self._store_supervised_training_data(
             train_X=raw_train_X,
             train_Y=raw_train_Y,
@@ -99,6 +104,8 @@ class MixedSingleTaskMultiFidelityGP(SingleTaskMultiFidelityGP):
         likelihood: Likelihood | None = None,
         outcome_transform: OutcomeTransform | _DefaultType | None = DEFAULT,
         input_transform: InputTransform | None = None,
+        *,
+        mean_module: Mean | None = None,
     ) -> None:
         """Initialize a mixed-input multi-fidelity GP."""
         if linear_truncated:
@@ -150,6 +157,7 @@ class MixedSingleTaskMultiFidelityGP(SingleTaskMultiFidelityGP):
             likelihood=likelihood,
             outcome_transform=outcome_transform,
             input_transform=input_transform,
+            mean_module=mean_module,
         )
         self.cat_dims = tuple(normalized_cat_dims)
         self.fidelity_dims = tuple(sorted(fidelity_dims))
