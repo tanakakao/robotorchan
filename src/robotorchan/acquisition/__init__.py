@@ -28,6 +28,7 @@ from robotorchan.acquisition.capabilities import (
     AcquisitionRegistryEntry,
     PosteriorRequirement,
 )
+from robotorchan.acquisition.colabo import ColaBOResult, select_colabo_candidates
 from robotorchan.acquisition.composition import (
     AcquisitionCompositionPlan,
     BoTorchMultiObjectiveBridge,
@@ -99,6 +100,7 @@ __all__ = [
     "AcquisitionRegistryEntry",
     "BoTorchMultiObjectiveBridge",
     "BoTorchObjectiveBridge",
+    "ColaBOResult",
     "ExpectedPredictiveInformationGain",
     "FeasibilityBinding",
     "LatentStraddle",
@@ -167,6 +169,7 @@ __all__ = [
     "qRandomizedStraddle",
     "qStraddle",
     "resolve_acquisition_composition",
+    "select_colabo_candidates",
     "select_thompson_candidates",
     "validate_non_gp_acquisition",
 ]
