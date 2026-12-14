@@ -139,3 +139,52 @@ Notebook 100 の第5〜7節では、合成データによるフィルタ比較�
 別集計にする。ドメイン適応では対象設備の初期観測数を揃え、観測前の
 予測を評価する。各手法のハイパーパラメータは固定しており、
 最適な調整後の性能順位を示す比較ではない。
+
+## 9. 初期定量評価結果
+
+2026-12-14 の CI run 49206706849、評価対象 revision
+f05f707b6e7fb9432b3f4f84b0ce9d9fc7cc8d86 で、72件すべての評価を完走した。
+シードは 0, 1, 2。状態推定は24時刻、EnKFと粒子フィルタは128粒子、
+設備間適応は転移元16点、対象設備の初期1点と逐次評価12点を使用した。
+結果は [CI Artifact](https://github.com/tanakakao/robotorchan/actions/runs/49206706849/artifacts/16715250963)
+の raw.jsonl、summary.csv、paired.csv、revision.txt、requirements.txt に保存した。
+Notebook 100 も同一CIの notebooks ジョブで実行完了した。
+
+状態推定の平均RMSE（3シード）:
+
+| 手法 | 線形 | 非線形 |
+| --- | ---: | ---: |
+| EKF | 0.1883 | 0.1794 |
+| Cubature KF | 0.1883 | 0.1949 |
+| UKF | 0.1883 | 0.1901 |
+| EnKF | 0.1855 | 0.1879 |
+| Particle Filter | 0.1896 | 0.1923 |
+| Weak-constraint 4D-Var | 0.1504 | 0.1514 |
+
+4D-Varは観測窓全体の情報を利用するため、逐次分析とは別区分で評価した。
+線形モデルのEKF・Cubature KF・UKFの結果は一致した。
+非線形モデルではEKFの平均RMSEが逐次手法中で最小だったが、
+3シードの初期評価であり一般的な優位性を示すものではない。
+
+設備間適応の平均RMSE（3シード）:
+
+| 手法 | Aligned | Shifted | Opposite |
+| --- | ---: | ---: | ---: |
+| Physical only | 0.7822 | 0.8363 | 0.7822 |
+| Target-only GP | 0.3619 | 0.4239 | 0.3861 |
+| Pooled GP | 0.0803 | 0.3878 | 1.1490 |
+| Shared-local GP | 0.2299 | 0.2985 | 0.5418 |
+
+Shared-local GPは共通残差と設備固有残差のある条件で対象設備のみの
+モデルより低い平均RMSEを示したが、残差が反転する条件では悪化した。
+反転条件の95%潜在応答区間の被覆率はPooled GPで2.8%、Shared-local GPで88.9%、
+Target-only GPで97.2%だった。共有成分を導入しても負の転移は残る。
+固定ハイパーパラメータ・合成データ・少数シードの結果であり、
+実設備の精度保証や統計的有意差の証明ではない。実行時間には初回実行時の
+初期化コストが含まれるため、速度順位の断定にも使用しない。
+
+再現にはリポジトリルートで次を実行する。
+
+```bash
+python benchmarks/surrogates/physics_assimilation.py --seeds 0,1,2 --n 24 --ensemble-size 128 --n-source 16 --n-target 12 --output physics-assimilation-output
+```
