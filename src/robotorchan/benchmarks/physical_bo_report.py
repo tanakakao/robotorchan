@@ -10,7 +10,13 @@ from robotorchan.benchmarks.physical_bo import METHODS, SCENARIOS, run_physical_
 METRICS = ("simple_regret", "cumulative_regret", "seconds")
 
 
-def summarize_physical_bo(rows: list[dict]) -> list[dict]:
+def summarize_physical_bo(
+    rows: list[dict],
+    *,
+    paired_fields: tuple[str, ...] = (
+        "initial_indices", "rounds", "num_candidates", "fit_steps", "noise_std"
+    ),
+) -> list[dict]:
     """Summarize paired differences (method minus BO) within each scenario."""
     groups = {}
     for row in rows:
@@ -26,7 +32,7 @@ def summarize_physical_bo(rows: list[dict]) -> list[dict]:
             raise ValueError("Every method must have the same seeds as BO.")
         for seed, row in group.items():
             reference = baseline[seed]
-            for field in ("initial_indices", "rounds", "num_candidates", "fit_steps", "noise_std"):
+            for field in paired_fields:
                 if row[field] != reference[field]:
                     raise ValueError(f"Unpaired benchmark setting: {field}")
         metrics = {}
