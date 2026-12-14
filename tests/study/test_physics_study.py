@@ -65,11 +65,59 @@ def test_physics_study_ask_tell_resume(method):
     for _ in range(4):
         trial = study.ask()
         assert 0 <= trial.params["x"] <= 1
-        study.tell(trial, -(trial.params["x"] - 0.65) ** 2)
+        study.tell(trial, -((trial.params["x"] - 0.65) ** 2))
     assert len(seen) == 1 and len(seen[0]) == 3
     restored = create_study(**kwargs, initial_trials=study.trials)
     trial = restored.ask()
     assert trial.number == 4
     assert 0 <= trial.params["x"] <= 1
-    restored.tell(trial, -(trial.params["x"] - 0.65) ** 2)
+    restored.tell(trial, -((trial.params["x"] - 0.65) ** 2))
     assert len(seen) == 2 and len(seen[-1]) == 4
+
+
+def test_dynamic_physics_study_uses_arrived_observations():
+    from robotorchan.models.temporal.dynamic import make_dynamic_gp
+
+    seen = []
+
+    def law(z):
+        return -(z[..., 0] - 0.2 - 0.6 * z[..., 1]).square()
+
+    def builder(X, Y, *, decision_time, time_dim, available_times):
+        seen.append((X.clone(), Y.clone(), available_times.clone()))
+        return make_dynamic_gp(
+            X,
+            Y,
+            decision_time=decision_time,
+            time_dim=time_dim,
+            available_times=available_times,
+            train_Yvar=torch.full_like(Y, 0.01),
+            mean_module=PhysicsMean(law),
+            outcome_transform=None,
+        )
+
+    kwargs = dict(
+        search_space={"x": (0.0, 1.0), "t": (0.0, 1.0)},
+        context_names=("t",),
+        model=builder,
+        n_initial_trials=3,
+        seed=11,
+        optimizer="sobol",
+        optimizer_kwargs={"optimizer_options": {"num_samples": 8}},
+    )
+    study = create_study(**kwargs)
+    for i in range(4):
+        t = i / 10
+        trial = study.ask(decision_time=t, evaluation_time=t, time_name="t")
+        study.tell(trial, float(i), available_time=0.9 if i == 1 else t)
+    restored = create_study(**kwargs, initial_trials=study.trials)
+    candidate = restored.ask(decision_time=0.4, evaluation_time=0.5, time_name="t")
+    assert candidate.params["t"] == 0.5
+    assert 0 <= candidate.params["x"] <= 1
+    assert len(seen) == 1
+    X, Y, arrivals = seen[0]
+    torch.testing.assert_close(Y[:, 0], Y.new_tensor([0.0, 2.0, 3.0]))
+    assert (X[:, 1] <= 0.4).all()
+    assert (arrivals <= 0.4).all()
+    restored.tell(candidate, 0.0, available_time=0.6)
+    assert restored.get_trial(candidate.number).available_time == 0.6
