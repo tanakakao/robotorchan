@@ -46,6 +46,7 @@ def test_registry_covers_public_acquisition_classes() -> None:
         "make_mixed_constrained_qei_acquisition",
         "make_multiple_learned_constrained_qnei_acquisition",
         "make_non_gp_acquisition",
+        "make_pibo_acquisition",
         "make_probability_objective_bridge",
         "make_qehvi_acquisition",
         "make_qei_acquisition",
