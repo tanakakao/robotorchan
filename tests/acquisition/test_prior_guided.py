@@ -3,8 +3,14 @@ import torch
 from botorch.acquisition.analytic import ExpectedImprovement, LogExpectedImprovement
 from torch import nn
 
-from robotorchan.acquisition import make_pibo_acquisition
+from robotorchan.acquisition import (
+    create_acquisition,
+    get_acquisition_builder,
+    list_acquisition_builders,
+    make_pibo_acquisition,
+)
 from robotorchan.models import SingleTaskGP
+from robotorchan.optim import optimize_acqf
 
 
 class LocationPrior(nn.Module):
@@ -53,3 +59,23 @@ def test_pibo_invalid_schedule(iteration, beta):
             beta=beta,
             log=True,
         )
+
+
+def test_pibo_factory_and_optimizer():
+    x = torch.tensor([[0.1], [0.5], [0.9]], dtype=torch.double)
+    y = -(x - 0.3).square()
+    model = SingleTaskGP(x, y).eval()
+    base = LogExpectedImprovement(model, best_f=y.max())
+    prior = LocationPrior(True)
+    name = "make_pibo_acquisition"
+    assert name in list_acquisition_builders()
+    assert get_acquisition_builder(name) is make_pibo_acquisition
+    acq = create_acquisition(name, base, prior, iteration=2, log=True)
+    direct = make_pibo_acquisition(base, prior, iteration=2, log=True)
+    torch.testing.assert_close(acq(x[:, None]), direct(x[:, None]))
+    candidate, value = optimize_acqf(
+        acq, x.new_tensor([[0.0], [1.0]]), q=1, num_restarts=2, raw_samples=16
+    )
+    assert candidate.shape == (1, 1)
+    assert torch.isfinite(value).all()
+    assert ((candidate >= 0) & (candidate <= 1)).all()
