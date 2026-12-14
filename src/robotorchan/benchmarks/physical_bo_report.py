@@ -14,7 +14,11 @@ def summarize_physical_bo(
     rows: list[dict],
     *,
     paired_fields: tuple[str, ...] = (
-        "initial_indices", "rounds", "num_candidates", "fit_steps", "noise_std"
+        "initial_indices",
+        "rounds",
+        "num_candidates",
+        "fit_steps",
+        "noise_std",
     ),
 ) -> list[dict]:
     """Summarize paired differences (method minus BO) within each scenario."""
