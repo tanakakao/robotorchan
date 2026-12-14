@@ -13,6 +13,8 @@ METRICS = ("simple_regret", "cumulative_regret", "seconds")
 def summarize_physical_bo(
     rows: list[dict],
     *,
+    reference_method: str = "bo",
+    metrics: tuple[str, ...] = METRICS,
     paired_fields: tuple[str, ...] = (
         "initial_indices",
         "rounds",
@@ -21,7 +23,7 @@ def summarize_physical_bo(
         "noise_std",
     ),
 ) -> list[dict]:
-    """Summarize paired differences (method minus BO) within each scenario."""
+    """Summarize paired differences against a named reference within each scenario."""
     groups = {}
     for row in rows:
         key = (row["scenario"], row["method"])
@@ -31,19 +33,19 @@ def summarize_physical_bo(
         group[row["seed"]] = row
     summary = []
     for (scenario, method), group in sorted(groups.items()):
-        baseline = groups.get((scenario, "bo"), {})
+        baseline = groups.get((scenario, reference_method), {})
         if group.keys() != baseline.keys():
-            raise ValueError("Every method must have the same seeds as BO.")
+            raise ValueError("Every method must have the same seeds as the reference.")
         for seed, row in group.items():
             reference = baseline[seed]
             for field in paired_fields:
                 if row[field] != reference[field]:
                     raise ValueError(f"Unpaired benchmark setting: {field}")
-        metrics = {}
-        for metric in METRICS:
+        statistics = {}
+        for metric in metrics:
             values = [group[seed][metric] for seed in sorted(group)]
             delta = [group[seed][metric] - baseline[seed][metric] for seed in sorted(group)]
-            metrics[metric] = {
+            statistics[metric] = {
                 "mean": mean(values),
                 "sd": stdev(values) if len(values) > 1 else None,
                 "paired_mean_delta": mean(delta),
@@ -54,7 +56,7 @@ def summarize_physical_bo(
                 "scenario": scenario,
                 "method": method,
                 "n_seeds": len(group),
-                "metrics": metrics,
+                "metrics": statistics,
             }
         )
     return summary
