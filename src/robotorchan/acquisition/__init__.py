@@ -71,6 +71,7 @@ from robotorchan.acquisition.factory import (
     list_acquisitions,
 )
 from robotorchan.acquisition.non_gp import make_non_gp_acquisition, validate_non_gp_acquisition
+from robotorchan.acquisition.prior_guided import make_pibo_acquisition
 from robotorchan.acquisition.registry import get_acquisition_registry_entry
 from robotorchan.acquisition.sampling import select_thompson_candidates
 from robotorchan.acquisition.temporal_active import (
@@ -139,6 +140,7 @@ __all__ = [
     "make_mixed_constrained_qei_acquisition",
     "make_multiple_learned_constrained_qnei_acquisition",
     "make_non_gp_acquisition",
+    "make_pibo_acquisition",
     "make_probability_objective_bridge",
     "make_qehvi_acquisition",
     "make_qei_acquisition",
