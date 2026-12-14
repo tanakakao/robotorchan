@@ -28,7 +28,11 @@ from robotorchan.acquisition.capabilities import (
     AcquisitionRegistryEntry,
     PosteriorRequirement,
 )
-from robotorchan.acquisition.colabo import ColaBOResult, select_colabo_candidates
+from robotorchan.acquisition.colabo import (
+    ColaBOResult,
+    make_colabo_acquisition,
+    select_colabo_candidates,
+)
 from robotorchan.acquisition.composition import (
     AcquisitionCompositionPlan,
     BoTorchMultiObjectiveBridge,
@@ -134,6 +138,7 @@ __all__ = [
     "make_botorch_objective_bridge",
     "make_classification_constrained_qei_acquisition",
     "make_classification_feasibility_bridge",
+    "make_colabo_acquisition",
     "make_constrained_qehvi_acquisition",
     "make_continuous_constrained_qei_acquisition",
     "make_continuous_constrained_qnei_acquisition",
