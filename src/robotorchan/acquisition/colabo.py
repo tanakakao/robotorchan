@@ -107,7 +107,7 @@ def select_colabo_candidates(
         or num_samples < 1
         or model.num_outputs != 1
     ):
-        raise ValueError("Expected finite candidates, scalar model and positive sample/batch sizes.")
+        raise ValueError("Expected finite candidates, scalar model and positive sizes.")
     if eligible is None:
         eligible = torch.ones(len(candidates), dtype=torch.bool, device=candidates.device)
     if (
