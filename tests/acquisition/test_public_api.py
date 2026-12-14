@@ -10,6 +10,7 @@ def test_acquisition_public_api_is_intentionally_small() -> None:
         "AcquisitionRegistryEntry",
         "BoTorchMultiObjectiveBridge",
         "BoTorchObjectiveBridge",
+        "ColaBOResult",
         "ExpectedPredictiveInformationGain",
         "FeasibilityBinding",
         "LatentStraddle",
@@ -78,6 +79,7 @@ def test_acquisition_public_api_is_intentionally_small() -> None:
         "qRandomizedStraddle",
         "qStraddle",
         "resolve_acquisition_composition",
+        "select_colabo_candidates",
         "select_thompson_candidates",
         "validate_non_gp_acquisition",
     ]
