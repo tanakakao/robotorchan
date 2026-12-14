@@ -99,3 +99,36 @@ make_temporal_weighted_gp は非標準化の既知観測分散を使用する。
 判断時刻までに到着した観測だけで学習し、物理モデルの校正も同じ情報制約に従う。
 make_dynamic_acquisition と optimize_acqf_at_time に接続し、
 EI の参照点は目標時刻に揃える。詳細は[Dynamic BO ガイド](dynamic_bo.md)を参照する。
+
+
+## 最適解に関する事前知識
+
+物理平均は応答関数の事前知識であり、最適解位置や最適値の信念とは異なる。
+make_pibo_acquisition は既存獲得関数と位置事前重みを合成し、
+正の反復番号 iteration に応じて指数 beta / iteration を設定する。
+log=True では LogEI 系と対数事前重みを組み合わせる。
+線形尺度では非負の獲得関数と正の有限重みを使用する。
+事前重みは候補ごとに (..., q) を返す Module とする。
+バッチ集約は BoTorch の PriorGuidedAcquisitionFunction の契約に従う。
+One-shot KG との合成は対象外である。
+
+ColaBO は同時事後関数サンプルごとの最適解位置と最大値に対し、
+location_log_prior と value_log_prior が返す対数重みを加算して正規化する。
+有限候補では select_colabo_candidates を利用する。
+候補集合全体が最適解の定義域であり、eligible は選択可能点のみを制限する。
+バッチは同一サンプル集合上の共同 EI を貪欲に増加させる近似である。
+
+連続領域では make_colabo_acquisition が Matheron 関数パスを生成し、
+各パスの最大値と最大化点を近似探索する。
+固定したパスと重みから共同 EI を計算し、既存 optimize_acqf に接続する。
+単一出力・非バッチ GP でネイティブの関数パス生成に対応するもの、
+連続ボックス領域が対象である。モデル更新後は獲得関数を再構築する。
+制約付きパス最大化や Pending fantasies は未対応である。
+
+両手法の Builder は create_acquisition に名前を指定して構築できる。
+ColaBO の effective_sample_size は正規化重みの二乗和の逆数であり、
+サンプル重みの集中を示す。低い値は近似の不安定性を示し得るが、
+事前知識の正誤を直接判定するものではない。
+全サンプルを排除する信念はエラーとする。
+正しい事前知識でも有限サンプルと局所パス最適化の誤差が残り、
+誤った事前知識に対する探索性能の優位性は保証しない。
