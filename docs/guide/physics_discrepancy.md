@@ -81,3 +81,21 @@ BoTorch backend では実行可能な初期点を用意する。
 
 この例では固定物理平均、単一出力、q=1、微分可能な確定制約を使用する。
 物理平均と候補制約は同じ物理座標で評価する。
+
+複数目的では目的ごとに物理平均と残差 GP を構成し、ModelListGP と
+qLogExpectedHypervolumeImprovement を組み合わせられる。目的間の事後相関は
+独立モデルでは表現しない。参照点は最大化方向に揃えた目的の単位で指定する。
+連続忠実度と費用考慮型 KG の接続は[物理 Multi-Fidelity ガイド](physics_multifidelity.md)を参照する。
+
+物理係数の不確実性がガウス過程として表現でき、残差と独立なら
+PhysicalCovarianceKernel と残差カーネルの和を通常の GP に渡せる。
+LogEI は合成応答の潜在事後分布を利用する。物理知識の誤指定に対する
+性能保証、入力摂動に対する最悪値最適化、係数の完全ベイズ推論とは区別する。
+
+時変物理モデルは make_dynamic_gp の mean_module に渡す。
+物理出力単位では outcome_transform=None とする。既定の標準化を使う場合は
+平均関数を対応するモデル出力単位に合わせる。half_life を指定する経路と
+make_temporal_weighted_gp は非標準化の既知観測分散を使用する。
+判断時刻までに到着した観測だけで学習し、物理モデルの校正も同じ情報制約に従う。
+make_dynamic_acquisition と optimize_acqf_at_time に接続し、
+EI の参照点は目標時刻に揃える。詳細は[Dynamic BO ガイド](dynamic_bo.md)を参照する。
