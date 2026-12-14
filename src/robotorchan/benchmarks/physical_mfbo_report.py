@@ -23,9 +23,10 @@ def summarize_physical_mfbo(rows: list[dict]) -> list[dict]:
 def validate_physical_mfbo(rows: list[dict], seeds: list[int]) -> None:
     """Reject incomplete, duplicated or invalid budget-matched trials."""
     expected = set(product(SCENARIOS, METHODS, seeds))
-    if len(rows) != len(expected) or {
-        (r["scenario"], r["method"], r["seed"]) for r in rows
-    } != expected:
+    if (
+        len(rows) != len(expected)
+        or {(r["scenario"], r["method"], r["seed"]) for r in rows} != expected
+    ):
         raise ValueError("Missing or duplicate MFBO trial.")
     for row in rows:
         indices = set(row["initial_indices"])
