@@ -1,7 +1,11 @@
 import pytest
 import torch
 
-from robotorchan.acquisition.colabo import colabo_expected_improvement, colabo_log_weights
+from robotorchan.acquisition.colabo import (
+    colabo_expected_improvement,
+    colabo_log_weights,
+    select_colabo_candidates,
+)
 from robotorchan.models import SingleTaskGP
 
 
@@ -42,3 +46,26 @@ def test_colabo_rejects_impossible_belief():
             x,
             value_log_prior=lambda v: torch.full_like(v, -torch.inf),
         )
+
+
+def test_colabo_batch_selection_and_eligibility():
+    x = torch.linspace(0, 1, 7, dtype=torch.double)[:, None]
+    model = SingleTaskGP(x[::2], -(x[::2] - 0.7).square()).eval()
+    eligible = torch.ones(len(x), dtype=torch.bool)
+    eligible[0] = False
+    kwargs = dict(best_f=-0.1, num_samples=64, seed=5, eligible=eligible)
+    single = select_colabo_candidates(model, x, **kwargs)
+    batch = select_colabo_candidates(model, x, q=3, **kwargs)
+    torch.testing.assert_close(single.indices, batch.indices[:1])
+    torch.testing.assert_close(single.effective_sample_size, x.new_tensor(64.0))
+    torch.testing.assert_close(single.batch_ei, single.marginal_ei[single.indices[0]])
+    assert batch.indices.unique().numel() == 3
+    assert eligible[batch.indices].all()
+    assert batch.batch_ei >= single.batch_ei
+    torch.testing.assert_close(batch.candidates, x[batch.indices])
+    biased = select_colabo_candidates(
+        model, x, location_log_prior=lambda z: -20 * z[:, 0].square(), **kwargs
+    )
+    assert 1 <= biased.effective_sample_size <= 64
+    assert biased.effective_sample_size < single.effective_sample_size
+    torch.testing.assert_close(biased.log_weights.exp().sum(), x.new_tensor(1.0))
