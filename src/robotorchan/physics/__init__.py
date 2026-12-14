@@ -1,6 +1,7 @@
 """Composable physical knowledge for existing probabilistic models."""
 
 from robotorchan.physics.anisotropic import PhysicalAnisotropicKernel
+from robotorchan.physics.assimilation import extended_kalman_filter
 from robotorchan.physics.calibration import (
     CalibrationIdentifiability,
     CalibrationMCMCResult,
@@ -44,6 +45,11 @@ from robotorchan.physics.discrepancy import (
     AffinePhysicalLaw,
     ModulatedResidualKernel,
     PhysicalCovarianceKernel,
+)
+from robotorchan.physics.domain_adaptation import physical_domain_kernel
+from robotorchan.physics.ensemble_assimilation import (
+    EnsembleAssimilationResult,
+    ensemble_assimilation,
 )
 from robotorchan.physics.equation_calibration import equation_calibration
 from robotorchan.physics.equation_discovery import (
@@ -100,6 +106,11 @@ from robotorchan.physics.nonlinear_fidelity import (
     NonlinearFidelityPredictor,
     nonlinear_fidelity_training_inputs,
 )
+from robotorchan.physics.online_discrepancy import (
+    OnlineDiscrepancyResult,
+    sequential_discrepancy_update,
+    transition_discrepancy_data,
+)
 from robotorchan.physics.operators import (
     LinearOperatorKernel,
     LinearOperatorMean,
@@ -124,6 +135,10 @@ from robotorchan.physics.symmetry import (
 from robotorchan.physics.trajectory_mean import PhysicalTrajectory
 from robotorchan.physics.trajectory_uncertainty import physical_trajectory_forecast
 from robotorchan.physics.transition import PhysicalTransition
+from robotorchan.physics.variational_assimilation import (
+    VariationalAssimilationResult,
+    variational_assimilation,
+)
 from robotorchan.physics.vector_kernels import CurlFreeRBFKernel, DivergenceFreeRBFKernel
 
 __all__ = [
@@ -142,6 +157,7 @@ __all__ = [
     "DimensionlessFeatures",
     "DirectionalDerivativeRBFKernel",
     "DivergenceFreeRBFKernel",
+    "EnsembleAssimilationResult",
     "EquationLibrary",
     "EquationValidation",
     "FidelityBias",
@@ -154,6 +170,7 @@ __all__ = [
     "ModulatedResidualKernel",
     "NonlinearFidelityModel",
     "NonlinearFidelityPredictor",
+    "OnlineDiscrepancyResult",
     "PhysicalAnisotropicKernel",
     "PhysicalCovarianceKernel",
     "PhysicalFeatureKernel",
@@ -169,6 +186,7 @@ __all__ = [
     "SimulatorAdapter",
     "SparseEquationResult",
     "SymbolicPhysicalLaw",
+    "VariationalAssimilationResult",
     "autoregressive_fidelity_kernel",
     "calibration_identifiability",
     "calibration_laplace",
@@ -183,9 +201,11 @@ __all__ = [
     "derivative_targets",
     "differential_inputs",
     "dirichlet_poisson_green_1d",
+    "ensemble_assimilation",
     "equation_calibration",
     "equation_rollout",
     "extend_differential_inputs",
+    "extended_kalman_filter",
     "fit_calibration_map",
     "fit_calibration_variational",
     "fit_sparse_equations",
@@ -204,6 +224,7 @@ __all__ = [
     "multiply_correction_samples",
     "nonlinear_fidelity_training_inputs",
     "pad_operator_inputs",
+    "physical_domain_kernel",
     "physical_rate_forecast",
     "physical_rollout",
     "physical_trajectory_forecast",
@@ -218,7 +239,10 @@ __all__ = [
     "sample_calibration_prediction",
     "sample_truncated_gaussian",
     "select_sparse_equations",
+    "sequential_discrepancy_update",
     "trajectory_derivative_data",
+    "transition_discrepancy_data",
     "trapezoid_weights",
     "validate_equations",
+    "variational_assimilation",
 ]

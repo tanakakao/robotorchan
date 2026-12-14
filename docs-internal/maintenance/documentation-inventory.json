@@ -7736,6 +7736,11 @@
       "path": "benchmarks/surrogates/results/physics_temporal/README.md",
       "category": "Benchmark Results",
       "reason": "Physical temporal forecast pilot provenance, paired results and limitations."
+    },
+    {
+      "path": "docs/theory/physics_data_assimilation.md",
+      "category": "Theory",
+      "reason": "Physical state and parameter assimilation, Gaussian filtering assumptions and limitations."
     }
   ],
   "status": "Documentation restructuring complete; local validation passed. Remote CI has not been run.",
