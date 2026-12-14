@@ -51,6 +51,37 @@ jobs:
           --ignore=tests/models/high_dimensional/test_fully_bayesian_multi_task_gp.py
           --ignore=tests/models/high_dimensional/test_mixed_fully_bayesian.py
 
+  physics-assimilation-benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Install CPU PyTorch
+        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4"
+      - name: Install benchmark dependencies
+        run: python -m pip install -e .
+      - name: Execute paired physics assimilation and domain adaptation pilot
+        env:
+          OMP_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+        run: |
+          mkdir -p physics-assimilation-output
+          git rev-parse HEAD > physics-assimilation-output/revision.txt
+          python -m pip freeze > physics-assimilation-output/requirements.txt
+          python benchmarks/surrogates/physics_assimilation.py --seeds 0,1,2 --n 24 --ensemble-size 128 --n-source 16 --n-target 12 --output physics-assimilation-output
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: physics-assimilation-pilot
+          path: physics-assimilation-output/
+          if-no-files-found: error
+
   physics-temporal-benchmark:
     runs-on: ubuntu-latest
     timeout-minutes: 15
