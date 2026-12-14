@@ -1,10 +1,14 @@
 import pytest
 import torch
 
+from robotorchan.acquisition import (
+    create_acquisition,
+    get_acquisition_builder,
+    make_colabo_acquisition,
+)
 from robotorchan.acquisition.colabo import (
     colabo_expected_improvement,
     colabo_log_weights,
-    make_colabo_acquisition,
     select_colabo_candidates,
 )
 from robotorchan.models import SingleTaskGP
@@ -80,7 +84,9 @@ def test_continuous_colabo_pathwise_batch_and_optimizer():
     bounds = x.new_tensor([[0.0], [1.0]])
     with torch.random.fork_rng():
         torch.manual_seed(5)
-        acq = make_colabo_acquisition(
+        assert get_acquisition_builder("make_colabo_acquisition") is make_colabo_acquisition
+        acq = create_acquisition(
+            "make_colabo_acquisition",
             model,
             bounds,
             best_f=y.max(),
