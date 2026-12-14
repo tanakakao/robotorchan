@@ -22,6 +22,7 @@ def test_registry_covers_public_acquisition_classes() -> None:
         "AcquisitionRegistryEntry",
         "BoTorchMultiObjectiveBridge",
         "BoTorchObjectiveBridge",
+        "ColaBOResult",
         "FeasibilityBinding",
         "ObjectiveBinding",
         "PosteriorRequirement",
@@ -55,6 +56,7 @@ def test_registry_covers_public_acquisition_classes() -> None:
         "make_qnei_acquisition",
         "make_sample_classification_feasibility_bridge",
         "resolve_acquisition_composition",
+        "select_colabo_candidates",
         "select_thompson_candidates",
         "validate_non_gp_acquisition",
     }
