@@ -1,3 +1,4 @@
+import pytest
 import torch
 from botorch.acquisition.analytic import LogExpectedImprovement
 from botorch.acquisition.cost_aware import InverseCostWeightedUtility
@@ -8,10 +9,13 @@ from botorch.models import ModelListGP
 from botorch.models.cost import AffineFidelityCostModel
 from botorch.sampling.normal import SobolQMCNormalSampler
 from botorch.utils.multi_objective.box_decompositions.non_dominated import NondominatedPartitioning
+from gpytorch.kernels import RBFKernel
 
+from robotorchan.acquisition.dynamic import make_dynamic_acquisition
 from robotorchan.models import SingleTaskGP, SingleTaskMultiFidelityGP
-from robotorchan.optim import optimize_acqf
-from robotorchan.physics import PhysicsMean
+from robotorchan.models.temporal.dynamic import make_dynamic_gp
+from robotorchan.optim import optimize_acqf, optimize_acqf_at_time
+from robotorchan.physics import PhysicalCovarianceKernel, PhysicsMean
 
 
 def test_physical_mean_with_nonlinear_candidate_constraint():
@@ -129,3 +133,68 @@ def test_physical_multifidelity_cost_aware_kg():
     assert torch.isfinite(torch.autograd.grad(score.sum(), augmented)[0]).all()
     torch.testing.assert_close(project(augmented)[..., 1], torch.ones_like(augmented[..., 1]))
     assert cost(x[:1]).item() < cost(x[-1:]).item()
+
+
+def test_uncertain_physics_covariance_reaches_bo():
+    x = torch.tensor([[0.1], [0.4], [0.7]], dtype=torch.double)
+
+    def law(z):
+        return 0.5 * z[..., 0]
+
+    def covariance(a, b, *, diag):
+        u, v = a[..., 0], b[..., 0]
+        return 0.25 * (u * v if diag else u.unsqueeze(-1) * v.unsqueeze(-2))
+
+    y = x.square()
+    model = SingleTaskGP(
+        x,
+        y,
+        train_Yvar=torch.full_like(y, 0.01),
+        mean_module=PhysicsMean(law),
+        covar_module=PhysicalCovarianceKernel(covariance) + RBFKernel(),
+        outcome_transform=None,
+    ).eval()
+    query = x.new_tensor([[[0.9]]]).requires_grad_()
+    acq = LogExpectedImprovement(model, best_f=y.max())
+    score = acq(query)
+    assert torch.isfinite(score).all()
+    assert torch.isfinite(torch.autograd.grad(score.sum(), query)[0]).all()
+    assert model.posterior(query).variance.min() > 0
+
+
+@pytest.mark.parametrize("half_life", [None, 0.4])
+def test_dynamic_physics_bo_excludes_unavailable_observations(half_life):
+    x = torch.tensor([[0.0, 0.1], [0.2, 0.5], [0.3, 0.8], [0.9, 0.4]], dtype=torch.double)
+
+    def law(z):
+        return -(z[..., 1] - z[..., 0]).square()
+
+    y = law(x)[:, None]
+    arrival = x.new_tensor([0.0, 0.2, 0.8, 0.9])
+    kwargs = dict(
+        decision_time=0.4,
+        available_times=arrival,
+        train_Yvar=torch.full_like(y, 0.01),
+        half_life=half_life,
+        outcome_transform=None,
+    )
+    model = make_dynamic_gp(x, y, mean_module=PhysicsMean(law), **kwargs).eval()
+    changed = y.clone()
+    changed[2:] = 1000
+    reference = make_dynamic_gp(x, changed, mean_module=PhysicsMean(law), **kwargs).eval()
+    query = x.new_tensor([[0.6, 0.2], [0.6, 0.7]])
+    torch.testing.assert_close(model.posterior(query).mean, reference.posterior(query).mean)
+    torch.testing.assert_close(model.posterior(query).variance, reference.posterior(query).variance)
+    torch.testing.assert_close(model.mean_module(query), law(query))
+    acq = make_dynamic_acquisition(model, method="ei", reference_X=query)
+    candidate, value = optimize_acqf_at_time(
+        acq,
+        x.new_tensor([[0.0, 0.0], [1.0, 1.0]]),
+        decision_time=0.4,
+        target_time=0.6,
+        optimizer="sobol",
+        raw_samples=32,
+        seed=4,
+    )
+    torch.testing.assert_close(candidate[:, 0], x.new_full((1,), 0.6))
+    assert torch.isfinite(value).all()
