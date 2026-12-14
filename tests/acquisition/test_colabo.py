@@ -4,9 +4,11 @@ import torch
 from robotorchan.acquisition.colabo import (
     colabo_expected_improvement,
     colabo_log_weights,
+    make_colabo_acquisition,
     select_colabo_candidates,
 )
 from robotorchan.models import SingleTaskGP
+from robotorchan.optim import optimize_acqf
 
 
 def test_colabo_reference():
@@ -69,3 +71,37 @@ def test_colabo_batch_selection_and_eligibility():
     assert 1 <= biased.effective_sample_size <= 64
     assert biased.effective_sample_size < single.effective_sample_size
     torch.testing.assert_close(biased.log_weights.exp().sum(), x.new_tensor(1.0))
+
+
+def test_continuous_colabo_pathwise_batch_and_optimizer():
+    x = torch.linspace(0.1, 0.9, 5, dtype=torch.double)[:, None]
+    y = -(x - 0.7).square()
+    model = SingleTaskGP(x, y).eval()
+    bounds = x.new_tensor([[0.0], [1.0]])
+    with torch.random.fork_rng():
+        torch.manual_seed(5)
+        acq = make_colabo_acquisition(
+            model,
+            bounds,
+            best_f=y.max(),
+            num_samples=4,
+            raw_samples=16,
+            num_restarts=2,
+            location_log_prior=lambda z: -4 * (z[..., 0] - 0.8).square(),
+            value_log_prior=lambda v: -v.square(),
+        )
+    query = x.new_tensor([[[0.2], [0.8]], [[0.4], [0.7]]]).requires_grad_()
+    paths = acq.paths(query.reshape(-1, 1)).reshape(4, 2, 2)
+    expected = (
+        acq.log_weights.exp()[:, None] * (paths.max(dim=-1).values - y.max()).clamp_min(0)
+    ).sum(dim=0)
+    torch.testing.assert_close(acq(query), expected)
+    torch.testing.assert_close(acq(query), acq(query))
+    assert torch.isfinite(torch.autograd.grad(acq(query).sum(), query)[0]).all()
+    assert ((acq.optimal_inputs >= bounds[0]) & (acq.optimal_inputs <= bounds[1])).all()
+    assert 1 - 1e-8 <= acq.effective_sample_size <= 4 + 1e-8
+    candidate, score = optimize_acqf(
+        acq, bounds, q=2, num_restarts=2, raw_samples=8, options={"maxiter": 5}
+    )
+    assert candidate.shape == (2, 1)
+    assert torch.isfinite(score).all()
