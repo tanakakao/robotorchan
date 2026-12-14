@@ -77,25 +77,7 @@ BoTorch backend では実行可能な初期点を用意する。
 観測モデルの事後分布から実行可能性を評価する。
 物理モデルが不正確な場合には探索を誤誘導する可能性がある。
 
-```python
-import torch
-from botorch.acquisition.analytic import LogExpectedImprovement
-from robotorchan.models import SingleTaskGP
-from robotorchan.optim import optimize_acqf
-from robotorchan.physics import PhysicsMean
-
-X = torch.tensor([[0.1, 0.1], [0.3, 0.4], [0.5, 0.5]], dtype=torch.double)
-Y = X.sum(-1, keepdim=True)  # synthetic experimental observations
-model = SingleTaskGP(X, Y, mean_module=PhysicsMean(lambda x: x.sum(-1)),
-                     outcome_transform=None)
-model.fit()
-acq = LogExpectedImprovement(model, best_f=Y.max())
-candidate, value = optimize_acqf(
-    acq, X.new_tensor([[0., 0.], [1., 1.]]), q=1,
-    num_restarts=2, raw_samples=None, batch_initial_conditions=X[:2, None, :],
-    nonlinear_inequality_constraints=((lambda x: 0.64 - x.square().sum(), True),),
-)
-```
+実行例は冒頭のNotebook 93の第6節を参照する。
 
 この例では固定物理平均、単一出力、q=1、微分可能な確定制約を使用する。
 物理平均と候補制約は同じ物理座標で評価する。
