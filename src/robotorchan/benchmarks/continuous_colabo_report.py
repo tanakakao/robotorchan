@@ -9,9 +9,7 @@ from robotorchan.benchmarks.physical_bo_report import summarize_physical_bo
 
 
 def summarize_continuous_colabo(rows: list[dict]) -> list[dict]:
-    return summarize_physical_bo(
-        rows, paired_fields=("initial_points", "rounds", "num_samples")
-    )
+    return summarize_physical_bo(rows, paired_fields=("initial_points", "rounds", "num_samples"))
 
 
 def main() -> None:
