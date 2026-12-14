@@ -51,6 +51,7 @@ def test_acquisition_public_api_is_intentionally_small() -> None:
         "make_mixed_constrained_qei_acquisition",
         "make_multiple_learned_constrained_qnei_acquisition",
         "make_non_gp_acquisition",
+        "make_pibo_acquisition",
         "make_probability_objective_bridge",
         "make_qehvi_acquisition",
         "make_qei_acquisition",
