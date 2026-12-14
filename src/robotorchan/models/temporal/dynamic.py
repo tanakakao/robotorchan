@@ -62,11 +62,7 @@ def make_dynamic_gp(
         or train_Yvar.device != train_X.device
     ):
         raise ValueError("Observation variance must align with outcomes")
-    if (
-        half_life is not None
-        and outcome_transform is not DEFAULT
-        and outcome_transform is not None
-    ):
+    if half_life is not None and outcome_transform is not DEFAULT and outcome_transform is not None:
         raise ValueError("Discounting requires untransformed outcomes")
     if half_life is not None and train_Yvar is None:
         raise ValueError("Discounting requires known physical observation variances")
