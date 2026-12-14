@@ -111,7 +111,7 @@ def test_physical_multifidelity_cost_aware_kg():
     ).eval()
 
     def project(z):
-        return project_to_target_fidelity(z, target_fidelities={1: 1.0})
+        return project_to_target_fidelity(z, d=2, target_fidelities={1: 1.0})
 
     cost = AffineFidelityCostModel(fidelity_weights={1: 4.0}, fixed_cost=1.0).to(x)
     acq = qMultiFidelityKnowledgeGradient(
