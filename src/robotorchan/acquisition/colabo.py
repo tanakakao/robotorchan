@@ -1,10 +1,13 @@
-"""Finite-domain approximation of collaborative Bayesian optimization."""
+"""Finite-domain and pathwise approximations of collaborative Bayesian optimization."""
 
 from collections.abc import Callable
 from dataclasses import dataclass
 
 import torch
+from botorch.acquisition.acquisition import AcquisitionFunction
 from botorch.models.model import Model
+from botorch.sampling.pathwise.posterior_samplers import get_matheron_path_model
+from botorch.utils.sampling import optimize_posterior_samples
 from torch import Tensor
 
 
@@ -31,9 +34,20 @@ def colabo_log_weights(
     ):
         raise ValueError("Expected finite joint paths on a nonempty candidate set.")
     maxima, indices = paths.max(dim=-1)
+    return _optimality_log_weights(
+        candidates[indices], maxima, location_log_prior, value_log_prior
+    )
+
+
+def _optimality_log_weights(
+    locations: Tensor,
+    maxima: Tensor,
+    location_log_prior: Callable[[Tensor], Tensor] | None,
+    value_log_prior: Callable[[Tensor], Tensor] | None,
+) -> Tensor:
     weights = torch.zeros_like(maxima)
     for prior, argument in (
-        (location_log_prior, candidates[indices]),
+        (location_log_prior, locations),
         (value_log_prior, maxima),
     ):
         if prior is not None:
@@ -154,3 +168,95 @@ def select_colabo_candidates(
         log_weights=log_weights,
         effective_sample_size=weights.square().sum().reciprocal(),
     )
+
+
+class PathwiseColaBOExpectedImprovement(AcquisitionFunction):
+    """Joint EI under fixed belief-weighted approximate posterior paths.
+
+    Construct via make_colabo_acquisition. The path model must evaluate
+    a matrix of points as (samples, points, 1). No pending fantasies.
+    """
+
+    def __init__(
+        self,
+        model: Model,
+        paths: Model,
+        optimal_inputs: Tensor,
+        optimal_values: Tensor,
+        log_weights: Tensor,
+        best_f: float | Tensor,
+    ) -> None:
+        super().__init__(model)
+        self.paths = paths
+        self.register_buffer("optimal_inputs", optimal_inputs.detach())
+        self.register_buffer("optimal_values", optimal_values.detach())
+        self.register_buffer("log_weights", log_weights.detach())
+        threshold = torch.as_tensor(best_f).to(optimal_values)
+        if threshold.numel() != 1 or not torch.isfinite(threshold).all():
+            raise ValueError("best_f must be a finite scalar.")
+        self.register_buffer("best_f", threshold.detach().reshape(()))
+
+    @property
+    def effective_sample_size(self) -> Tensor:
+        return self.log_weights.exp().square().sum().reciprocal()
+
+    def forward(self, X: Tensor) -> Tensor:
+        if X.ndim < 2 or X.shape[-1] != self.optimal_inputs.shape[-1]:
+            raise ValueError("Expected (..., q, d) candidate inputs.")
+        if X.ndim == 2:
+            X = X.unsqueeze(0)
+        values = self.paths(X.reshape(-1, X.shape[-1]))
+        expected = (len(self.log_weights), X.numel() // X.shape[-1], 1)
+        if values.shape != expected:
+            raise ValueError("Unexpected path model output shape.")
+        values = values.reshape(len(self.log_weights), *X.shape[:-1])
+        improvement = (values.max(dim=-1).values - self.best_f).clamp_min(0)
+        return torch.einsum("s,s...->...", self.log_weights.exp(), improvement)
+
+
+def make_colabo_acquisition(
+    model: Model,
+    bounds: Tensor,
+    *,
+    best_f: float | Tensor,
+    num_samples: int = 64,
+    raw_samples: int = 128,
+    num_restarts: int = 8,
+    location_log_prior: Callable[[Tensor], Tensor] | None = None,
+    value_log_prior: Callable[[Tensor], Tensor] | None = None,
+) -> PathwiseColaBOExpectedImprovement:
+    """Draw fixed Matheron paths and optimize their individual maxima.
+
+    Supports unbatched scalar GPs with native BoTorch pathwise support
+    and continuous box domains. The caller supplies an evaluated model.
+    The approximate path extrema and weights are held fixed during
+    acquisition optimization. Rebuild after updating the model.
+    """
+    if (
+        bounds.ndim != 2
+        or bounds.shape[0] != 2
+        or bounds.shape[1] < 1
+        or not torch.isfinite(bounds).all()
+        or not (bounds[1] > bounds[0]).all()
+        or model.num_outputs != 1
+        or model.batch_shape != torch.Size()
+        or any(type(n) is not int or n < 1 for n in (num_samples, raw_samples, num_restarts))
+        or num_restarts > raw_samples
+    ):
+        raise ValueError("Expected unbatched scalar model, box bounds and positive sample sizes.")
+    paths = get_matheron_path_model(
+        model=model, sample_shape=torch.Size([num_samples]), ensemble_as_batch=True
+    )
+    locations, maxima = optimize_posterior_samples(
+        paths=paths, bounds=bounds, raw_samples=raw_samples, num_restarts=num_restarts
+    )
+    maxima = maxima.reshape(-1)
+    if (
+        locations.shape != (num_samples, bounds.shape[-1])
+        or maxima.shape != (num_samples,)
+        or not torch.isfinite(locations).all()
+        or not torch.isfinite(maxima).all()
+    ):
+        raise ValueError("Unexpected or nonfinite path optima.")
+    weights = _optimality_log_weights(locations, maxima, location_log_prior, value_log_prior)
+    return PathwiseColaBOExpectedImprovement(model, paths, locations, maxima, weights, best_f)
