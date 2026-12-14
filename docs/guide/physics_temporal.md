@@ -117,3 +117,25 @@ physical_domain_kernel は共通残差カーネルと設備ごとの独立残差
 共通残差が設備間で共有可能であることは仮定であり、負の転移がないことを
 保証しない。未知設備の追加にはカーネルの再構成が必要となる。
 実装: src/robotorchan/physics/domain_adaptation.py
+
+## 8. 状態遷移残差と比較評価
+
+transition_discrepancy_data は状態列から [前状態, 前時刻, 時間間隔] の
+入力と次状態の物理予測との差を構成する。完全な前状態と対象成分の
+次状態が利用可能な区間だけを採用する。フィルタ推定値を代入する場合は
+入力誤差と残差間の相関を無視した近似となる。
+GPで補正した遷移平均と状態平均で評価した潜在残差分散は、
+ensemble_assimilation の transition と process_covariance に接続できる。
+これは時刻間のGP相関を保持する厳密な同時状態・GP推定ではない。
+
+Notebook 100 の第5〜7節では、合成データによるフィルタ比較、
+一次反応の濃度と速度定数の同時推定、設備間の残差転移を実行する。
+定量比較には次の実装を利用する。
+
+- src/robotorchan/benchmarks/physical_assimilation.py
+- src/robotorchan/benchmarks/physical_domain_adaptation.py
+
+同一シナリオ・シードで各手法を比較し、逐次分析と観測窓全体の推定を
+別集計にする。ドメイン適応では対象設備の初期観測数を揃え、観測前の
+予測を評価する。各手法のハイパーパラメータは固定しており、
+最適な調整後の性能順位を示す比較ではない。
