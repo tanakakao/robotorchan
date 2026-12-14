@@ -1,6 +1,9 @@
 import pytest
 import torch
 from botorch.acquisition.analytic import ExpectedImprovement, LogExpectedImprovement
+from botorch.acquisition.logei import qLogExpectedImprovement
+from botorch.acquisition.prior_guided import PriorGuidedAcquisitionFunction
+from botorch.sampling.normal import SobolQMCNormalSampler
 from torch import nn
 
 from robotorchan.acquisition import (
@@ -79,3 +82,31 @@ def test_pibo_factory_and_optimizer():
     assert candidate.shape == (1, 1)
     assert torch.isfinite(value).all()
     assert ((candidate >= 0) & (candidate <= 1)).all()
+
+
+def test_pibo_batch_native_reference_and_optimizer():
+    x = torch.linspace(0.1, 0.9, 5, dtype=torch.double)[:, None]
+    y = -(x - 0.3).square()
+    model = SingleTaskGP(x, y).eval()
+    base = qLogExpectedImprovement(
+        model, best_f=y.max(), sampler=SobolQMCNormalSampler(torch.Size([32]), seed=6)
+    )
+    prior = LocationPrior(True)
+    acq = make_pibo_acquisition(base, prior, iteration=4, beta=2.0, log=True)
+    native = PriorGuidedAcquisitionFunction(
+        acq_function=base, prior_module=prior, log=True, prior_exponent=0.5
+    )
+    query = x.new_tensor([[[0.2], [0.8]], [[0.4], [0.7]]]).requires_grad_()
+    value = acq(query)
+    torch.testing.assert_close(value, native(query))
+    assert torch.isfinite(torch.autograd.grad(value.sum(), query)[0]).all()
+    candidate, score = optimize_acqf(
+        acq,
+        x.new_tensor([[0.0], [1.0]]),
+        q=2,
+        num_restarts=2,
+        raw_samples=8,
+        options={"maxiter": 5},
+    )
+    assert candidate.shape == (2, 1)
+    assert torch.isfinite(score).all()
