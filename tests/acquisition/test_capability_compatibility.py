@@ -39,6 +39,7 @@ def test_registry_covers_public_acquisition_classes() -> None:
         "make_botorch_objective_bridge",
         "make_classification_constrained_qei_acquisition",
         "make_classification_feasibility_bridge",
+        "make_colabo_acquisition",
         "make_constrained_qehvi_acquisition",
         "make_continuous_constrained_qei_acquisition",
         "make_continuous_constrained_qnei_acquisition",
