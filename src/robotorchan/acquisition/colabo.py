@@ -34,9 +34,7 @@ def colabo_log_weights(
     ):
         raise ValueError("Expected finite joint paths on a nonempty candidate set.")
     maxima, indices = paths.max(dim=-1)
-    return _optimality_log_weights(
-        candidates[indices], maxima, location_log_prior, value_log_prior
-    )
+    return _optimality_log_weights(candidates[indices], maxima, location_log_prior, value_log_prior)
 
 
 def _optimality_log_weights(
