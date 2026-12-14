@@ -1,0 +1,75 @@
+"""Physics-informed optimization through the existing scalar Study lifecycle."""
+
+import pytest
+import torch
+from botorch.acquisition.analytic import LogExpectedImprovement
+from torch import nn
+
+from robotorchan.acquisition import make_colabo_acquisition, make_pibo_acquisition
+from robotorchan.models import SingleTaskGP
+from robotorchan.physics import PhysicsMean
+from robotorchan.study import create_study
+
+
+def physical(x):
+    return -(x[..., 0] - 0.7).square()
+
+
+class LocationPrior(nn.Module):
+    def forward(self, x):
+        return -4 * (x[..., 0] - 0.7).square()
+
+
+@pytest.mark.parametrize("method", ["physical", "pibo", "colabo"])
+def test_physics_study_ask_tell_resume(method):
+    seen = []
+
+    def model_builder(X, Y):
+        seen.append(Y.detach().clone())
+        return SingleTaskGP(
+            X,
+            Y,
+            train_Yvar=torch.full_like(Y, 0.01),
+            mean_module=PhysicsMean(physical) if method == "physical" else None,
+            outcome_transform=None,
+        )
+
+    def acquisition(model, best_f):
+        if method == "colabo":
+            return make_colabo_acquisition(
+                model,
+                model.train_inputs[0].new_tensor([[0.0], [1.0]]),
+                best_f=best_f,
+                num_samples=4,
+                raw_samples=8,
+                num_restarts=2,
+                location_log_prior=LocationPrior(),
+            )
+        base = LogExpectedImprovement(model, best_f=best_f)
+        if method == "pibo":
+            return make_pibo_acquisition(
+                base, LocationPrior(), iteration=len(seen[-1]) - 2, log=True
+            )
+        return base
+
+    kwargs = dict(
+        search_space={"x": (0.0, 1.0)},
+        model=model_builder,
+        acquisition=acquisition,
+        n_initial_trials=3,
+        optimizer="sobol",
+        optimizer_kwargs={"optimizer_options": {"num_samples": 8}},
+        seed=7,
+    )
+    study = create_study(**kwargs)
+    for _ in range(4):
+        trial = study.ask()
+        assert 0 <= trial.params["x"] <= 1
+        study.tell(trial, -(trial.params["x"] - 0.65) ** 2)
+    assert len(seen) == 1 and len(seen[0]) == 3
+    restored = create_study(**kwargs, initial_trials=study.trials)
+    trial = restored.ask()
+    assert trial.number == 4
+    assert 0 <= trial.params["x"] <= 1
+    restored.tell(trial, -(trial.params["x"] - 0.65) ** 2)
+    assert len(seen) == 2 and len(seen[-1]) == 4
