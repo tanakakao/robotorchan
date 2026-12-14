@@ -8,9 +8,11 @@ from gpytorch.kernels import RBFKernel, ScaleKernel
 from gpytorch.means import ZeroMean
 from torch import Tensor, nn
 
-from robotorchan.acquisition import make_pibo_acquisition, select_colabo_candidates
-from robotorchan.models import SingleTaskGP
-from robotorchan.physics import PhysicalCovarianceKernel, PhysicsMean
+from robotorchan.acquisition.colabo import select_colabo_candidates
+from robotorchan.acquisition.prior_guided import make_pibo_acquisition
+from robotorchan.models.standard.single_task import SingleTaskGP
+from robotorchan.physics.discrepancy import PhysicalCovarianceKernel
+from robotorchan.physics.means import PhysicsMean
 
 METHODS = ("bo", "physical_mean", "uncertain_physics", "pibo", "colabo")
 SCENARIOS = ("aligned", "biased", "opposite")
