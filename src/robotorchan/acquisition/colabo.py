@@ -1,8 +1,10 @@
 """Finite-domain approximation of collaborative Bayesian optimization."""
 
 from collections.abc import Callable
+from dataclasses import dataclass
 
 import torch
+from botorch.models.model import Model
 from torch import Tensor
 
 
@@ -61,3 +63,94 @@ def colabo_expected_improvement(
     if threshold.numel() != 1 or not torch.isfinite(threshold).all():
         raise ValueError("best_f must be a finite scalar.")
     return (log_weights.softmax(dim=0)[:, None] * (paths - threshold).clamp_min(0)).sum(dim=0)
+
+
+@dataclass(frozen=True)
+class ColaBOResult:
+    """Finite-domain posterior weighting and greedy batch selection."""
+
+    candidates: Tensor
+    indices: Tensor
+    marginal_ei: Tensor
+    batch_ei: Tensor
+    log_weights: Tensor
+    effective_sample_size: Tensor
+
+
+@torch.no_grad()
+def select_colabo_candidates(
+    model: Model,
+    candidates: Tensor,
+    *,
+    best_f: float | Tensor,
+    q: int = 1,
+    num_samples: int = 256,
+    location_log_prior: Callable[[Tensor], Tensor] | None = None,
+    value_log_prior: Callable[[Tensor], Tensor] | None = None,
+    seed: int | None = None,
+    eligible: Tensor | None = None,
+) -> ColaBOResult:
+    """Select a batch by greedy joint EI on belief-weighted posterior draws.
+
+    All rows define the finite domain for computing the sampled optima.
+    The optional eligibility mask only restricts selection (e.g. exclude
+    evaluated or pending points), not the domain of the optimality belief.
+    The same joint draws and normalized weights are used throughout.
+    """
+    if (
+        candidates.ndim != 2
+        or not candidates.is_floating_point()
+        or not torch.isfinite(candidates).all()
+        or type(q) is not int
+        or not 1 <= q <= len(candidates)
+        or type(num_samples) is not int
+        or num_samples < 1
+        or model.num_outputs != 1
+    ):
+        raise ValueError("Expected finite candidates, scalar model and positive sample/batch sizes.")
+    if eligible is None:
+        eligible = torch.ones(len(candidates), dtype=torch.bool, device=candidates.device)
+    if (
+        eligible.shape != (len(candidates),)
+        or eligible.dtype != torch.bool
+        or eligible.device != candidates.device
+        or eligible.sum() < q
+    ):
+        raise ValueError("Eligibility mask must allow at least q candidates.")
+    if seed is None:
+        paths = model.posterior(candidates).rsample(torch.Size([num_samples]))
+    else:
+        devices = [candidates.device] if candidates.is_cuda else []
+        with torch.random.fork_rng(devices=devices):
+            torch.manual_seed(seed)
+            paths = model.posterior(candidates).rsample(torch.Size([num_samples]))
+    if paths.shape != (num_samples, len(candidates), 1):
+        raise ValueError("Expected an unbatched scalar joint posterior.")
+    paths = paths.squeeze(-1)
+    log_weights = colabo_log_weights(
+        paths,
+        candidates,
+        location_log_prior=location_log_prior,
+        value_log_prior=value_log_prior,
+    )
+    marginal = colabo_expected_improvement(paths, log_weights, best_f=best_f)
+    weights = log_weights.exp()
+    improvements = (paths - torch.as_tensor(best_f).to(paths)).clamp_min(0)
+    current = torch.zeros_like(weights)
+    available = eligible.clone()
+    selected = []
+    for _ in range(q):
+        scores = (weights[:, None] * torch.maximum(current[:, None], improvements)).sum(dim=0)
+        index = scores.masked_fill(~available, -torch.inf).argmax()
+        selected.append(index)
+        available[index] = False
+        current = torch.maximum(current, improvements[:, index])
+    indices = torch.stack(selected)
+    return ColaBOResult(
+        candidates=candidates[indices],
+        indices=indices,
+        marginal_ei=marginal,
+        batch_ei=(weights * current).sum(),
+        log_weights=log_weights,
+        effective_sample_size=weights.square().sum().reciprocal(),
+    )
