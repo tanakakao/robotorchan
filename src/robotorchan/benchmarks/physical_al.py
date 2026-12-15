@@ -5,8 +5,10 @@ import time
 
 import torch
 
-from robotorchan.acquisition import (
+from robotorchan.acquisition.active_learning.parameter_design import (
     qGaussianParameterInformationGain,
+)
+from robotorchan.acquisition.active_learning.particle_information import (
     qParticleInformationGain,
     update_gaussian_hypothesis_log_weights,
 )
