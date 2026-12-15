@@ -82,8 +82,7 @@ def run_physical_al_benchmark(
                 choice = int(torch.randint(len(remaining), (1,), generator=policy_rng).item())
             else:
                 if scenario == "linear_parameter":
- 
-                    def sensitivity(z):
+
                     def sensitivity(z):
                         return torch.cat((torch.ones_like(z), z), dim=-1)
 
