@@ -266,18 +266,22 @@ from robotorchan.optim.dispatch import optimize_acqf
 
 P = torch.eye(2, dtype=torch.double)
 
+
 def sensitivity(x):
     return torch.cat((torch.ones_like(x), x), dim=-1)
+
 
 def covariance(x):
     return 0.1 * torch.eye(x.shape[-2], dtype=x.dtype, device=x.device)
 
-acq = create_acquisition(
-    "qGaussianParameterInformationGain", P, sensitivity, covariance
-)
+
+acq = create_acquisition("qGaussianParameterInformationGain", P, sensitivity, covariance)
 candidate, score = optimize_acqf(
-    acq, P.new_tensor([[0.0], [1.0]]),
-    q=2, num_restarts=2, raw_samples=16,
+    acq,
+    P.new_tensor([[0.0], [1.0]]),
+    q=2,
+    num_restarts=2,
+    raw_samples=16,
 )
 ```
 
