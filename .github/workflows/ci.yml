@@ -27,11 +27,11 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/pip
-          key: ${{ runner.os }}-${{ runner.arch }}-pip-v1-${{ steps.python.outputs.python-version }}-core-${{ hashFiles('pyproject.toml') }}
+          key: ${{ runner.os }}-${{ runner.arch }}-pip-v2-${{ steps.python.outputs.python-version }}-core-${{ hashFiles('pyproject.toml') }}
       - name: Install CPU PyTorch
         run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4"
       - name: Install
-        run: python -m pip install -e ".[dev,dataframe]"
+        run: python -m pip install -e ".[dev,dataframe]" "pytest-xdist>=3.6,<4"
       - name: Lint
         if: matrix.python-version == '3.11'
         run: ruff check .
@@ -51,8 +51,12 @@ jobs:
           --include-evidence-summary
           --check-documentation-paths
       - name: Test core wrappers
+        env:
+          OMP_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
         run: >-
-          pytest
+          pytest -n 2 --dist loadfile --durations=20
           --ignore=tests/models/high_dimensional/test_fully_bayesian_single_task_gp.py
           --ignore=tests/models/high_dimensional/test_fully_bayesian_multi_task_gp.py
           --ignore=tests/models/high_dimensional/test_mixed_fully_bayesian.py
@@ -2262,8 +2266,12 @@ jobs:
           SHARD_RESULT: ${{ needs.notebook-shards.result }}
         run: test "$SHARD_RESULT" = success
 
-  case-studies:
+  case-study-shards:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2]
 
     steps:
       - uses: actions/checkout@v7
@@ -2287,7 +2295,19 @@ jobs:
           OMP_NUM_THREADS: "1"
           OPENBLAS_NUM_THREADS: "1"
           MKL_NUM_THREADS: "1"
-        run: python examples/run_notebooks.py --case-studies
+        run: >-
+          python examples/run_notebooks.py --case-studies
+          --shard-index ${{ matrix.shard }} --shard-count 3
+
+  case-studies:
+    runs-on: ubuntu-latest
+    if: ${{ always() }}
+    needs: case-study-shards
+    steps:
+      - name: Require all case-study shards to succeed
+        env:
+          SHARD_RESULT: ${{ needs.case-study-shards.result }}
+        run: test "$SHARD_RESULT" = success
 
   notebook-expressive-non-gp:
     runs-on: ubuntu-latest
