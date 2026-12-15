@@ -1,6 +1,10 @@
 """Gaussian parameter information gain for linearized experimental design."""
 
+from collections.abc import Callable
+
 import torch
+from botorch.acquisition.acquisition import AcquisitionFunction
+from botorch.utils.transforms import concatenate_pending_points
 from torch import Tensor
 
 
@@ -46,3 +50,52 @@ def gaussian_parameter_information_gain(
     identity = torch.eye(p, dtype=sensitivity.dtype, device=sensitivity.device)
     factor = torch.linalg.cholesky(identity + whitened.mT @ whitened)
     return factor.diagonal(dim1=-2, dim2=-1).log().sum(dim=-1)
+
+
+class qGaussianParameterInformationGain(AcquisitionFunction):
+    """Joint parameter information gain with differentiable experiment sensitivities.
+
+    Unlike posterior variance of the response, the design target is the
+    parameter vector. No predictive GP model is required. The caller provides
+    sensitivities and conditional observation covariances in consistent units.
+    Pending points are treated as additional observations in the joint design.
+    Reconstruct the acquisition after updating the parameter posterior.
+    """
+
+    def __init__(
+        self,
+        parameter_covariance: Tensor,
+        sensitivity_function: Callable[[Tensor], Tensor],
+        observation_covariance_function: Callable[[Tensor], Tensor],
+        X_pending: Tensor | None = None,
+    ) -> None:
+        super().__init__(model=None)
+        if (
+            parameter_covariance.ndim != 2
+            or parameter_covariance.shape[0] != parameter_covariance.shape[1]
+            or not parameter_covariance.shape[0]
+            or not parameter_covariance.is_floating_point()
+            or not torch.isfinite(parameter_covariance).all()
+            or not torch.allclose(parameter_covariance, parameter_covariance.mT)
+        ):
+            raise ValueError("Expected a finite symmetric parameter covariance.")
+        torch.linalg.cholesky(parameter_covariance)
+        self.register_buffer("parameter_covariance", parameter_covariance.detach().clone())
+        self.sensitivity_function = sensitivity_function
+        self.observation_covariance_function = observation_covariance_function
+        self.set_X_pending(X_pending)
+
+    @concatenate_pending_points
+    def forward(self, X: Tensor) -> Tensor:
+        """Evaluate joint information for inputs of shape (..., q, d)."""
+        sensitivity = self.sensitivity_function(X)
+        covariance = self.observation_covariance_function(X)
+        p = self.parameter_covariance.shape[-1]
+        q = X.shape[-2]
+        if sensitivity.shape != (*X.shape[:-1], p):
+            raise ValueError("Sensitivity function must return (..., q, p).")
+        if covariance.shape[-2:] != (q, q):
+            raise ValueError("Observation covariance function must return (..., q, q).")
+        return gaussian_parameter_information_gain(
+            sensitivity, self.parameter_covariance.to(X), covariance
+        )
