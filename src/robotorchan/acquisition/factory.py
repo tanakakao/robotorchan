@@ -39,6 +39,7 @@ _LOCAL_MODULES = (
     "active_learning.epig",
     "active_learning.joint_entropy",
     "active_learning.parameter_design",
+    "active_learning.particle_information",
     "active_learning.randomized_straddle",
     "active_learning.straddle",
     "active_learning.variance",
@@ -86,6 +87,12 @@ def _builder_entry(
 ACQUISITION_BUILDER_REGISTRY = {
     entry.name: entry
     for entry in (
+        _builder_entry(
+            "make_particle_calibration_information_gain",
+            "active_learning.particle_information",
+            "Particle information gain from joint calibration parameter draws.",
+            "Finite Gaussian conditional mixture; fixed base samples; external posterior.",
+        ),
         _builder_entry(
             "make_calibration_information_gain",
             "active_learning.parameter_design",
