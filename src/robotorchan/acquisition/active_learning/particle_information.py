@@ -96,9 +96,7 @@ def gaussian_mixture_information_gain(
         same_group = active_groups[:, None] == active_groups[None, :]
         group_weights = log_weights.expand_as(same_group).masked_fill(~same_group, -torch.inf)
         conditional_weights = group_weights - torch.logsumexp(group_weights, dim=-1, keepdim=True)
-        log_conditional = torch.logsumexp(
-            log_density + conditional_weights.unsqueeze(-2), dim=-1
-        )
+        log_conditional = torch.logsumexp(log_density + conditional_weights.unsqueeze(-2), dim=-1)
     return ((log_conditional - log_mixture).mean(dim=-1) * log_weights.exp()).sum(dim=-1)
 
 
