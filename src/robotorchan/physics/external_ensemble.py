@@ -69,3 +69,30 @@ class ExternalPhysicsEnsemble(Model):
                 raise ValueError("Invalid output indices.")
             values = values[..., output_indices]
         return make_ensemble_posterior(values)
+
+
+    def physical_mean(self, X: Tensor, *, output: int = 0) -> Tensor:
+        """Return scalar ensemble mean for PhysicsMean in physical coordinates."""
+        return self.posterior(X, output_indices=[output]).mean.squeeze(-1)
+
+    def physical_covariance(
+        self, X1: Tensor, X2: Tensor, *, diag: bool = False, output: int = 0
+    ) -> Tensor:
+        """Return unbiased sample covariance for PhysicalCovarianceKernel.
+
+        Member identities must be shared across inputs and calls. The resulting
+        scalar kernel is PSD and retains cross-point dependence. This is a
+        Gaussian moment approximation, not the empirical ensemble posterior.
+        """
+        a = self.posterior(X1, output_indices=[output]).values.squeeze(-1)
+        b = self.posterior(X2, output_indices=[output]).values.squeeze(-1)
+        if a.shape[-2] != b.shape[-2]:
+            raise ValueError("Ensemble member counts must agree across inputs.")
+        a = a - a.mean(dim=-2, keepdim=True)
+        b = b - b.mean(dim=-2, keepdim=True)
+        denominator = a.shape[-2] - 1
+        if diag:
+            if a.shape[-1] != b.shape[-1]:
+                raise ValueError("Paired covariance requires equal point counts.")
+            return (a * b).sum(dim=-2) / denominator
+        return a.transpose(-1, -2) @ b / denominator
