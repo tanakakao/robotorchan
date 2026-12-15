@@ -23,6 +23,11 @@ from robotorchan.acquisition.active_learning.parameter_design import (
     make_calibration_information_gain,
     qGaussianParameterInformationGain,
 )
+from robotorchan.acquisition.active_learning.particle_information import (
+    make_particle_calibration_information_gain,
+    qParticleInformationGain,
+    update_gaussian_hypothesis_log_weights,
+)
 from robotorchan.acquisition.active_learning.randomized_straddle import qRandomizedStraddle
 from robotorchan.acquisition.active_learning.straddle import qBoundaryVariance, qStraddle
 from robotorchan.acquisition.active_learning.variance import qPosteriorStd, qPosteriorVariance
@@ -35,6 +40,7 @@ __all__ = [
     "PredictiveEntropy",
     "ProbabilityVariance",
     "make_calibration_information_gain",
+    "make_particle_calibration_information_gain",
     "qBALD",
     "qBoundaryVariance",
     "qConditionalExpectedPredictiveInformationGain",
@@ -44,10 +50,12 @@ __all__ = [
     "qJointPosteriorEntropy",
     "qLatentStraddle",
     "qMarginUncertainty",
+    "qParticleInformationGain",
     "qPosteriorStd",
     "qPosteriorVariance",
     "qPredictiveEntropy",
     "qProbabilityVariance",
     "qRandomizedStraddle",
     "qStraddle",
+    "update_gaussian_hypothesis_log_weights",
 ]
