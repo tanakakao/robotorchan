@@ -243,3 +243,12 @@ make_particle_calibration_information_gain は校正の同時パラメータ標�
 update_gaussian_hypothesis_log_weights は共同観測尤度で仮説の対数重みを更新します。
 既観測で条件付けた尤度を使い、相関観測を独立尤度として重複計上しないでください。
 通常の予測 GP のみから自動構築する獲得関数ではありません。
+
+
+### 方程式構造の識別
+
+make_model_discrimination_information_gain は複数の校正問題と事後標本を
+Grouped Particle EIG に接続します。モデルごとの事後確率を粒子数で均等に分配し、
+係数次元や粒子数が異なる方程式を比較できます。
+モデルの周辺尤度は自動推定しません。
+同じ観測履歴を条件とするモデル確率を外部から与えてください。
