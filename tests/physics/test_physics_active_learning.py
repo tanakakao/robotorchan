@@ -47,7 +47,9 @@ def test_physical_field_active_learning():
 
     # A deterministic prior mean does not change covariance-based design
     # when kernel and noise parameters are held fixed.
-    baseline = SingleTaskGP(x, y, train_Yvar=torch.full_like(y, 0.01), outcome_transform=None).eval()
+    baseline = SingleTaskGP(
+        x, y, train_Yvar=torch.full_like(y, 0.01), outcome_transform=None
+    ).eval()
     plain = qJointExpectedPredictiveInformationGain(
         baseline, target_X=target, observation_noise=0.01
     )
