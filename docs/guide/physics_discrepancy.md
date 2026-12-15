@@ -145,7 +145,7 @@ Study には既存のモデル Callable と獲得関数 Callable を渡せる。
 ColaBO の pending fantasies と制約付きパス最大化は未対応であり、
 一般の非同期・制約付き Study への直接適用を保証しない。
 
-### Phase 12 の比較結果
+### 物理知識を利用した閉ループ BO の比較結果
 
 以下は [CI run 49417317265](https://github.com/tanakakao/robotorchan/actions/runs/49417317265)
 で実行した合成問題の小規模な比較である。各条件は5シードの平均であり、
