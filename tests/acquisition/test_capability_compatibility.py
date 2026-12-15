@@ -37,6 +37,7 @@ def test_registry_covers_public_acquisition_classes() -> None:
         "list_acquisitions",
         "make_botorch_multiobjective_bridge",
         "make_botorch_objective_bridge",
+        "make_calibration_information_gain",
         "make_classification_constrained_qei_acquisition",
         "make_classification_feasibility_bridge",
         "make_colabo_acquisition",
@@ -223,3 +224,14 @@ def test_particle_kg_optimizer_capability() -> None:
     assert check_acquisition_optimizer_compatibility(
         name, CandidateOptimizer.DERIVATIVE_FREE, q=2
     ).compatible
+
+
+def test_parameter_design_requires_explicit_external_posterior() -> None:
+    name = "qGaussianParameterInformationGain"
+    entry = ACQUISITION_REGISTRY[name]
+    assert entry.capabilities.posterior_requirement is (
+        PosteriorRequirement.EXTERNAL_PARAMETER_POSTERIOR
+    )
+    result = check_model_acquisition_compatibility("SingleTaskGP", name)
+    assert not result.compatible
+    assert "requires an explicit external parameter posterior and design callbacks" in result.reasons
