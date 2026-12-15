@@ -1,8 +1,17 @@
 import pytest
 import torch
+from torch.distributions import MultivariateNormal
 
 from robotorchan.acquisition.active_learning.parameter_design import (
     gaussian_parameter_information_gain,
+    make_calibration_information_gain,
+    qGaussianParameterInformationGain,
+)
+from robotorchan.optim.dispatch import optimize_acqf
+from robotorchan.physics.calibration import (
+    GaussianCalibration,
+    calibration_laplace,
+    fit_calibration_map,
 )
 
 
@@ -37,3 +46,92 @@ def test_parameter_information_zero_and_invalid_covariance():
         )
     with pytest.raises(ValueError, match="dimensions"):
         gaussian_parameter_information_gain(sensitivity, prior, prior)
+
+
+def test_parameter_acquisition_joint_pending_and_optimization():
+    prior = torch.eye(2, dtype=torch.double)
+
+    def sensitivity(x):
+        return torch.cat((torch.ones_like(x), x), dim=-1)
+
+    def covariance(x):
+        return 0.1 * torch.eye(x.shape[-2], dtype=x.dtype, device=x.device)
+
+    acq = qGaussianParameterInformationGain(prior, sensitivity, covariance)
+    x = prior.new_tensor([[[0.2], [0.8]], [[0.4], [0.6]]]).requires_grad_()
+    expected = gaussian_parameter_information_gain(sensitivity(x), prior, covariance(x))
+    torch.testing.assert_close(acq(x), expected)
+    assert torch.isfinite(torch.autograd.grad(acq(x).sum(), x)[0]).all()
+    pending = prior.new_tensor([[0.0]])
+    acq.set_X_pending(pending)
+    joint = torch.cat((x, pending.expand(2, -1, -1)), dim=-2)
+    torch.testing.assert_close(
+        acq(x), gaussian_parameter_information_gain(sensitivity(joint), prior, covariance(joint))
+    )
+    acq.set_X_pending(None)
+    candidate, value = optimize_acqf(
+        acq,
+        prior.new_tensor([[0.0], [1.0]]),
+        q=2,
+        num_restarts=2,
+        raw_samples=16,
+        options={"maxiter": 30},
+    )
+    assert candidate.shape == (2, 1)
+    assert ((candidate >= 0) & (candidate <= 1)).all()
+    assert torch.isfinite(value).all()
+
+
+def test_calibration_information_gain_matches_conditioned_linear_gaussian():
+    train = torch.tensor([[0.0], [0.5]], dtype=torch.double)
+    observed = train.new_tensor([0.2, 0.7])
+
+    def design(x):
+        return torch.cat((torch.ones_like(x), x), dim=-1)
+
+    def physical(x, theta):
+        return design(x) @ theta
+
+    def kernel(left, right, theta):
+        return 0.2 * (-(left - right.mT).square()).exp()
+
+    problem = GaussianCalibration(
+        train, observed, physical, kernel, 0.1, lambda t: -0.5 * t.square().sum()
+    )
+    result = fit_calibration_map(problem, train.new_zeros(2))
+    posterior = calibration_laplace(problem, result.mode)
+    acq = make_calibration_information_gain(problem, posterior, 0.1)
+    query = train.new_tensor([[[0.2], [0.9]], [[0.4], [0.6]]]).requires_grad_()
+    expected = []
+    theta = posterior.mean
+    train_cov = kernel(train, train, theta) + 0.1 * torch.eye(2, dtype=train.dtype)
+    for points in query:
+        cross = kernel(train, points, theta)
+        sensitivity = design(points) - cross.mT @ torch.linalg.solve(train_cov, design(train))
+        noise = kernel(points, points, theta) - cross.mT @ torch.linalg.solve(train_cov, cross)
+        noise = noise + (0.1 + 1e-8) * torch.eye(2, dtype=train.dtype)
+        expected.append(
+            gaussian_parameter_information_gain(sensitivity, posterior.covariance_matrix, noise)
+        )
+    torch.testing.assert_close(acq(query), torch.stack(expected))
+    assert torch.isfinite(torch.autograd.grad(acq(query).sum(), query)[0]).all()
+    with torch.no_grad():
+        torch.testing.assert_close(acq(query), torch.stack(expected).detach())
+    candidate, score = optimize_acqf(
+        acq,
+        train.new_tensor([[0.0], [1.0]]),
+        q=1,
+        optimizer="sobol",
+        raw_samples=8,
+        seed=5,
+    )
+    assert candidate.shape == (1, 1)
+    assert torch.isfinite(score).all()
+    with pytest.raises(ValueError, match="unbatched"):
+        make_calibration_information_gain(problem, posterior.expand((2,)), 0.1)
+
+
+def test_calibration_information_gain_rejects_nonpositive_noise():
+    posterior = MultivariateNormal(torch.zeros(1), torch.eye(1))
+    with pytest.raises(ValueError, match="positive finite"):
+        make_calibration_information_gain(None, posterior, 0.0)
