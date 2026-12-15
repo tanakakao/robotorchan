@@ -419,6 +419,18 @@ def _acquisition_builder(spec: ProblemSpec, name: str) -> ComponentSelection | N
     if entry is None:
         return None
     reasons = []
+    if name == "make_calibration_information_gain":
+        if spec.purpose.value != "active_learning":
+            reasons.append("requires active learning")
+        if spec.observation_kind is not ObservationKind.REGRESSION:
+            reasons.append("requires regression observations")
+        if spec.decoupled or spec.deadline_aware or spec.forecast_context or spec.preference:
+            reasons.append("requires explicit non-masked numeric experimental design")
+        if spec.output_type is OutputType.MULTI or spec.objective_type is ObjectiveType.MULTI:
+            reasons.append("requires scalar observation design")
+        if spec.constrained:
+            reasons.append("requires explicit outcome constraint handling")
+        return _result(name, reasons, entry.limitations)
     classification = name == "make_temporal_classification_acquisition"
     multi = name in ("make_temporal_logehvi", "make_forecast_logehvi")
     forecast = name in ("make_forecast_logei", "make_forecast_logehvi")
