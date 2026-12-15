@@ -234,4 +234,6 @@ def test_parameter_design_requires_explicit_external_posterior() -> None:
     )
     result = check_model_acquisition_compatibility("SingleTaskGP", name)
     assert not result.compatible
-    assert "requires an explicit external parameter posterior and design callbacks" in result.reasons
+    assert result.reasons == (
+        "requires an explicit external parameter posterior and design callbacks",
+    )
