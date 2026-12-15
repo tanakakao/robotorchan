@@ -105,6 +105,7 @@ def test_particle_calibration_uses_joint_nonlinear_conditional_predictions():
         means = torch.stack([p.mean for p in predictions])
         covariances = torch.stack([p.covariance_matrix for p in predictions])
         covariances = covariances + 0.1 * torch.eye(2, dtype=train.dtype)
-        expected.append(gaussian_mixture_information_gain(means, covariances, base, weights=weights))
+        information = gaussian_mixture_information_gain(means, covariances, base, weights=weights)
+        expected.append(information)
     torch.testing.assert_close(acq(query), torch.stack(expected))
     assert torch.isfinite(torch.autograd.grad(acq(query).sum(), query)[0]).all()
