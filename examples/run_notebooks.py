@@ -269,7 +269,11 @@ def main() -> None:
         choices=DEFAULT_NOTEBOOKS + SLOW_NOTEBOOKS + EXCLUDED_NOTEBOOKS,
         help="指定したNotebookのみ実行します。複数回指定できます。",
     )
+    parser.add_argument("--shard-index", type=int, default=0, help="Zero-based shard index.")
+    parser.add_argument("--shard-count", type=int, default=1, help="Total number of shards.")
     args = parser.parse_args()
+    if args.shard_count < 1 or not 0 <= args.shard_index < args.shard_count:
+        parser.error("Require 0 <= --shard-index < --shard-count.")
 
     paths = validate_notebook_manifest()
 
@@ -287,6 +291,9 @@ def main() -> None:
         if not notebook_names:
             parser.error("実データ応用事例の Notebook が見つかりません。")
 
+    notebook_names = notebook_names[args.shard_index :: args.shard_count]
+    if not notebook_names:
+        parser.error("The selected notebook shard is empty.")
     for name in notebook_names:
         execute_notebook(paths[name], timeout=args.timeout)
 
