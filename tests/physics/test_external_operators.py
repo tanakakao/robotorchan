@@ -16,10 +16,12 @@ class _DeepONet(nn.Module):
     def __init__(self):
         super().__init__()
         self.branch = nn.Sequential(nn.Linear(2, 12), nn.Tanh(), nn.Linear(12, 8))
-        self.trunk = nn.Sequential(nn.Linear(1, 12), nn.Tanh(), nn.Linear(12, 8))
+        self.trunk = nn.Sequential(nn.Linear(2, 12), nn.Tanh(), nn.Linear(12, 8))
 
     def forward(self, x):
-        return (self.branch(x[..., :2]) * self.trunk(x[..., 2:])).sum(-1, keepdim=True)
+        phase = 2 * torch.pi * x[..., 2:]
+        coordinates = torch.cat((phase.cos(), phase.sin()), dim=-1)
+        return (self.branch(x[..., :2]) * self.trunk(coordinates)).sum(-1, keepdim=True)
 
 
 class _FourierOperator(nn.Module):
@@ -47,15 +49,15 @@ def _target(x):
     return (0.8 * a * phase.cos() + 0.3 * b * (2 * phase).sin()).unsqueeze(-1)
 
 
-def _train_members(factory):
+def _train_members(factory, *, num_points=96, steps=250):
     models = nn.ModuleList()
     with torch.random.fork_rng(devices=[]):
         for seed in (13, 29, 41):
             torch.manual_seed(seed)
-            x = torch.rand(96, 3, dtype=torch.double)
+            x = torch.rand(num_points, 3, dtype=torch.double)
             model = factory().double()
             optimizer = torch.optim.Adam(model.parameters(), lr=0.025)
-            for _ in range(250):
+            for _ in range(steps):
                 loss = (model(x) - _target(x)).square().mean()
                 optimizer.zero_grad()
                 loss.backward()
@@ -64,8 +66,8 @@ def _train_members(factory):
     return models
 
 
-def _check_operator(factory, tolerance):
-    members = _train_members(factory)
+def _check_operator(factory, tolerance, **training_options):
+    members = _train_members(factory, **training_options)
 
     def predict(x):
         return torch.stack([member(x) for member in members], dim=-3)
@@ -112,7 +114,7 @@ def _check_operator(factory, tolerance):
 
 
 def test_trained_deeponet_integration():
-    _check_operator(_DeepONet, 0.15)
+    _check_operator(_DeepONet, 0.15, num_points=256, steps=400)
 
 
 def test_trained_fourier_operator_integration():
