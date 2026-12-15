@@ -1,5 +1,6 @@
 import math
 
+import pytest
 import torch
 from torch.distributions import MultivariateNormal
 
@@ -144,3 +145,88 @@ def test_hypothesis_sequential_conditional_update_matches_joint_update():
         first, observed[1:], conditional_mean, conditional_covariance
     )
     torch.testing.assert_close(sequential, joint)
+
+
+def test_group_information_marginalizes_internal_parameter_uncertainty():
+    means = torch.tensor([[-8.0], [8.0], [-8.0], [8.0]], dtype=torch.double)
+    covariances = means.new_ones(4, 1, 1)
+    base = torch.randn(64, 1, dtype=means.dtype, generator=torch.Generator().manual_seed(11))
+    weights = means.new_tensor([0.1, 0.1, 0.4, 0.4])
+    groups = torch.tensor([2, 2, 9, 9])
+    particle_information = gaussian_mixture_information_gain(
+        means, covariances, base, weights=weights
+    )
+    group_information = gaussian_mixture_information_gain(
+        means, covariances, base, weights=weights, groups=groups
+    )
+    assert particle_information > 0.6
+    torch.testing.assert_close(group_information, means.new_tensor(0.0), atol=1e-12, rtol=0)
+    singleton = gaussian_mixture_information_gain(
+        means, covariances, base, weights=weights, groups=torch.arange(4)
+    )
+    torch.testing.assert_close(singleton, particle_information)
+    one_group = gaussian_mixture_information_gain(
+        means, covariances, base, groups=torch.zeros(4, dtype=torch.long)
+    )
+    torch.testing.assert_close(one_group, means.new_tensor(0.0), atol=1e-12, rtol=0)
+
+
+def test_group_information_matches_explicit_conditional_mixture():
+    means = torch.tensor([[0.0, 0.5], [0.3, 1.0], [-0.5, 0.1]], dtype=torch.double)
+    means.requires_grad_()
+    covariance = means.new_tensor([[0.4, 0.1], [0.1, 0.3]]).expand(3, 2, 2)
+    base = means.new_tensor([[0.0, 0.0], [1.0, -0.5], [-1.0, 0.5]])
+    weights = means.new_tensor([0.2, 0.3, 0.5])
+    groups = torch.tensor([4, 4, 7])
+    actual = gaussian_mixture_information_gain(
+        means, covariance, base, weights=weights, groups=groups
+    )
+    distributions = [MultivariateNormal(m, c) for m, c in zip(means, covariance, strict=True)]
+    terms = []
+    for index, dist in enumerate(distributions):
+        y = dist.mean + base @ dist.scale_tril.mT
+        log_density = torch.stack([component.log_prob(y) for component in distributions], dim=-1)
+        joint = log_density + weights.log()
+        mask = groups == groups[index]
+        conditional = torch.logsumexp(joint[:, mask], dim=-1) - weights[mask].sum().log()
+        terms.append(weights[index] * (conditional - torch.logsumexp(joint, dim=-1)).mean())
+    torch.testing.assert_close(actual, torch.stack(terms).sum())
+    assert torch.isfinite(torch.autograd.grad(actual, means)[0]).all()
+    with pytest.raises(ValueError, match="groups"):
+        gaussian_mixture_information_gain(means, covariance, base, groups=groups.float())
+
+
+def test_grouped_acquisition_selects_structure_not_internal_parameters():
+    base = torch.randn(128, 1, dtype=torch.double, generator=torch.Generator().manual_seed(12))
+
+    def prediction(x):
+        z = x[..., 0]
+        internal = 8 * (1 - z)
+        structure = 3 * z
+        means = torch.stack(
+            (
+                internal + structure,
+                -internal + structure,
+                internal - structure,
+                -internal - structure,
+            ),
+            dim=-2,
+        )
+        covariances = 0.1 * torch.eye(x.shape[-2], dtype=x.dtype, device=x.device)
+        return means, covariances.expand(*means.shape, means.shape[-1])
+
+    acq = qParticleInformationGain(prediction, base, groups=torch.tensor([0, 0, 1, 1]))
+    endpoints = base.new_tensor([[[0.0]], [[1.0]]])
+    scores = acq(endpoints)
+    torch.testing.assert_close(scores[0], base.new_tensor(0.0), atol=1e-12, rtol=0)
+    assert scores[1] > 0.6
+    candidate, value = optimize_acqf(
+        acq,
+        base.new_tensor([[0.0], [1.0]]),
+        q=1,
+        optimizer="sobol",
+        raw_samples=32,
+        seed=12,
+    )
+    assert candidate.item() > 0.1
+    assert value > scores[0]
