@@ -252,3 +252,51 @@ Grouped Particle EIG に接続します。モデルごとの事後確率を粒�
 係数次元や粒子数が異なる方程式を比較できます。
 モデルの周辺尤度は自動推定しません。
 同じ観測履歴を条件とするモデル確率を外部から与えてください。
+
+
+## 物理パラメータ実験計画の最小実行例
+
+次の例は切片と傾きの事後共分散を与え、2点の共同実験を選択します。
+観測ノイズ分散は0.1とし、入力範囲は0から1です。
+
+```python
+import torch
+from robotorchan.acquisition import create_acquisition
+from robotorchan.optim.dispatch import optimize_acqf
+
+P = torch.eye(2, dtype=torch.double)
+
+def sensitivity(x):
+    return torch.cat((torch.ones_like(x), x), dim=-1)
+
+def covariance(x):
+    return 0.1 * torch.eye(x.shape[-2], dtype=x.dtype, device=x.device)
+
+acq = create_acquisition(
+    "qGaussianParameterInformationGain", P, sensitivity, covariance
+)
+candidate, score = optimize_acqf(
+    acq, P.new_tensor([[0.0], [1.0]]),
+    q=2, num_restarts=2, raw_samples=16,
+)
+```
+
+実験結果を取得した後はパラメータ事後分布を更新し、次の獲得関数を構築します。
+この例では物理パラメータの情報量を最大化しており、予測値の最大化ではありません。
+
+## 定量評価と再現手順
+
+固定された候補集合で Random、Variance、目的別の情報獲得基準を比較します。
+物理場・境界の評価では固定ハイパーパラメータの残差GPを使用します。
+部分観測では測定回数ではなく実際の総費用を一致させます。
+
+```bash
+python -m robotorchan.benchmarks.physical_al_report --seeds 0 1 2 3 4 --rounds 6 --num-candidates 21 --decoupled-budget 12 --output physics-al-output
+```
+
+基本4シナリオの60試行と部分観測の10試行について、個別記録と集計を保存します。
+保存済みの集計は [基本AL](../../../benchmarks/active_learning/results/physics_al/summary.json) と
+[部分観測AL](../../../benchmarks/active_learning/results/physics_al/decoupled_summary.json) を参照してください。
+線形・等分散・単一点条件ではパラメータEIGとVarianceの順位は一致します。
+境界学習と部分観測では専用基準が比較対象を上回らない場合もあります。
+5 seedの合成問題は動作と比較手順の予備検証であり、一般的な優位性の証明ではありません。
