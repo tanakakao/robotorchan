@@ -2,10 +2,19 @@
 
 import torch
 from botorch.acquisition.active_learning import qNegIntegratedPosteriorVariance
+from botorch.models import ModelListGP
 
 from robotorchan.acquisition.active_learning.epig import qJointExpectedPredictiveInformationGain
 from robotorchan.acquisition.active_learning.straddle import qBoundaryVariance, qStraddle
+from robotorchan.acquisition.decoupled import qDecoupledExpectedPredictiveInformationGain
+from robotorchan.acquisition.temporal_active import (
+    TemporalConditionalInformationGain,
+    TemporalInformationGain,
+    TemporalIntegratedVarianceReduction,
+)
 from robotorchan.models.standard.single_task import SingleTaskGP
+from robotorchan.models.temporal.dynamic import make_dynamic_gp
+from robotorchan.optim.decoupled import optimize_acqf_decoupled
 from robotorchan.optim.dispatch import optimize_acqf
 from robotorchan.physics.means import PhysicsMean
 
@@ -96,3 +105,113 @@ def test_physical_constraint_boundary_learning():
         assert candidates.shape == (1, 1)
         assert 0.3 < candidates.item() < 0.95
         assert torch.isfinite(value).all()
+
+
+def test_spatiotemporal_physical_field_information():
+    x = torch.tensor(
+        [[0.0, 0.1], [0.2, 0.7], [0.4, 0.4], [0.8, 0.9]], dtype=torch.double
+    )
+
+    def law(z):
+        return z[..., 1].square() * torch.exp(-z[..., 0])
+
+    y = law(x).unsqueeze(-1)
+    noise = torch.full_like(y, 0.01)
+    model = make_dynamic_gp(
+        x,
+        y,
+        decision_time=0.5,
+        time_dim=0,
+        available_times=x.new_tensor([0.1, 0.3, 0.7, 0.9]),
+        train_Yvar=noise,
+        mean_module=PhysicsMean(law),
+        outcome_transform=None,
+    ).eval()
+    torch.testing.assert_close(model.train_inputs[0], x[:2])
+    reference = x.new_tensor([[0.8, 0.2], [0.8, 0.8], [1.0, 0.5]])
+    query = x.new_tensor([[[0.6, 0.2], [0.7, 0.8]], [[0.7, 0.4], [0.9, 0.6]]])
+    query.requires_grad_()
+    ivr = TemporalIntegratedVarianceReduction(model, reference, observation_variance=0.01)
+    information = TemporalInformationGain(model, reference, observation_variance=0.01)
+    pending = x.new_tensor([[0.6, 0.5]])
+    conditional = TemporalConditionalInformationGain(
+        model, reference, observation_variance=0.01, X_pending=pending
+    )
+    joint = torch.cat((pending.expand(2, -1, -1), query), dim=-2)
+    torch.testing.assert_close(
+        conditional(query), (information(joint) - information(pending)).clamp_min(0)
+    )
+    for acq in (ivr, information, conditional):
+        value = acq(query)
+        assert value.shape == (2,)
+        assert (value >= 0).all()
+        assert torch.isfinite(torch.autograd.grad(value.sum(), query)[0]).all()
+        candidate, score = optimize_acqf(
+            acq,
+            x.new_tensor([[0.5, 0.0], [1.0, 1.0]]),
+            q=1,
+            optimizer="sobol",
+            raw_samples=16,
+            seed=18,
+        )
+        assert candidate.shape == (1, 2)
+        assert 0.5 <= candidate[0, 0] <= 1.0
+        assert torch.isfinite(score).all()
+
+
+def test_decoupled_physical_observation_selection():
+    x = torch.tensor([[0.0], [0.4], [1.0]], dtype=torch.double)
+
+    def temperature(z):
+        return z[..., 0].square()
+
+    def pressure(z):
+        return 1.0 - z[..., 0]
+
+    children = []
+    for law in (temperature, pressure):
+        y = law(x).unsqueeze(-1)
+        children.append(
+            SingleTaskGP(
+                x,
+                y,
+                train_Yvar=torch.full_like(y, 0.01),
+                mean_module=PhysicsMean(law),
+                outcome_transform=None,
+            ).eval()
+        )
+    model = ModelListGP(*children).eval()
+    target = torch.linspace(0, 1, 7, dtype=x.dtype)[:, None]
+    masks = torch.tensor([[True, False], [False, True], [True, True]])
+    acq = qDecoupledExpectedPredictiveInformationGain(
+        model,
+        target,
+        masks[:1],
+        observation_noise=x.new_tensor([0.01, 0.01]),
+        output_weights=x.new_tensor([1.0, 0.0]),
+    )
+    query = x.new_tensor([[[0.3]], [[0.8]]]).requires_grad_()
+    torch.testing.assert_close(acq(query), acq.components[0](query))
+    assert torch.isfinite(torch.autograd.grad(acq(query).sum(), query)[0]).all()
+    acq.X_evaluation_mask = masks[1:2]
+    torch.testing.assert_close(acq(query), x.new_zeros(2))
+    acq.X_evaluation_mask = masks[:1]
+    pending = x.new_tensor([[0.5]])
+    acq.set_X_pending(pending, masks[:1])
+    joint = torch.cat((pending.expand(2, -1, -1), query), dim=-2)
+    expected = acq.components[0](joint) - acq.components[0](pending.unsqueeze(0))
+    torch.testing.assert_close(acq(query), expected)
+    acq.set_X_pending(None)
+    candidate, mask, value = optimize_acqf_decoupled(
+        acq,
+        x.new_tensor([[0.0], [1.0]]),
+        masks,
+        q=1,
+        output_costs=x.new_tensor([1.0, 2.0]),
+        optimizer="sobol",
+        raw_samples=16,
+        seed=19,
+    )
+    assert candidate.shape == (1, 1)
+    assert torch.equal(mask, masks[:1])
+    assert torch.isfinite(value).all()
