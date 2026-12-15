@@ -76,6 +76,7 @@ from robotorchan.physics.equations import (
     local_operator_targets,
     robin_operator_inputs,
 )
+from robotorchan.physics.external_ensemble import ExternalPhysicsEnsemble
 from robotorchan.physics.features import DimensionlessFeatures
 from robotorchan.physics.green import GreenFunctionKernel, dirichlet_poisson_green_1d
 from robotorchan.physics.inequalities import (
@@ -160,6 +161,7 @@ __all__ = [
     "EnsembleAssimilationResult",
     "EquationLibrary",
     "EquationValidation",
+    "ExternalPhysicsEnsemble",
     "FidelityBias",
     "FiniteGroupEquivariantKernel",
     "FiniteGroupInvariantKernel",
