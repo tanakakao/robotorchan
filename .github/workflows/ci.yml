@@ -110,6 +110,15 @@ jobs:
           print("Verified 75 paired physical BO trials")
           print((root / "summary.json").read_text())
           PY
+      - name: Execute paired physics active learning pilot
+        env:
+          OMP_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+        run: |
+          mkdir -p physics-bo-output/active-learning
+          python -m robotorchan.benchmarks.physical_al_report --output physics-bo-output/active-learning --seeds 0 1 2 3 4 --rounds 6 --num-candidates 21
+          cat physics-bo-output/active-learning/summary.json
       - uses: actions/upload-artifact@v7
         if: always()
         with:
