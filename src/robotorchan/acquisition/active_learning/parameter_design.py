@@ -6,6 +6,9 @@ import torch
 from botorch.acquisition.acquisition import AcquisitionFunction
 from botorch.utils.transforms import concatenate_pending_points
 from torch import Tensor
+from torch.distributions import MultivariateNormal
+
+from robotorchan.physics.calibration import GaussianCalibration
 
 
 def gaussian_parameter_information_gain(
@@ -99,3 +102,52 @@ class qGaussianParameterInformationGain(AcquisitionFunction):
         return gaussian_parameter_information_gain(
             sensitivity, self.parameter_covariance.to(X), covariance
         )
+
+
+def make_calibration_information_gain(
+    calibration: GaussianCalibration,
+    parameter_posterior: MultivariateNormal,
+    observation_variance: float,
+    *,
+    jitter: float = 1e-8,
+) -> qGaussianParameterInformationGain:
+    """Local parameter EIG using the conditioned discrepancy mean and covariance.
+
+    Linearize the conditional predictive mean at the posterior mean and freeze
+    the conditional covariance there. Independent new measurement noise is
+    added to the conditioned latent discrepancy covariance. This approximation
+    excludes information in parameter-dependent covariance. The posterior must
+    be unbatched and expressed in the calibration inference coordinates.
+    """
+    if parameter_posterior.batch_shape:
+        raise ValueError("Expected an unbatched parameter posterior.")
+    if not 0 < observation_variance < float("inf") or not 0 < jitter < float("inf"):
+        raise ValueError("Expected positive finite observation variance and jitter.")
+    theta = parameter_posterior.mean.detach()
+
+    def sensitivity(X: Tensor) -> Tensor:
+        q, d = X.shape[-2:]
+        values = [
+            torch.autograd.functional.jacobian(
+                lambda t: calibration.conditional_prediction(points, t, jitter=jitter).mean,
+                theta.to(points),
+                create_graph=torch.is_grad_enabled(),
+            )
+            for points in X.reshape(-1, q, d)
+        ]
+        return torch.stack(values).reshape(*X.shape[:-1], theta.numel())
+
+    def covariance(X: Tensor) -> Tensor:
+        q, d = X.shape[-2:]
+        values = [
+            calibration.conditional_prediction(
+                points, theta.to(points), jitter=jitter
+            ).covariance_matrix
+            for points in X.reshape(-1, q, d)
+        ]
+        noise = observation_variance * torch.eye(q, dtype=X.dtype, device=X.device)
+        return torch.stack(values).reshape(*X.shape[:-2], q, q) + noise
+
+    return qGaussianParameterInformationGain(
+        parameter_posterior.covariance_matrix, sensitivity, covariance
+    )
