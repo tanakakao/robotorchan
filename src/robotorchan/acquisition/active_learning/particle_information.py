@@ -175,3 +175,52 @@ def make_particle_calibration_information_gain(
         )
 
     return qParticleInformationGain(prediction, base_samples, weights=weights)
+
+
+def update_gaussian_hypothesis_log_weights(
+    log_weights: Tensor,
+    observed: Tensor,
+    means: Tensor,
+    covariances: Tensor,
+) -> Tensor:
+    """Update finite hypothesis probabilities using a joint Gaussian likelihood.
+
+    Inputs have shapes (h,), (q,), (h, q), and (h, q, q), respectively.
+    The supplied predictive likelihood must be conditional on all previous
+    observations. Correlated measurements in one batch are evaluated jointly.
+    Return normalized log weights, preserving zero-probability hypotheses.
+    This is a finite Bayes update, not particle rejuvenation or resampling.
+    """
+    if means.ndim != 2 or not means.is_floating_point():
+        raise ValueError("Expected floating-point hypothesis means (h, q).")
+    h, q = means.shape
+    if (
+        min(h, q) < 1
+        or log_weights.shape != (h,)
+        or observed.shape != (q,)
+        or covariances.shape != (h, q, q)
+    ):
+        raise ValueError("Invalid hypothesis or observation dimensions.")
+    for value in (log_weights, observed, covariances):
+        if value.dtype != means.dtype or value.device != means.device:
+            raise ValueError("Inputs must share dtype and device.")
+    if (
+        torch.isnan(log_weights).any()
+        or torch.isposinf(log_weights).any()
+        or not torch.isfinite(log_weights).any()
+    ):
+        raise ValueError("Expected valid log weights with positive total mass.")
+    if any(not torch.isfinite(value).all() for value in (observed, means, covariances)):
+        raise ValueError("Observations and predictive moments must be finite.")
+    if not torch.allclose(covariances, covariances.mT):
+        raise ValueError("Observation covariances must be symmetric.")
+    active = log_weights.isfinite()
+    likelihood = MultivariateNormal(
+        means[active], scale_tril=torch.linalg.cholesky(covariances[active])
+    ).log_prob(observed)
+    updated = torch.full_like(log_weights, -torch.inf)
+    updated[active] = log_weights[active] + likelihood
+    normalizer = torch.logsumexp(updated, dim=0)
+    if not torch.isfinite(normalizer):
+        raise ValueError("Observation has no finite predictive likelihood.")
+    return updated - normalizer
