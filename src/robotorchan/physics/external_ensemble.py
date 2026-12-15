@@ -1,0 +1,71 @@
+"""BoTorch adapter for fixed external predictive function ensembles."""
+
+from collections.abc import Callable
+
+import torch
+from botorch.models.model import Model
+from botorch.posteriors.ensemble import EnsemblePosterior
+from torch import Tensor
+
+from robotorchan.models.non_gp.posterior import make_ensemble_posterior
+
+
+class ExternalPhysicsEnsemble(Model):
+    """Expose joint latent predictions from fitted external physical models.
+
+    The callback maps (..., q, d) to (..., s, q, m). Each member must
+    represent a coherent function across query points, with fixed member
+    identities during acquisition optimization. Training is external.
+    Input gradients are preserved if the callback is differentiable.
+    """
+
+    def __init__(
+        self, predict_members: Callable[[Tensor], Tensor], *, num_outputs: int = 1
+    ) -> None:
+        super().__init__()
+        if type(num_outputs) is not int or num_outputs < 1:
+            raise ValueError("Require a positive integer number of outputs.")
+        self.predict_members = predict_members
+        self._num_outputs = num_outputs
+
+    @property
+    def num_outputs(self) -> int:
+        return self._num_outputs
+
+    @property
+    def batch_shape(self) -> torch.Size:
+        return torch.Size()
+
+    def posterior(
+        self,
+        X: Tensor,
+        output_indices: list[int] | None = None,
+        observation_noise: bool | Tensor = False,
+        posterior_transform=None,
+        **kwargs,
+    ) -> EnsemblePosterior:
+        if observation_noise is not False or posterior_transform is not None:
+            raise NotImplementedError("Only untransformed latent predictions are supported.")
+        if X.ndim < 2 or X.numel() == 0 or not X.is_floating_point():
+            raise ValueError("Expected nonempty floating inputs (..., q, d).")
+        if not torch.isfinite(X).all():
+            raise ValueError("Inputs must be finite.")
+        values = self.predict_members(X)
+        if (
+            not isinstance(values, Tensor)
+            or values.ndim != X.ndim + 1
+            or values.shape[:-3] != X.shape[:-2]
+            or values.shape[-3] < 2
+            or values.shape[-2:] != (X.shape[-2], self.num_outputs)
+            or values.dtype != X.dtype
+            or values.device != X.device
+            or not torch.isfinite(values).all()
+        ):
+            raise ValueError("Expected finite aligned ensemble values (..., s, q, m).")
+        if output_indices is not None:
+            if not output_indices or any(
+                type(i) is not int or not 0 <= i < self.num_outputs for i in output_indices
+            ):
+                raise ValueError("Invalid output indices.")
+            values = values[..., output_indices]
+        return make_ensemble_posterior(values)
