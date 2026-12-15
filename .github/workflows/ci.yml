@@ -2216,8 +2216,12 @@ jobs:
           path: dist/
           if-no-files-found: error
 
-  notebooks:
+  notebook-shards:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
 
     steps:
       - uses: actions/checkout@v7
@@ -2226,7 +2230,8 @@ jobs:
         with:
           python-version: "3.11"
       - name: Restore pip download cache
-        uses: actions/cache@v4
+        id: notebook-cache
+        uses: actions/cache/restore@v4
         with:
           path: ~/.cache/pip
           key: ${{ runner.os }}-${{ runner.arch }}-pip-v1-${{ steps.python.outputs.python-version }}-examples-dataframe-${{ hashFiles('pyproject.toml') }}
@@ -2237,7 +2242,25 @@ jobs:
       - name: Execute lightweight notebooks
         env:
           MPLBACKEND: Agg
-        run: python examples/run_notebooks.py --timeout 300
+        run: >-
+          python examples/run_notebooks.py --timeout 300
+          --shard-index ${{ matrix.shard }} --shard-count 4
+      - name: Save notebook pip download cache
+        if: matrix.shard == 0 && steps.notebook-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/pip
+          key: ${{ steps.notebook-cache.outputs.cache-primary-key }}
+
+  notebooks:
+    runs-on: ubuntu-latest
+    if: ${{ always() }}
+    needs: notebook-shards
+    steps:
+      - name: Require all notebook shards to succeed
+        env:
+          SHARD_RESULT: ${{ needs.notebook-shards.result }}
+        run: test "$SHARD_RESULT" = success
 
   case-studies:
     runs-on: ubuntu-latest
