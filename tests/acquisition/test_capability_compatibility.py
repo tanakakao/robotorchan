@@ -49,6 +49,7 @@ def test_registry_covers_public_acquisition_classes() -> None:
         "make_mixed_constrained_qei_acquisition",
         "make_multiple_learned_constrained_qnei_acquisition",
         "make_non_gp_acquisition",
+        "make_particle_calibration_information_gain",
         "make_pibo_acquisition",
         "make_probability_objective_bridge",
         "make_qehvi_acquisition",
@@ -60,6 +61,7 @@ def test_registry_covers_public_acquisition_classes() -> None:
         "resolve_acquisition_composition",
         "select_colabo_candidates",
         "select_thompson_candidates",
+        "update_gaussian_hypothesis_log_weights",
         "validate_non_gp_acquisition",
     }
     expected = set(acquisition.__all__) - helpers
