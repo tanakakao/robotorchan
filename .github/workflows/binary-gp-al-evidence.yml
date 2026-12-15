@@ -53,7 +53,7 @@ jobs:
           PY
       - name: Retain raw evidence, failures and analysis
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: gp-al-${{ inputs.protocol }}-${{ github.run_id }}
           path: |
