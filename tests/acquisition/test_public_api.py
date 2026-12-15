@@ -54,6 +54,7 @@ def test_acquisition_public_api_is_intentionally_small() -> None:
         "make_mixed_constrained_qei_acquisition",
         "make_multiple_learned_constrained_qnei_acquisition",
         "make_non_gp_acquisition",
+        "make_particle_calibration_information_gain",
         "make_pibo_acquisition",
         "make_probability_objective_bridge",
         "make_qehvi_acquisition",
@@ -75,6 +76,7 @@ def test_acquisition_public_api_is_intentionally_small() -> None:
         "qJointPosteriorEntropy",
         "qLatentStraddle",
         "qMarginUncertainty",
+        "qParticleInformationGain",
         "qPosteriorStd",
         "qPosteriorVariance",
         "qPredictiveEntropy",
@@ -84,5 +86,6 @@ def test_acquisition_public_api_is_intentionally_small() -> None:
         "resolve_acquisition_composition",
         "select_colabo_candidates",
         "select_thompson_candidates",
+        "update_gaussian_hypothesis_log_weights",
         "validate_non_gp_acquisition",
     ]
