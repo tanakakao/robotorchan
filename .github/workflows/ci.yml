@@ -10,6 +10,47 @@ on:
   pull_request:
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      docs-only: ${{ steps.classify.outputs.docs-only }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Classify documentation-only pull requests
+        id: classify
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          python - <<'PY'
+          import os
+          import subprocess
+          from pathlib import PurePosixPath
+
+          docs_only = False
+          if os.environ["EVENT_NAME"] == "pull_request":
+              try:
+                  base = subprocess.check_output(
+                      ["git", "merge-base", os.environ["BASE_SHA"], os.environ["HEAD_SHA"]],
+                      text=True,
+                  ).strip()
+                  changed = subprocess.check_output(
+                      ["git", "diff", "--no-renames", "--name-only", "-z",
+                       base, os.environ["HEAD_SHA"]]
+                  )
+                  paths = [PurePosixPath(os.fsdecode(p)) for p in changed.split(b"\0") if p]
+                  docs_only = bool(paths) and all(
+                      p.parts[0] == "docs" and p.suffix == ".md" for p in paths
+                  )
+              except (OSError, subprocess.CalledProcessError):
+                  print("Change detection failed; running full CI.")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              print(f"docs-only={str(docs_only).lower()}", file=output)
+          print(f"Documentation-only PR: {docs_only}")
+          PY
   test:
     runs-on: ubuntu-latest
     strategy:
@@ -62,6 +103,8 @@ jobs:
           --ignore=tests/models/high_dimensional/test_mixed_fully_bayesian.py
 
   physics-bo-benchmark:
+    needs: changes
+    if: ${{ needs.changes.outputs.docs-only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -137,6 +180,8 @@ jobs:
           if-no-files-found: error
 
   physics-dynamic-bo-benchmark:
+    needs: changes
+    if: ${{ needs.changes.outputs.docs-only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -168,6 +213,8 @@ jobs:
           if-no-files-found: error
 
   physics-mfbo-benchmark:
+    needs: changes
+    if: ${{ needs.changes.outputs.docs-only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -199,6 +246,8 @@ jobs:
           if-no-files-found: error
 
   continuous-colabo-benchmark:
+    needs: changes
+    if: ${{ needs.changes.outputs.docs-only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -267,6 +316,8 @@ jobs:
           if-no-files-found: error
 
   physics-assimilation-benchmark:
+    needs: changes
+    if: ${{ needs.changes.outputs.docs-only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -298,6 +349,8 @@ jobs:
           if-no-files-found: error
 
   physics-temporal-benchmark:
+    needs: changes
+    if: ${{ needs.changes.outputs.docs-only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -329,6 +382,8 @@ jobs:
           if-no-files-found: error
 
   physics-temporal-dynamics-benchmark:
+    needs: changes
+    if: ${{ needs.changes.outputs.docs-only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -360,6 +415,8 @@ jobs:
           if-no-files-found: error
 
   physics-symbolic-benchmark:
+    needs: changes
+    if: ${{ needs.changes.outputs.docs-only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -391,6 +448,8 @@ jobs:
           if-no-files-found: error
 
   physics-multifidelity-benchmark:
+    needs: changes
+    if: ${{ needs.changes.outputs.docs-only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -422,6 +481,8 @@ jobs:
           if-no-files-found: error
 
   physics-calibration-benchmark:
+    needs: changes
+    if: ${{ needs.changes.outputs.docs-only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -453,6 +514,8 @@ jobs:
           if-no-files-found: error
 
   physics-operator-benchmark:
+    needs: changes
+    if: ${{ needs.changes.outputs.docs-only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -484,6 +547,8 @@ jobs:
           if-no-files-found: error
 
   physics-derivative-benchmark:
+    needs: changes
+    if: ${{ needs.changes.outputs.docs-only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -515,6 +580,8 @@ jobs:
           if-no-files-found: error
 
   physics-kernel-benchmark:
+    needs: changes
+    if: ${{ needs.changes.outputs.docs-only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -546,6 +613,8 @@ jobs:
           if-no-files-found: error
 
   physics-discrepancy-benchmark:
+    needs: changes
+    if: ${{ needs.changes.outputs.docs-only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -636,6 +705,8 @@ jobs:
           if-no-files-found: error
 
   decoupled-benchmark-smoke:
+    needs: changes
+    if: ${{ needs.changes.outputs.docs-only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -673,6 +744,8 @@ jobs:
           if-no-files-found: error
 
   temporal-forecast-benchmark:
+    needs: changes
+    if: ${{ needs.changes.outputs.docs-only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -853,6 +926,8 @@ jobs:
           if-no-files-found: error
 
   temporal-online-classification-benchmark:
+    needs: changes
+    if: ${{ needs.changes.outputs.docs-only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -964,6 +1039,8 @@ jobs:
           if-no-files-found: error
 
   temporal-dynamic-bo-benchmark:
+    needs: changes
+    if: ${{ needs.changes.outputs.docs-only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -1211,6 +1288,8 @@ jobs:
           if-no-files-found: error
 
   temporal-active-learning-benchmark:
+    needs: changes
+    if: ${{ needs.changes.outputs.docs-only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -1320,6 +1399,8 @@ jobs:
           if-no-files-found: error
 
   temporal-scalability-benchmark:
+    needs: changes
+    if: ${{ needs.changes.outputs.docs-only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -1434,6 +1515,8 @@ jobs:
           if-no-files-found: error
 
   temporal-real-data-benchmark:
+    needs: changes
+    if: ${{ needs.changes.outputs.docs-only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -2221,6 +2304,8 @@ jobs:
           if-no-files-found: error
 
   notebook-shards:
+    needs: changes
+    if: ${{ needs.changes.outputs.docs-only != 'true' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -2259,14 +2344,24 @@ jobs:
   notebooks:
     runs-on: ubuntu-latest
     if: ${{ always() }}
-    needs: notebook-shards
+    needs: [changes, notebook-shards]
     steps:
       - name: Require all notebook shards to succeed
         env:
           SHARD_RESULT: ${{ needs.notebook-shards.result }}
-        run: test "$SHARD_RESULT" = success
+          DOCS_ONLY: ${{ needs.changes.outputs.docs-only }}
+          CHANGE_RESULT: ${{ needs.changes.result }}
+        run: |
+          test "$CHANGE_RESULT" = success
+          if [ "$DOCS_ONLY" = true ]; then
+            test "$SHARD_RESULT" = skipped
+          else
+            test "$SHARD_RESULT" = success
+          fi
 
   case-study-shards:
+    needs: changes
+    if: ${{ needs.changes.outputs.docs-only != 'true' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -2302,14 +2397,24 @@ jobs:
   case-studies:
     runs-on: ubuntu-latest
     if: ${{ always() }}
-    needs: case-study-shards
+    needs: [changes, case-study-shards]
     steps:
       - name: Require all case-study shards to succeed
         env:
           SHARD_RESULT: ${{ needs.case-study-shards.result }}
-        run: test "$SHARD_RESULT" = success
+          DOCS_ONLY: ${{ needs.changes.outputs.docs-only }}
+          CHANGE_RESULT: ${{ needs.changes.result }}
+        run: |
+          test "$CHANGE_RESULT" = success
+          if [ "$DOCS_ONLY" = true ]; then
+            test "$SHARD_RESULT" = skipped
+          else
+            test "$SHARD_RESULT" = success
+          fi
 
   notebook-expressive-non-gp:
+    needs: changes
+    if: ${{ needs.changes.outputs.docs-only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -2338,6 +2443,8 @@ jobs:
           --timeout 600
 
   notebook-reduced:
+    needs: changes
+    if: ${{ needs.changes.outputs.docs-only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -2359,6 +2466,8 @@ jobs:
           --timeout 600
 
   notebook-neural-reduced:
+    needs: changes
+    if: ${{ needs.changes.outputs.docs-only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -2380,6 +2489,8 @@ jobs:
           --timeout 600
 
   notebook-structured:
+    needs: changes
+    if: ${{ needs.changes.outputs.docs-only != 'true' }}
     runs-on: ubuntu-latest
 
     steps:
@@ -2397,6 +2508,8 @@ jobs:
         run: python examples/run_notebooks.py --only 09_structured_output_gp.ipynb --timeout 600
 
   notebook-saas:
+    needs: changes
+    if: ${{ needs.changes.outputs.docs-only != 'true' }}
     runs-on: ubuntu-latest
 
     steps:
@@ -2414,6 +2527,8 @@ jobs:
         run: python examples/run_notebooks.py --only 07_saas_gp.ipynb --timeout 600
 
   fully-bayesian-extra:
+    needs: changes
+    if: ${{ needs.changes.outputs.docs-only != 'true' }}
     runs-on: ubuntu-latest
 
     steps:
@@ -2436,6 +2551,8 @@ jobs:
 
 
   ngboost-extra:
+    needs: changes
+    if: ${{ needs.changes.outputs.docs-only != 'true' }}
     runs-on: ubuntu-latest
 
     steps:
@@ -2460,6 +2577,8 @@ jobs:
           --timeout 600
 
   cmaes-extra:
+    needs: changes
+    if: ${{ needs.changes.outputs.docs-only != 'true' }}
     runs-on: ubuntu-latest
 
     steps:
