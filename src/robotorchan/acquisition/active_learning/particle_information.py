@@ -9,6 +9,8 @@ from botorch.utils.transforms import concatenate_pending_points
 from torch import Tensor
 from torch.distributions import MultivariateNormal
 
+from robotorchan.physics.calibration import GaussianCalibration
+
 
 def gaussian_mixture_information_gain(
     means: Tensor,
@@ -123,3 +125,53 @@ class qParticleInformationGain(AcquisitionFunction):
             self.base_samples[:, :q].to(X),
             weights=None if self.weights is None else self.weights.to(X),
         )
+
+
+def make_particle_calibration_information_gain(
+    calibration: GaussianCalibration,
+    parameter_samples: Tensor,
+    observation_variance: float,
+    base_samples: Tensor,
+    *,
+    weights: Tensor | None = None,
+    jitter: float = 1e-8,
+) -> qParticleInformationGain:
+    """Build EIG over joint calibration draws, including nonlinear responses.
+
+    Flatten leading sample dimensions (including chains). Each draw is one
+    finite hypothesis in the same inference coordinates as calibration.
+    The conditional latent discrepancy is conditioned on existing data;
+    independent new measurement noise is added separately.
+    """
+    if (
+        parameter_samples.ndim < 2
+        or not parameter_samples.numel()
+        or not parameter_samples.is_floating_point()
+        or not torch.isfinite(parameter_samples).all()
+    ):
+        raise ValueError("Expected finite joint parameter samples (..., p).")
+    if not 0 < observation_variance < float("inf") or not 0 < jitter < float("inf"):
+        raise ValueError("Expected positive finite observation variance and jitter.")
+    draws = parameter_samples.detach().reshape(-1, parameter_samples.shape[-1]).clone()
+
+    def prediction(X: Tensor) -> tuple[Tensor, Tensor]:
+        q, d = X.shape[-2:]
+        means = []
+        covariances = []
+        noise = observation_variance * torch.eye(q, dtype=X.dtype, device=X.device)
+        for points in X.reshape(-1, q, d):
+            predictions = [
+                calibration.conditional_prediction(points, theta, jitter=jitter)
+                for theta in draws.to(points)
+            ]
+            means.append(torch.stack([posterior.mean for posterior in predictions]))
+            covariances.append(
+                torch.stack([posterior.covariance_matrix + noise for posterior in predictions])
+            )
+        h = draws.shape[0]
+        return (
+            torch.stack(means).reshape(*X.shape[:-2], h, q),
+            torch.stack(covariances).reshape(*X.shape[:-2], h, q, q),
+        )
+
+    return qParticleInformationGain(prediction, base_samples, weights=weights)
