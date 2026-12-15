@@ -12,11 +12,15 @@ from robotorchan.acquisition.temporal_active import (
     TemporalInformationGain,
     TemporalIntegratedVarianceReduction,
 )
+from robotorchan.acquisition.temporal_decoupled import TemporalDecoupledInformationGain
 from robotorchan.models.standard.single_task import SingleTaskGP
 from robotorchan.models.temporal.dynamic import make_dynamic_gp
 from robotorchan.optim.decoupled import optimize_acqf_decoupled
 from robotorchan.optim.dispatch import optimize_acqf
+from robotorchan.optim.temporal_decoupled import optimize_temporal_decoupled
 from robotorchan.physics.means import PhysicsMean
+from robotorchan.temporal.decoupled_history import TemporalEvaluationHistory
+from robotorchan.workflow.cost_budget import CostBudget
 
 
 def test_physical_field_active_learning():
@@ -213,3 +217,77 @@ def test_decoupled_physical_observation_selection():
     assert candidate.shape == (1, 1)
     assert torch.equal(mask, masks[:1])
     assert torch.isfinite(value).all()
+
+
+def test_temporal_decoupled_physical_deadline():
+    x = torch.tensor([[0.1, 0.2], [0.2, 0.8], [0.4, 0.5]], dtype=torch.double)
+
+    def temperature(z):
+        return z[..., 1].square() * torch.exp(-z[..., 0])
+
+    def pressure(z):
+        return 1 - z[..., 1] * torch.exp(-z[..., 0])
+
+    laws = (temperature, pressure)
+    y = torch.stack([law(x) for law in laws], dim=-1)
+    mask = torch.ones_like(y, dtype=torch.bool)
+    arrival_times = x.new_tensor([[0.1, 0.1], [0.2, 0.2], [0.4, 0.8]])
+    history = TemporalEvaluationHistory(
+        X=x,
+        Y=y,
+        mask=mask,
+        start_times=x[:, 0] - 0.05,
+        end_times=x[:, 0],
+        arrival_times=arrival_times,
+        costs=mask.to(x),
+    )
+    children = []
+    for j, law in enumerate(laws):
+        train_x, train_y = history.training_data(j, 0.5)
+        train_y = train_y.reshape(-1, 1)
+        children.append(
+            SingleTaskGP(
+                train_x,
+                train_y,
+                train_Yvar=torch.full_like(train_y, 0.01),
+                mean_module=PhysicsMean(law),
+                outcome_transform=None,
+            ).eval()
+        )
+    model = ModelListGP(*children).eval()
+    assert [len(child.train_inputs[0]) for child in children] == [3, 2]
+    target = x.new_tensor([[0.9, 0.2], [0.9, 0.8]])
+    masks = torch.tensor([[True, False], [False, True], [True, True]])
+    information = qDecoupledExpectedPredictiveInformationGain(
+        model, target, masks[2:], x.new_tensor([0.01, 0.01])
+    )
+
+    def arrival(candidate):
+        return candidate[..., 0, None] + candidate.new_tensor([0.05, 0.3])
+
+    acq = TemporalDecoupledInformationGain(
+        information, history, decision_time=0.5, deadline=0.7, arrival=arrival
+    )
+    query = x.new_tensor([[[0.6, 0.3]], [[0.6, 0.7]]])
+    torch.testing.assert_close(acq(query), 0.5 * information.components[0](query))
+    acq.X_evaluation_mask = masks[1:2]
+    torch.testing.assert_close(acq(query), x.new_zeros(2))
+    acq.X_evaluation_mask = masks[2:]
+    budget = CostBudget(3.0)
+    candidate, selected, value, cost = optimize_temporal_decoupled(
+        acq,
+        x.new_tensor([[0.5, 0.0], [1.0, 1.0]]),
+        masks,
+        decision_time=0.5,
+        evaluation_time=0.6,
+        output_costs=x.new_tensor([[1.0, 2.0]]),
+        budget=budget,
+        optimizer="sobol",
+        raw_samples=16,
+        seed=20,
+    )
+    torch.testing.assert_close(candidate[:, 0], x.new_tensor([0.6]))
+    assert torch.equal(selected, masks[:1])
+    assert cost.item() == 1.0
+    assert torch.isfinite(value).all()
+    assert budget.spent == 0 and budget.reserved == 0
