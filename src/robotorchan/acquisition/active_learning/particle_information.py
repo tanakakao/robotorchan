@@ -18,6 +18,7 @@ def gaussian_mixture_information_gain(
     base_samples: Tensor,
     *,
     weights: Tensor | None = None,
+    groups: Tensor | None = None,
 ) -> Tensor:
     """Estimate mutual information between a hypothesis and joint observations.
 
@@ -26,6 +27,9 @@ def gaussian_mixture_information_gain(
     reparameterized observations per hypothesis. The same base samples
     are used for every hypothesis and candidate to stabilize optimization.
     Optional weights (h,) describe posterior hypothesis probabilities.
+    Integer groups (h,) identify model structures shared by multiple particles.
+    When supplied, estimate information about the group, marginalizing its
+    internal parameter uncertainty rather than identifying individual particles.
     The result is a Monte Carlo approximation in nats, not a Gaussian
     approximation to the predictive mixture or a guaranteed lower bound.
     """
@@ -62,6 +66,13 @@ def gaussian_mixture_information_gain(
         ):
             raise ValueError("Expected finite nonnegative hypothesis weights (h,).")
         log_weights = weights.log() - torch.logsumexp(weights.log(), dim=0)
+    if groups is not None and (
+        groups.shape != (h,)
+        or groups.dtype != torch.long
+        or groups.device != means.device
+        or (groups < 0).any()
+    ):
+        raise ValueError("Expected nonnegative integer hypothesis groups (h,).")
     # Exclude zero-probability components before evaluating their densities.
     active = log_weights.isfinite()
     means = means[..., active, :]
@@ -76,9 +87,18 @@ def gaussian_mixture_information_gain(
     # (..., generating hypothesis, draw, evaluated hypothesis)
     log_density = distribution.log_prob(draws.unsqueeze(-2))
     log_mixture = torch.logsumexp(log_density + log_weights, dim=-1)
-    log_conditional = -0.5 * (
-        q * math.log(2 * math.pi) + base_samples.square().sum(dim=-1)
-    ) - factor.diagonal(dim1=-2, dim2=-1).log().sum(dim=-1).unsqueeze(-1)
+    if groups is None:
+        log_conditional = -0.5 * (
+            q * math.log(2 * math.pi) + base_samples.square().sum(dim=-1)
+        ) - factor.diagonal(dim1=-2, dim2=-1).log().sum(dim=-1).unsqueeze(-1)
+    else:
+        active_groups = groups[active]
+        same_group = active_groups[:, None] == active_groups[None, :]
+        group_weights = log_weights.expand_as(same_group).masked_fill(~same_group, -torch.inf)
+        conditional_weights = group_weights - torch.logsumexp(group_weights, dim=-1, keepdim=True)
+        log_conditional = torch.logsumexp(
+            log_density + conditional_weights.unsqueeze(-2), dim=-1
+        )
     return ((log_conditional - log_mixture).mean(dim=-1) * log_weights.exp()).sum(dim=-1)
 
 
@@ -88,6 +108,8 @@ class qParticleInformationGain(AcquisitionFunction):
     The prediction callback returns means (..., h, q) and observation
     covariances (..., h, q, q). Base samples (s, max_q) are fixed, including
     during optimization. Pending locations consume part of max_q.
+    Optional group labels change the learning target from particles to model
+    structures or equation supports without changing the observation model.
     """
 
     def __init__(
@@ -97,6 +119,7 @@ class qParticleInformationGain(AcquisitionFunction):
         *,
         weights: Tensor | None = None,
         X_pending: Tensor | None = None,
+        groups: Tensor | None = None,
     ) -> None:
         super().__init__(model=None)
         if (
@@ -109,6 +132,7 @@ class qParticleInformationGain(AcquisitionFunction):
         self.prediction = prediction
         self.register_buffer("base_samples", base_samples.detach().clone())
         self.register_buffer("weights", None if weights is None else weights.detach().clone())
+        self.register_buffer("groups", None if groups is None else groups.detach().clone())
         self.set_X_pending(X_pending)
 
     @concatenate_pending_points
@@ -124,6 +148,7 @@ class qParticleInformationGain(AcquisitionFunction):
             covariances,
             self.base_samples[:, :q].to(X),
             weights=None if self.weights is None else self.weights.to(X),
+            groups=None if self.groups is None else self.groups.to(device=X.device),
         )
 
 
