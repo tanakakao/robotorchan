@@ -2,10 +2,11 @@ import pytest
 import torch
 from botorch.acquisition.monte_carlo import qExpectedImprovement
 from botorch.sampling.index_sampler import IndexSampler
+from gpytorch.kernels import RBFKernel
 
 from robotorchan.models.standard.single_task import SingleTaskGP
 from robotorchan.optim.dispatch import optimize_acqf
-from robotorchan.physics import ExternalPhysicsEnsemble, PhysicsMean
+from robotorchan.physics import ExternalPhysicsEnsemble, PhysicalCovarianceKernel, PhysicsMean
 
 
 def members(x):
@@ -83,4 +84,38 @@ def test_external_mean_reuses_existing_gp():
     posterior = gp.posterior(query)
     assert posterior.mean.shape == (2, 1)
     assert torch.isfinite(posterior.variance).all()
+    assert torch.isfinite(torch.autograd.grad(posterior.mean.sum(), query)[0]).all()
+
+
+def test_external_covariance_matches_joint_sample_moments():
+    model = ExternalPhysicsEnsemble(members)
+    x = torch.tensor([[[0.2], [0.4]], [[0.6], [0.8]]], dtype=torch.double)
+    y = x.new_tensor([[0.3], [0.9], [1.0]])
+    x.requires_grad_()
+    covariance = model.physical_covariance(x, y)
+    torch.testing.assert_close(covariance, x @ y.transpose(-1, -2))
+    diagonal = model.physical_covariance(x, x, diag=True)
+    torch.testing.assert_close(diagonal, model.posterior(x).variance.squeeze(-1))
+    torch.testing.assert_close(model.physical_mean(x), 2 * x.squeeze(-1))
+    assert torch.isfinite(torch.autograd.grad(covariance.sum(), x)[0]).all()
+
+
+def test_external_moment_gp_conditions_physical_and_residual_uncertainty():
+    external = ExternalPhysicsEnsemble(members)
+    x = torch.tensor([[0.2], [0.5], [0.9]], dtype=torch.double)
+    y = 2 * x + 0.1 * x.square()
+    physical = PhysicalCovarianceKernel(external.physical_covariance)
+    kernel = physical + RBFKernel()
+    gp = SingleTaskGP(
+        x,
+        y,
+        train_Yvar=torch.full_like(y, 0.01),
+        mean_module=PhysicsMean(external.physical_mean),
+        covar_module=kernel,
+        outcome_transform=None,
+    ).eval()
+    query = x.new_tensor([[0.3], [0.7]]).requires_grad_()
+    prior = kernel(query).to_dense()
+    posterior = gp.posterior(query)
+    assert (posterior.variance.squeeze(-1) < prior.diagonal()).all()
     assert torch.isfinite(torch.autograd.grad(posterior.mean.sum(), query)[0]).all()
