@@ -108,9 +108,7 @@ def test_physical_constraint_boundary_learning():
 
 
 def test_spatiotemporal_physical_field_information():
-    x = torch.tensor(
-        [[0.0, 0.1], [0.2, 0.7], [0.4, 0.4], [0.8, 0.9]], dtype=torch.double
-    )
+    x = torch.tensor([[0.0, 0.1], [0.2, 0.7], [0.4, 0.4], [0.8, 0.9]], dtype=torch.double)
 
     def law(z):
         return z[..., 1].square() * torch.exp(-z[..., 0])
