@@ -77,3 +77,40 @@ def test_trained_pinn_ensemble_and_physical_gp_active_learning():
     assert candidate.shape == (2, 1)
     assert ((candidate >= 0) & (candidate <= 1)).all()
     assert torch.isfinite(score).all()
+
+
+def test_bayesian_physics_last_layer_posterior_samples():
+    # A physics-informed neural feature map with a Gaussian last layer.
+    # Condition the weights on noisy observations of -u'' = 2.
+    def features(x):
+        z = x * (1 - x)
+        return torch.cat((z, z * (2 * x - 1)), dim=-1)
+
+    x = torch.linspace(0.1, 0.9, 9, dtype=torch.double).unsqueeze(-1)
+    operator = torch.cat((2 * torch.ones_like(x), 12 * x - 6), dim=-1)
+    noise = 0.25
+    precision = torch.eye(2, dtype=x.dtype) + operator.T @ operator / noise
+    covariance = torch.linalg.inv(precision)
+    mean = torch.linalg.solve(precision, operator.T @ torch.full_like(x, 2) / noise)
+    generator = torch.Generator().manual_seed(21)
+    # Fixed posterior weight draws preserve function identities across queries.
+    base = torch.randn(512, 2, generator=generator, dtype=x.dtype)
+    weights = mean.T + base @ torch.linalg.cholesky(covariance).T
+
+    def predict(query):
+        return (features(query) @ weights.T).transpose(-1, -2).unsqueeze(-1)
+
+    model = ExternalPhysicsEnsemble(predict)
+    query = x.new_tensor([[[0.2], [0.7]], [[0.3], [0.8]]]).requires_grad_()
+    phi = features(query)
+    posterior = model.posterior(query)
+    torch.testing.assert_close(posterior.mean, phi @ mean, atol=0.004, rtol=0.0)
+    expected = phi @ covariance @ phi.transpose(-1, -2)
+    actual = model.physical_covariance(query, query)
+    torch.testing.assert_close(actual, expected, atol=0.00015, rtol=0.2)
+    torch.testing.assert_close(
+        model.posterior(query[..., :1, :]).values,
+        posterior.values[..., :1, :],
+    )
+    assert torch.isfinite(torch.autograd.grad(actual.sum(), query)[0]).all()
+    assert covariance.trace() < 2
