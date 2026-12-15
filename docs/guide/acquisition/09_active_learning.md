@@ -229,3 +229,17 @@ Jacobian と事後平均に固定した条件付き共分散から上記の獲�
 通常の予測 GP だけを指定する自動モデル推薦の対象ではありません。
 既存の optimize_acqf に直接渡します。
 詳細は[校正ガイド](../physics_calibration.md)を参照してください。
+
+
+## 粒子・モデル仮説の情報獲得
+
+qParticleInformationGain は有限の仮説ごとの共同ガウス観測分布から
+仮説と新規観測の相互情報量を Monte Carlo で推定します。
+仮説の重みは事後確率、base samples は固定した標準正規乱数です。
+共同候補数は pending を含めて base samples の列数以下とします。
+有限標本推定量は非負や厳密な下界を保証しません。
+make_particle_calibration_information_gain は校正の同時パラメータ標本と
+条件付き予測分布をこの獲得関数に接続します。
+update_gaussian_hypothesis_log_weights は共同観測尤度で仮説の対数重みを更新します。
+既観測で条件付けた尤度を使い、相関観測を独立尤度として重複計上しないでください。
+通常の予測 GP のみから自動構築する獲得関数ではありません。
