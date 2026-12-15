@@ -2,6 +2,7 @@
 
 import torch
 from gpytorch.kernels import Kernel
+from gpytorch.means import Mean
 from torch import Tensor
 
 from robotorchan.models.standard.single_task import MixedSingleTaskGP, SingleTaskGP
@@ -21,6 +22,7 @@ def make_temporal_weighted_gp(
     min_weight: float = 1e-6,
     covar_module: Kernel | None = None,
     cat_dims: list[int] | None = None,
+    mean_module: Mean | None = None,
 ) -> SingleTaskGP | MixedSingleTaskGP:
     """Construct a GP with Gaussian likelihood factors raised to time weights.
 
@@ -59,8 +61,18 @@ def make_temporal_weighted_gp(
         if time_dim in [dim % train_X.shape[-1] for dim in cat_dims]:
             raise ValueError("Time dimension must not be categorical")
         return MixedSingleTaskGP(
-            X, Y, cat_dims=cat_dims, train_Yvar=effective_noise, outcome_transform=None
+            X,
+            Y,
+            cat_dims=cat_dims,
+            train_Yvar=effective_noise,
+            outcome_transform=None,
+            mean_module=mean_module,
         )
     return SingleTaskGP(
-        X, Y, train_Yvar=effective_noise, covar_module=covar_module, outcome_transform=None
+        X,
+        Y,
+        train_Yvar=effective_noise,
+        covar_module=covar_module,
+        outcome_transform=None,
+        mean_module=mean_module,
     )

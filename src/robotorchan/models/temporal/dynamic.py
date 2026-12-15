@@ -3,7 +3,10 @@
 import math
 
 import torch
+from botorch.models.transforms.outcome import OutcomeTransform
+from botorch.utils.types import DEFAULT, _DefaultType
 from gpytorch.kernels import MaternKernel, ScaleKernel
+from gpytorch.means import Mean
 from torch import Tensor
 
 from robotorchan.models.standard.single_task import MixedSingleTaskGP, SingleTaskGP
@@ -26,6 +29,8 @@ def make_dynamic_gp(
     restart_time: float | None = None,
     half_life: float | None = None,
     cat_dims: list[int] | None = None,
+    mean_module: Mean | None = None,
+    outcome_transform: OutcomeTransform | _DefaultType | None = DEFAULT,
 ) -> SingleTaskGP | MixedSingleTaskGP:
     """Construct an unfitted scalar GP on available history only.
 
@@ -35,6 +40,8 @@ def make_dynamic_gp(
     native mixed kernel; they do not claim the separable OU covariance.
     Discounting requires physical, known Gaussian observation variances.
     No future outcome is read, and fit remains the caller's responsibility.
+    A supplied mean must be in model output units; use outcome_transform=None
+    for physical units. Discounting always uses untransformed outcomes.
     """
     if (
         train_X.ndim != 2
@@ -55,6 +62,8 @@ def make_dynamic_gp(
         or train_Yvar.device != train_X.device
     ):
         raise ValueError("Observation variance must align with outcomes")
+    if half_life is not None and outcome_transform is not DEFAULT and outcome_transform is not None:
+        raise ValueError("Discounting requires untransformed outcomes")
     if half_life is not None and train_Yvar is None:
         raise ValueError("Discounting requires known physical observation variances")
     d = train_X.shape[-1]
@@ -98,7 +107,22 @@ def make_dynamic_gp(
             time_dim=time_dim,
             covar_module=covariance,
             cat_dims=cats,
+            mean_module=mean_module,
         )
     if cats:
-        return MixedSingleTaskGP(X, Y, cat_dims=cats, train_Yvar=Yvar)
-    return SingleTaskGP(X, Y, train_Yvar=Yvar, covar_module=covariance)
+        return MixedSingleTaskGP(
+            X,
+            Y,
+            cat_dims=cats,
+            train_Yvar=Yvar,
+            mean_module=mean_module,
+            outcome_transform=outcome_transform,
+        )
+    return SingleTaskGP(
+        X,
+        Y,
+        train_Yvar=Yvar,
+        covar_module=covariance,
+        mean_module=mean_module,
+        outcome_transform=outcome_transform,
+    )

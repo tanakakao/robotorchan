@@ -51,6 +51,202 @@ jobs:
           --ignore=tests/models/high_dimensional/test_fully_bayesian_multi_task_gp.py
           --ignore=tests/models/high_dimensional/test_mixed_fully_bayesian.py
 
+  physics-bo-benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Install CPU PyTorch
+        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4"
+      - name: Install benchmark dependencies
+        run: python -m pip install -e .
+      - name: Execute paired physical BO pilot
+        env:
+          OMP_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+        run: |
+          mkdir -p physics-bo-output
+          git rev-parse HEAD > physics-bo-output/revision.txt
+          python -m pip freeze > physics-bo-output/requirements.txt
+          python -m robotorchan.benchmarks.physical_bo_report --output physics-bo-output --seeds 0 1 2 3 4 --rounds 8 --num-candidates 41 --num-samples 128
+      - name: Validate and display paired results
+        run: |
+          python - <<'PY'
+          import itertools
+          import json
+          import math
+          from pathlib import Path
+          from robotorchan.benchmarks.physical_bo import METHODS, SCENARIOS
+          from robotorchan.benchmarks.physical_bo_report import summarize_physical_bo
+
+          root = Path("physics-bo-output")
+          rows = [json.loads(line) for line in (root / "trials.jsonl").read_text().splitlines()]
+          expected = set(itertools.product(SCENARIOS, METHODS, range(5)))
+          assert len(rows) == len(expected) == 75
+          assert {(r["scenario"], r["method"], r["seed"]) for r in rows} == expected
+          for r in rows:
+              assert r["rounds"] == 8 and r["num_candidates"] == 41
+              assert r["num_samples"] == 128 and r["fit_steps"] == 0
+              assert len(set(r["initial_indices"] + r["selected_indices"])) == 11
+              assert len(r["regret_curve"]) == 9
+              assert all(math.isfinite(v) and v >= 0 for v in r["regret_curve"])
+              assert all(a >= b for a, b in itertools.pairwise(r["regret_curve"]))
+              assert r["simple_regret"] == r["regret_curve"][-1]
+              assert math.isfinite(r["cumulative_regret"]) and r["cumulative_regret"] >= r["simple_regret"]
+              assert math.isfinite(r["seconds"]) and r["seconds"] >= 0
+              if r["method"] == "colabo":
+                  assert 1 - 1e-8 <= r["mean_ess"] <= 128 + 1e-8
+              else:
+                  assert r["mean_ess"] is None
+          summary = json.loads((root / "summary.json").read_text())
+          assert summary == summarize_physical_bo(rows)
+          assert len(summary) == 15 and all(r["n_seeds"] == 5 for r in summary)
+          print("Verified 75 paired physical BO trials")
+          print((root / "summary.json").read_text())
+          PY
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: physics-bo-pilot
+          path: physics-bo-output/
+          if-no-files-found: error
+
+  physics-dynamic-bo-benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Install CPU PyTorch
+        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4"
+      - name: Install benchmark dependencies
+        run: python -m pip install -e .
+      - name: Execute paired dynamic physics BO pilot
+        env:
+          OMP_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+        run: |
+          mkdir -p physics-dynamic-bo-output
+          git rev-parse HEAD > physics-dynamic-bo-output/revision.txt
+          python -m pip freeze > physics-dynamic-bo-output/requirements.txt
+          python -m robotorchan.benchmarks.physical_dynamic_bo_report --output physics-dynamic-bo-output --seeds 0 1 2 3 4 --delays 0 0.3 --rounds 8 --num-candidates 21
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: physics-dynamic-bo-pilot
+          path: physics-dynamic-bo-output/
+          if-no-files-found: error
+
+  physics-mfbo-benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Install CPU PyTorch
+        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4"
+      - name: Install benchmark dependencies
+        run: python -m pip install -e .
+      - name: Execute paired physics MFBO pilot
+        env:
+          OMP_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+        run: |
+          mkdir -p physics-mfbo-output
+          git rev-parse HEAD > physics-mfbo-output/revision.txt
+          python -m pip freeze > physics-mfbo-output/requirements.txt
+          python -m robotorchan.benchmarks.physical_mfbo_report --output physics-mfbo-output --seeds 0 1 2 3 4 --budget 10 --grid-size 9 --fantasies 4
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: physics-mfbo-pilot
+          path: physics-mfbo-output/
+          if-no-files-found: error
+
+  continuous-colabo-benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Install CPU PyTorch
+        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4"
+      - name: Install benchmark dependencies
+        run: python -m pip install -e .
+      - name: Execute paired continuous ColaBO pilot
+        env:
+          OMP_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+        run: |
+          mkdir -p continuous-colabo-output
+          git rev-parse HEAD > continuous-colabo-output/revision.txt
+          python -m pip freeze > continuous-colabo-output/requirements.txt
+          python -m robotorchan.benchmarks.continuous_colabo_report --output continuous-colabo-output --seeds 0 1 2 3 4 --rounds 3 --num-samples 16
+      - name: Validate and display paired results
+        run: |
+          python - <<'PY'
+          import itertools
+          import json
+          import math
+          from pathlib import Path
+          from robotorchan.benchmarks.continuous_colabo import METHODS, SCENARIOS
+          from robotorchan.benchmarks.continuous_colabo_report import summarize_continuous_colabo
+
+          root = Path("continuous-colabo-output")
+          rows = [json.loads(line) for line in (root / "trials.jsonl").read_text().splitlines()]
+          expected = set(itertools.product(SCENARIOS, METHODS, range(5)))
+          assert len(rows) == len(expected) == 30
+          assert {(r["scenario"], r["method"], r["seed"]) for r in rows} == expected
+          for r in rows:
+              assert r["rounds"] == 3 and r["num_samples"] == 16
+              assert len(r["initial_points"]) == len(r["selected_points"]) == 3
+              assert all(len(p) == 1 and 0 <= p[0] <= 1 for p in r["selected_points"])
+              assert len(r["regret_curve"]) == 4
+              assert all(math.isfinite(v) and v >= 0 for v in r["regret_curve"])
+              assert all(a >= b for a, b in itertools.pairwise(r["regret_curve"]))
+              assert r["simple_regret"] == r["regret_curve"][-1]
+              assert math.isfinite(r["cumulative_regret"]) and r["cumulative_regret"] >= r["simple_regret"]
+              assert math.isfinite(r["seconds"]) and r["seconds"] >= 0
+              if r["method"] == "pathwise_neutral":
+                  assert math.isclose(r["mean_ess"], 16)
+              elif r["method"] == "colabo":
+                  assert 1 - 1e-8 <= r["mean_ess"] <= 16 + 1e-8
+              else:
+                  assert r["mean_ess"] is None
+          summary = json.loads((root / "summary.json").read_text())
+          assert summary == summarize_continuous_colabo(rows)
+          assert len(summary) == 6 and all(r["n_seeds"] == 5 for r in summary)
+          print("Verified 30 paired continuous ColaBO trials")
+          print((root / "summary.json").read_text())
+          PY
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: continuous-colabo-pilot
+          path: continuous-colabo-output/
+          if-no-files-found: error
+
   physics-assimilation-benchmark:
     runs-on: ubuntu-latest
     timeout-minutes: 15

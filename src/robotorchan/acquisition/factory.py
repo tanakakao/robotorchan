@@ -86,6 +86,18 @@ ACQUISITION_BUILDER_REGISTRY = {
     entry.name: entry
     for entry in (
         _builder_entry(
+            "make_colabo_acquisition",
+            "colabo",
+            "Pathwise belief-weighted joint expected improvement.",
+            "Unbatched scalar GP with pathwise support; continuous box; no pending fantasies.",
+        ),
+        _builder_entry(
+            "make_pibo_acquisition",
+            "prior_guided",
+            "Prior-guided BO with iteration-dependent prior weighting.",
+            "Base acquisition and prior must use matching log or linear scale; no one-shot.",
+        ),
+        _builder_entry(
             "make_dynamic_acquisition",
             "dynamic",
             "Scalar target-time UCB or LogEI.",
