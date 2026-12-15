@@ -4,6 +4,7 @@ import torch
 from botorch.acquisition.active_learning import qNegIntegratedPosteriorVariance
 
 from robotorchan.acquisition.active_learning.epig import qJointExpectedPredictiveInformationGain
+from robotorchan.acquisition.active_learning.straddle import qBoundaryVariance, qStraddle
 from robotorchan.models.standard.single_task import SingleTaskGP
 from robotorchan.optim.dispatch import optimize_acqf
 from robotorchan.physics.means import PhysicsMean
@@ -54,3 +55,44 @@ def test_physical_field_active_learning():
         baseline, target_X=target, observation_noise=0.01
     )
     torch.testing.assert_close(epig(query), plain(query))
+
+
+def test_physical_constraint_boundary_learning():
+    x = torch.tensor([[0.0], [0.4], [1.0]], dtype=torch.double)
+
+    def law(z):
+        return z[..., 0] - 0.65
+
+    residual = law(x) + 0.03 * x[:, 0].sin()
+    model = SingleTaskGP(
+        x,
+        residual[:, None],
+        train_Yvar=torch.full_like(residual[:, None], 0.01),
+        mean_module=PhysicsMean(law),
+        outcome_transform=None,
+    ).eval()
+    query = x.new_tensor([[[0.1]], [[0.65]], [[0.95]]]).requires_grad_()
+    posterior = model.posterior(query)
+    mean = posterior.mean.squeeze(-1)
+    variance = posterior.variance.squeeze(-1)
+    std = variance.sqrt()
+    straddle = qStraddle(model, target=0.0)
+    boundary = qBoundaryVariance(model, target=0.0)
+    torch.testing.assert_close(straddle(query), (1.96 * std - mean.abs()).mean(dim=-1))
+    proximity = torch.exp(-0.5 * (mean / std).square())
+    torch.testing.assert_close(boundary(query), (variance * proximity).mean(dim=-1))
+    for acq in (straddle, boundary):
+        scores = acq(query)
+        assert scores[1] > scores[0]
+        assert torch.isfinite(torch.autograd.grad(scores.sum(), query)[0]).all()
+        candidates, value = optimize_acqf(
+            acq,
+            x.new_tensor([[0.0], [1.0]]),
+            q=1,
+            optimizer="sobol",
+            raw_samples=64,
+            seed=13,
+        )
+        assert candidates.shape == (1, 1)
+        assert 0.3 < candidates.item() < 0.95
+        assert torch.isfinite(value).all()
