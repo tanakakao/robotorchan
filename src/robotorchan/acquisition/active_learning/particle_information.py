@@ -1,0 +1,77 @@
+"""Information about discrete posterior hypotheses with Gaussian observations."""
+
+import math
+
+import torch
+from torch import Tensor
+from torch.distributions import MultivariateNormal
+
+
+def gaussian_mixture_information_gain(
+    means: Tensor,
+    covariances: Tensor,
+    base_samples: Tensor,
+    *,
+    weights: Tensor | None = None,
+) -> Tensor:
+    """Estimate mutual information between a hypothesis and joint observations.
+
+    Means have shape (..., h, q), covariances (..., h, q, q), and standard
+    normal base samples (s, q). All h hypotheses are enumerated, with s
+    reparameterized observations per hypothesis. The same base samples
+    are used for every hypothesis and candidate to stabilize optimization.
+    Optional weights (h,) describe posterior hypothesis probabilities.
+    The result is a Monte Carlo approximation in nats, not a Gaussian
+    approximation to the predictive mixture or a guaranteed lower bound.
+    """
+    if means.ndim < 2 or not means.is_floating_point():
+        raise ValueError("Expected floating-point means (..., h, q).")
+    h, q = means.shape[-2:]
+    if (
+        min(h, q) < 1
+        or covariances.shape != (*means.shape, q)
+        or base_samples.ndim != 2
+        or base_samples.shape[-1] != q
+        or not base_samples.shape[0]
+    ):
+        raise ValueError("Invalid hypothesis, covariance or base sample dimensions.")
+    for value in (means, covariances, base_samples):
+        if (
+            value.dtype != means.dtype
+            or value.device != means.device
+            or not torch.isfinite(value).all()
+        ):
+            raise ValueError("Inputs must share finite floating-point dtype and device.")
+    if not torch.allclose(covariances, covariances.mT):
+        raise ValueError("Observation covariances must be symmetric.")
+    if weights is None:
+        log_weights = means.new_full((h,), -math.log(h))
+    else:
+        if (
+            weights.shape != (h,)
+            or weights.dtype != means.dtype
+            or weights.device != means.device
+            or not torch.isfinite(weights).all()
+            or (weights < 0).any()
+            or not (weights > 0).any()
+        ):
+            raise ValueError("Expected finite nonnegative hypothesis weights (h,).")
+        log_weights = weights.log() - torch.logsumexp(weights.log(), dim=0)
+    # Exclude zero-probability components before evaluating their densities.
+    active = log_weights.isfinite()
+    means = means[..., active, :]
+    covariances = covariances[..., active, :, :]
+    log_weights = log_weights[active]
+    factor = torch.linalg.cholesky(covariances)
+    draws = means.unsqueeze(-2) + base_samples @ factor.mT
+    distribution = MultivariateNormal(
+        means.unsqueeze(-3).unsqueeze(-3),
+        scale_tril=factor.unsqueeze(-4).unsqueeze(-4),
+    )
+    # (..., generating hypothesis, draw, evaluated hypothesis)
+    log_density = distribution.log_prob(draws.unsqueeze(-2))
+    log_mixture = torch.logsumexp(log_density + log_weights, dim=-1)
+    log_conditional = -0.5 * (
+        q * math.log(2 * math.pi) + base_samples.square().sum(dim=-1)
+    ) - factor.diagonal(dim1=-2, dim2=-1).log().sum(dim=-1).unsqueeze(-1)
+    return ((log_conditional - log_mixture).mean(dim=-1) * log_weights.exp()).sum(dim=-1)
