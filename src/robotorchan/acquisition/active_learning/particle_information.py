@@ -1,8 +1,11 @@
 """Information about discrete posterior hypotheses with Gaussian observations."""
 
 import math
+from collections.abc import Callable
 
 import torch
+from botorch.acquisition.acquisition import AcquisitionFunction
+from botorch.utils.transforms import concatenate_pending_points
 from torch import Tensor
 from torch.distributions import MultivariateNormal
 
@@ -75,3 +78,48 @@ def gaussian_mixture_information_gain(
         q * math.log(2 * math.pi) + base_samples.square().sum(dim=-1)
     ) - factor.diagonal(dim1=-2, dim2=-1).log().sum(dim=-1).unsqueeze(-1)
     return ((log_conditional - log_mixture).mean(dim=-1) * log_weights.exp()).sum(dim=-1)
+
+
+class qParticleInformationGain(AcquisitionFunction):
+    """Joint EIG for a finite posterior over parameters or model hypotheses.
+
+    The prediction callback returns means (..., h, q) and observation
+    covariances (..., h, q, q). Base samples (s, max_q) are fixed, including
+    during optimization. Pending locations consume part of max_q.
+    """
+
+    def __init__(
+        self,
+        prediction: Callable[[Tensor], tuple[Tensor, Tensor]],
+        base_samples: Tensor,
+        *,
+        weights: Tensor | None = None,
+        X_pending: Tensor | None = None,
+    ) -> None:
+        super().__init__(model=None)
+        if (
+            base_samples.ndim != 2
+            or not base_samples.numel()
+            or not base_samples.is_floating_point()
+            or not torch.isfinite(base_samples).all()
+        ):
+            raise ValueError("Expected finite base samples (s, max_q).")
+        self.prediction = prediction
+        self.register_buffer("base_samples", base_samples.detach().clone())
+        self.register_buffer("weights", None if weights is None else weights.detach().clone())
+        self.set_X_pending(X_pending)
+
+    @concatenate_pending_points
+    def forward(self, X: Tensor) -> Tensor:
+        q = X.shape[-2]
+        if not 1 <= q <= self.base_samples.shape[-1]:
+            raise ValueError("Joint candidate count exceeds base sample dimension.")
+        means, covariances = self.prediction(X)
+        if means.shape[:-2] != X.shape[:-2] or means.shape[-1] != q:
+            raise ValueError("Prediction must return means (..., h, q).")
+        return gaussian_mixture_information_gain(
+            means,
+            covariances,
+            self.base_samples[:, :q].to(X),
+            weights=None if self.weights is None else self.weights.to(X),
+        )
