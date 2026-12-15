@@ -1,5 +1,6 @@
 """Paired finite-design pilots for parameter estimation and model discrimination."""
 
+import math
 import time
 
 import torch
@@ -41,7 +42,7 @@ def run_physical_al_benchmark(
         observed = [values[initial] + noise[0]]
         precision = torch.eye(2, dtype=x.dtype)
         linear = x.new_zeros(2)
-        log_weights = x.new_full((2,), -0.6931471805599453)
+        log_weights = x.new_full((2,), -math.log(2))
         trajectory = []
         for step in range(rounds + 1):
             index = selected[-1]
@@ -81,6 +82,8 @@ def run_physical_al_benchmark(
                 choice = int(torch.randint(len(remaining), (1,), generator=policy_rng).item())
             else:
                 if scenario == "linear_parameter":
+ 
+                    def sensitivity(z):
                     def sensitivity(z):
                         return torch.cat((torch.ones_like(z), z), dim=-1)
 
@@ -88,14 +91,13 @@ def run_physical_al_benchmark(
                         return z.new_full((*z.shape[:-2], 1, 1), variance)
 
                     if method == "information":
-                        acq = qGaussianParameterInformationGain(
-                            posterior, sensitivity, covariance
-                        )
+                        acq = qGaussianParameterInformationGain(posterior, sensitivity, covariance)
                         score = acq(query)
                     else:
                         a = features[remaining]
                         score = ((a @ posterior) * a).sum(-1)
                 elif method == "information":
+
                     def predict(z):
                         v = z[..., 0]
                         means = torch.stack((v, v + v.square()), dim=-2)
