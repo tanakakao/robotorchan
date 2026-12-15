@@ -419,7 +419,7 @@ def _acquisition_builder(spec: ProblemSpec, name: str) -> ComponentSelection | N
     if entry is None:
         return None
     reasons = []
-    if name == "make_calibration_information_gain":
+    if name in ("make_calibration_information_gain", "make_particle_calibration_information_gain"):
         if spec.purpose.value != "active_learning":
             reasons.append("requires active learning")
         if spec.observation_kind is not ObservationKind.REGRESSION:
