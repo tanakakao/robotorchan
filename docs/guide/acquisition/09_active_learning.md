@@ -206,3 +206,101 @@ EnsemblePosteriorには対応しない。
 実装はJoint EPIGの差分`I(Y_t;Y_pending,X)-I(Y_t;Y_pending)`を使用する。
 候補位置を条件にしたガウス情報量であり、未観測の結果をサンプリングする
 fantasizationとは異なる。単一出力ガウス回帰のみ対応する。
+
+
+## 物理パラメータを対象とする実験計画
+
+qGaussianParameterInformationGain は応答の予測分散ではなく、
+外部のパラメータ事後共分散に対する共同情報量を最大化します。
+感度関数は (..., q, p)、条件付き観測共分散関数は (..., q, q) を返します。
+観測共分散には新規観測ノイズと必要に応じて構造誤差を含めます。
+線形ガウスモデルでは厳密な情報量、非線形モデルでは局所線形近似です。
+両共分散は正定値でなければなりません。
+Pending 点は追加観測として共同情報量に含めます。
+
+make_calibration_information_gain は GaussianCalibration の条件付き予測平均の
+Jacobian と事後平均に固定した条件付き共分散から上記の獲得関数を構築します。
+パラメータ事後分布は校正と同じ推論座標で与え、新規観測分散と数値 jitter を区別します。
+パラメータ依存共分散からの情報はこの近似には含みません。
+観測追加後は校正と獲得関数を更新します。
+
+クラスと Builder は create_acquisition で構築できます。
+外部パラメータ事後分布と明示的な設計コールバックが必要なため、
+通常の予測 GP だけを指定する自動モデル推薦の対象ではありません。
+既存の optimize_acqf に直接渡します。
+詳細は[校正ガイド](../physics_calibration.md)を参照してください。
+
+
+## 粒子・モデル仮説の情報獲得
+
+qParticleInformationGain は有限の仮説ごとの共同ガウス観測分布から
+仮説と新規観測の相互情報量を Monte Carlo で推定します。
+仮説の重みは事後確率、base samples は固定した標準正規乱数です。
+共同候補数は pending を含めて base samples の列数以下とします。
+有限標本推定量は非負や厳密な下界を保証しません。
+make_particle_calibration_information_gain は校正の同時パラメータ標本と
+条件付き予測分布をこの獲得関数に接続します。
+update_gaussian_hypothesis_log_weights は共同観測尤度で仮説の対数重みを更新します。
+既観測で条件付けた尤度を使い、相関観測を独立尤度として重複計上しないでください。
+通常の予測 GP のみから自動構築する獲得関数ではありません。
+
+
+### 方程式構造の識別
+
+make_model_discrimination_information_gain は複数の校正問題と事後標本を
+Grouped Particle EIG に接続します。モデルごとの事後確率を粒子数で均等に分配し、
+係数次元や粒子数が異なる方程式を比較できます。
+モデルの周辺尤度は自動推定しません。
+同じ観測履歴を条件とするモデル確率を外部から与えてください。
+
+
+## 物理パラメータ実験計画の最小実行例
+
+次の例は切片と傾きの事後共分散を与え、2点の共同実験を選択します。
+観測ノイズ分散は0.1とし、入力範囲は0から1です。
+
+```python
+import torch
+from robotorchan.acquisition import create_acquisition
+from robotorchan.optim.dispatch import optimize_acqf
+
+P = torch.eye(2, dtype=torch.double)
+
+
+def sensitivity(x):
+    return torch.cat((torch.ones_like(x), x), dim=-1)
+
+
+def covariance(x):
+    return 0.1 * torch.eye(x.shape[-2], dtype=x.dtype, device=x.device)
+
+
+acq = create_acquisition("qGaussianParameterInformationGain", P, sensitivity, covariance)
+candidate, score = optimize_acqf(
+    acq,
+    P.new_tensor([[0.0], [1.0]]),
+    q=2,
+    num_restarts=2,
+    raw_samples=16,
+)
+```
+
+実験結果を取得した後はパラメータ事後分布を更新し、次の獲得関数を構築します。
+この例では物理パラメータの情報量を最大化しており、予測値の最大化ではありません。
+
+## 定量評価と再現手順
+
+固定された候補集合で Random、Variance、目的別の情報獲得基準を比較します。
+物理場・境界の評価では固定ハイパーパラメータの残差GPを使用します。
+部分観測では測定回数ではなく実際の総費用を一致させます。
+
+```bash
+python -m robotorchan.benchmarks.physical_al_report --seeds 0 1 2 3 4 --rounds 6 --num-candidates 21 --decoupled-budget 12 --output physics-al-output
+```
+
+基本4シナリオの60試行と部分観測の10試行について、個別記録と集計を保存します。
+保存済みの集計は [基本AL](../../../benchmarks/active_learning/results/physics_al/summary.json) と
+[部分観測AL](../../../benchmarks/active_learning/results/physics_al/decoupled_summary.json) を参照してください。
+線形・等分散・単一点条件ではパラメータEIGとVarianceの順位は一致します。
+境界学習と部分観測では専用基準が比較対象を上回らない場合もあります。
+5 seedの合成問題は動作と比較手順の予備検証であり、一般的な優位性の証明ではありません。

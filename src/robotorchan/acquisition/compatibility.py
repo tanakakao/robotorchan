@@ -34,6 +34,14 @@ def check_capabilities_acquisition_compatibility(
     acquisition = ACQUISITION_REGISTRY[acquisition_name]
     acquisition_capabilities = acquisition.capabilities
     reasons: list[str] = []
+    if (
+        acquisition_capabilities.posterior_requirement
+        is PosteriorRequirement.EXTERNAL_PARAMETER_POSTERIOR
+    ):
+        return CompatibilityResult(
+            CompatibilityStatus.INCOMPATIBLE,
+            ("requires an explicit external parameter posterior and design callbacks",),
+        )
     if acquisition_capabilities.requires_heterogeneous_model:
         reasons.append("requires explicit HeterogeneousModel and child acquisition validation")
 

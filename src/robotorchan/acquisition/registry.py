@@ -34,6 +34,29 @@ def _active_learning(
 
 
 ACQUISITION_REGISTRY: dict[str, AcquisitionRegistryEntry] = {}
+ACQUISITION_REGISTRY["qParticleInformationGain"] = _active_learning(
+    "qParticleInformationGain",
+    posterior_requirement=PosteriorRequirement.EXTERNAL_PARAMETER_POSTERIOR,
+    supports_multi_output=False,
+    max_q=None,
+    limitations=(
+        "requires explicit finite hypothesis predictions and fixed normal base samples",
+        "joint q including pending points is bounded by the base sample dimension",
+        "Monte Carlo approximation; not a guaranteed lower bound",
+    ),
+)
+
+ACQUISITION_REGISTRY["qGaussianParameterInformationGain"] = _active_learning(
+    "qGaussianParameterInformationGain",
+    posterior_requirement=PosteriorRequirement.EXTERNAL_PARAMETER_POSTERIOR,
+    supports_multi_output=False,
+    max_q=None,
+    limitations=(
+        "requires explicit parameter posterior covariance and observation design callbacks",
+        "not constructible from a registered predictive model alone",
+    ),
+)
+
 for name in (
     "qBoundaryVariance",
     "qRandomizedStraddle",
