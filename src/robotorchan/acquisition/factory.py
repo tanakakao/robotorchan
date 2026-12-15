@@ -88,6 +88,12 @@ ACQUISITION_BUILDER_REGISTRY = {
     entry.name: entry
     for entry in (
         _builder_entry(
+            "make_model_discrimination_information_gain",
+            "active_learning.particle_information",
+            "Grouped information gain for calibrated model hypotheses.",
+            "Requires external model probabilities and equally weighted within-model draws.",
+        ),
+        _builder_entry(
             "make_particle_calibration_information_gain",
             "active_learning.particle_information",
             "Particle information gain from joint calibration parameter draws.",
