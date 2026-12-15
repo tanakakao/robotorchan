@@ -70,7 +70,6 @@ class ExternalPhysicsEnsemble(Model):
             values = values[..., output_indices]
         return make_ensemble_posterior(values)
 
-
     def physical_mean(self, X: Tensor, *, output: int = 0) -> Tensor:
         """Return scalar ensemble mean for PhysicsMean in physical coordinates."""
         return self.posterior(X, output_indices=[output]).mean.squeeze(-1)
