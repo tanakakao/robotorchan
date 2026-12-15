@@ -129,7 +129,9 @@ def make_calibration_information_gain(
         q, d = X.shape[-2:]
         values = [
             torch.autograd.functional.jacobian(
-                lambda t: calibration.conditional_prediction(points, t, jitter=jitter).mean,
+                lambda t, points=points: calibration.conditional_prediction(
+                    points, t, jitter=jitter
+                ).mean,
                 theta.to(points),
                 create_graph=torch.is_grad_enabled(),
             )
