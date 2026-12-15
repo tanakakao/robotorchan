@@ -24,6 +24,7 @@ from robotorchan.acquisition.active_learning.parameter_design import (
     qGaussianParameterInformationGain,
 )
 from robotorchan.acquisition.active_learning.particle_information import (
+    make_model_discrimination_information_gain,
     make_particle_calibration_information_gain,
     qParticleInformationGain,
     update_gaussian_hypothesis_log_weights,
@@ -40,6 +41,7 @@ __all__ = [
     "PredictiveEntropy",
     "ProbabilityVariance",
     "make_calibration_information_gain",
+    "make_model_discrimination_information_gain",
     "make_particle_calibration_information_gain",
     "qBALD",
     "qBoundaryVariance",
