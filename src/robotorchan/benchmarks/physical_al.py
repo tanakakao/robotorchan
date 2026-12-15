@@ -5,6 +5,7 @@ import time
 
 import torch
 
+from robotorchan.acquisition.active_learning.epig import qJointExpectedPredictiveInformationGain
 from robotorchan.acquisition.active_learning.parameter_design import (
     qGaussianParameterInformationGain,
 )
@@ -12,8 +13,11 @@ from robotorchan.acquisition.active_learning.particle_information import (
     qParticleInformationGain,
     update_gaussian_hypothesis_log_weights,
 )
+from robotorchan.acquisition.active_learning.straddle import qStraddle
+from robotorchan.models.standard.single_task import SingleTaskGP
+from robotorchan.physics.means import PhysicsMean
 
-SCENARIOS = ("linear_parameter", "equation_structure")
+SCENARIOS = ("linear_parameter", "equation_structure", "physical_field", "constraint_boundary")
 METHODS = ("random", "variance", "information")
 
 
@@ -23,6 +27,8 @@ def run_physical_al_benchmark(
     """Share initial observations, truth and round-indexed noise across policies."""
     if scenario not in SCENARIOS or rounds < 1 or num_candidates < rounds + 2:
         raise ValueError("Invalid scenario, budget or candidate count.")
+    if scenario in ("physical_field", "constraint_boundary"):
+        return _run_field_benchmark(scenario, seed, rounds, num_candidates)
     rng = torch.Generator().manual_seed(seed)
     x = torch.linspace(-1, 1, num_candidates, dtype=torch.double)
     features = torch.stack((torch.ones_like(x), x), dim=-1)
@@ -113,6 +119,97 @@ def run_physical_al_benchmark(
             index = remaining[choice]
             selected.append(index)
             observed.append(values[index] + noise[step + 1])
+        records.append(
+            {
+                "scenario": scenario,
+                "method": method,
+                "seed": seed,
+                "rounds": rounds,
+                "num_candidates": num_candidates,
+                "noise_std": noise_std,
+                "initial_indices": [initial],
+                "selected_indices": selected,
+                "trajectory": trajectory,
+                **{k: v for k, v in trajectory[-1].items() if k != "observations"},
+                "seconds": time.perf_counter() - start,
+            }
+        )
+    return records
+
+
+def _run_field_benchmark(scenario, seed, rounds, num_candidates):
+    """Fixed-kernel residual GP pilot with a shared noisy physical field."""
+    rng = torch.Generator().manual_seed(seed)
+    x = torch.linspace(0, 1, num_candidates, dtype=torch.double)[:, None]
+
+    def law(z):
+        if scenario == "constraint_boundary":
+            return z[..., 0] - 0.6
+        return z[..., 0].square()
+
+    distance = x - x.mT
+    covariance = 0.04 * torch.exp(-0.5 * (distance / 0.25).square())
+    covariance = covariance + 1e-10 * torch.eye(num_candidates, dtype=x.dtype)
+    discrepancy = torch.linalg.cholesky(covariance) @ torch.randn(
+        num_candidates, dtype=x.dtype, generator=rng
+    )
+    truth = law(x) + discrepancy
+    noise_std = 0.05
+    noise = noise_std * torch.randn(rounds + 1, dtype=x.dtype, generator=rng)
+    initial = num_candidates // 2
+    records = []
+    for method in METHODS:
+        start = time.perf_counter()
+        policy_rng = torch.Generator().manual_seed(seed + 10000)
+        selected = [initial]
+        observed = [truth[initial] + noise[0]]
+        trajectory = []
+        for step in range(rounds + 1):
+            y = torch.stack(observed)[:, None]
+            model = SingleTaskGP(
+                x[selected],
+                y,
+                train_Yvar=torch.full_like(y, noise_std**2),
+                mean_module=PhysicsMean(law),
+                outcome_transform=None,
+            ).eval()
+            with torch.no_grad():
+                posterior = model.posterior(x)
+                mean = posterior.mean.squeeze(-1)
+                variance = posterior.variance.squeeze(-1)
+                rmse = (mean - truth).square().mean().sqrt()
+                error = (
+                    ((mean <= 0) != (truth <= 0)).double().mean()
+                    if scenario == "constraint_boundary"
+                    else rmse
+                )
+                trajectory.append(
+                    {
+                        "observations": step + 1,
+                        "target_error": error.item(),
+                        "uncertainty": variance.mean().item(),
+                        "prediction_rmse": rmse.item(),
+                    }
+                )
+                if step == rounds:
+                    break
+                remaining = [j for j in range(num_candidates) if j not in selected]
+                query = x[remaining].unsqueeze(-2)
+                if method == "random":
+                    choice = int(torch.randint(len(remaining), (1,), generator=policy_rng).item())
+                elif method == "variance":
+                    choice = int(variance[remaining].argmax().item())
+                else:
+                    if scenario == "constraint_boundary":
+                        acq = qStraddle(model, target=0.0)
+                    else:
+                        acq = qJointExpectedPredictiveInformationGain(
+                            model, target_X=x, observation_noise=noise_std**2
+                        )
+                    choice = int(acq(query).argmax().item())
+            index = remaining[choice]
+            selected.append(index)
+            observed.append(truth[index] + noise[step + 1])
         records.append(
             {
                 "scenario": scenario,
