@@ -18,6 +18,7 @@ class AcquisitionTarget(StrEnum):
 
 
 class PosteriorRequirement(StrEnum):
+    EXTERNAL_PARAMETER_POSTERIOR = "external_parameter_posterior"
     MARGINAL_MOMENTS = "marginal_moments"
     JOINT_GAUSSIAN = "joint_gaussian"
     POSTERIOR_SAMPLES = "posterior_samples"
