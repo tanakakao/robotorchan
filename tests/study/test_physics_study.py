@@ -5,7 +5,12 @@ import torch
 from botorch.acquisition.analytic import LogExpectedImprovement
 from torch import nn
 
-from robotorchan.acquisition import make_colabo_acquisition, make_pibo_acquisition
+from robotorchan.acquisition import (
+    make_colabo_acquisition,
+    make_pibo_acquisition,
+    qJointExpectedPredictiveInformationGain,
+    qStraddle,
+)
 from robotorchan.models import SingleTaskGP
 from robotorchan.physics import PhysicsMean
 from robotorchan.study import create_study
@@ -121,3 +126,53 @@ def test_dynamic_physics_study_uses_arrived_observations():
     assert (arrivals <= 0.4).all()
     restored.tell(candidate, 0.0, available_time=0.6)
     assert restored.get_trial(candidate.number).available_time == 0.6
+
+
+@pytest.mark.parametrize("method", ["field", "boundary"])
+def test_physics_active_learning_study_ask_tell_resume(method):
+    seen = []
+
+    def law(x):
+        return x[..., 0] - 0.65
+
+    def builder(X, Y):
+        seen.append((X.clone(), Y.clone()))
+        return SingleTaskGP(
+            X,
+            Y,
+            train_Yvar=torch.full_like(Y, 0.01),
+            mean_module=PhysicsMean(law),
+            outcome_transform=None,
+        )
+
+    def acquisition(model):
+        if method == "boundary":
+            return qStraddle(model, target=0.0)
+        target = torch.linspace(0, 1, 9, dtype=model.train_inputs[0].dtype)[:, None]
+        return qJointExpectedPredictiveInformationGain(model, target, observation_noise=0.01)
+
+    kwargs = dict(
+        search_space={"x": (0.0, 1.0)},
+        model=builder,
+        acquisition=acquisition,
+        n_initial_trials=3,
+        optimizer="sobol",
+        optimizer_kwargs={"optimizer_options": {"num_samples": 16}},
+        seed=21,
+    )
+    study = create_study(**kwargs)
+    for _ in range(3):
+        trial = study.ask()
+        study.tell(trial, trial.params["x"] - 0.6)
+    batch = study.ask_batch(2)
+    for trial in batch:
+        assert 0 <= trial.params["x"] <= 1
+        study.tell(trial, trial.params["x"] - 0.6)
+    assert len(seen) == 1
+    assert len(seen[0][0]) == 3
+    restored = create_study(**kwargs, initial_trials=study.trials)
+    candidate = restored.ask()
+    assert candidate.number == 5
+    assert len(seen[-1][0]) == 5
+    torch.testing.assert_close(seen[-1][1], seen[-1][0] - 0.6)
+    restored.tell(candidate, candidate.params["x"] - 0.6)
