@@ -7,6 +7,7 @@ from robotorchan.acquisition.active_learning.particle_information import (
     gaussian_mixture_information_gain,
     make_particle_calibration_information_gain,
     qParticleInformationGain,
+    update_gaussian_hypothesis_log_weights,
 )
 from robotorchan.optim.dispatch import optimize_acqf
 from robotorchan.physics.calibration import GaussianCalibration
@@ -109,3 +110,37 @@ def test_particle_calibration_uses_joint_nonlinear_conditional_predictions():
         expected.append(information)
     torch.testing.assert_close(acq(query), torch.stack(expected))
     assert torch.isfinite(torch.autograd.grad(acq(query).sum(), query)[0]).all()
+
+
+def test_hypothesis_weight_update_matches_joint_bayes_rule():
+    means = torch.tensor([[0.0, 0.0], [1.0, 1.0], [5.0, 5.0]], dtype=torch.double)
+    covariances = means.new_tensor(
+        [[[1.0, 0.4], [0.4, 1.0]], [[1.0, 0.4], [0.4, 1.0]], [[1.0, 0.0], [0.0, 1.0]]]
+    )
+    prior = means.new_tensor([0.4, 0.6, 0.0])
+    observed = means.new_tensor([1.1, 0.9])
+    actual = update_gaussian_hypothesis_log_weights(prior.log(), observed, means, covariances)
+    likelihood = MultivariateNormal(means, covariances).log_prob(observed)
+    expected = torch.log_softmax(prior.log() + likelihood, dim=0)
+    torch.testing.assert_close(actual, expected)
+    torch.testing.assert_close(actual.exp().sum(), means.new_tensor(1.0))
+    assert actual[1].exp() > prior[1]
+    assert torch.isneginf(actual[2])
+
+
+def test_hypothesis_sequential_conditional_update_matches_joint_update():
+    means = torch.tensor([[0.0, 0.0], [1.0, 1.0]], dtype=torch.double)
+    covariance = means.new_tensor([[1.0, 0.4], [0.4, 1.0]])
+    covariances = covariance.expand(2, 2, 2)
+    observed = means.new_tensor([0.8, 1.2])
+    prior = means.new_tensor([0.5, 0.5]).log()
+    joint = update_gaussian_hypothesis_log_weights(prior, observed, means, covariances)
+    first = update_gaussian_hypothesis_log_weights(
+        prior, observed[:1], means[:, :1], covariances[:, :1, :1]
+    )
+    conditional_mean = means[:, 1:] + 0.4 * (observed[0] - means[:, :1])
+    conditional_covariance = means.new_full((2, 1, 1), 1.0 - 0.4**2)
+    sequential = update_gaussian_hypothesis_log_weights(
+        first, observed[1:], conditional_mean, conditional_covariance
+    )
+    torch.testing.assert_close(sequential, joint)
