@@ -1,7 +1,7 @@
 """Information about discrete posterior hypotheses with Gaussian observations."""
 
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 
 import torch
 from botorch.acquisition.acquisition import AcquisitionFunction
@@ -247,3 +247,59 @@ def update_gaussian_hypothesis_log_weights(
     if not torch.isfinite(normalizer):
         raise ValueError("Observation has no finite predictive likelihood.")
     return updated - normalizer
+
+
+def make_model_discrimination_information_gain(
+    calibrations: Sequence[GaussianCalibration],
+    parameter_samples: Sequence[Tensor],
+    model_probabilities: Tensor,
+    observation_variance: float,
+    base_samples: Tensor,
+    *,
+    jitter: float = 1e-8,
+) -> qParticleInformationGain:
+    """Discriminate calibrated models, marginalizing within-model draws.
+
+    Each calibration must describe the same observed experiment history and
+    candidate observation, but may have a different parameter dimension.
+    Model probabilities must already account for the observed data; this
+    function does not estimate evidence or infer model prior probabilities.
+    Draws within each model are equally weighted, regardless of draw count.
+    """
+    count = len(calibrations)
+    if count < 2 or len(parameter_samples) != count:
+        raise ValueError("Expected at least two aligned calibration hypotheses.")
+    if (
+        model_probabilities.shape != (count,)
+        or not model_probabilities.is_floating_point()
+        or not torch.isfinite(model_probabilities).all()
+        or (model_probabilities < 0).any()
+        or not (model_probabilities > 0).any()
+    ):
+        raise ValueError("Expected finite nonnegative model probabilities.")
+    components = [
+        make_particle_calibration_information_gain(
+            calibration, samples, observation_variance, base_samples, jitter=jitter
+        )
+        for calibration, samples in zip(calibrations, parameter_samples, strict=True)
+    ]
+    sizes = [samples.numel() // samples.shape[-1] for samples in parameter_samples]
+    weights = torch.cat(
+        [
+            probability.expand(size) / size
+            for probability, size in zip(model_probabilities, sizes, strict=True)
+        ]
+    )
+    groups = torch.repeat_interleave(
+        torch.arange(count, device=model_probabilities.device),
+        torch.tensor(sizes, device=model_probabilities.device),
+    )
+
+    def prediction(X: Tensor) -> tuple[Tensor, Tensor]:
+        moments = [component.prediction(X) for component in components]
+        return (
+            torch.cat([mean for mean, _ in moments], dim=-2),
+            torch.cat([covariance for _, covariance in moments], dim=-3),
+        )
+
+    return qParticleInformationGain(prediction, base_samples, weights=weights, groups=groups)
