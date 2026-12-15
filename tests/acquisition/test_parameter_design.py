@@ -65,9 +65,7 @@ def test_parameter_acquisition_joint_pending_and_optimization():
     assert get_acquisition_class("qGaussianParameterInformationGain") is (
         qGaussianParameterInformationGain
     )
-    acq = create_acquisition(
-        "qGaussianParameterInformationGain", prior, sensitivity, covariance
-    )
+    acq = create_acquisition("qGaussianParameterInformationGain", prior, sensitivity, covariance)
     x = prior.new_tensor([[[0.2], [0.8]], [[0.4], [0.6]]]).requires_grad_()
     expected = gaussian_parameter_information_gain(sensitivity(x), prior, covariance(x))
     torch.testing.assert_close(acq(x), expected)
