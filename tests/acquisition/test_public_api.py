@@ -52,6 +52,7 @@ def test_acquisition_public_api_is_intentionally_small() -> None:
         "make_continuous_constraint_bridge",
         "make_deterministic_pof_acquisition",
         "make_mixed_constrained_qei_acquisition",
+        "make_model_discrimination_information_gain",
         "make_multiple_learned_constrained_qnei_acquisition",
         "make_non_gp_acquisition",
         "make_particle_calibration_information_gain",
