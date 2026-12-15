@@ -2,6 +2,11 @@ import pytest
 import torch
 from torch.distributions import MultivariateNormal
 
+from robotorchan.acquisition import (
+    create_acquisition,
+    get_acquisition_builder,
+    get_acquisition_class,
+)
 from robotorchan.acquisition.active_learning.parameter_design import (
     gaussian_parameter_information_gain,
     make_calibration_information_gain,
@@ -57,7 +62,12 @@ def test_parameter_acquisition_joint_pending_and_optimization():
     def covariance(x):
         return 0.1 * torch.eye(x.shape[-2], dtype=x.dtype, device=x.device)
 
-    acq = qGaussianParameterInformationGain(prior, sensitivity, covariance)
+    assert get_acquisition_class("qGaussianParameterInformationGain") is (
+        qGaussianParameterInformationGain
+    )
+    acq = create_acquisition(
+        "qGaussianParameterInformationGain", prior, sensitivity, covariance
+    )
     x = prior.new_tensor([[[0.2], [0.8]], [[0.4], [0.6]]]).requires_grad_()
     expected = gaussian_parameter_information_gain(sensitivity(x), prior, covariance(x))
     torch.testing.assert_close(acq(x), expected)
@@ -100,7 +110,10 @@ def test_calibration_information_gain_matches_conditioned_linear_gaussian():
     )
     result = fit_calibration_map(problem, train.new_zeros(2))
     posterior = calibration_laplace(problem, result.mode)
-    acq = make_calibration_information_gain(problem, posterior, 0.1)
+    assert get_acquisition_builder("make_calibration_information_gain") is (
+        make_calibration_information_gain
+    )
+    acq = create_acquisition("make_calibration_information_gain", problem, posterior, 0.1)
     query = train.new_tensor([[[0.2], [0.9]], [[0.4], [0.6]]]).requires_grad_()
     expected = []
     theta = posterior.mean
