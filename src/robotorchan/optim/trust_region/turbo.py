@@ -701,7 +701,7 @@ class TuRBOStrategy(SearchStrategy):
             raise RuntimeError("TuRBO restart is required before further optimization.")
         if variable_space.input_dim != self.input_dim:
             raise ValueError("variable_space input dimension must match TuRBO bounds.")
-        if not torch.equal(variable_space.bounds, self.bounds):
+        if not variable_space.matches_bounds(self.bounds):
             raise ValueError("variable_space bounds must match TuRBO bounds.")
         if not variable_space.integer_dims and not variable_space.categorical_dims:
             raise ValueError("optimize_mixed requires integer or categorical dimensions.")

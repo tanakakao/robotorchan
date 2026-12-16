@@ -224,7 +224,8 @@ Jacobian と事後平均に固定した条件付き共分散から上記の獲�
 パラメータ依存共分散からの情報はこの近似には含みません。
 観測追加後は校正と獲得関数を更新します。
 
-クラスと Builder は create_acquisition で構築できます。
+手法が決まっている場合はクラスや Builder を直接呼び出します。
+設定ファイルなどで名前から動的に選ぶ場合は create_acquisition も利用できます。
 外部パラメータ事後分布と明示的な設計コールバックが必要なため、
 通常の予測 GP だけを指定する自動モデル推薦の対象ではありません。
 既存の optimize_acqf に直接渡します。
@@ -261,7 +262,7 @@ Grouped Particle EIG に接続します。モデルごとの事後確率を粒�
 
 ```python
 import torch
-from robotorchan.acquisition import create_acquisition
+from robotorchan.acquisition import qGaussianParameterInformationGain
 from robotorchan.optim.dispatch import optimize_acqf
 
 P = torch.eye(2, dtype=torch.double)
@@ -275,7 +276,7 @@ def covariance(x):
     return 0.1 * torch.eye(x.shape[-2], dtype=x.dtype, device=x.device)
 
 
-acq = create_acquisition("qGaussianParameterInformationGain", P, sensitivity, covariance)
+acq = qGaussianParameterInformationGain(P, sensitivity, covariance)
 candidate, score = optimize_acqf(
     acq,
     P.new_tensor([[0.0], [1.0]]),

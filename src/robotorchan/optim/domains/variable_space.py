@@ -75,6 +75,14 @@ class MixedVariableSpace:
         object.__setattr__(self, "integer_dims", integer_dims)
         object.__setattr__(self, "categorical_values", normalized_categories)
 
+    def matches_bounds(self, bounds: Tensor) -> bool:
+        """Check identical coordinates, dtype and device without implicit conversion."""
+        return (
+            self.bounds.dtype == bounds.dtype
+            and self.bounds.device == bounds.device
+            and torch.equal(self.bounds, bounds)
+        )
+
     @property
     def input_dim(self) -> int:
         """Number of public candidate dimensions."""

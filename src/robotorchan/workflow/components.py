@@ -26,6 +26,7 @@ from robotorchan.optim.capabilities import (
     PSO_OPTIMIZER_CAPABILITIES,
     SAMPLING_OPTIMIZER_CAPABILITIES,
     TORCH_OPTIMIZER_CAPABILITIES,
+    get_optimizer_capabilities,
 )
 from robotorchan.workflow.problem import ObjectiveType, ObservationKind, OutputType, ProblemSpec
 from robotorchan.workflow.selector import model_selection_reasons
@@ -555,6 +556,8 @@ _SPECIALIST_CAPABILITIES = {
 def _optimizer(spec: ProblemSpec, name: str) -> ComponentSelection:
     from robotorchan.optim.factory import list_temporal_optimizers
 
+    if name.lower() in OPTIMIZER_CAPABILITIES:
+        name = name.lower()
     if name in list_temporal_optimizers() and not spec.temporal:
         return _result(name, ["requires a temporal problem"])
     fidelity_optimizer = {
@@ -649,18 +652,17 @@ def _optimizer(spec: ProblemSpec, name: str) -> ComponentSelection:
         return _result(name, reasons, ("requires safety model and posterior safety constraints",))
     if name == "ContextualOptimizer":
         return _result(name, [], ("requires context and compatible underlying optimizer",))
-    caps = OPTIMIZER_CAPABILITIES.get(name, _SPECIALIST_CAPABILITIES.get(name))
+    mixed = spec.input_type is InputType.MIXED
+    caps = (
+        get_optimizer_capabilities(name, has_discrete=mixed)
+        if name in OPTIMIZER_CAPABILITIES
+        else _SPECIALIST_CAPABILITIES.get(name)
+    )
     if caps is None:
         return _unknown(name)
     conditions = ["acquisition semantics and runtime arguments must be checked"]
-    if spec.input_type is InputType.MIXED:
-        if name == "botorch":
-            caps = BOTORCH_MIXED_OPTIMIZER_CAPABILITIES
-            conditions.append("requires variable_space or explicit mixed backend assignments")
-        elif name == "ga":
-            caps = MIXED_GENETIC_ALGORITHM_OPTIMIZER_CAPABILITIES
-        elif name == "cmaes":
-            caps = MIXED_CMAES_OPTIMIZER_CAPABILITIES
+    if mixed and name == "botorch":
+        conditions.append("requires discrete dimensions or variable_space")
     reasons = []
     if name in ("optimize_vector_nsga2", "optimize_vector_nsga2_mixed"):
         if spec.objective_type is not ObjectiveType.MULTI:

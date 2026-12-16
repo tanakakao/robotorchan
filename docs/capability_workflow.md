@@ -173,8 +173,10 @@ including special conditional components. Omitted names retain the registered
 default inventory. Class names and registry IDs may refer to the same class.
 `WorkflowRecommendation.required_arguments()` inspects the original
 constructor or optimizer signature on demand, without constructing a model.
-It lists required named parameters, not their values or conditional kwargs;
-None means signature inspection is unavailable. Runtime conditions still apply.
+It lists required named parameters for the canonical call, not their values
+or conditional kwargs. Scalar dispatch reports `acq_function`, `bounds`, and `q`;
+`variable_space` may supply the domain instead of `bounds`. None means
+signature inspection is unavailable. Runtime conditions still apply.
 
 
 Integration tests exercise recommendations through the original factories,
@@ -273,7 +275,11 @@ classification or causal Study loops are outside this integration boundary.
 
 ## 統一Factoryによる候補提案
 
-Factoryは既存クラスを生成する入口であり、学習や候補提案を暗黙に実行しません。
+Factoryは既存クラスまたはBuilderを生成入口として利用し、学習や候補提案を暗黙に実行しません。
+BoTorchとの親和性を重視しますが、APIの形式的一致ではなく手法の性質、数学的な正当性、
+使いやすさ、組み合わせやすさ、保守性を基準に選びます。モデルと獲得関数のBuilderは、
+主要手法の生成入口か、構成機能か、補助処理かを区別します。
+命名だけのために新規クラスや仲介関数を増やさず、既存の命名にも合理性があれば維持します。
 
 ```python
 import torch
@@ -536,15 +542,16 @@ result = backtest_forecast(
 外部で学習済みのモデルや特徴量に未来情報が含まれるかまでは検査できません。
 
 
-### Factory と予測評価の実行例
+### 動的GPのBuilderと予測評価の実行例
 
 動的 GP の Builder と既存の fit を利用する場合、各起点で未到着・欠測行を除外します。
+使用する Builder が決まっているため、文字列でFactoryに渡さず直接呼び出します。
 次の例は時刻と既知の外生特徴量を入力とする回帰です。
 
 ```python
 import torch
 
-from robotorchan.models import create_model
+from robotorchan.models.temporal.dynamic import make_dynamic_gp
 from robotorchan.workflow import backtest_forecast, forecast
 
 times = torch.linspace(0, 1, 20, dtype=torch.double)
@@ -557,7 +564,7 @@ def predictor(past_times, past_values, future_times):
     valid = torch.isfinite(past_values).all(-1)
     t = past_times[valid]
     X = torch.stack((t, t.square()), dim=-1)
-    model = create_model("make_dynamic_gp", X, past_values[valid], decision_time=past_times[-1])
+    model = make_dynamic_gp(X, past_values[valid], decision_time=past_times[-1])
     model.fit()
     model.eval()
     query = torch.stack((future_times, future_times.square()), dim=-1)

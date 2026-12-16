@@ -229,7 +229,7 @@ class CandidateGenerator:
                     raise ValueError("CandidateConstraints requires a named optimizer backend.")
                 if self.variable_space is not None:
                     raise ValueError("Mixed variable_space requires a named optimizer backend.")
-                if not torch.allclose(self.optimizer.bounds.to(dtype=bounds.dtype), bounds):
+                if not torch.equal(self.optimizer.bounds.to(dtype=bounds.dtype), bounds):
                     raise ValueError("SearchStrategy bounds must match Study bounds.")
                 if self.optimizer_kwargs:
                     raise ValueError("optimizer_kwargs cannot accompany SearchStrategy.")

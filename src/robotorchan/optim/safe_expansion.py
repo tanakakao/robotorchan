@@ -45,7 +45,7 @@ def propose_safe_expansion(
 
     if isinstance(q, bool) or not isinstance(q, int) or q < 1:
         raise ValueError("q must be a positive integer.")
-    if variable_space is not None and not torch.equal(variable_space.bounds, bounds):
+    if variable_space is not None and not variable_space.matches_bounds(bounds):
         raise ValueError("variable_space bounds must match bounds.")
     if q > 1:
         batches = (

@@ -99,7 +99,7 @@ def optimize_acqf_sampling(
         raise ValueError("method must be either 'random' or 'sobol'.")
 
     if variable_space is not None:
-        if not torch.equal(variable_space.bounds, bounds):
+        if not variable_space.matches_bounds(bounds):
             raise ValueError("variable_space bounds must match bounds.")
         variable_space.validate_fixed_features(fixed_features)
 

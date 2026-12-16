@@ -155,7 +155,7 @@ def optimize_acqf_decoupled(
         raise NotImplementedError("predicted hard budgets require the BoTorch backend")
     discrete = {}
     if variable_space is not None:
-        if not torch.equal(variable_space.bounds, bounds):
+        if not variable_space.matches_bounds(bounds):
             raise ValueError("variable_space bounds must match bounds")
         variable_space.validate_fixed_features(fixed_features)
         discrete = dict(variable_space.categorical_values or {})

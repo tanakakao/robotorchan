@@ -65,8 +65,13 @@ def test_parameter_acquisition_joint_pending_and_optimization():
     assert get_acquisition_class("qGaussianParameterInformationGain") is (
         qGaussianParameterInformationGain
     )
-    acq = create_acquisition("qGaussianParameterInformationGain", prior, sensitivity, covariance)
+    acq = qGaussianParameterInformationGain(prior, sensitivity, covariance)
+    factory_acq = create_acquisition(
+        "qGaussianParameterInformationGain", prior, sensitivity, covariance
+    )
     x = prior.new_tensor([[[0.2], [0.8]], [[0.4], [0.6]]]).requires_grad_()
+    assert type(factory_acq) is type(acq)
+    torch.testing.assert_close(factory_acq(x), acq(x))
     expected = gaussian_parameter_information_gain(sensitivity(x), prior, covariance(x))
     torch.testing.assert_close(acq(x), expected)
     assert torch.isfinite(torch.autograd.grad(acq(x).sum(), x)[0]).all()
@@ -111,8 +116,11 @@ def test_calibration_information_gain_matches_conditioned_linear_gaussian():
     assert get_acquisition_builder("make_calibration_information_gain") is (
         make_calibration_information_gain
     )
-    acq = create_acquisition("make_calibration_information_gain", problem, posterior, 0.1)
+    acq = make_calibration_information_gain(problem, posterior, 0.1)
+    factory_acq = create_acquisition("make_calibration_information_gain", problem, posterior, 0.1)
     query = train.new_tensor([[[0.2], [0.9]], [[0.4], [0.6]]]).requires_grad_()
+    assert type(factory_acq) is type(acq)
+    torch.testing.assert_close(factory_acq(query), acq(query))
     expected = []
     theta = posterior.mean
     train_cov = kernel(train, train, theta) + 0.1 * torch.eye(2, dtype=train.dtype)

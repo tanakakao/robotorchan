@@ -300,7 +300,7 @@ def optimize_vector_nsga2_mixed(
     The returned population contains only non-dominated legal candidates.
     """
     validate_bounds(bounds)
-    if not torch.equal(variable_space.bounds, bounds):
+    if not variable_space.matches_bounds(bounds):
         raise ValueError("variable_space bounds must match bounds.")
     _validate(bounds, population_size, generations, crossover_rate, mutation_rate, mutation_scale)
     candidate_constraints = _resolve_nsga2_constraints(

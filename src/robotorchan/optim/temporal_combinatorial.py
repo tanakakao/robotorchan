@@ -104,7 +104,7 @@ def optimize_temporal_discrete(
     if ((choices < bounds[0]) | (choices > bounds[1])).any():
         raise ValueError("Candidate outside bounds")
     if variable_space is not None:
-        if not torch.equal(variable_space.bounds, bounds):
+        if not variable_space.matches_bounds(bounds):
             raise ValueError("Variable space bounds must match")
         if time_dim not in variable_space.continuous_dims:
             raise ValueError("Time must be continuous")
@@ -297,7 +297,7 @@ def discrete_scenario_constraints(
     inputs are rejected before evaluating the acquisition.
     """
     validate_candidate_constraints(constraints, bounds=bounds, q=q)
-    if variable_space is not None and not torch.equal(variable_space.bounds, bounds):
+    if variable_space is not None and not variable_space.matches_bounds(bounds):
         raise ValueError("Variable space bounds must match")
 
     def feasible(X: Tensor) -> Tensor:

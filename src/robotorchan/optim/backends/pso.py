@@ -52,7 +52,7 @@ def optimize_acqf_pso(
     if variable_space is not None:
         if integer_dims:
             raise ValueError("Use variable_space or integer_dims, not both.")
-        if not torch.equal(variable_space.bounds, bounds):
+        if not variable_space.matches_bounds(bounds):
             raise ValueError("variable_space bounds must match bounds.")
         integer_dims = variable_space.integer_dims
         variable_space.validate_fixed_features(fixed_features)

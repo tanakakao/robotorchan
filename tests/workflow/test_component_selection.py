@@ -44,9 +44,7 @@ def test_mixed_batch_and_candidate_constraints() -> None:
     result = evaluate_components(spec)
     optimizers = {item.name: item for item in result.optimizers}
     assert optimizers["botorch"].status is SelectionStatus.CONDITIONAL
-    assert "requires variable_space or explicit mixed backend assignments" in (
-        optimizers["botorch"].reasons
-    )
+    assert "requires discrete dimensions or variable_space" in (optimizers["botorch"].reasons)
     assert optimizers["torch_adam"].status is SelectionStatus.INCOMPATIBLE
 
 
@@ -317,7 +315,15 @@ def test_recommendation_required_arguments() -> None:
     arguments = result.required_arguments()
     assert {"train_X", "train_Y"} <= set(arguments["model"])
     assert {"model", "best_f"} <= set(arguments["acquisition"])
-    assert {"acq_function", "bounds", "q"} <= set(arguments["optimizer"])
+    assert arguments["optimizer"] == ("acq_function", "bounds", "q")
+
+
+def test_mixed_recommendation_reports_canonical_optimizer_inputs() -> None:
+    spec = ProblemSpec(purpose="bayesian_optimization", input_type="mixed")
+    result = recommend(
+        spec, model="MixedSingleTaskGP", acquisition="qLogExpectedImprovement", optimizer="sobol"
+    )[0]
+    assert result.required_arguments()["optimizer"] == ("acq_function", "bounds", "q")
 
 
 @pytest.mark.parametrize("case", ["single", "multi", "outcome_constrained", "mixed"])
@@ -449,3 +455,35 @@ def test_decoupled_acquisition_selection_requires_multiple_objectives() -> None:
     for name in ("qHypervolumeKnowledgeGradient", "qMultiFidelityHypervolumeKnowledgeGradient"):
         assert acquisitions[name].status is SelectionStatus.INCOMPATIBLE
         assert "requires multiple objectives" in acquisitions[name].reasons
+
+
+@pytest.mark.parametrize("name", ["botorch", "sobol", "ga", "cmaes"])
+def test_scalar_optimizer_names_match_factory_case_policy(name: str) -> None:
+    spec = ProblemSpec(purpose="bayesian_optimization", input_type="mixed")
+    kwargs = {"model": "MixedSingleTaskGP", "acquisition": "qLogExpectedImprovement"}
+    expected = check_compatibility(spec, optimizer=name, **kwargs)
+    actual = check_compatibility(spec, optimizer=name.upper(), **kwargs)
+    assert actual == expected
+    assert (
+        evaluate_component_inventory(
+            spec, models=(), acquisitions=(), optimizers=(name.upper(),), search_strategies=()
+        ).optimizers
+        == evaluate_component_inventory(
+            spec, models=(), acquisitions=(), optimizers=(name,), search_strategies=()
+        ).optimizers
+    )
+    assert recommend(spec, optimizer=name.upper(), **kwargs) == recommend(
+        spec, optimizer=name, **kwargs
+    )
+
+
+def test_specialist_optimizer_name_remains_case_sensitive() -> None:
+    spec = ProblemSpec(purpose="bayesian_optimization")
+    result = evaluate_component_inventory(
+        spec,
+        models=(),
+        acquisitions=(),
+        optimizers=("OPTIMIZE_ACQF_BOTORCH",),
+        search_strategies=(),
+    )
+    assert result.optimizers[0].status is SelectionStatus.UNKNOWN

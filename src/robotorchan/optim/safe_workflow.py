@@ -38,7 +38,7 @@ class SafeBOWorkflow:
         ):
             raise ValueError("Observed safe seeds must lie within bounds.")
         if self.variable_space is not None:
-            if not torch.equal(self.variable_space.bounds, self.bounds):
+            if not self.variable_space.matches_bounds(self.bounds):
                 raise ValueError("variable_space bounds must match bounds.")
             initial_X = self.specification.initial_X
             for dim in self.variable_space.integer_dims:

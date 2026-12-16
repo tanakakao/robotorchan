@@ -3,6 +3,7 @@
 import pytest
 import torch
 
+from robotorchan.optim import SobolSearchStrategy
 from robotorchan.optim.constraints.contracts import CandidateConstraints
 from robotorchan.optim.domains.variable_space import MixedVariableSpace
 from robotorchan.study import TrialState, create_study
@@ -154,3 +155,19 @@ def test_recommendation_study_resume_end_to_end(use_strategy: bool) -> None:
     assert all(trial.state is TrialState.COMPLETE for trial in resumed.trials)
     assert all(0.0 <= trial.params["x"] <= 1.0 for trial in resumed.trials)
     assert resumed.best_value <= study.best_value
+
+
+def test_study_rejects_near_equal_strategy_bounds() -> None:
+    bounds = torch.tensor([[0.0], [1.0 + 1e-7]], dtype=torch.double)
+    strategy = SobolSearchStrategy(bounds, num_samples=8, seed=17)
+    study = create_study(
+        search_space={"x": (0.0, 1.0)},
+        optimizer=strategy,
+        n_initial_trials=2,
+        seed=17,
+    )
+    for _ in range(2):
+        trial = study.ask()
+        study.tell(trial, trial.params["x"])
+    with pytest.raises(ValueError, match="SearchStrategy bounds must match Study bounds"):
+        study.ask()

@@ -131,6 +131,8 @@ def check_compatibility(
     search_strategy: str | None = None,
 ) -> WorkflowCompatibility:
     """Compose existing capability rules without constructing or fitting objects."""
+    if optimizer is not None and optimizer.lower() in OPTIMIZER_CAPABILITIES:
+        optimizer = optimizer.lower()
     inventory = evaluate_component_inventory(
         spec,
         models=(model,),
@@ -319,7 +321,12 @@ class WorkflowRecommendation:
     rationale: tuple[str, ...]
 
     def required_arguments(self) -> dict[str, tuple[str, ...] | None]:
-        """Inspect original signatures; None means introspection is unavailable."""
+        """Report required inputs for the canonical call of each component.
+
+        Scalar dispatch accepts bounds or variable_space; report bounds as the
+        canonical domain input and q as required. Other components use their
+        original signatures. None means introspection is unavailable.
+        """
         models = import_module("robotorchan.models")
         from robotorchan.acquisition.factory import (
             get_acquisition_builder,
@@ -341,7 +348,10 @@ class WorkflowRecommendation:
             "acquisition": _required_parameters(acquisition_constructor),
         }
         if self.optimizer_name is not None:
-            result["optimizer"] = _required_parameters(create_optimizer(self.optimizer_name))
+            if self.optimizer_name.lower() in OPTIMIZER_CAPABILITIES:
+                result["optimizer"] = ("acq_function", "bounds", "q")
+            else:
+                result["optimizer"] = _required_parameters(create_optimizer(self.optimizer_name))
         if self.search_strategy_name is not None:
             result["search_strategy"] = _required_parameters(
                 resolve_search_strategy(self.search_strategy_name)
@@ -371,6 +381,8 @@ def recommend(
     search_strategy: str | None = None,
 ) -> tuple[WorkflowRecommendation, ...]:
     """Enumerate unranked candidates; use auto to enumerate optimizer or strategy names."""
+    if optimizer is not None and optimizer.lower() in OPTIMIZER_CAPABILITIES:
+        optimizer = optimizer.lower()
     if optimizer is None and search_strategy is None:
         if spec.temporal and spec.decoupled:
             optimizer = {

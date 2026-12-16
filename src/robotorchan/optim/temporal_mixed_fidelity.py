@@ -124,7 +124,7 @@ def optimize_temporal_mixed_fidelity(
     if constraints is not None:
         validate_candidate_constraints(constraints, bounds=bounds, q=q)
     if variable_space is not None:
-        if not torch.equal(variable_space.bounds, bounds):
+        if not variable_space.matches_bounds(bounds):
             raise ValueError("Variable space must match bounds")
         if time_dim not in variable_space.continuous_dims:
             raise ValueError("Time must be continuous")
