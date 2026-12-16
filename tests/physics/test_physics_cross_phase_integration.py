@@ -5,6 +5,7 @@ from botorch.acquisition.analytic import UpperConfidenceBound
 from botorch.sampling.normal import SobolQMCNormalSampler
 from gpytorch.kernels import RBFKernel
 
+import robotorchan.physics as physics
 from robotorchan.acquisition.active_learning.epig import qJointExpectedPredictiveInformationGain
 from robotorchan.models import create_model
 from robotorchan.optim.dispatch import optimize_acqf
@@ -336,3 +337,13 @@ def test_physical_gp_state_round_trip_and_sequential_conditioning():
     sampler = SobolQMCNormalSampler(torch.Size([3]), seed=17)
     fantasy = restored.fantasize(extra_x, sampler=sampler)
     assert fantasy.posterior(query).mean.shape == (3, 3, 1)
+
+
+def test_physics_public_exports_are_unique_and_callable():
+    # Public namespace smoke test, not a guarantee of arbitrary compositions.
+    names = physics.__all__
+    assert names
+    assert len(names) == len(set(names))
+    for name in names:
+        assert not name.startswith("_")
+        assert callable(getattr(physics, name)), name
