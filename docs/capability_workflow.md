@@ -538,15 +538,16 @@ result = backtest_forecast(
 外部で学習済みのモデルや特徴量に未来情報が含まれるかまでは検査できません。
 
 
-### Factory と予測評価の実行例
+### 動的GPのBuilderと予測評価の実行例
 
 動的 GP の Builder と既存の fit を利用する場合、各起点で未到着・欠測行を除外します。
+使用する Builder が決まっているため、文字列でFactoryに渡さず直接呼び出します。
 次の例は時刻と既知の外生特徴量を入力とする回帰です。
 
 ```python
 import torch
 
-from robotorchan.models import create_model
+from robotorchan.models.temporal.dynamic import make_dynamic_gp
 from robotorchan.workflow import backtest_forecast, forecast
 
 times = torch.linspace(0, 1, 20, dtype=torch.double)
@@ -559,7 +560,7 @@ def predictor(past_times, past_values, future_times):
     valid = torch.isfinite(past_values).all(-1)
     t = past_times[valid]
     X = torch.stack((t, t.square()), dim=-1)
-    model = create_model("make_dynamic_gp", X, past_values[valid], decision_time=past_times[-1])
+    model = make_dynamic_gp(X, past_values[valid], decision_time=past_times[-1])
     model.fit()
     model.eval()
     query = torch.stack((future_times, future_times.square()), dim=-1)

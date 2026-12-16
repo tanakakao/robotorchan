@@ -29,6 +29,23 @@ qは明示的に指定してください。
 MixedVariableSpaceはその精度でboundsが一致する必要があります。Studyの実行座標は
 CPU float64に統一します。
 
+### 統一入口と専用Optimizerの使い分け
+
+上記の簡易指定はスカラー獲得関数の統一入口に適用します。
+専用Optimizerの追加引数や戻り値を同じ形に見せるための仲介は行いません。
+
+| 探索目的 | 入口 | 固有の契約 |
+|---|---|---|
+| 通常の連続・離散・混合探索 | `optimize_acqf` | 候補とスカラー獲得関数値 |
+| Mixed one-shot | `optimize_mixed_one_shot_acqf` | fantasy補助行を含む離散割当て |
+| Decoupled | `optimize_acqf_decoupled` | 評価マスクと候補の同時選択 |
+| 時間・候補別fidelity | `optimize_temporal_mixed_fidelity` | 行別のfidelityとマスク、費用 |
+| 時間・出力別fidelity | `optimize_temporal_output_fidelity` | 出力別fidelity、展開行の制約、費用 |
+
+専用Optimizerでは数学的な意味や返却値が異なるため、現時点では
+それぞれの公開シグネチャを維持します。共通の探索領域検証は
+個別の意味を変えない範囲で整理する対象です。
+
 ## Native mixed BoTorchとmixed one-shotの数学的差異
 
 $$
