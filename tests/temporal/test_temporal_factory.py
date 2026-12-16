@@ -281,7 +281,10 @@ def test_dynamic_acquisition_builder_numerical_equivalence(method, q, maximize):
         model, **kwargs, sampler=SobolQMCNormalSampler(torch.Size([16]), seed=42)
     )
     factory = create_acquisition(
-        "DynamicAcquisition", model, **kwargs, sampler=SobolQMCNormalSampler(torch.Size([16]), seed=42)
+        "DynamicAcquisition",
+        model,
+        **kwargs,
+        sampler=SobolQMCNormalSampler(torch.Size([16]), seed=42),
     )
     candidates = X.new_tensor([[0.6, 0.3], [0.6, 0.8]])[:q].unsqueeze(0)
     assert type(factory) is type(direct)

@@ -523,7 +523,9 @@ def test_prior_guided_builder_is_not_temporal_only(name):
 
 
 def test_legacy_and_canonical_masked_model_names_share_compatibility():
-    spec = ProblemSpec(purpose="active_learning", temporal=True, decoupled=True, output_type="multi")
+    spec = ProblemSpec(
+        purpose="active_learning", temporal=True, decoupled=True, output_type="multi"
+    )
     for name in ("TemporalDecoupledModel", "make_temporal_decoupled_model"):
         result = check_compatibility(
             spec,
