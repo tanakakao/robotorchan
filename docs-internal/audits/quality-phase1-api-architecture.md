@@ -1,0 +1,241 @@
+# Quality improvement — Phase 1: API and architecture audit
+
+Audit date: 2026-12-16 JST. Baseline main commit:
+`8dbfa8a45cca50509d087f55cbe4fc998f71f7e7`.
+
+## Scope and evidence
+
+The complete Git tree (not truncated) was inventoried; all 14 top-level
+package entry points were read. Selected dispatcher, Study, temporal optimizer,
+factory, registry, capability and workflow implementations and existing audit
+scripts were inspected. This is a targeted static audit, not an exhaustive
+function-level review or runtime certification of all 563 source Python files.
+The local environment could not resolve github.com for a git checkout; GitHub
+API reads were available. No test suite, runtime audit script, import benchmark,
+or numerical experiment was executed locally. No production code was changed.
+
+At inspection, the baseline documentation-link workflow succeeded and its CI
+was queued ([run](https://github.com/tanakakao/robotorchan/actions/runs/49769815167)).
+The preceding main revision had successful CI. Do not infer that a queued run passed.
+
+## Inventory
+
+| Package | Python files | Literal top-level __all__ entries |
+| --- | ---: | ---: |
+| root | 1 | 1 |
+| acquisition | 34 | 86 |
+| benchmarks | 139 | 128 |
+| causal | 13 | 13 |
+| models | 170 | 160 |
+| objectives | 2 | 7 |
+| optim | 85 | 81 |
+| physics | 39 | 104 |
+| reduction | 5 | 14 |
+| semantics | 11 | 21 |
+| study | 7 | 9 |
+| temporal | 48 | 85 |
+| uncertainty | 2 | 4 |
+| workflow | 7 | 21 |
+| Total | 563 | 734 |
+
+Counts include package initializers and re-exports, not distinct objects or
+supported algorithm counts. No duplicate literal name within a top-level
+`__all__` was found. Nested module exports and dynamically resolved runtime
+objects are not included. A large public inventory is a maintenance risk,
+not a defect or a reason to remove features.
+
+Use existing tools rather than creating another inventory framework:
+[model audit](../../scripts/audit_model_api.py),
+[acquisition audit](../../scripts/audit_acquisition_api.py),
+[acquisition/optimizer matrix](../../scripts/audit_acquisition_optimizer_matrix.py).
+Existing tests include [component selection](../../tests/workflow/test_component_selection.py),
+[optimizer dispatcher](../../tests/optim/contracts/test_optimizer_dispatch.py),
+[optimizer factory](../../tests/optim/contracts/test_optimizer_factory.py),
+[variable space](../../tests/optim/domains/test_variable_space.py), and
+[typed Study space](../../tests/study/test_typed_search_space.py).
+These paths were found in the baseline tree; the audit scripts and selected
+component-selection test source were inspected. Test presence is not proof
+of runtime coverage.
+
+## Findings and prioritized backlog
+
+P1 = first improvement wave, P2 = subsequent targeted validation.
+C = statically confirmed API/design inconsistency or usability issue;
+R = maintainability risk with observed evidence;
+V = validation gap, not a demonstrated defect.
+
+| ID | Priority/type | Finding | Next phase |
+| --- | --- | --- | --- |
+| Q01 | P1 C | Low-level Mixed optimizer requires bounds both in the call and space | 2 |
+| Q02 | P1 C | Study accepts approximate equality but dispatch requires exact equality | 2 |
+| Q03 | P1 C | Dispatcher/factory normalize scalar names; workflow inventory uses exact names | 2–3 |
+| Q04 | P1 R | Capability resolution repeated in dispatch and workflow | 3 |
+| Q05 | P1 R | Temporal mixed/output fidelity share candidate-pool and scoring mechanics | 4 |
+| Q06 | P1 V | Cross-feature compatibility and runtime contracts | 4 |
+| Q07 | P2 V | Numeric robustness on newly added functionality | 5 |
+| Q08 | P2 V | Runtime performance and import/memory costs | 6 |
+| Q09 | P2 R | Public API tiers and entry-point documentation | 7 |
+| Q10 | P2 V | Wheel/optional dependency/platform release evidence | 8 |
+| Q11 | P1 C | Redundant Factory forwarding and unclear preferred entry points | 2–3, 7 |
+
+### Q01–Q02: variable space ownership and bounds consistency
+
+[dispatch](../../src/robotorchan/optim/dispatch.py) lines 60–99 requires
+both `bounds` and `variable_space` (when using a mixed space) and uses
+`torch.equal`. [SearchSpace](../../src/robotorchan/study/search_space.py)
+lines 103–145 derives float64 bounds, validates supplied space using
+`torch.allclose(variable_space.bounds.to(bounds), bounds)`, and returns
+the supplied space unchanged. [CandidateGenerator](../../src/robotorchan/study/generation.py)
+lines 108–109 rebuilds bounds and lines 240–251 passes both to the optimizer.
+Consequently an explicitly supplied space with a small nonzero coordinate
+difference can pass the Study validation and fail dispatcher validation
+when model-based candidate generation is reached. This is a source-derived
+failure path, not an executed reproduction.
+
+Exact checks also appear in
+[temporal mixed fidelity](../../src/robotorchan/optim/temporal_mixed_fidelity.py)
+line 127, [temporal output fidelity](../../src/robotorchan/optim/temporal_output_fidelity.py)
+line 149, [temporal combinatorial](../../src/robotorchan/optim/temporal_combinatorial.py)
+lines 107 and 300, [temporal AL](../../src/robotorchan/optim/temporal_active.py)
+line 163, and [dynamic loop](../../src/robotorchan/optim/dynamic_loop.py)
+line 174.
+
+Acceptance: use a single authoritative domain definition where possible;
+preserve existing valid calls, reject truly conflicting bounds explicitly,
+and adopt one documented policy for dtype/device/precision. Test exact,
+near-equal, conflicting and legacy inputs through both Study and dispatcher.
+Do not silently change a legal domain or relax feasibility. Existing typed
+Study defaults already select MixedSingleTaskGP and infer cat_dims; preserve
+that behavior, rather than rebuilding Study.
+
+### Q03–Q04: naming and capability consistency
+
+[create_optimizer](../../src/robotorchan/optim/factory.py) lines 248–276
+accepts case-insensitive scalar dispatcher names, while
+[workflow components](../../src/robotorchan/workflow/components.py)
+lines 555–687 uses exact dictionary keys for capability lookup.
+For example uppercase BOTORCH is accepted by the scalar factory but is
+not a recognized key in the component lookup; the latter returns UNKNOWN.
+Confirm the end-to-end behavior in a regression test before changing it.
+Dedicated names need not become case-insensitive without an explicit policy.
+
+Dispatch lines 101–114 and workflow components lines 655–668 independently
+select mixed-specific capability descriptors for botorch, ga and cmaes.
+The descriptors themselves are shared, which is good; resolving the effective
+descriptor in multiple places creates drift risk. Workflow recommendation
+also has additional pair-level rules in
+[recommendation.py](../../src/robotorchan/workflow/recommendation.py).
+Pair constraints and runtime argument validation must remain distinct from
+individual component capabilities.
+
+Acceptance: use existing capabilities and registry contracts; establish a
+shared scalar name/effective capability resolution path if regression tests
+confirm the need. Validate list/create/check/recommend agreement for supported,
+unsupported and conditional cases. Retain explicit unknown status when
+metadata is genuinely absent; do not treat conditional support as universal.
+
+### Q05: verified shared mechanics, not indiscriminate consolidation
+
+The two temporal fidelity optimizers (mixed fidelity lines 125–180;
+output fidelity lines 137–205) both sample candidate batches, validate fixed
+features, assign context/time, screen budget feasibility, temporarily set the
+acquisition evaluation mask, evaluate finite utility and compute cost-adjusted
+scores, restoring the mask in a finally block. They already reuse sampling,
+constraint evaluation and domain validation. Their mathematical differences
+are real: candidate-level fidelity versus expanded output-specific fidelity,
+different assignment enumeration, constraint semantics, and returned values.
+
+Acceptance: compare behavior and edge cases with existing tests first;
+extract only truly identical mechanics when this reduces complexity. Preserve
+ordering, masks, costs, constraints, result shape and exception restoration.
+Do not collapse distinct fidelity semantics or add a generic temporal framework.
+
+### Dependency review (observed imports in selected files)
+
+| Importing module | Cross-package imports observed |
+| --- | --- |
+| study/generation | acquisition, models, optim |
+| study/search_space | optim |
+| acquisition/registry | models |
+| workflow/components, recommendation | acquisition, models, optim |
+| workflow/problem | models, optim |
+| workflow/selector | models |
+| optim/dynamic_loop | acquisition, models, temporal |
+| optim/temporal_mixed_fidelity, temporal_output_fidelity | temporal, workflow |
+| optim/temporal_decoupled | workflow |
+| optim/temporal_transfer | temporal |
+| optim/temporal_safe | semantics |
+| optim/temporal_active | acquisition |
+
+These are explicit textual imports (including local imports) in the inspected
+files, not a whole-package import graph. The bidirectional optim/workflow
+package relationship merits review of initialization and ownership boundaries,
+but does not establish a runtime circular import. Do not move modules or
+introduce a new dependency layer solely on this evidence.
+
+### Q06–Q10: bounded follow-up
+
+- Q06: prioritize representative mixed + constraints + q-batch, temporal +
+  decoupled/fidelity, physics + mixed/fidelity and physics + causal where
+  mathematically meaningful. Record unsupported combinations explicitly;
+  do not mandate support for the full Cartesian product.
+- Q07: use targeted tests for new numerical failure modes, extreme inputs,
+  posterior validity, reproducibility and relevant dtype/device combinations.
+  Existing [scientific audit](scientific-validity-phase8-final.md) is a scoped
+  conditional pass; do not reopen it wholesale.
+- Q08: measure representative fit/predict/propose/import paths and peak
+  memory; optimize only measured bottlenecks. CI optimization already has
+  its own workstream; do not duplicate it.
+- Q09: classify basic/specialist/experimental API with existing exports
+  retained unless a compatibility/deprecation decision is made. Document
+  one preferred entry point for each common task and explicit alternatives.
+- Q10: inspect installed-wheel imports with minimal/optional dependencies,
+  supported Python versions and Windows/Linux evidence; align compatibility
+  promises with measured coverage. Do not trigger a release in this audit.
+
+### Q11: redundant constructor forwarding and preferred entry points
+
+User-reported usability issue: `create_acquisition("qGaussianParameterInformationGain",
+P, sensitivity, covariance)` provides no construction semantics beyond calling
+the original class. The same arguments are required. The public constructor
+is already exported by the acquisition package. The
+[acquisition factory](../../src/robotorchan/acquisition/factory.py) resolves
+the name and forwards arguments unchanged; the
+[model package](../../src/robotorchan/models/__init__.py) does the same for
+`create_model`. Wrapping named `make_*` builders in these factories is
+another level of indirection. This is a usability concern, not a numerical bug.
+
+Prefer direct class constructors and direct public builders in hand-written
+examples and notebooks. Retain string resolution for configuration-driven
+execution, automated method selection, benchmarking, and Study where
+appropriate. A builder performing real assembly, inference or transformation
+is distinct from a pure name resolver: for example
+[make_calibration_information_gain](../../src/robotorchan/acquisition/active_learning/parameter_design.py)
+constructs sensitivity and conditional covariance functions, while
+[make_colabo_acquisition](../../src/robotorchan/acquisition/colabo.py)
+draws paths and finds approximate extrema. Do not remove such builders or
+force them into new classes merely for naming uniformity.
+
+Acceptance: inventory direct constructors, meaningful builders, pure
+resolvers and actual dispatchers across model/acquisition/optimizer APIs;
+document the preferred path for each. Update representative examples to
+direct typed calls where the method is statically known; extend existing
+tests to verify factory/direct semantic equivalence and configuration-based
+usage. Keep existing public factories and named configuration contracts
+compatible unless a separate deprecation decision is made. Avoid adding
+new forwarding aliases, new mandatory abstractions or implicit algorithm
+selection simply to justify a factory. Verify that dispatcher functionality
+such as mixed backend routing is retained. Phase 2 establishes the API
+policy, Phase 3 reviews registry integration, and Phase 7 aligns examples
+and documentation. Scope changes according to actual evidence.
+
+## Exit and handoff
+
+The complete top-level export inventory, selected dependency edges, concrete
+API inconsistencies, risk locations and bounded next-phase criteria are
+recorded. Phase 1 scoped static inventory is complete, subject to PR review
+and CI; exhaustive static dependency analysis, runtime reproduction and
+performance remain outstanding. No confirmed critical numerical defect is
+claimed. No files are removed or APIs modified. Phase 2 starts with Q01–Q03 and Q11 policy
+and regression tests, using one coherent patch rather than a separate PR for
+every function. Confirm current main and open changes before implementation.
