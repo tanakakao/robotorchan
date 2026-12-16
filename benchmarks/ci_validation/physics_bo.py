@@ -2,6 +2,7 @@ import itertools
 import json
 import math
 from pathlib import Path
+
 from robotorchan.benchmarks.physical_bo import METHODS, SCENARIOS
 from robotorchan.benchmarks.physical_bo_report import summarize_physical_bo
 

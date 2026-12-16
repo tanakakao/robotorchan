@@ -6,6 +6,7 @@ import statistics
 from collections import defaultdict
 from dataclasses import asdict
 from pathlib import Path
+
 from robotorchan.temporal.scalable_benchmark import (
     benchmark_temporal_gp_isolated, benchmark_temporal_sensitivity,
     benchmark_ski_approximation, benchmark_structured_matmul,

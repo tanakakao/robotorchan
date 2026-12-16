@@ -4,6 +4,7 @@ import json
 import math
 import statistics
 from pathlib import Path
+
 from robotorchan.benchmarks.dynamic_bo import (
     BASELINES, METHODS, SCENARIOS, run_dynamic_benchmark, summarize_dynamic_benchmark,
 )

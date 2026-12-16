@@ -27,13 +27,13 @@ for r in rows:
     assert all(0 <= v < c for k in ("labels", "predicted") for v in r[k])
     assert all(math.isfinite(r[k]) for k in
                ("rmse", "mae", "accuracy", "ordinal_mae", "elapsed_seconds"))
-    errors = [p-y for p, y in zip(r["mean"], r["observed"])]
+    errors = [p-y for p, y in zip(r["mean"], r["observed"], strict=False)]
     assert math.isclose(r["rmse"], math.sqrt(sum(e*e for e in errors)/n))
     assert math.isclose(r["mae"], sum(abs(e) for e in errors)/n)
     assert math.isclose(r["accuracy"], sum(p==y for p,y in
-                       zip(r["predicted"], r["labels"]))/n)
+                       zip(r["predicted"], r["labels"], strict=False))/n)
     assert math.isclose(r["ordinal_mae"], sum(abs(p-y) for p,y in
-                       zip(r["predicted"], r["labels"]))/n)
+                       zip(r["predicted"], r["labels"], strict=False))/n)
     if r["probabilities"] is not None:
         assert len(r["probabilities"]) == n
         assert all(len(p) == c and all(0 <= v <= 1 for v in p)

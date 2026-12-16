@@ -29,7 +29,7 @@ for r in rows:
         errors = []
         for b in r["batches"]:
             assert all(len(b[k]) == 12 for k in ("mean", "variance", "observed"))
-            for y, p, v in zip(b["observed"], b["mean"], b["variance"]):
+            for y, p, v in zip(b["observed"], b["mean"], b["variance"], strict=False):
                 assert math.isfinite(p) and math.isfinite(v) and v >= 0
                 if y is not None:
                     errors.append(y - p)

@@ -21,14 +21,14 @@ for r in rows:
     assert n > 0 and r["n_train"] >= 8
     assert all(len(r[k]) == n for k in ("decision_rows", "target_rows", "observed"))
     assert all(d >= 167 and t == d + r["horizon"] and t < 240
-               for d, t in zip(r["decision_rows"], r["target_rows"]))
+               for d, t in zip(r["decision_rows"], r["target_rows"], strict=False))
     key = (r["start_hour"], r["horizon"])
     target = (r["decision_rows"], r["target_rows"], r["observed"], r["n_train"])
     assert paired.setdefault(key, target) == target
     assert math.isfinite(r["elapsed_seconds"]) and r["elapsed_seconds"] >= 0
     if r["task"] == "regression":
         assert len(r["mean"]) == n
-        errors = [p-y for p, y in zip(r["mean"], r["observed"])]
+        errors = [p-y for p, y in zip(r["mean"], r["observed"], strict=False)]
         assert math.isclose(r["rmse"], math.sqrt(sum(e*e for e in errors)/n))
         assert math.isclose(r["mae"], sum(abs(e) for e in errors)/n)
         for k in ("nlpd", "coverage"):

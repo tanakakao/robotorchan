@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+
 root = Path("benchmark-output")
 rows = [json.loads(line) for line in (root / "summary.jsonl").read_text().splitlines()]
 assert len(rows) == 10

@@ -34,9 +34,9 @@ for r in rows:
         hour = r["selected_hour"]
         assert hour in range(48, 72, 3)
         assert len(paid) == len(timely) == 2 and any(paid)
-        assert r["spent"] == sum(c for c, p in zip((2, 1), paid) if p)
+        assert r["spent"] == sum(c for c, p in zip((2, 1), paid, strict=False) if p)
         assert timely == [p and hour+d <= r["deadline_hour"]
-                          for p, d in zip(paid, (4, 1))]
+                          for p, d in zip(paid, (4, 1), strict=False)]
         if r["method"] == "coupled":
             assert all(paid)
         scores = r["scores"]

@@ -5,8 +5,9 @@ import math
 import statistics
 from collections import defaultdict
 from pathlib import Path
-from robotorchan.benchmarks import temporal_online as online
+
 from robotorchan.benchmarks import temporal_classification as classification
+from robotorchan.benchmarks import temporal_online as online
 from robotorchan.benchmarks.temporal_classification_adaptation import POLICIES
 
 root = Path("temporal-output")

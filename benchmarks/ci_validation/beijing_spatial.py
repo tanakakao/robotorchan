@@ -28,13 +28,13 @@ for r in rows:
     assert paired.setdefault(key, truth) == truth
     assert all(math.isfinite(v) for k in ("mean", "observed", "variance") for v in r[k])
     assert all(v > 0 for v in r["variance"])
-    errors = [p-y for p,y in zip(r["mean"], r["observed"])]
+    errors = [p-y for p,y in zip(r["mean"], r["observed"], strict=False)]
     assert math.isclose(r["rmse"], math.sqrt(sum(e*e for e in errors)/n))
     assert math.isclose(r["mae"], sum(abs(e) for e in errors)/n)
     nlpd = sum(0.5*(math.log(2*math.pi*v)+e*e/v)
-               for e,v in zip(errors,r["variance"]))/n
+               for e,v in zip(errors,r["variance"], strict=False))/n
     assert math.isclose(r["nlpd"], nlpd, rel_tol=1e-8, abs_tol=1e-8)
-    coverage = sum(abs(e)<=1.96*math.sqrt(v) for e,v in zip(errors,r["variance"]))/n
+    coverage = sum(abs(e)<=1.96*math.sqrt(v) for e,v in zip(errors,r["variance"], strict=False))/n
     assert math.isclose(r["coverage"], coverage)
     assert math.isfinite(r["elapsed_seconds"]) and r["elapsed_seconds"] >= 0
 fields = ["start_hour", "held_station", "method", "n_train", "count",

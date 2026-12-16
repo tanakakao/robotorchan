@@ -1,9 +1,10 @@
 import csv
 import json
-import statistics
 import math
+import statistics
 from collections import defaultdict
 from pathlib import Path
+
 from robotorchan.benchmarks.temporal_forecast import KERNEL_METHODS, METHODS, SCENARIOS
 
 root = Path("temporal-output")
@@ -22,7 +23,9 @@ for row in rows:
             values = [[None]] * row["settings"]["horizons"]
         for horizon, channels in enumerate(values, start=1):
             groups[row["scenario"], row["method"], metric, horizon][row["seed"]] = channels[0]
-    groups[row["scenario"], row["method"], "elapsed_seconds", 0][row["seed"]] = row["elapsed_seconds"]
+    groups[row["scenario"], row["method"], "elapsed_seconds", 0][row["seed"]] = (
+        row["elapsed_seconds"]
+    )
     energy = row["energy_score"]
     groups[row["scenario"], row["method"], "energy_score", 0][row["seed"]] = (
         statistics.mean(energy) if energy is not None else None
@@ -34,8 +37,12 @@ with (root / "forecast_summary.csv").open("w", newline="") as stream, (
 ).open("w", newline="") as paired_stream:
     writer = csv.writer(stream)
     paired = csv.writer(paired_stream)
-    writer.writerow(["scenario", "method", "metric", "horizon", "n_total", "n_finite", "mean", "sd"])
-    paired.writerow(["scenario", "method", "metric", "horizon", "reference", "n_pairs", "mean_difference", "sd"])
+    writer.writerow(
+        ["scenario", "method", "metric", "horizon", "n_total", "n_finite", "mean", "sd"]
+    )
+    paired.writerow(
+        ["scenario", "method", "metric", "horizon", "reference", "n_pairs", "mean_difference", "sd"]
+    )
     for key, by_seed in sorted(groups.items()):
         assert len(by_seed) == 3
         values = finite(by_seed.values())

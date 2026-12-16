@@ -2,6 +2,7 @@ import itertools
 import json
 import math
 from pathlib import Path
+
 from robotorchan.benchmarks.continuous_colabo import METHODS, SCENARIOS
 from robotorchan.benchmarks.continuous_colabo_report import summarize_continuous_colabo
 

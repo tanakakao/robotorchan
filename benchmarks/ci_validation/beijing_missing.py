@@ -29,13 +29,13 @@ for block in blocks:
         assert targets.setdefault(key, target) == target
         assert all(math.isfinite(v) for k in ("observed", "mean", "variance") for v in row[k])
         assert all(v >= 0 for v in row["variance"])
-        errors = [p - y for p, y in zip(row["mean"], row["observed"])]
+        errors = [p - y for p, y in zip(row["mean"], row["observed"], strict=False)]
         if n:
             assert math.isclose(row["rmse"], math.sqrt(sum(e*e for e in errors)/n))
             assert math.isclose(row["mae"], sum(abs(e) for e in errors)/n)
             if block["method"] != "linear":
                 covered = sum(abs(e) <= 1.96*math.sqrt(v)
-                              for e, v in zip(errors, row["variance"]))
+                              for e, v in zip(errors, row["variance"], strict=False))
                 assert math.isclose(row["coverage"], covered/n)
             else:
                 assert row["coverage"] is None

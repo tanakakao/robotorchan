@@ -24,7 +24,7 @@ for block in blocks:
         count = (row["count"], row["train_count"])
         assert counts.setdefault(key, count) == count
         errors = []
-        for obs, mean, var in zip(block["observed"], block["mean"], block["variance"]):
+        for obs, mean, var in zip(block["observed"], block["mean"], block["variance"], strict=False):
             assert len(obs) == len(mean) == len(var) == 3
             assert math.isfinite(mean[j]) and math.isfinite(var[j]) and var[j] >= 0
             if obs[j] is not None:
