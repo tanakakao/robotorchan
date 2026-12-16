@@ -8,8 +8,11 @@ from robotorchan.models import create_model
 from robotorchan.optim.dispatch import optimize_acqf
 from robotorchan.physics import (
     ExternalPhysicsEnsemble,
+    GaussianCalibration,
     PhysicalCovarianceKernel,
     PhysicsMean,
+    calibration_laplace,
+    fit_calibration_map,
     make_physics_transforms,
 )
 
@@ -72,3 +75,58 @@ def test_external_physical_prior_affine_coordinates_and_native_decisions():
     assert candidate.shape == (1, 1)
     assert ((candidate >= 10) & (candidate <= 22)).all()
     assert torch.isfinite(value).all()
+
+
+def test_calibration_uncertainty_to_external_physical_gp():
+    # Infer a physical slope from a calibration set independent of GP training.
+    x = torch.tensor([[0.2], [0.4], [0.8]], dtype=torch.double)
+    y = 2 * x.squeeze(-1)
+    noise = 0.04
+
+    def physical(u, theta):
+        return theta[0] * u.squeeze(-1)
+
+    def discrepancy(a, b, theta):
+        return a.new_zeros((a.shape[0], b.shape[0]))
+
+    problem = GaussianCalibration(
+        x, y, physical, discrepancy, noise, lambda theta: -0.5 * theta.square().sum()
+    )
+    result = fit_calibration_map(problem, x.new_zeros(1))
+    distribution = calibration_laplace(problem, result.mode)
+    precision = 1 + x.square().sum() / noise
+    expected_mean = (x.squeeze(-1) * y).sum() / noise / precision
+    torch.testing.assert_close(result.mode.squeeze(), expected_mean, atol=1e-5, rtol=1e-5)
+    torch.testing.assert_close(distribution.variance.squeeze(), precision.reciprocal())
+
+    # Three deterministic members reproduce the unbiased sample covariance.
+    # This is a moment construction, not independent posterior sampling.
+    slopes = distribution.mean + distribution.variance.sqrt() * x.new_tensor([-1.0, 0.0, 1.0])
+
+    def predict(u):
+        return u.unsqueeze(-3) * slopes.reshape(3, 1, 1)
+
+    external = ExternalPhysicsEnsemble(predict)
+    query = x.new_tensor([[0.3], [0.9]])
+    torch.testing.assert_close(
+        external.physical_mean(query), expected_mean * query.squeeze(-1), atol=1e-5, rtol=1e-5
+    )
+    torch.testing.assert_close(
+        external.physical_covariance(query, query), query @ query.mT / precision
+    )
+
+    train_x = x.new_tensor([[0.1], [0.6]])
+    train_y = 2 * train_x + 0.03 * train_x.sin()
+    gp = create_model(
+        "SingleTaskGP",
+        train_X=train_x,
+        train_Y=train_y,
+        train_Yvar=torch.full_like(train_y, noise),
+        mean_module=PhysicsMean(external.physical_mean),
+        covar_module=PhysicalCovarianceKernel(external.physical_covariance) + RBFKernel(),
+        outcome_transform=None,
+    ).eval()
+    prior = gp.covar_module(query).to_dense().diagonal()
+    posterior = gp.posterior(query)
+    assert torch.isfinite(posterior.mean).all()
+    assert (posterior.variance.squeeze(-1) < prior).all()
