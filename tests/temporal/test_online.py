@@ -12,7 +12,11 @@ from robotorchan.models.temporal.weighted_variational import (
     fit_temporal_weighted_svgp,
 )
 from robotorchan.temporal.kalman import kalman_filter
-from robotorchan.temporal.online import temporal_forgetting_weights, temporal_window_indices
+from robotorchan.temporal.online import (
+    temporal_forgetting_weights,
+    temporal_window_indices,
+    weighted_observation_variance,
+)
 from robotorchan.temporal.state_space import matern_state_space
 
 
@@ -288,3 +292,18 @@ def test_streaming_zero_observation_weight():
     streaming.append_observations(x[4:], y[4:], weights=x.new_zeros(4))
     torch.testing.assert_close(streaming.precision, precision)
     torch.testing.assert_close(streaming.natural_mean, natural_mean)
+
+
+def test_weighted_observation_variance_is_model_independent():
+    variance = torch.tensor([[0.02, 0.04], [0.03, 0.06]], dtype=torch.double)
+    weights = variance.new_tensor([0.5, 1.0])
+    torch.testing.assert_close(
+        weighted_observation_variance(variance, weights),
+        variance.new_tensor([[0.04, 0.08], [0.03, 0.06]]),
+    )
+    with pytest.raises(ValueError, match="positive and finite"):
+        weighted_observation_variance(variance, weights.new_tensor([0.0, 1.0]))
+    with pytest.raises(ValueError, match="aligned"):
+        weighted_observation_variance(variance, weights.float())
+    with pytest.raises(ValueError, match="positive and finite"):
+        weighted_observation_variance(-variance, weights)

@@ -1,5 +1,7 @@
 """Independent temporal outcome GPs for native multiobjective acquisitions."""
 
+from copy import deepcopy
+
 import torch
 from botorch.models import ModelListGP
 from torch import Tensor
@@ -21,6 +23,8 @@ def make_dynamic_model_list(
     share the row-availability schedule. Partially observed or independently
     arriving outcomes require a different data contract. No cross-output
     covariance is inferred. Fit each member with its existing fit method.
+    Supplied mean, covariance and outcome-transform modules are copied per
+    output to preserve independence; kernel factories must build fresh modules.
     """
     if train_Y.ndim != 2 or train_Y.shape[0] != len(train_X) or train_Y.shape[1] < 2:
         raise ValueError("Expected at least two aligned outcome columns")
@@ -37,7 +41,10 @@ def make_dynamic_model_list(
                 train_Y[:, i : i + 1],
                 decision_time=decision_time,
                 train_Yvar=None if train_Yvar is None else train_Yvar[:, i : i + 1],
-                **history_options,
+                **{
+                    key: deepcopy(value) if isinstance(value, torch.nn.Module) else value
+                    for key, value in history_options.items()
+                },
             )
             for i in range(train_Y.shape[1])
         )

@@ -6,7 +6,11 @@ from gpytorch.means import Mean
 from torch import Tensor
 
 from robotorchan.models.standard.single_task import MixedSingleTaskGP, SingleTaskGP
-from robotorchan.temporal.online import temporal_forgetting_weights, temporal_window_indices
+from robotorchan.temporal.online import (
+    temporal_forgetting_weights,
+    temporal_window_indices,
+    weighted_observation_variance,
+)
 
 
 def make_temporal_weighted_gp(
@@ -52,9 +56,7 @@ def make_temporal_weighted_gp(
     X, Y, Yvar = train_X[indices], train_Y[indices], train_Yvar[indices]
     if not all(torch.isfinite(t).all() for t in (X, Y, Yvar)) or (Yvar <= 0).any():
         raise ValueError("Retained observations and positive variances must be finite")
-    effective_noise = Yvar / weights[indices, None]
-    if not torch.isfinite(effective_noise).all():
-        raise ValueError("Effective noise overflow; check variance and minimum weight")
+    effective_noise = weighted_observation_variance(Yvar, weights[indices])
     if cat_dims:
         if covar_module is not None:
             raise ValueError("Mixed inputs use the native mixed covariance")

@@ -1,8 +1,10 @@
 import pytest
 import torch
 from botorch.sampling.normal import SobolQMCNormalSampler
+from gpytorch.kernels import RBFKernel, ScaleKernel
 
 from robotorchan.acquisition.dynamic import dynamic_reference_value, make_dynamic_acquisition
+from robotorchan.models.standard.single_task import MixedSingleTaskGP, SingleTaskGP
 from robotorchan.models.temporal.dynamic import make_dynamic_gp
 from robotorchan.optim.constraints.contracts import CandidateConstraints
 from robotorchan.optim.domains.variable_space import MixedVariableSpace
@@ -169,3 +171,82 @@ def test_dynamic_loop_trust_region_delayed_restart(method, mixed):
     assert (distance <= 0.1 + 1e-8).all()
     if mixed:
         assert (result.candidates[:, :, 3] == result.candidates[:, :, 3].round()).all()
+
+
+@pytest.mark.parametrize("mixed", [False, True])
+@pytest.mark.parametrize("discount", [False, True])
+def test_dynamic_gp_custom_covariance_matches_native_composition(mixed, discount):
+    X = torch.tensor(
+        [[0.8, 0.1], [0.2, 0.4], [0.5, 0.8], [0.5, 0.2], [0.0, 0.3]],
+        dtype=torch.double,
+    )
+    if mixed:
+        X = torch.cat((X, X.new_tensor([[0], [1], [0], [1], [0]])), dim=-1)
+    Y = X[:, 1:2].clone()
+    Y[0] = torch.nan
+    available = X.new_tensor([0.9, 0.2, 0.7, 0.5, 0.0])
+    variance = torch.full_like(Y, 0.02)
+    rows = [1, 3] if discount else [4, 1, 3]
+    half_life = 0.025 if discount else None
+    expected_noise = variance[rows]
+    if discount:
+        expected_noise = expected_noise / torch.exp2(-(0.6 - X[rows, :1]) / half_life)
+
+    def continuous_kernel(batch_shape, ard_num_dims, active_dims):
+        return RBFKernel(
+            batch_shape=batch_shape, ard_num_dims=ard_num_dims, active_dims=active_dims
+        )
+
+    if mixed:
+        options = {"cat_dims": [2], "cont_kernel_factory": continuous_kernel}
+        direct = MixedSingleTaskGP(
+            X[rows], Y[rows], train_Yvar=expected_noise, outcome_transform=None, **options
+        )
+    else:
+        covariance = ScaleKernel(RBFKernel(ard_num_dims=2)).to(X)
+        options = {"covar_module": covariance}
+        direct = SingleTaskGP(
+            X[rows],
+            Y[rows],
+            train_Yvar=expected_noise,
+            covar_module=ScaleKernel(RBFKernel(ard_num_dims=2)).to(X),
+            outcome_transform=None,
+        )
+    model = make_dynamic_gp(
+        X,
+        Y,
+        decision_time=0.6,
+        available_times=available,
+        train_Yvar=variance,
+        half_life=half_life,
+        outcome_transform=None,
+        **options,
+    )
+    assert type(model) is type(direct)
+    torch.testing.assert_close(model.raw_train_X, X[rows])
+    torch.testing.assert_close(model.raw_train_Yvar, expected_noise)
+    if not mixed:
+        assert model.covar_module is covariance
+    model.eval()
+    direct.eval()
+    query = X[[1, 3]]
+    torch.testing.assert_close(model.posterior(query).mean, direct.posterior(query).mean)
+    torch.testing.assert_close(
+        model.posterior(query).mvn.covariance_matrix,
+        direct.posterior(query).mvn.covariance_matrix,
+    )
+
+
+def test_dynamic_gp_rejects_incompatible_covariance_options():
+    X = torch.tensor([[0.0, 0.0], [0.3, 1.0]], dtype=torch.double)
+    with pytest.raises(ValueError, match="cont_kernel_factory"):
+        make_dynamic_gp(
+            X, X[:, :1], decision_time=0.4, cat_dims=[1], covar_module=RBFKernel()
+        )
+    with pytest.raises(ValueError, match="requires categorical dimensions"):
+        make_dynamic_gp(
+            X,
+            X[:, :1],
+            decision_time=0.4,
+            cont_kernel_factory=lambda *args: RBFKernel(),
+        )

@@ -14,6 +14,42 @@ make_dynamic_gp に初期観測と decision_time、time_lengthscale を渡し、
 
 候補は全入力座標を含む。第0列は0.5に固定され、第1列のみ探索される。EI を使う場合は同時刻の reference_X または明示した best_f を指定する。q>1 では共同獲得関数を用いる。TS は select_dynamic_thompson_candidates で有限候補集合から選択する。
 
+### GPの構成を自分で指定する場合
+
+`make_dynamic_gp` は新規GPクラスではなく、到着済みの履歴を選び、
+既存の SingleTaskGP / MixedSingleTaskGP を構築する入口である。
+連続入力では `covar_module`、混合入力ではネイティブの
+`cont_kernel_factory` を指定できる。既定の空間×OU共分散は維持し、
+`time_lengthscale` はその既定共分散の初期値にのみ使用する。
+混合モデルや明示した共分散の時間尺度はそのカーネル側で設定する。
+
+構築関数を介さず、履歴選択と観測分散の変換を独立に使用することもできる。
+既知の正の物理観測分散を持つ連続入力の例：
+
+```python
+from robotorchan.models import SingleTaskGP
+from robotorchan.temporal.dynamic_history import select_dynamic_history
+from robotorchan.temporal.online import weighted_observation_variance
+
+history = select_dynamic_history(
+    train_X[:, 0], decision_time=0.6, half_life=0.2
+)
+keep = history.weights >= 1e-6
+rows = history.indices[keep]
+if not len(rows):
+    raise ValueError("No retained observations")
+noise = weighted_observation_variance(train_Yvar[rows], history.weights[keep])
+model = SingleTaskGP(
+    train_X[rows], train_Y[rows], train_Yvar=noise, outcome_transform=None
+)
+model.fit()
+```
+
+この例では標準GPの共分散を使用しており、Dynamic GPの既定の
+空間×OU共分散と同じとは限らない。必要なら `covar_module` を渡す。
+未到着観測は `available_times` で除外する。
+有効学習分散と将来の物理観測分散は区別する。
+
 ## 3. 逐次ループと遅延
 
 run_dynamic_bo に初期観測、bounds、意思決定・評価時刻、目的関数コールバックを渡す。例えば available_times を評価時刻+0.15、method=ei、retention=window、window_size=12、q=2 とすると、遅延付きバッチ最適化になる。実行例は Notebook 81 の第3節を参照する。

@@ -275,3 +275,18 @@ Keep existing callable identity and compatibility. BoTorch-first is a
 principle of reuse and interoperability, not mandatory API spelling.
 This inventory is a starting classification, not an exhaustive function-level
 audit of all public make_* utilities; follow-up reviews must inspect code.
+
+### Dynamic and weighted GP composition follow-up
+
+Dynamic history already returns selected indices and weights. The previous
+Dynamic GP called the weighted GP builder after selection, causing a second
+history window and weight computation. Reuse the selected rows and weights;
+share only the fixed-noise power-likelihood transformation. Preserve the
+minimum weight, arrival rules, stable ordering, untransformed likelihood,
+and existing continuous and mixed return types. Expose native covariance
+customization through covar_module or cont_kernel_factory; the default
+continuous time_lengthscale does not parameterize the native mixed kernel.
+Independent model-list children must not share supplied mutable kernel,
+mean or outcome transform modules. Retain the existing builders because
+history and covariance assembly are substantive, not mere forwarding.
+Document independent tensor preprocessing plus native GP construction.
