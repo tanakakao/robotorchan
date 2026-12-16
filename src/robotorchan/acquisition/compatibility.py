@@ -6,7 +6,7 @@ from enum import StrEnum
 from robotorchan.acquisition.capabilities import AcquisitionTarget, PosteriorRequirement
 from robotorchan.acquisition.registry import ACQUISITION_REGISTRY
 from robotorchan.models.capabilities import ModelCapabilities, TaskType
-from robotorchan.models.classification.registry import CLASSIFICATION_MODEL_REGISTRY
+from robotorchan.models.classification.registry import get_classification_model_entry
 from robotorchan.models.registry import MODEL_REGISTRY
 
 
@@ -121,11 +121,11 @@ def check_model_acquisition_compatibility(
     *,
     multi_output: bool | None = None,
 ) -> CompatibilityResult:
-    """Check registry metadata, optionally resolving configurable GP output count."""
-    entry = CLASSIFICATION_MODEL_REGISTRY.get(model_name)
-    model_capabilities = (
-        MODEL_REGISTRY[model_name].capabilities if entry is None else entry.capabilities
-    )
+    """Check registry metadata by model name or ID, optionally resolving GP output count."""
+    if model_name in MODEL_REGISTRY:
+        model_capabilities = MODEL_REGISTRY[model_name].capabilities
+    else:
+        model_capabilities = get_classification_model_entry(model_name).capabilities
     if model_name in ("SingleTaskGP", "MixedSingleTaskGP"):
         # These native models can be constructed with one or multiple outputs.
         # Preserve the historical scalar default when no problem is supplied.
