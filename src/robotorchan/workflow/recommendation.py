@@ -8,7 +8,7 @@ from robotorchan.acquisition.capabilities import AcquisitionPurpose
 from robotorchan.acquisition.compatibility import (
     check_model_acquisition_compatibility,
 )
-from robotorchan.acquisition.factory import get_acquisition_class, list_acquisitions
+from robotorchan.acquisition.factory import get_acquisition_constructor, list_acquisitions
 from robotorchan.acquisition.optimizer_compatibility import (
     CandidateOptimizer,
     check_acquisition_optimizer_compatibility,
@@ -328,21 +328,8 @@ class WorkflowRecommendation:
         original signatures. None means introspection is unavailable.
         """
         models = import_module("robotorchan.models")
-        from robotorchan.acquisition.factory import (
-            get_acquisition_builder,
-            list_acquisition_builders,
-        )
-
-        model_constructor = (
-            models.get_model_builder(self.model_name)
-            if self.model_name in models.list_model_builders()
-            else models.get_model_class(self.model_name)
-        )
-        acquisition_constructor = (
-            get_acquisition_builder(self.acquisition_name)
-            if self.acquisition_name in list_acquisition_builders()
-            else get_acquisition_class(self.acquisition_name)
-        )
+        model_constructor = models.get_model_constructor(self.model_name)
+        acquisition_constructor = get_acquisition_constructor(self.acquisition_name)
         result = {
             "model": _required_parameters(model_constructor),
             "acquisition": _required_parameters(acquisition_constructor),
@@ -395,11 +382,11 @@ def recommend(
                 optimizer = "optimize_acqf_at_time"
     if model == "auto":
         models = import_module("robotorchan.models")
-        model_names = models.list_models()
+        model_names = models.list_models(include_builders=True)
     else:
         model_names = (model,) if model is not None else select_compatible_models(spec)
     if acquisition == "auto":
-        acquisition_names = list_acquisitions()
+        acquisition_names = list_acquisitions(include_builders=True)
     elif acquisition is None:
         acquisition_names = (
             ("ForecastAwareAcquisition",) if spec.forecast_context else tuple(ACQUISITION_REGISTRY)

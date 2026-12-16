@@ -239,3 +239,39 @@ performance remain outstanding. No confirmed critical numerical defect is
 claimed. No files are removed or APIs modified. Phase 2 starts with Q01–Q03 and Q11 policy
 and regression tests, using one coherent patch rather than a separate PR for
 every function. Confirm current main and open changes before implementation.
+
+## Phase 3 follow-up: builder roles and constructor discovery
+
+The 11 registered model builders and 10 registered acquisition builders are
+not all forwarding aliases. Initial classification from registry contracts
+and representative source inspection:
+
+| Registered builder(s) | Role and design question |
+| --- | --- |
+| make_dynamic_gp, make_temporal_weighted_gp, make_temporal_local_gp | History/noise policy plus GP assembly; expose reusable components and investigate overlapping history handling. |
+| make_dynamic_model_list, make_temporal_decoupled_model, make_temporal_heterogeneous_model | Output-specific model assembly; preserve genuine output/history semantics. |
+| make_temporal_binary_graph_gp, make_temporal_ski_gp, make_temporal_svgp, make_temporal_multioutput_svgp | Structured kernel or approximation recipes; assess overlap with existing native constructors and class names. |
+| make_multioutput_streaming_gp | Fitted-member conversion; not a generic unfitted constructor. |
+| make_calibration_information_gain, make_particle_calibration_information_gain, make_model_discrimination_information_gain | Mathematical transformation of external posterior or hypotheses; not mere name forwarding. |
+| make_colabo_acquisition | Path sampling and extrema optimization; significant method construction. |
+| make_pibo_acquisition | Iteration-dependent weighting of a supplied native acquisition; composition rather than an independent posterior. |
+| make_dynamic_acquisition, make_temporal_classification_acquisition | Select and configure existing analytic/MC utility by method and q; assess whether generic selection is sufficient. |
+| make_forecast_logei, make_temporal_logehvi, make_forecast_logehvi | Target-time reference/partition and scenario composition; retain mathematical contracts. |
+
+Initial implementation: resolve the original constructor consistently in
+factory, Study and recommendation introspection. Preserve concrete-class
+list and lookup defaults; offer complete discovery including registered
+builders and classify builders in the explicit auto/inventory workflows.
+Prior-guided BO builders are not inherently temporal; classify their
+verified scalar non-temporal contract conditionally. Do not claim general
+support for arbitrary builder combinations or automatic initialization.
+
+Naming is a separate decision: method importance is independent of whether
+implementation uses a class, function, or composition. Compare existing
+scientific method names, collisions (e.g. TemporalBinaryGraphGP already
+exists), actual returned types, signatures, usage, and maintenance cost.
+Do not bulk rename make_* or create classes solely to look like models.
+Keep existing callable identity and compatibility. BoTorch-first is a
+principle of reuse and interoperability, not mandatory API spelling.
+This inventory is a starting classification, not an exhaustive function-level
+audit of all public make_* utilities; follow-up reviews must inspect code.

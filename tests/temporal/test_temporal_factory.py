@@ -15,6 +15,7 @@ from robotorchan.acquisition.factory import (
     get_acquisition_builder,
     get_acquisition_builder_registry_entry,
     get_acquisition_class,
+    get_acquisition_constructor,
     list_acquisition_builders,
     list_acquisitions,
 )
@@ -26,6 +27,7 @@ from robotorchan.models import (
     create_model,
     get_model_builder,
     get_model_class,
+    get_model_constructor,
     list_model_builders,
     list_models,
 )
@@ -686,3 +688,20 @@ def test_static_problem_rejects_temporal_builders():
         spec, model="make_dynamic_gp", acquisition="make_dynamic_acquisition"
     )
     assert result.status is SelectionStatus.INCOMPATIBLE
+
+
+def test_all_factory_constructors_are_discoverable_without_changing_class_lists():
+    assert set(list_models(include_builders=True)) == set(list_models()) | set(
+        list_model_builders()
+    )
+    assert set(list_acquisitions(include_builders=True)) == set(list_acquisitions()) | set(
+        list_acquisition_builders()
+    )
+    for name in list_models():
+        assert get_model_constructor(name) is get_model_class(name)
+    for name in list_model_builders():
+        assert get_model_constructor(name) is get_model_builder(name)
+    for name in list_acquisitions():
+        assert get_acquisition_constructor(name) is get_acquisition_class(name)
+    for name in list_acquisition_builders():
+        assert get_acquisition_constructor(name) is get_acquisition_builder(name)

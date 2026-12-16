@@ -353,6 +353,14 @@ Studyは単目的のスカラー観測を対象とし、すべてのFactory構�
 
 Factoryの識別子は位置引数で渡します。モデル固有の引数は元のコンストラクタへ渡されます。
 公開名一覧には登録IDとクラス名の両方が含まれる場合があります。
+`list_models(include_builders=True)` と `list_acquisitions(include_builders=True)` は
+Factoryで利用可能な登録済みBuilder名も含めます。既定の一覧と `get_*_class` はクラス専用です。
+`get_model_constructor(name)` / `get_acquisition_constructor(name)` は元のクラスまたは
+Builderを返すため、引数シグネチャの確認や独自の実行フローで再利用できます。
+Factory、Study、Recommendationの引数検査はこの同じ解決処理を使用します。
+`evaluate_components` と `recommend(..., model="auto", acquisition="auto")` はBuilderも対象にします。
+Builderの適合性は引数依存であり、conditionalは実行保証を意味しません。
+Studyが自動的に供給する引数以外は利用者が明示し、専用の複合評価契約は専用APIを使います。
 `required_arguments()` は必要な引数名を調べるもので、値を自動決定しません。
 専用の因果・安全・多目的ベクトル探索などは固有APIの契約を維持します。
 

@@ -13,7 +13,8 @@ from botorch.acquisition.logei import qLogExpectedImprovement
 from torch import Tensor
 from torch.quasirandom import SobolEngine
 
-from robotorchan.acquisition.factory import get_acquisition_class
+from robotorchan.acquisition.dynamic import make_dynamic_acquisition
+from robotorchan.acquisition.factory import get_acquisition_constructor
 from robotorchan.models.standard.single_task import MixedSingleTaskGP, SingleTaskGP
 from robotorchan.optim.base import SearchStrategy
 from robotorchan.optim.capabilities import OPTIMIZER_CAPABILITIES
@@ -59,13 +60,9 @@ class CandidateGenerator:
             )
         if isinstance(model, str):
             models = import_module("robotorchan.models")
-            model = (
-                models.get_model_builder(model)
-                if model in models.list_model_builders()
-                else models.get_model_class(model)
-            )
+            model = models.get_model_constructor(model)
         if isinstance(acquisition, str):
-            acquisition = get_acquisition_class(acquisition)
+            acquisition = get_acquisition_constructor(acquisition)
         if not callable(model) or not callable(acquisition):
             raise TypeError("model and acquisition must be registered names or callable.")
         if not isinstance(optimizer, (str, SearchStrategy)):
@@ -202,7 +199,16 @@ class CandidateGenerator:
             parameters = signature(self.acquisition).parameters
             if "model" in parameters:
                 kwargs.setdefault("model", model)
-            if "best_f" in parameters and "best_f" not in kwargs:
+            needs_threshold = "best_f" in parameters and "best_f" not in kwargs
+            if self.acquisition is make_dynamic_acquisition:
+                if kwargs.setdefault("q", q) != q:
+                    raise ValueError("Dynamic acquisition q must match Study batch size.")
+                needs_threshold = (
+                    needs_threshold
+                    and kwargs.get("method", "ucb") == "ei"
+                    and kwargs.get("reference_X") is None
+                )
+            if needs_threshold:
                 if decision_time is None:
                     kwargs["best_f"] = train_y.max().item()
                 else:

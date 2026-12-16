@@ -62,8 +62,8 @@ def evaluate_components(spec: ProblemSpec) -> ComponentSelections:
 
     return evaluate_component_inventory(
         spec,
-        models=list_models(),
-        acquisitions=list_acquisitions(),
+        models=list_models(include_builders=True),
+        acquisitions=list_acquisitions(include_builders=True),
         optimizers=list_optimizers(),
         search_strategies=list_search_strategies(),
     )

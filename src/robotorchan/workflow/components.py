@@ -436,6 +436,22 @@ def _acquisition_builder(spec: ProblemSpec, name: str) -> ComponentSelection | N
         if spec.constrained:
             reasons.append("requires explicit outcome constraint handling")
         return _result(name, reasons, entry.limitations)
+    if name in ("make_colabo_acquisition", "make_pibo_acquisition"):
+        if spec.purpose.value != "bayesian_optimization":
+            reasons.append("requires Bayesian optimization")
+        if spec.observation_kind is not ObservationKind.REGRESSION:
+            reasons.append("requires a scalar regression acquisition")
+        if spec.output_type is OutputType.MULTI or spec.objective_type is ObjectiveType.MULTI:
+            reasons.append("requires scalar output and objective")
+        if spec.temporal or spec.decoupled or spec.preference or spec.constrained:
+            reasons.append("no verified specialized evaluation contract")
+        if name == "make_colabo_acquisition" and (
+            spec.input_type is not InputType.CONTINUOUS or spec.candidate_constrained
+        ):
+            reasons.append("requires continuous box path optimization")
+        return _result(
+            name, reasons, (*entry.limitations, "validate the supplied base model or acquisition")
+        )
     classification = name == "make_temporal_classification_acquisition"
     multi = name in ("make_temporal_logehvi", "make_forecast_logehvi")
     forecast = name in ("make_forecast_logei", "make_forecast_logehvi")
