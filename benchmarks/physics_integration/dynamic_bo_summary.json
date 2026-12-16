@@ -1,0 +1,386 @@
+[
+  {
+    "scenario": "aligned",
+    "method": "dynamic_bo",
+    "n_seeds": 5,
+    "metrics": {
+      "cumulative_regret": {
+        "mean": 1.6005996843025387,
+        "sd": 0.2386619657255799,
+        "paired_mean_delta": 0,
+        "paired_sd_delta": 0
+      },
+      "mean_dynamic_regret": {
+        "mean": 0.20007496053781734,
+        "sd": 0.029832745715697488,
+        "paired_mean_delta": 0,
+        "paired_sd_delta": 0
+      },
+      "final_dynamic_regret": {
+        "mean": 0.20273725406004633,
+        "sd": 0.26102934818911333,
+        "paired_mean_delta": 0,
+        "paired_sd_delta": 0
+      },
+      "seconds": {
+        "mean": 0.08263076780000063,
+        "sd": 0.09981652688795395,
+        "paired_mean_delta": 0,
+        "paired_sd_delta": 0
+      }
+    },
+    "delay": 0
+  },
+  {
+    "scenario": "aligned",
+    "method": "physical_dynamic_bo",
+    "n_seeds": 5,
+    "metrics": {
+      "cumulative_regret": {
+        "mean": 0.1451720185434218,
+        "sd": 0.017112225781520427,
+        "paired_mean_delta": -1.455427665759117,
+        "paired_sd_delta": 0.22961152023534576
+      },
+      "mean_dynamic_regret": {
+        "mean": 0.018146502317927724,
+        "sd": 0.0021390282226900533,
+        "paired_mean_delta": -0.18192845821988962,
+        "paired_sd_delta": 0.02870144002941822
+      },
+      "final_dynamic_regret": {
+        "mean": 0.028853850211495752,
+        "sd": 0.02521190489021736,
+        "paired_mean_delta": -0.17388340384855058,
+        "paired_sd_delta": 0.2757052930728226
+      },
+      "seconds": {
+        "mean": 0.03857646600000066,
+        "sd": 0.004115122600503679,
+        "paired_mean_delta": -0.04405430179999996,
+        "paired_sd_delta": 0.10211613384553632
+      }
+    },
+    "delay": 0
+  },
+  {
+    "scenario": "biased",
+    "method": "dynamic_bo",
+    "n_seeds": 5,
+    "metrics": {
+      "cumulative_regret": {
+        "mean": 1.6005996843025387,
+        "sd": 0.2386619657255799,
+        "paired_mean_delta": 0,
+        "paired_sd_delta": 0
+      },
+      "mean_dynamic_regret": {
+        "mean": 0.20007496053781734,
+        "sd": 0.029832745715697488,
+        "paired_mean_delta": 0,
+        "paired_sd_delta": 0
+      },
+      "final_dynamic_regret": {
+        "mean": 0.20273725406004633,
+        "sd": 0.26102934818911333,
+        "paired_mean_delta": 0,
+        "paired_sd_delta": 0
+      },
+      "seconds": {
+        "mean": 0.037233019600000715,
+        "sd": 0.0005145939363467659,
+        "paired_mean_delta": 0,
+        "paired_sd_delta": 0
+      }
+    },
+    "delay": 0
+  },
+  {
+    "scenario": "biased",
+    "method": "physical_dynamic_bo",
+    "n_seeds": 5,
+    "metrics": {
+      "cumulative_regret": {
+        "mean": 0.220787158324414,
+        "sd": 0.017090049646570345,
+        "paired_mean_delta": -1.3798125259781249,
+        "paired_sd_delta": 0.22839002173082049
+      },
+      "mean_dynamic_regret": {
+        "mean": 0.02759839479055175,
+        "sd": 0.002136256205821293,
+        "paired_mean_delta": -0.1724765657472656,
+        "paired_sd_delta": 0.02854875271635256
+      },
+      "final_dynamic_regret": {
+        "mean": 0.02475807202014725,
+        "sd": 0.03577718027143879,
+        "paired_mean_delta": -0.17797918203989907,
+        "paired_sd_delta": 0.25158839166697483
+      },
+      "seconds": {
+        "mean": 0.03896670459999996,
+        "sd": 0.0007738719791875061,
+        "paired_mean_delta": 0.001733684999999241,
+        "paired_sd_delta": 0.0008977562308229041
+      }
+    },
+    "delay": 0
+  },
+  {
+    "scenario": "opposite",
+    "method": "dynamic_bo",
+    "n_seeds": 5,
+    "metrics": {
+      "cumulative_regret": {
+        "mean": 1.6005996843025387,
+        "sd": 0.2386619657255799,
+        "paired_mean_delta": 0,
+        "paired_sd_delta": 0
+      },
+      "mean_dynamic_regret": {
+        "mean": 0.20007496053781734,
+        "sd": 0.029832745715697488,
+        "paired_mean_delta": 0,
+        "paired_sd_delta": 0
+      },
+      "final_dynamic_regret": {
+        "mean": 0.20273725406004633,
+        "sd": 0.26102934818911333,
+        "paired_mean_delta": 0,
+        "paired_sd_delta": 0
+      },
+      "seconds": {
+        "mean": 0.03720591079999878,
+        "sd": 0.0006465485278000292,
+        "paired_mean_delta": 0,
+        "paired_sd_delta": 0
+      }
+    },
+    "delay": 0
+  },
+  {
+    "scenario": "opposite",
+    "method": "physical_dynamic_bo",
+    "n_seeds": 5,
+    "metrics": {
+      "cumulative_regret": {
+        "mean": 1.0586773521315656,
+        "sd": 0.1356440486153706,
+        "paired_mean_delta": -0.5419223321709733,
+        "paired_sd_delta": 0.18863407685061642
+      },
+      "mean_dynamic_regret": {
+        "mean": 0.1323346690164457,
+        "sd": 0.016955506076921326,
+        "paired_mean_delta": -0.06774029152137166,
+        "paired_sd_delta": 0.023579259606327053
+      },
+      "final_dynamic_regret": {
+        "mean": 0.40260917643858485,
+        "sd": 0.20468705822952366,
+        "paired_mean_delta": 0.19987192237853849,
+        "paired_sd_delta": 0.28850341592130885
+      },
+      "seconds": {
+        "mean": 0.038601908600000456,
+        "sd": 0.000651234640769716,
+        "paired_mean_delta": 0.0013959978000016803,
+        "paired_sd_delta": 0.0009013924783442461
+      }
+    },
+    "delay": 0
+  },
+  {
+    "scenario": "aligned",
+    "method": "dynamic_bo",
+    "n_seeds": 5,
+    "metrics": {
+      "cumulative_regret": {
+        "mean": 1.8974818822453425,
+        "sd": 0.6499717664930839,
+        "paired_mean_delta": 0,
+        "paired_sd_delta": 0
+      },
+      "mean_dynamic_regret": {
+        "mean": 0.23718523528066782,
+        "sd": 0.08124647081163548,
+        "paired_mean_delta": 0,
+        "paired_sd_delta": 0
+      },
+      "final_dynamic_regret": {
+        "mean": 0.4362090007293739,
+        "sd": 0.3196943554773059,
+        "paired_mean_delta": 0,
+        "paired_sd_delta": 0
+      },
+      "seconds": {
+        "mean": 0.03655080179999857,
+        "sd": 0.0009540857215895801,
+        "paired_mean_delta": 0,
+        "paired_sd_delta": 0
+      }
+    },
+    "delay": 0.3
+  },
+  {
+    "scenario": "aligned",
+    "method": "physical_dynamic_bo",
+    "n_seeds": 5,
+    "metrics": {
+      "cumulative_regret": {
+        "mean": 0.06658884607889143,
+        "sd": 0.018637662309131244,
+        "paired_mean_delta": -1.830893036166451,
+        "paired_sd_delta": 0.638142012545624
+      },
+      "mean_dynamic_regret": {
+        "mean": 0.008323605759861429,
+        "sd": 0.0023297077886414055,
+        "paired_mean_delta": -0.22886162952080638,
+        "paired_sd_delta": 0.079767751568203
+      },
+      "final_dynamic_regret": {
+        "mean": 0,
+        "sd": 0,
+        "paired_mean_delta": -0.4362090007293739,
+        "paired_sd_delta": 0.3196943554773059
+      },
+      "seconds": {
+        "mean": 0.0381140906000013,
+        "sd": 0.0005975970540391676,
+        "paired_mean_delta": 0.0015632888000027378,
+        "paired_sd_delta": 0.0011986917134416497
+      }
+    },
+    "delay": 0.3
+  },
+  {
+    "scenario": "biased",
+    "method": "dynamic_bo",
+    "n_seeds": 5,
+    "metrics": {
+      "cumulative_regret": {
+        "mean": 1.8974818822453425,
+        "sd": 0.6499717664930839,
+        "paired_mean_delta": 0,
+        "paired_sd_delta": 0
+      },
+      "mean_dynamic_regret": {
+        "mean": 0.23718523528066782,
+        "sd": 0.08124647081163548,
+        "paired_mean_delta": 0,
+        "paired_sd_delta": 0
+      },
+      "final_dynamic_regret": {
+        "mean": 0.4362090007293739,
+        "sd": 0.3196943554773059,
+        "paired_mean_delta": 0,
+        "paired_sd_delta": 0
+      },
+      "seconds": {
+        "mean": 0.03713764219999973,
+        "sd": 0.0007578302325839902,
+        "paired_mean_delta": 0,
+        "paired_sd_delta": 0
+      }
+    },
+    "delay": 0.3
+  },
+  {
+    "scenario": "biased",
+    "method": "physical_dynamic_bo",
+    "n_seeds": 5,
+    "metrics": {
+      "cumulative_regret": {
+        "mean": 0.22929846034356682,
+        "sd": 0.021933779168762033,
+        "paired_mean_delta": -1.668183421901776,
+        "paired_sd_delta": 0.6474017917191308
+      },
+      "mean_dynamic_regret": {
+        "mean": 0.028662307542945853,
+        "sd": 0.002741722396095254,
+        "paired_mean_delta": -0.208522927737722,
+        "paired_sd_delta": 0.08092522396489135
+      },
+      "final_dynamic_regret": {
+        "mean": 0.045727147756066996,
+        "sd": 0,
+        "paired_mean_delta": -0.39048185297330695,
+        "paired_sd_delta": 0.3196943554773059
+      },
+      "seconds": {
+        "mean": 0.03837571560000015,
+        "sd": 0.0007138536402380645,
+        "paired_mean_delta": 0.0012380734000004168,
+        "paired_sd_delta": 0.0011901439723440111
+      }
+    },
+    "delay": 0.3
+  },
+  {
+    "scenario": "opposite",
+    "method": "dynamic_bo",
+    "n_seeds": 5,
+    "metrics": {
+      "cumulative_regret": {
+        "mean": 1.8974818822453425,
+        "sd": 0.6499717664930839,
+        "paired_mean_delta": 0,
+        "paired_sd_delta": 0
+      },
+      "mean_dynamic_regret": {
+        "mean": 0.23718523528066782,
+        "sd": 0.08124647081163548,
+        "paired_mean_delta": 0,
+        "paired_sd_delta": 0
+      },
+      "final_dynamic_regret": {
+        "mean": 0.4362090007293739,
+        "sd": 0.3196943554773059,
+        "paired_mean_delta": 0,
+        "paired_sd_delta": 0
+      },
+      "seconds": {
+        "mean": 0.03723921719999908,
+        "sd": 0.0005642739148060714,
+        "paired_mean_delta": 0,
+        "paired_sd_delta": 0
+      }
+    },
+    "delay": 0.3
+  },
+  {
+    "scenario": "opposite",
+    "method": "physical_dynamic_bo",
+    "n_seeds": 5,
+    "metrics": {
+      "cumulative_regret": {
+        "mean": 1.0887493452641723,
+        "sd": 0.04403009748608239,
+        "paired_mean_delta": -0.8087325369811703,
+        "paired_sd_delta": 0.6219183442113606
+      },
+      "mean_dynamic_regret": {
+        "mean": 0.13609366815802154,
+        "sd": 0.005503762185760298,
+        "paired_mean_delta": -0.10109156712264629,
+        "paired_sd_delta": 0.07773979302642008
+      },
+      "final_dynamic_regret": {
+        "mean": 0.42225589780057987,
+        "sd": 0,
+        "paired_mean_delta": -0.013953102928794047,
+        "paired_sd_delta": 0.3196943554773059
+      },
+      "seconds": {
+        "mean": 0.03798695199999998,
+        "sd": 0.0019321039579226118,
+        "paired_mean_delta": 0.0007477348000008988,
+        "paired_sd_delta": 0.0024165564860771887
+      }
+    },
+    "delay": 0.3
+  }
+]

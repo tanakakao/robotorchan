@@ -1,0 +1,101 @@
+{
+  "source_revision": "55e8bd9eea22aee2d141b24e337cd6431b788611",
+  "workflow_run": 49760042201,
+  "campaign_count": 16,
+  "record_count": 1191,
+  "campaigns": [
+    {
+      "name": "physics_discrepancy",
+      "records": 90,
+      "manifest": "benchmarks/surrogates/results/physics_discrepancy/manifest.json"
+    },
+    {
+      "name": "physics_kernels",
+      "records": 48,
+      "manifest": "benchmarks/surrogates/results/physics_kernels/manifest.json"
+    },
+    {
+      "name": "physics_derivatives",
+      "records": 252,
+      "manifest": "benchmarks/surrogates/results/physics_derivatives/manifest.json"
+    },
+    {
+      "name": "physics_operators",
+      "records": 90,
+      "manifest": "benchmarks/surrogates/results/physics_operators/manifest.json"
+    },
+    {
+      "name": "physics_calibration",
+      "records": 96,
+      "manifest": "benchmarks/surrogates/results/physics_calibration/manifest.json"
+    },
+    {
+      "name": "physics_multifidelity",
+      "records": 108,
+      "manifest": "benchmarks/surrogates/results/physics_multifidelity/manifest.json"
+    },
+    {
+      "name": "physics_symbolic",
+      "records": 90,
+      "manifest": "benchmarks/surrogates/results/physics_symbolic/manifest.json"
+    },
+    {
+      "name": "physics_temporal",
+      "records": 48,
+      "manifest": "benchmarks/surrogates/results/physics_temporal/manifest.json"
+    },
+    {
+      "name": "physics_temporal_dynamics",
+      "records": 27,
+      "manifest": "benchmarks/surrogates/results/physics_temporal_dynamics/manifest.json"
+    },
+    {
+      "name": "physics_external",
+      "records": 45,
+      "manifest": "benchmarks/surrogates/results/physics_external/manifest.json"
+    },
+    {
+      "name": "assimilation_domain",
+      "records": 72,
+      "workflow_run": 49760042201,
+      "job": 153292691335,
+      "summary": "benchmarks/physics_integration/assimilation_summary.csv"
+    },
+    {
+      "name": "bo",
+      "records": 75,
+      "workflow_run": 49760042201,
+      "job": 153292690762,
+      "summary": "benchmarks/physics_integration/bo_summary.json"
+    },
+    {
+      "name": "dynamic_bo",
+      "records": 60,
+      "workflow_run": 49760042201,
+      "job": 153292690929,
+      "summary": "benchmarks/physics_integration/dynamic_bo_summary.json"
+    },
+    {
+      "name": "mfbo",
+      "records": 20,
+      "workflow_run": 49760042201,
+      "job": 153292690840,
+      "summary": "benchmarks/physics_integration/mfbo_summary.json"
+    },
+    {
+      "name": "al",
+      "records": 60,
+      "workflow_run": 49760042201,
+      "job": 153292690762,
+      "summary": "benchmarks/physics_integration/al_summary.json"
+    },
+    {
+      "name": "decoupled_al",
+      "records": 10,
+      "workflow_run": 49760042201,
+      "job": 153292690762,
+      "summary": "benchmarks/physics_integration/decoupled_al_summary.json"
+    }
+  ],
+  "limitations": "Counts include repeated controls, regions and scenario rows, not independent experiments. BO/AL summaries copied from successful CI logs; raw records for these decision campaigns remain in artifacts. Timing is runner-dependent. No cross-campaign pooled performance statistic."
+}
