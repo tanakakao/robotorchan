@@ -646,7 +646,8 @@ trajectories, multi-fidelity structural constraints and native decisions.
 The first four integration tests passed CI run 49757297973 at revision
 b717a1eef43b8be90d55a981d20345428b9d10b3. A fifth test checks state
 reconstruction, sequential conditioning and fantasy predictions with
-fixed hyperparameters. Its CI result is pending. External Python callbacks
+fixed hyperparameters. It passed CI run 49760042201 at revision
+55e8bd9eea22aee2d141b24e337cd6431b788611. External Python callbacks
 and raw training data are constructor configuration, not an independently
 recoverable serialized model. The finite equality-conditioned moments in
 the fourth test are not themselves the posterior consumed by BO/AL.
@@ -661,3 +662,13 @@ CI-only BO, AL and assimilation evidence in the benchmark consolidation
 work package. Existing foundation through temporal notebooks 92–100
 provide the physics example baseline; additional decision examples are
 to be reconciled against their existing notebook coverage.
+
+
+### Phase 15 benchmark consolidation and documentation
+
+The [benchmark inventory](../../benchmarks/physics_integration/manifest.json)
+links 16 campaigns and 1,191 evaluation records, including repeated controls
+and evaluation regions. The count is not a count of independent experiments.
+The consolidated archive and analysis passed CI run 49763072393 at revision
+04d5011b392c90f6bd0f3af9d150cb738a6ab149. The learning map connects existing
+Theory, Guide and Notebook pages; no new standalone solver is implied.
