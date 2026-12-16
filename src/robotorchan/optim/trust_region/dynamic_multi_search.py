@@ -105,7 +105,10 @@ def propose_dynamic_multi_region(
         raise ValueError("Fixed coordinates outside bounds")
     structured = ()
     if variable_space is not None:
-        if not variable_space.matches_bounds(bounds) or time_dim not in variable_space.continuous_dims:
+        if (
+            not variable_space.matches_bounds(bounds)
+            or time_dim not in variable_space.continuous_dims
+        ):
             raise ValueError("Invalid variable space or time coordinate")
         variable_space.validate_fixed_features(dict(zip(fixed, values.tolist(), strict=True)))
         structured = variable_space.integer_dims + variable_space.categorical_dims
