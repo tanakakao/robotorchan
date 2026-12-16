@@ -39,7 +39,8 @@ def test_sequential_rgpe_rejects_out_of_bounds_observations():
         rgpe_sequential.propose_rgpe_candidate([], x, y, bounds)
 
 
-def test_sequential_rgpe_mixed_uses_discrete_optimizer(monkeypatch):
+@pytest.mark.parametrize("shortcut", [False, True])
+def test_sequential_rgpe_mixed_uses_discrete_optimizer(monkeypatch, shortcut):
     x = torch.tensor(
         [[0.0, 0.0], [0.5, 1.0], [1.0, 0.0], [0.2, 1.0]],
         dtype=torch.double,
@@ -47,6 +48,11 @@ def test_sequential_rgpe_mixed_uses_discrete_optimizer(monkeypatch):
     y = torch.tensor([[0.0], [1.0], [0.2], [0.7]], dtype=torch.double)
     bounds = torch.tensor([[0.0, 0.0], [1.0, 1.0]], dtype=torch.double)
     assignments = [{1: 0.0}, {1: 1.0}]
+    mixed = (
+        {"categorical_values": {1: [0.0, 1.0]}}
+        if shortcut
+        else {"cat_dims": [1], "fixed_features_list": assignments}
+    )
     monkeypatch.setattr(rgpe_sequential, "fit_gpytorch_mll", lambda *_: None)
     monkeypatch.setattr(
         rgpe_sequential,
@@ -62,7 +68,7 @@ def test_sequential_rgpe_mixed_uses_discrete_optimizer(monkeypatch):
 
     monkeypatch.setattr(rgpe_sequential, "optimize_acqf_mixed", fake_optimize)
     candidate, weights = rgpe_sequential.propose_rgpe_candidate(
-        [], x, y, bounds, cat_dims=[1], fixed_features_list=assignments, n_bootstrap=8
+        [], x, y, bounds, n_bootstrap=8, **mixed
     )
     assert torch.equal(candidate, x[1:2])
     assert torch.equal(weights, torch.ones(1, dtype=torch.double))

@@ -183,3 +183,51 @@ def enumerate_discrete_features(
             "Supply fixed_features_list, increase the limit, or choose another optimizer."
         )
     return [dict(zip(dims, map(float, values), strict=True)) for values in product(*choices)]
+
+
+def resolve_categorical_assignments(
+    bounds: Tensor,
+    *,
+    categorical_values: Mapping[int, Sequence[float]] | None = None,
+    cat_dims: Sequence[int] | None = None,
+    fixed_features_list: list[dict[int, float]] | None = None,
+    observations: Tensor | None = None,
+) -> tuple[list[int] | None, list[dict[int, float]] | None]:
+    """Resolve a categorical vocabulary or explicit joint assignments.
+
+    Preserve restricted joint assignments rather than expanding them to a
+    Cartesian product. The vocabulary shortcut uses the existing bounded
+    discrete enumeration. Observation membership is checked in its dtype.
+    """
+    if categorical_values is not None:
+        if cat_dims is not None or fixed_features_list is not None:
+            raise ValueError("Specify categorical_values or cat_dims and fixed_features_list.")
+        space = MixedVariableSpace(bounds, categorical_values=categorical_values)
+        if not space.categorical_dims:
+            raise ValueError("categorical_values must not be empty.")
+        cat_dims = sorted(space.categorical_dims)
+        fixed_features_list = enumerate_discrete_features(space)
+    if (cat_dims is None) != (fixed_features_list is None):
+        raise ValueError("cat_dims and fixed_features_list must be provided together")
+    if cat_dims is None:
+        return None, None
+    dims = list(cat_dims)
+    if not dims or len(set(dims)) != len(dims):
+        raise ValueError("cat_dims must contain unique categorical dimensions")
+    if any(type(dim) is not int or not 0 <= dim < bounds.shape[1] for dim in dims):
+        raise ValueError("cat_dims must be valid input dimensions")
+    if not fixed_features_list or any(
+        set(features) != set(dims) for features in fixed_features_list
+    ):
+        raise ValueError("fixed_features_list must specify every categorical dimension")
+    space = MixedVariableSpace(bounds)
+    for features in fixed_features_list:
+        space.validate_fixed_features(features)
+    if observations is not None:
+        assignments = observations.new_tensor(
+            [[features[dim] for dim in dims] for features in fixed_features_list]
+        )
+        matches = (observations[:, None, dims] == assignments).all(dim=-1)
+        if not matches.any(dim=-1).all():
+            raise ValueError("target_x contains unsupported categorical assignments")
+    return dims, fixed_features_list

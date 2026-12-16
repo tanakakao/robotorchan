@@ -414,3 +414,14 @@ The strict feature-index validator must preserve the existing tensor-like
 fidelity input contract. Accept scalar integer tensor elements without
 coercing floating or boolean tensors. Regression tests cover tensor vectors,
 negative indices, alias duplicates and rejection of noninteger types.
+
+### Transfer BO mixed-domain consistency
+
+RGPE and TAF candidate helpers share categorical assignment resolution,
+using the existing mixed-domain validation and bounded enumeration. The
+categorical_values shortcut determines both target GP categorical columns
+and the discrete optimizer assignments. Explicit legacy joint assignments
+remain supported without expanding restricted combinations. Validate finite
+bounds, assignment values and observed tuple membership before fitting;
+retain separate ranking-weight and acquisition mathematics. Regression
+coverage checks legacy and shortcut calls through both proposal paths.
