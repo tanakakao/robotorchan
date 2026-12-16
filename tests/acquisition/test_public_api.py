@@ -37,6 +37,7 @@ def test_acquisition_public_api_is_intentionally_small() -> None:
         "get_acquisition_builder",
         "get_acquisition_builder_registry_entry",
         "get_acquisition_class",
+        "get_acquisition_constructor",
         "get_acquisition_registry_entry",
         "list_acquisition_builders",
         "list_acquisitions",

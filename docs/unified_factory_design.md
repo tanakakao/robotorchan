@@ -8,8 +8,8 @@ BoTorch-first。既存クラスを直接生成し、暗黙の学習、引数破�
 
 | API | 配置 | 契約 |
 |---|---|---|
-| create_model, get_model_class, list_models | models | 正式登録名、クラス、Callable（生成のみ） |
-| create_acquisition, get_acquisition_class, list_acquisitions | acquisition | 既存クラスまたは生成関数。関数登録は class 取得の対象外と明示 |
+| create_model, get_model_class, get_model_constructor, list_models | models | 既存クラス・Builderの生成と元のCallable取得。class取得はクラス専用 |
+| create_acquisition, get_acquisition_class, get_acquisition_constructor, list_acquisitions | acquisition | 同じ名前解決契約。関数登録はclass取得の対象外 |
 | create_optimizer, list_optimizers | optim | optimize_acqf の設定済み Callable または既存専用 backend |
 | create_search_strategy, list_search_strategies | optim | 既存 strategy インスタンス |
 | check_compatibility | workflow | 既存互換性ルールの合成 |
@@ -18,6 +18,11 @@ BoTorch-first。既存クラスを直接生成し、暗黙の学習、引数破�
 | create_study | study | 既存 API 拡張、文字列指定と明示的 auto |
 
 Factory の名前指定とコンストラクタ引数は分離する（例: create_acquisition("qLogEI", model=model, best_f=best_f)）。識別子は positional-only を基本とし、model 等の固有引数と衝突させない。生成結果は元の型を保持する。未登録 Callable の生成可能性と capability 確認済みを区別する。optional dependency は既存遅延 import を尊重する。
+
+既定の `list_models()` / `list_acquisitions()` は既存のクラス一覧を維持し、
+`include_builders=True` で登録済みBuilderも列挙する。Factory・Study・Recommendationは
+同じコンストラクタ解決を再利用し、元のシグネチャとCallableの同一性を維持する。
+Builderの能力は引数に依存するため、登録名の発見可能性と適合性・実行可能性を区別する。
 
 ## 管理元と対象境界
 

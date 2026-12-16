@@ -32,6 +32,7 @@ def test_registry_covers_public_acquisition_classes() -> None:
         "get_acquisition_builder",
         "get_acquisition_builder_registry_entry",
         "get_acquisition_class",
+        "get_acquisition_constructor",
         "get_acquisition_registry_entry",
         "list_acquisition_builders",
         "list_acquisitions",
