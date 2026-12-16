@@ -33,9 +33,7 @@ def test_external_physical_prior_affine_coordinates_and_native_decisions():
         train_Y=y,
         train_Yvar=noise,
         mean_module=PhysicsMean(external.physical_mean, coordinates=coordinates),
-        covar_module=PhysicalCovarianceKernel(
-            external.physical_covariance, coordinates=coordinates
-        )
+        covar_module=PhysicalCovarianceKernel(external.physical_covariance, coordinates=coordinates)
         + residual,
         input_transform=input_transform,
         outcome_transform=outcome_transform,
