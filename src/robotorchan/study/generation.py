@@ -106,14 +106,14 @@ class CandidateGenerator:
     def _resolve_model_categories(self, expected: set[int]) -> None:
         supplied = self.model_kwargs.get("cat_dims", sorted(expected))
         d = len(self.space.bounds)
-        if (
-            not isinstance(supplied, (tuple, list))
-            or any(type(dim) is not int or not -d <= dim < d for dim in supplied)
-            or len(supplied) != len(expected)
-            or {dim % d for dim in supplied} != expected
-        ):
-            raise ValueError("cat_dims must match variable_space categorical dimensions.")
-        self.model_kwargs["cat_dims"] = [dim % d for dim in supplied]
+        message = "cat_dims must match variable_space categorical dimensions."
+        try:
+            normalized = normalize_feature_dims(supplied, d, name="cat_dims")
+        except (TypeError, ValueError) as error:
+            raise ValueError(message) from error
+        if set(normalized) != expected:
+            raise ValueError(message)
+        self.model_kwargs["cat_dims"] = list(normalized)
 
     def _resolve_model_category_values(self) -> None:
         domain = dict(self.variable_space.categorical_values)
