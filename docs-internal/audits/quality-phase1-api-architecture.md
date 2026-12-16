@@ -375,3 +375,19 @@ classifier signatures. Structural task indices, input transforms and
 learned embeddings require separate contracts; do not mechanically freeze
 all models with a discrete variable. This is an initial non-temporal audit,
 not a complete inspection of every surrogate and acquisition implementation.
+
+### Structural-index model audit
+
+Reuse one raw structural-ID validation in binary and multiclass/ordinal
+multitask, contextual and hierarchical kernels, nonstationary binary
+multitask and heavy-tail multitask regression. Fractional, nonfinite and
+negative IDs must fail before constructing an IndexKernel; do not round or
+truncate them. Preserve the max-ID-plus-one indexing and existing covariance
+and rank contracts. Default inducing locations are fixed for these indexed
+variational models, including inherited block-design classifiers. Expose
+explicit learning on direct constructors where previously implicit; this
+opt-in does not validate optimized IDs. Tests cover the actual fitted
+classification locations, robust regression defaults and invalid IDs.
+Exact mixed multitask and reduced mixed multitask already preserve structural
+columns outside continuous covariance/reduction. Pairwise GP uses native
+Laplace inference rather than variational inducing rows; no analogous change.

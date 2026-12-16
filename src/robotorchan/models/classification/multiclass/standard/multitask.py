@@ -11,7 +11,7 @@ from botorch.models.utils.gpytorch_modules import get_covar_module_with_dim_scal
 from gpytorch.kernels import IndexKernel, ProductKernel
 from torch import Tensor
 
-from robotorchan.models.base import normalize_feature_dims
+from robotorchan.models.base import indexed_feature_count, normalize_feature_dims
 from robotorchan.models.classification.multiclass.standard.single_task import (
     MulticlassSingleTaskGPClassifier,
 )
@@ -28,16 +28,7 @@ def _task_covar_module(
         raise ValueError("train_X must have shape [n, d] with long-format task IDs.")
     input_dim = train_X.shape[-1]
     resolved = normalize_feature_dims([task_feature], input_dim, name="task_feature")[0]
-    values = train_X[:, resolved]
-    if values.numel() == 0 or not torch.isfinite(values).all():
-        raise ValueError("task_feature must contain finite task identifiers.")
-    rounded = values.round()
-    if not torch.equal(values, rounded):
-        raise ValueError("task_feature values must be integer task identifiers.")
-    task_ids = rounded.to(dtype=torch.long)
-    if int(task_ids.min()) < 0:
-        raise ValueError("task_feature values must be non-negative.")
-    num_tasks = int(task_ids.max()) + 1
+    num_tasks = indexed_feature_count(train_X[:, resolved], name="task_feature")
     resolved_rank = 1 if rank is None else rank
     if not 1 <= resolved_rank <= num_tasks:
         raise ValueError("rank must be between 1 and the number of indexed tasks.")
@@ -68,9 +59,16 @@ class MultiTaskMulticlassGPClassifier(MulticlassSingleTaskGPClassifier):
         *,
         num_classes: int,
         rank: int | None = None,
+        learn_inducing_points: bool = False,
     ) -> None:
         kernel, task_dim, num_tasks, resolved_rank = _task_covar_module(train_X, task_feature, rank)
-        super().__init__(train_X, train_Y, num_classes=num_classes, covar_module=kernel)
+        super().__init__(
+            train_X,
+            train_Y,
+            num_classes=num_classes,
+            covar_module=kernel,
+            learn_inducing_points=learn_inducing_points,
+        )
         self.task_feature = task_dim
         self.num_tasks = num_tasks
         self.rank = resolved_rank
@@ -87,9 +85,16 @@ class MultiTaskOrdinalGPClassifier(OrdinalSingleTaskGPClassifier):
         *,
         num_classes: int,
         rank: int | None = None,
+        learn_inducing_points: bool = False,
     ) -> None:
         kernel, task_dim, num_tasks, resolved_rank = _task_covar_module(train_X, task_feature, rank)
-        super().__init__(train_X, train_Y, num_classes=num_classes, covar_module=kernel)
+        super().__init__(
+            train_X,
+            train_Y,
+            num_classes=num_classes,
+            covar_module=kernel,
+            learn_inducing_points=learn_inducing_points,
+        )
         self.task_feature = task_dim
         self.num_tasks = num_tasks
         self.rank = resolved_rank

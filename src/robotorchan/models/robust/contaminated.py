@@ -259,6 +259,7 @@ class ContaminatedMultiTaskGP(ContaminatedSingleTaskGP):
         num_likelihood_samples: int = 16,
         beta: float = 1.0,
         covar_module: Kernel | None = None,
+        learn_inducing_points: bool = False,
     ) -> None:
         nn.Module.__init__(self)
         self._initialize_multitask(
@@ -273,6 +274,7 @@ class ContaminatedMultiTaskGP(ContaminatedSingleTaskGP):
             num_likelihood_samples=num_likelihood_samples,
             beta=beta,
             covar_module=covar_module,
+            learn_inducing_points=learn_inducing_points,
         )
 
     def _initialize_multitask(
@@ -289,6 +291,7 @@ class ContaminatedMultiTaskGP(ContaminatedSingleTaskGP):
         num_likelihood_samples: int,
         beta: float,
         covar_module: Kernel | None,
+        learn_inducing_points: bool,
     ) -> None:
         if train_Y.shape[-1] != 1:
             raise ValueError("train_Y must have a single output.")
@@ -313,6 +316,7 @@ class ContaminatedMultiTaskGP(ContaminatedSingleTaskGP):
             train_Y,
             covar_module=covar_module,
             inducing_points=min(int(num_inducing), train_X.shape[-2]),
+            learn_inducing_points=learn_inducing_points,
         )
         self._store_raw_tensor("train_X", train_X.detach().clone())
         self._store_raw_tensor("train_Y", train_Y.detach().clone())
@@ -336,6 +340,7 @@ class MixedContaminatedMultiTaskGP(ContaminatedMultiTaskGP):
         num_likelihood_samples: int = 16,
         beta: float = 1.0,
         covar_module: Kernel | None = None,
+        learn_inducing_points: bool = False,
     ) -> None:
         nn.Module.__init__(self)
         self._initialize_multitask(
@@ -350,6 +355,7 @@ class MixedContaminatedMultiTaskGP(ContaminatedMultiTaskGP):
             num_likelihood_samples=num_likelihood_samples,
             beta=beta,
             covar_module=covar_module,
+            learn_inducing_points=learn_inducing_points,
         )
         from robotorchan.models.base import normalize_feature_dims
 

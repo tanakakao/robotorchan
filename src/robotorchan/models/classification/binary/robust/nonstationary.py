@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-import torch
 from gpytorch.kernels import IndexKernel, ProductKernel, ScaleKernel
 from torch import Tensor
 
 from robotorchan.models.base import (
     continuous_feature_dims,
+    indexed_feature_count,
     make_mixed_covar_module,
     normalize_feature_dims,
 )
@@ -146,6 +146,7 @@ class NonstationaryMultiTaskBinaryGPClassifier(
         *,
         rank: int | None = None,
         lengthscale_floor: float = 1e-3,
+        learn_inducing_points: bool = False,
         **kwargs: object,
     ) -> None:
         input_dim = train_X.shape[-1]
@@ -155,8 +156,7 @@ class NonstationaryMultiTaskBinaryGPClassifier(
             raise ValueError(
                 "NonstationaryMultiTaskBinaryGPClassifier requires a non-task data dimension."
             )
-        task_values = torch.unique(train_X[..., task_dim]).round().to(dtype=torch.long)
-        num_tasks = int(task_values.max()) + 1
+        num_tasks = indexed_feature_count(train_X[..., task_dim], name="task_feature")
         resolved_rank = min(num_tasks, 1) if rank is None else rank
         data_kernel = ScaleKernel(
             GibbsKernel(len(data_dims), lengthscale_floor=lengthscale_floor),
@@ -173,6 +173,7 @@ class NonstationaryMultiTaskBinaryGPClassifier(
             train_X=train_X,
             train_Y=train_Y,
             covar_module=covar_module,
+            learn_inducing_points=learn_inducing_points,
             **kwargs,
         )
         self.task_feature = task_dim

@@ -12,7 +12,7 @@ from gpytorch.variational import VariationalStrategy, _VariationalDistribution, 
 from torch import Tensor
 from torch.distributions import Bernoulli
 
-from robotorchan.models.base import normalize_feature_dims
+from robotorchan.models.base import indexed_feature_count, normalize_feature_dims
 from robotorchan.models.classification.binary.standard.single_task import (
     BinarySingleTaskGPClassifier,
 )
@@ -29,7 +29,7 @@ class MultiTaskBinaryGPClassifier(BinarySingleTaskGPClassifier):
         task_feature: int,
         *,
         rank: int | None = None,
-        learn_inducing_points: bool = True,
+        learn_inducing_points: bool = False,
         mean_module: Mean | None = None,
         variational_distribution: _VariationalDistribution | None = None,
         variational_strategy: type[_VariationalStrategy] = VariationalStrategy,
@@ -44,16 +44,7 @@ class MultiTaskBinaryGPClassifier(BinarySingleTaskGPClassifier):
             input_dim,
             name="task_feature",
         )[0]
-        task_values = torch.unique(train_X[..., resolved_task_feature])
-        if task_values.numel() < 1:
-            raise ValueError("task_feature must contain at least one task value.")
-        rounded = task_values.round()
-        if not torch.allclose(task_values, rounded):
-            raise ValueError("task_feature values must be integer task identifiers.")
-        task_ids = rounded.to(dtype=torch.long)
-        if int(task_ids.min()) < 0:
-            raise ValueError("task_feature values must be non-negative.")
-        num_tasks = int(task_ids.max()) + 1
+        num_tasks = indexed_feature_count(train_X[..., resolved_task_feature], name="task_feature")
         resolved_rank = min(num_tasks, 1) if rank is None else rank
         if resolved_rank < 1 or resolved_rank > num_tasks:
             raise ValueError("rank must be between 1 and the number of indexed tasks.")

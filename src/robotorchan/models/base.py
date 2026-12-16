@@ -56,6 +56,22 @@ def normalize_feature_dims(
     return normalized
 
 
+def indexed_feature_count(values: Tensor, *, name: str) -> int:
+    """Validate raw non-negative integer IDs and return the IndexKernel size.
+
+    IDs need not be consecutive; the kernel indexes up to the largest ID.
+    Never round a fractional identifier into a different structural level.
+    """
+    identifiers = "task identifiers" if name == "task_feature" else "identifiers"
+    if not values.numel() or not torch.isfinite(values).all():
+        raise ValueError(f"{name} must contain finite integer {identifiers}.")
+    if not torch.equal(values, values.round()):
+        raise ValueError(f"{name} values must be integer {identifiers}.")
+    if (values < 0).any():
+        raise ValueError(f"{name} values must be non-negative.")
+    return int(values.max().item()) + 1
+
+
 def continuous_feature_dims(
     input_dim: int,
     *,
