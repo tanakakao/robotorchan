@@ -11,6 +11,19 @@
 
 categorical codeを連続補間して丸める方法は人工的な順序を持ち込む。q-batchでのカテゴリ割当も個別に確認する。
 
+## 探索領域の指定
+
+`MixedVariableSpace` にboundsと離散変数を定義した場合、統一入口は
+`optimize_acqf(acq, q=1, variable_space=space)` と記述でき、boundsの再指定は不要です。
+連続変数だけなら従来通り `optimize_acqf(acq, bounds, q=1)` を使用します。
+両方を指定する既存の呼び方も維持し、値が一致しない場合はエラーとします。
+qは明示的に指定してください。
+
+探索空間とモデルの学習領域は別の契約です。モデルの訓練点からboundsやカテゴリの
+合法値を暗黙に推定しません。Studyでは名前付きの探索領域が正本であり、明示的な
+MixedVariableSpaceはその精度でboundsが一致する必要があります。Studyの実行座標は
+CPU float64に統一します。
+
 ## Native mixed BoTorchとmixed one-shotの数学的差異
 
 $$

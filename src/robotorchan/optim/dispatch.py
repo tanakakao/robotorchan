@@ -59,8 +59,8 @@ OptimizerName = Literal[
 
 def optimize_acqf(
     acq_function: AcquisitionFunction,
-    bounds: Tensor,
-    q: int,
+    bounds: Tensor | None = None,
+    q: int | None = None,
     *,
     optimizer: OptimizerName = "botorch",
     num_restarts: int = 10,
@@ -81,7 +81,17 @@ def optimize_acqf(
     optimizer_options: dict[str, Any] | None = None,
     variable_space: MixedVariableSpace | None = None,
 ) -> tuple[Tensor, Tensor]:
-    """Optimize an acquisition function using a named robotorchan backend."""
+    """Optimize an acquisition function using a named robotorchan backend.
+
+    Supply bounds directly or use the bounds of variable_space. If both are
+    supplied, they must agree exactly. The batch size q remains required.
+    """
+    if q is None:
+        raise TypeError("q is required.")
+    if bounds is None:
+        if variable_space is None:
+            raise TypeError("Provide bounds or variable_space.")
+        bounds = variable_space.bounds
     constraints = resolve_candidate_constraints(
         constraints,
         inequality_constraints=inequality_constraints,

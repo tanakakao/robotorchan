@@ -85,7 +85,9 @@ robotorchan では、**surrogate model** で目的関数や制約の事後分布
 
 問題要件を `ProblemSpec` で宣言し、model registry、selector、model-acquisition compatibility、recommendation、capability benchmark を一貫した metadata で接続します。モデル名から能力を推測せず、互換候補と不適合理由を明示的に扱います。
 
-既存のクラスを直接構築する方法に加え、公開名から同じ実装を生成できます。
+手法が決まっている通常の分析では、クラスや実質的な構築処理を持つ
+`make_*` 関数の直接呼び出しを基本とします。Factoryは設定ファイル、
+動的な手法選択や比較実験で公開名から同じ実装を生成するための任意の入口です。
 
 ```python
 from robotorchan.models import create_model

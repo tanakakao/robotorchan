@@ -103,14 +103,16 @@ class SearchSpace:
     def resolve_variable_space(
         self, variable_space: MixedVariableSpace | None = None
     ) -> MixedVariableSpace | None:
-        """Derive discrete metadata or validate compatible explicit metadata."""
+        """Resolve discrete metadata in the Study's CPU float64 coordinates.
+
+        Explicit bounds must match at their supplied precision. The named
+        Study bounds remain authoritative; no approximate domain matching.
+        """
         bounds = torch.tensor(list(self.bounds.values()), dtype=torch.double).T
         integers = []
         categories = {}
         if variable_space is not None:
-            if variable_space.bounds.shape != bounds.shape or not torch.allclose(
-                variable_space.bounds.to(bounds), bounds
-            ):
+            if not torch.equal(variable_space.bounds, bounds.to(variable_space.bounds)):
                 raise ValueError("variable_space bounds must match Study bounds.")
             integers = list(variable_space.integer_dims)
             categories = dict(variable_space.categorical_values or {})
@@ -139,7 +141,12 @@ class SearchSpace:
             elif isinstance(definition, Categorical):
                 categories[dim] = definition.values
         if variable_space is not None:
-            return variable_space
+            if (
+                variable_space.bounds.dtype == bounds.dtype
+                and variable_space.bounds.device == bounds.device
+            ):
+                return variable_space
+            return MixedVariableSpace(bounds, tuple(integers), categories)
         if not integers and not categories:
             return None
         return MixedVariableSpace(bounds, tuple(integers), categories)
