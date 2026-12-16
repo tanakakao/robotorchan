@@ -136,8 +136,7 @@ def _periodic_pde_loss(model, x):
     phase = 2 * torch.pi * z
     omega = 2 * torch.pi
     forcing = (
-        0.8 * (1 + omega**2) * a * phase.cos()
-        + 0.3 * (1 + 4 * omega**2) * b * (2 * phase).sin()
+        0.8 * (1 + omega**2) * a * phase.cos() + 0.3 * (1 + 4 * omega**2) * b * (2 * phase).sin()
     )
     return ((u.squeeze(-1) - second - forcing) / (1 + omega**2)).square().mean()
 
