@@ -193,6 +193,17 @@ def test_static_compatibility_does_not_imply_runtime_validation() -> None:
     assert result.reasons == ()
 
 
+def test_classification_public_names_and_ids_share_compatibility() -> None:
+    for model_id in ("binary.standard", "multiclass.standard", "ordinal.standard"):
+        entry = get_classification_model_entry(model_id)
+        name = entry.model_class.__name__
+        assert get_classification_model_entry(name) is entry
+        for acquisition_name in ("qPredictiveEntropy", "qLogExpectedImprovement"):
+            assert check_model_acquisition_compatibility(
+                name, acquisition_name
+            ) == check_model_acquisition_compatibility(model_id, acquisition_name)
+
+
 def test_binary_classifier_rejects_regression_active_learning_acquisition() -> None:
     model = get_classification_model_entry("binary.standard").capabilities
     result = check_capabilities_acquisition_compatibility(model, "qStraddle")
