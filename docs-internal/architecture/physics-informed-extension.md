@@ -1,6 +1,6 @@
 # Physics-informed extension: design and roadmap
 
-Status: Phases 1 through 8 merged into main; Phase 9 symbolic structure implementation started.
+Status: Phases 1 through 14 merged into main; Phase 15 integrated validation started.
 Audited main commit: e01de9725cda3b0f08cdc79914608f48d85562f5.
 
 ## Existing interfaces and reuse (Phase 1 baseline)
@@ -583,3 +583,39 @@ Phase 10 functional acceptance is satisfied on the tested revision.
 The archive and acceptance documentation changes must pass their checks
 before merge. Phase 11 data assimilation follows merge; no merge is
 asserted here.
+
+
+## Phase 15 integrated validation
+
+Baseline: main revision 2db6ec76c13e440e08abf3365510fbde65fb8f60, after merge of PR #2146.
+The final phase consolidates evidence rather than adding another GP family.
+The public physics namespace exposes composable physical components; the
+existing model, acquisition, optimizer and Study interfaces remain the
+decision layer. External empirical predictions and Gaussian moment
+approximations have distinct capability contracts.
+
+Acceptance work packages:
+
+1. Inventory public exports, model/acquisition capabilities, documentation and
+   measured benchmark provenance from all fourteen preceding phases.
+2. Verify cross-phase composition: external function uncertainty with affine
+   coordinates and residual GP; calibrated parameter uncertainty with
+   coherent function predictions; dynamics/assimilation and decision
+   interfaces where the mathematical contracts agree.
+3. Verify existing Factory, Study, BO and AL routes, including conditioning,
+   serialization and unsupported-operation boundaries. Do not advertise
+   arbitrary combinations or register unsupported acquisitions.
+4. Consolidate measured benchmarks with comparable metrics and explicit
+   scenario, budget, seed and uncertainty assumptions. Do not pool incompatible
+   metrics or count repeated baselines as independent experiments.
+5. Consolidate Theory, Guide and executable examples, cross-links and
+   capability limitations. Keep execution code in notebooks.
+6. Final full CI, evidence reconciliation, public API review and release
+   readiness assessment. No new dependency, solver framework or CI job
+   is planned.
+
+Initial cross-phase regression: fixed external physical ensemble moments
+are transformed with the existing affine coordinates, composed with a
+residual GP, and compared against direct physical-space Gaussian conditioning.
+Use the same observations and physical noise in both calculations. Check
+joint covariance, posterior gradients and native acquisition optimization.
