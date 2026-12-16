@@ -11,7 +11,10 @@ from robotorchan.acquisition.compatibility import (
     check_model_acquisition_compatibility,
 )
 from robotorchan.acquisition.registry import ACQUISITION_REGISTRY
-from robotorchan.models.classification import get_classification_model_entry
+from robotorchan.models.classification import (
+    CLASSIFICATION_MODEL_REGISTRY,
+    get_classification_model_entry,
+)
 
 
 def test_registry_covers_public_acquisition_classes() -> None:
@@ -194,8 +197,8 @@ def test_static_compatibility_does_not_imply_runtime_validation() -> None:
 
 
 def test_classification_public_names_and_ids_share_compatibility() -> None:
-    for model_id in ("binary.standard", "multiclass.standard", "ordinal.standard"):
-        entry = get_classification_model_entry(model_id)
+    for model_id, entry in CLASSIFICATION_MODEL_REGISTRY.items():
+        assert get_classification_model_entry(model_id) is entry
         name = entry.model_class.__name__
         assert get_classification_model_entry(name) is entry
         for acquisition_name in ("qPredictiveEntropy", "qLogExpectedImprovement"):
