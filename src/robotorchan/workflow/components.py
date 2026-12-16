@@ -9,7 +9,7 @@ from robotorchan.acquisition.registry import (
     TEMPORAL_MASKED_ACQUISITIONS,
 )
 from robotorchan.models.capabilities import InputType, ObservationType, TaskType
-from robotorchan.models.classification.registry import CLASSIFICATION_MODEL_REGISTRY
+from robotorchan.models.classification.registry import get_classification_model_entry
 from robotorchan.models.registry import MODEL_REGISTRY
 from robotorchan.optim.capabilities import (
     BOTORCH_MIXED_OPTIMIZER_CAPABILITIES,
@@ -232,14 +232,10 @@ def _model(spec: ProblemSpec, name: str) -> ComponentSelection:
     if entry is not None:
         caps = entry.capabilities
     else:
-        matches = [
-            item
-            for item in CLASSIFICATION_MODEL_REGISTRY.values()
-            if name in (item.model_id, item.model_class.__name__)
-        ]
-        if not matches:
+        try:
+            item = get_classification_model_entry(name)
+        except KeyError:
             return _special_model(spec, name)
-        item = matches[0]
         caps = item.capabilities
         kind = ObservationKind(item.model_id.split(".", 1)[0])
     reasons = list(model_selection_reasons(spec, caps, kind))
