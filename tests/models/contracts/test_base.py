@@ -120,7 +120,9 @@ def test_continuous_feature_dims_excludes_categories_and_structure() -> None:
     assert continuous_feature_dims(5, cat_dims=[1, -1], excluded_dims=[2]) == (0, 3)
 
 
-@pytest.mark.parametrize("dim", [True, 1.5, "1"])
+@pytest.mark.parametrize(
+    "dim", [True, 1.5, "1", torch.tensor(True), torch.tensor(1.5), torch.tensor(1.0)]
+)
 def test_feature_indices_are_not_silently_coerced(dim):
     with pytest.raises(ValueError, match="integer feature indices"):
         normalize_feature_dims([dim], 3)
@@ -131,6 +133,12 @@ def test_feature_indices_are_not_silently_coerced(dim):
 )
 def test_one_hot_declared_domain_validation(values):
     X = torch.tensor([[0.1, 0.0], [0.5, 1.0]], dtype=torch.double)
-    with pytest.raises(ValueError, match="category|categorical_values"):
+    with pytest.raises(ValueError, match=r"category|categorical_values"):
         CategoricalOneHotInputTransform(X, [1], categorical_values=values)
 
+
+def test_normalize_feature_dims_accepts_integer_tensors():
+    assert normalize_feature_dims(torch.tensor([1, -1]), 4) == (1, 3)
+    assert normalize_feature_dims([torch.tensor(-1, dtype=torch.int32)], 4) == (3,)
+    with pytest.raises(ValueError, match="duplicate"):
+        normalize_feature_dims(torch.tensor([-1, 3]), 4)

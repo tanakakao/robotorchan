@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+
 from botorch.models.map_saas import (
     AdditiveMapSaasSingleTaskGP as BoTorchAdditiveMapSaasSingleTaskGP,
 )

@@ -26,7 +26,8 @@ def normalize_feature_dims(
 ) -> tuple[int, ...]:
     """Normalize raw-space feature indices with structural-dimension validation.
 
-    Negative indices follow normal Python indexing. Duplicate dimensions are
+    Python/NumPy integers and scalar integer tensors are accepted. Negative
+    indices follow normal Python indexing. Duplicate dimensions are
     rejected after normalization, including aliases such as -1 and d - 1.
     excluded_dims is for structural task, fidelity, context, or hierarchy
     columns that must not be ordinary categorical design variables.
@@ -35,6 +36,9 @@ def normalize_feature_dims(
         raise ValueError("input_dim must be positive.")
 
     def _normalize(dim: int) -> int:
+        # Iterating an integer tensor yields zero-dimensional integer tensors.
+        if isinstance(dim, Tensor) and dim.ndim == 0:
+            dim = dim.item()
         if isinstance(dim, bool) or not isinstance(dim, Integral):
             raise ValueError(f"{name} entries must be integer feature indices.")
         value = int(dim)

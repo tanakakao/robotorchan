@@ -410,3 +410,7 @@ ALEBO have distinct coordinate contracts; causal proposal already delegates
 candidate optimization and requires explicit cross-intervention scores.
 No new class or acquisition wrapper is needed for these fixes.
 
+The strict feature-index validator must preserve the existing tensor-like
+fidelity input contract. Accept scalar integer tensor elements without
+coercing floating or boolean tensors. Regression tests cover tensor vectors,
+negative indices, alias duplicates and rejection of noninteger types.
