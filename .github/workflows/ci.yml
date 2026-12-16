@@ -111,13 +111,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.11"
-      - name: Install CPU PyTorch
-        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4"
-      - name: Install benchmark dependencies
-        run: python -m pip install -e .
+      - uses: ./.github/actions/setup-benchmark
       - name: Execute paired physical BO pilot
         env:
           OMP_NUM_THREADS: "1"
@@ -188,13 +182,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.11"
-      - name: Install CPU PyTorch
-        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4"
-      - name: Install benchmark dependencies
-        run: python -m pip install -e .
+      - uses: ./.github/actions/setup-benchmark
       - name: Execute paired dynamic physics BO pilot
         env:
           OMP_NUM_THREADS: "1"
@@ -221,13 +209,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.11"
-      - name: Install CPU PyTorch
-        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4"
-      - name: Install benchmark dependencies
-        run: python -m pip install -e .
+      - uses: ./.github/actions/setup-benchmark
       - name: Execute paired physics MFBO pilot
         env:
           OMP_NUM_THREADS: "1"
@@ -254,13 +236,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.11"
-      - name: Install CPU PyTorch
-        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4"
-      - name: Install benchmark dependencies
-        run: python -m pip install -e .
+      - uses: ./.github/actions/setup-benchmark
       - name: Execute paired continuous ColaBO pilot
         env:
           OMP_NUM_THREADS: "1"
@@ -324,13 +300,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.11"
-      - name: Install CPU PyTorch
-        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4"
-      - name: Install benchmark dependencies
-        run: python -m pip install -e .
+      - uses: ./.github/actions/setup-benchmark
       - name: Execute paired physics assimilation and domain adaptation pilot
         env:
           OMP_NUM_THREADS: "1"
@@ -357,13 +327,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.11"
-      - name: Install CPU PyTorch
-        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4"
-      - name: Install benchmark dependencies
-        run: python -m pip install -e .
+      - uses: ./.github/actions/setup-benchmark
       - name: Execute paired physics temporal pilot
         env:
           OMP_NUM_THREADS: "1"
@@ -390,13 +354,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.11"
-      - name: Install CPU PyTorch
-        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4"
-      - name: Install benchmark dependencies
-        run: python -m pip install -e .
+      - uses: ./.github/actions/setup-benchmark
       - name: Execute paired physics temporal dynamics pilot
         env:
           OMP_NUM_THREADS: "1"
@@ -423,13 +381,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.11"
-      - name: Install CPU PyTorch
-        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4"
-      - name: Install benchmark dependencies
-        run: python -m pip install -e .
+      - uses: ./.github/actions/setup-benchmark
       - name: Execute paired physics symbolic pilot
         env:
           OMP_NUM_THREADS: "1"
@@ -456,13 +408,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.11"
-      - name: Install CPU PyTorch
-        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4"
-      - name: Install benchmark dependencies
-        run: python -m pip install -e .
+      - uses: ./.github/actions/setup-benchmark
       - name: Execute paired physics multifidelity pilot
         env:
           OMP_NUM_THREADS: "1"
@@ -489,13 +435,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.11"
-      - name: Install CPU PyTorch
-        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4"
-      - name: Install benchmark dependencies
-        run: python -m pip install -e .
+      - uses: ./.github/actions/setup-benchmark
       - name: Execute paired physics calibration pilot
         env:
           OMP_NUM_THREADS: "1"
@@ -522,13 +462,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.11"
-      - name: Install CPU PyTorch
-        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4"
-      - name: Install benchmark dependencies
-        run: python -m pip install -e .
+      - uses: ./.github/actions/setup-benchmark
       - name: Execute paired physics operator pilot
         env:
           OMP_NUM_THREADS: "1"
@@ -555,13 +489,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.11"
-      - name: Install CPU PyTorch
-        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4"
-      - name: Install benchmark dependencies
-        run: python -m pip install -e .
+      - uses: ./.github/actions/setup-benchmark
       - name: Execute paired physics derivative pilot
         env:
           OMP_NUM_THREADS: "1"
@@ -588,13 +516,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.11"
-      - name: Install CPU PyTorch
-        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4"
-      - name: Install benchmark dependencies
-        run: python -m pip install -e .
+      - uses: ./.github/actions/setup-benchmark
       - name: Execute paired physics kernel pilot
         env:
           OMP_NUM_THREADS: "1"
@@ -621,13 +543,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.11"
-      - name: Install CPU PyTorch
-        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4"
-      - name: Install benchmark dependencies
-        run: python -m pip install -e .
+      - uses: ./.github/actions/setup-benchmark
       - name: Execute paired physics discrepancy pilot
         env:
           OMP_NUM_THREADS: "1"
@@ -711,13 +627,9 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: ./.github/actions/setup-benchmark
         with:
-          python-version: "3.11"
-      - name: Install CPU PyTorch
-        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4"
-      - name: Install benchmark dependencies
-        run: python -m pip install -e ".[examples]"
+          profile: examples
       - name: Run fitted benchmark and report
         env:
           MPLBACKEND: Agg
@@ -752,13 +664,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.11"
-      - name: Install CPU PyTorch
-        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4"
-      - name: Install benchmark dependencies
-        run: python -m pip install -e .
+      - uses: ./.github/actions/setup-benchmark
       - name: Execute paired forecast pilot
         env:
           OMP_NUM_THREADS: "1"
@@ -934,13 +840,9 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - uses: actions/setup-python@v7
+      - uses: ./.github/actions/setup-benchmark
         with:
-          python-version: "3.11"
-      - name: Install CPU PyTorch
-        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4"
-      - name: Install benchmark dependencies
-        run: python -m pip install -e . scikit-learn
+          profile: sklearn
       - name: Execute paired online and classification pilots
         env:
           OMP_NUM_THREADS: "1"
@@ -1047,13 +949,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.11"
-      - name: Install CPU PyTorch
-        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4"
-      - name: Install benchmark dependencies
-        run: python -m pip install -e .
+      - uses: ./.github/actions/setup-benchmark
       - name: Execute paired dynamic BO pilot
         env:
           OMP_NUM_THREADS: "1"
@@ -1296,13 +1192,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.11"
-      - name: Install CPU PyTorch
-        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4"
-      - name: Install benchmark dependencies
-        run: python -m pip install -e .
+      - uses: ./.github/actions/setup-benchmark
       - name: Execute temporal active learning pilot
         env:
           OMP_NUM_THREADS: "1"
@@ -1407,13 +1297,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.11"
-      - name: Install CPU PyTorch
-        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4"
-      - name: Install benchmark dependencies
-        run: python -m pip install -e .
+      - uses: ./.github/actions/setup-benchmark
       - name: Evaluate temporal GP scaling and approximation sensitivity
         env:
           OMP_NUM_THREADS: "1"
@@ -1523,13 +1407,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.11"
-      - name: Install CPU PyTorch
-        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4"
-      - name: Install benchmark dependencies
-        run: python -m pip install -e .
+      - uses: ./.github/actions/setup-benchmark
       - name: Download original UCI Air Quality archive
         run: |
           mkdir -p temporal-output
