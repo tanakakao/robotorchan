@@ -212,9 +212,7 @@ def make_particle_calibration_information_gain(
     prediction = _calibration_particle_prediction(
         calibration, parameter_samples, observation_variance, jitter
     )
-    return qParticleInformationGain(
-        prediction, base_samples, weights=weights, X_pending=X_pending
-    )
+    return qParticleInformationGain(prediction, base_samples, weights=weights, X_pending=X_pending)
 
 
 def update_gaussian_hypothesis_log_weights(
