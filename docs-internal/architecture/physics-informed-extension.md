@@ -619,3 +619,45 @@ are transformed with the existing affine coordinates, composed with a
 residual GP, and compared against direct physical-space Gaussian conditioning.
 Use the same observations and physical noise in both calculations. Check
 joint covariance, posterior gradients and native acquisition optimization.
+
+
+### Public surface inventory and cross-phase evidence
+
+At revision 32bc2b4f2e35edd0dfd81d1849aff92de09e0c7e, the physics package contains
+38 implementation modules plus its initializer, with 104 declared public
+exports and 47 physics test files (counts of files and names, not features
+or individual tests). The following inventory maps the roadmap to existing
+components, not new parallel APIs.
+
+| Scope | Public components or existing routes | Focused evidence |
+| --- | --- | --- |
+| 1–2 foundation | PhysicsMean, PhysicalParameter, AffinePhysicsCoordinates, SimulatorAdapter | test_foundation, test_integration |
+| 3–4 discrepancy and kernels | AffinePhysicalLaw, PhysicalCovarianceKernel, ModulatedResidualKernel, symmetry kernels | test_discrepancy, test_physics_kernels, test_physics_symmetry |
+| 5–6 observations and constraints | DerivativeObservationKernel, LinearOperatorKernel, finite Gaussian conditioning | test_physics_derivative_workflow, test_physics_operator_workflow |
+| 7–9 calibration, fidelity and discovery | GaussianCalibration, autoregressive_fidelity_kernel, SymbolicPhysicalLaw, fit_sparse_equations | test_physics_calibration_integration, test_physics_multifidelity, test_equation_discovery |
+| 10–11 dynamics and assimilation | PhysicalLinearDynamics, physical_trajectory_forecast, ensemble_assimilation, physical_domain_kernel | test_physics_temporal_integration, test_ensemble_assimilation, test_domain_adaptation |
+| 12–13 decisions | existing acquisition and optimizer interfaces, physics BO and AL tests | test_physics_bo, test_physics_active_learning |
+| 14 external interoperability | ExternalPhysicsEnsemble and SimulatorAdapter | test_external_ensemble, test_external_pinn, test_external_operators, test_external_physics_workflow |
+
+The cross-phase suite in
+[tests/physics/test_physics_cross_phase_integration.py](../../tests/physics/test_physics_cross_phase_integration.py)
+covers transformed external moments, calibration moments, assimilated
+trajectories, multi-fidelity structural constraints and native decisions.
+The first four integration tests passed CI run 49757297973 at revision
+b717a1eef43b8be90d55a981d20345428b9d10b3. A fifth test checks state
+reconstruction, sequential conditioning and fantasy predictions with
+fixed hyperparameters. Its CI result is pending. External Python callbacks
+and raw training data are constructor configuration, not an independently
+recoverable serialized model. The finite equality-conditioned moments in
+the fourth test are not themselves the posterior consumed by BO/AL.
+The assimilation test uses deterministic cubature points with population
+covariance; the external ensemble uses the N-1 convention, which is tested
+explicitly rather than silently equated.
+
+The repository contains ten surrogate physics benchmark manifests and two
+physics AL summary files. This is a file inventory, not a count of all
+physics benchmark campaigns or independent experiments. Reconcile additional
+CI-only BO, AL and assimilation evidence in the benchmark consolidation
+work package. Existing foundation through temporal notebooks 92–100
+provide the physics example baseline; additional decision examples are
+to be reconciled against their existing notebook coverage.
