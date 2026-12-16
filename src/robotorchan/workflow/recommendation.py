@@ -131,6 +131,8 @@ def check_compatibility(
     search_strategy: str | None = None,
 ) -> WorkflowCompatibility:
     """Compose existing capability rules without constructing or fitting objects."""
+    if optimizer is not None and optimizer.lower() in OPTIMIZER_CAPABILITIES:
+        optimizer = optimizer.lower()
     inventory = evaluate_component_inventory(
         spec,
         models=(model,),
@@ -379,6 +381,8 @@ def recommend(
     search_strategy: str | None = None,
 ) -> tuple[WorkflowRecommendation, ...]:
     """Enumerate unranked candidates; use auto to enumerate optimizer or strategy names."""
+    if optimizer is not None and optimizer.lower() in OPTIMIZER_CAPABILITIES:
+        optimizer = optimizer.lower()
     if optimizer is None and search_strategy is None:
         if spec.temporal and spec.decoupled:
             optimizer = {

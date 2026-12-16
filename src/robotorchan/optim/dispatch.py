@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from typing import Any, Literal
 
 import torch
@@ -24,9 +25,6 @@ from robotorchan.optim.backends.pso import optimize_acqf_pso
 from robotorchan.optim.backends.sampling import optimize_acqf_sampling
 from robotorchan.optim.backends.torch import optimize_acqf_torch
 from robotorchan.optim.capabilities import (
-    BOTORCH_MIXED_OPTIMIZER_CAPABILITIES,
-    MIXED_CMAES_OPTIMIZER_CAPABILITIES,
-    MIXED_GENETIC_ALGORITHM_OPTIMIZER_CAPABILITIES,
     OPTIMIZER_CAPABILITIES,
     get_optimizer_capabilities,
 )
@@ -80,14 +78,20 @@ def optimize_acqf(
     seed: int | None = None,
     optimizer_options: dict[str, Any] | None = None,
     variable_space: MixedVariableSpace | None = None,
+    integer_dims: Sequence[int] | None = None,
+    categorical_values: Mapping[int, Sequence[float]] | None = None,
 ) -> tuple[Tensor, Tensor]:
     """Optimize an acquisition function using a named robotorchan backend.
 
     Supply bounds directly or use the bounds of variable_space. If both are
-    supplied, they must agree exactly. The batch size q remains required.
+    supplied, they must agree exactly. For one-off mixed optimization, pass
+    integer_dims or categorical_values with bounds instead of variable_space.
+    The batch size q remains required.
     """
     if q is None:
         raise TypeError("q is required.")
+    if variable_space is not None and (integer_dims is not None or categorical_values is not None):
+        raise ValueError("Specify variable_space or discrete dimensions, not both.")
     if bounds is None:
         if variable_space is None:
             raise TypeError("Provide bounds or variable_space.")
@@ -105,20 +109,16 @@ def optimize_acqf(
         raise ValueError("q must be at least 1.")
     if variable_space is not None and not torch.equal(variable_space.bounds, bounds):
         raise ValueError("variable_space bounds must match bounds.")
+    if integer_dims is not None or categorical_values is not None:
+        variable_space = MixedVariableSpace(bounds, tuple(integer_dims or ()), categorical_values)
     backend_options = dict(optimizer_options or {})
     validate_candidate_constraints(constraints, bounds=bounds, q=q, sequential=sequential)
     validate_mixed_constraint_dimensions(constraints, variable_space)
     name = optimizer.lower()
-    capabilities = get_optimizer_capabilities(name)
     has_discrete = variable_space is not None and bool(
         variable_space.integer_dims or variable_space.categorical_dims
     )
-    if name == "cmaes" and has_discrete:
-        capabilities = MIXED_CMAES_OPTIMIZER_CAPABILITIES
-    if name == "ga" and has_discrete:
-        capabilities = MIXED_GENETIC_ALGORITHM_OPTIMIZER_CAPABILITIES
-    if name == "botorch" and has_discrete:
-        capabilities = BOTORCH_MIXED_OPTIMIZER_CAPABILITIES
+    capabilities = get_optimizer_capabilities(name, has_discrete=has_discrete)
     _validate_requested_capabilities(
         name,
         capabilities,

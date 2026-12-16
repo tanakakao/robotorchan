@@ -347,10 +347,20 @@ OPTIMIZER_CAPABILITIES: dict[str, OptimizerCapabilities] = {
 }
 
 
-def get_optimizer_capabilities(name: str) -> OptimizerCapabilities:
-    """Return capabilities for a scalar optimizer accepted by ``optimize_acqf``."""
+def get_optimizer_capabilities(
+    name: str, *, has_discrete: bool = False
+) -> OptimizerCapabilities:
+    """Return the effective scalar backend capabilities for the search domain."""
+    name = name.lower()
+    if has_discrete:
+        if name == "botorch":
+            return BOTORCH_MIXED_OPTIMIZER_CAPABILITIES
+        if name == "ga":
+            return MIXED_GENETIC_ALGORITHM_OPTIMIZER_CAPABILITIES
+        if name == "cmaes":
+            return MIXED_CMAES_OPTIMIZER_CAPABILITIES
     try:
-        return OPTIMIZER_CAPABILITIES[name.lower()]
+        return OPTIMIZER_CAPABILITIES[name]
     except KeyError as error:
         supported = ", ".join(sorted(OPTIMIZER_CAPABILITIES))
         raise ValueError(

@@ -457,3 +457,32 @@ def test_decoupled_acquisition_selection_requires_multiple_objectives() -> None:
     for name in ("qHypervolumeKnowledgeGradient", "qMultiFidelityHypervolumeKnowledgeGradient"):
         assert acquisitions[name].status is SelectionStatus.INCOMPATIBLE
         assert "requires multiple objectives" in acquisitions[name].reasons
+
+
+@pytest.mark.parametrize("name", ["botorch", "sobol", "ga", "cmaes"])
+def test_scalar_optimizer_names_match_factory_case_policy(name: str) -> None:
+    spec = ProblemSpec(purpose="bayesian_optimization", input_type="mixed")
+    kwargs = {"model": "MixedSingleTaskGP", "acquisition": "qLogExpectedImprovement"}
+    expected = check_compatibility(spec, optimizer=name, **kwargs)
+    actual = check_compatibility(spec, optimizer=name.upper(), **kwargs)
+    assert actual == expected
+    assert evaluate_component_inventory(
+        spec, models=(), acquisitions=(), optimizers=(name.upper(),), search_strategies=()
+    ).optimizers == evaluate_component_inventory(
+        spec, models=(), acquisitions=(), optimizers=(name,), search_strategies=()
+    ).optimizers
+    assert recommend(spec, optimizer=name.upper(), **kwargs) == recommend(
+        spec, optimizer=name, **kwargs
+    )
+
+
+def test_specialist_optimizer_name_remains_case_sensitive() -> None:
+    spec = ProblemSpec(purpose="bayesian_optimization")
+    result = evaluate_component_inventory(
+        spec,
+        models=(),
+        acquisitions=(),
+        optimizers=("OPTIMIZE_ACQF_BOTORCH",),
+        search_strategies=(),
+    )
+    assert result.optimizers[0].status is SelectionStatus.UNKNOWN

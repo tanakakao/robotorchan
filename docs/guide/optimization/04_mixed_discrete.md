@@ -19,6 +19,11 @@ categorical codeを連続補間して丸める方法は人工的な順序を持�
 両方を指定する既存の呼び方も維持し、値が一致しない場合はエラーとします。
 qは明示的に指定してください。
 
+単発の最適化では、`optimize_acqf(acq, bounds, q=1, categorical_values={2: [0, 1, 2]})`
+のようにカテゴリの合法値を直接指定できます。整数は `integer_dims=(1,)` で指定します。
+内部では同じMixedVariableSpaceを構築し、専用の別経路は追加しません。
+再利用する場合は明示的なMixedVariableSpaceを選択し、両方式の併用はエラーにします。
+
 探索空間とモデルの学習領域は別の契約です。モデルの訓練点からboundsやカテゴリの
 合法値を暗黙に推定しません。Studyでは名前付きの探索領域が正本であり、明示的な
 MixedVariableSpaceはその精度でboundsが一致する必要があります。Studyの実行座標は

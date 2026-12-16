@@ -293,3 +293,47 @@ def test_dispatch_rejects_near_equal_but_distinct_domains() -> None:
     space = MixedVariableSpace(bounds + 1e-7)
     with pytest.raises(ValueError, match="bounds must match"):
         optimize_acqf(_SumAcquisition(), bounds, q=1, variable_space=space)
+
+
+def test_discrete_shorthand_matches_reusable_space() -> None:
+    bounds = torch.tensor([[0.0, 1.0, -2.0], [1.0, 4.0, 7.0]], dtype=torch.double)
+    categories = {2: (-2, 3, 7)}
+    space = MixedVariableSpace(bounds, integer_dims=(1,), categorical_values=categories)
+    acq = _SumAcquisition()
+    actual = optimize_acqf(
+        acq,
+        bounds,
+        q=2,
+        optimizer="sobol",
+        seed=17,
+        integer_dims=(1,),
+        categorical_values=categories,
+    )
+    expected = optimize_acqf(acq, q=2, optimizer="sobol", seed=17, variable_space=space)
+    for result, reference in zip(actual, expected, strict=True):
+        torch.testing.assert_close(result, reference)
+    assert torch.equal(actual[0][:, 1], actual[0][:, 1].round())
+    assert torch.isin(actual[0][:, 2], bounds.new_tensor(categories[2])).all()
+
+
+def test_categorical_shorthand_routes_to_mixed_botorch() -> None:
+    bounds = torch.tensor([[0.0, 0.0], [1.0, 3.0]], dtype=torch.double)
+    with patch("robotorchan.optim.dispatch.optimize_acqf_mixed_botorch") as mocked:
+        optimize_acqf(_SumAcquisition(), bounds, q=1, categorical_values={1: [0, 3]})
+    mocked.assert_called_once()
+    assert mocked.call_args.args[4] == [{1: 0.0}, {1: 3.0}]
+
+
+def test_discrete_shorthand_rejects_duplicate_domain_metadata() -> None:
+    bounds = torch.tensor([[0.0, 0.0], [1.0, 3.0]])
+    space = MixedVariableSpace(bounds, integer_dims=(1,))
+    with pytest.raises(ValueError, match="not both"):
+        optimize_acqf(_SumAcquisition(), q=1, variable_space=space, integer_dims=(1,))
+
+
+def test_discrete_shorthand_rejects_overlapping_dimensions() -> None:
+    bounds = torch.tensor([[0.0, 0.0], [1.0, 3.0]])
+    with pytest.raises(ValueError, match="exactly one"):
+        optimize_acqf(
+            _SumAcquisition(), bounds, q=1, integer_dims=(1,), categorical_values={1: [0, 3]}
+        )
