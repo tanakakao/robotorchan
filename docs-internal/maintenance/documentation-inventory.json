@@ -7741,6 +7741,11 @@
       "path": "docs/theory/physics_data_assimilation.md",
       "category": "Theory",
       "reason": "Physical state and parameter assimilation, Gaussian filtering assumptions and limitations."
+    },
+    {
+      "path": "docs/development/ci-optimization-baseline.md",
+      "category": "Guide",
+      "reason": "CI timing baseline and development workflow optimization plan."
     }
   ],
   "status": "Documentation restructuring complete; local validation passed. Remote CI has not been run.",
