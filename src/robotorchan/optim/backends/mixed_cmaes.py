@@ -56,7 +56,7 @@ def optimize_acqf_mixed_cmaes(
         candidate_constraints,
         variable_space,
     )
-    if not torch.equal(variable_space.bounds, bounds):
+    if not variable_space.matches_bounds(bounds):
         raise ValueError("variable_space bounds must match bounds.")
     if q < 1 or max_generations < 1:
         raise ValueError("q and max_generations must be positive.")

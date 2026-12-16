@@ -171,7 +171,7 @@ def run_dynamic_bo(
         or not torch.isfinite(contexts).all()
     ):
         raise ValueError("Context schedule must align")
-    if variable_space is not None and not torch.equal(variable_space.bounds, bounds):
+    if variable_space is not None and not variable_space.matches_bounds(bounds):
         raise ValueError("Variable space bounds must match")
     if forecast_scenarios is not None:
         if method not in ("ucb", "ei") or not context_indices:

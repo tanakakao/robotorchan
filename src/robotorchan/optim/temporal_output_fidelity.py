@@ -146,7 +146,7 @@ def optimize_temporal_output_fidelity(
     if variable_space is None:
         pool = sample_candidate_batches(bounds, num_samples, q, seed=seed)
     else:
-        if not torch.equal(variable_space.bounds, bounds):
+        if not variable_space.matches_bounds(bounds):
             raise ValueError("Variable space must match bounds")
         if time_dim not in variable_space.continuous_dims:
             raise ValueError("Time must be continuous")

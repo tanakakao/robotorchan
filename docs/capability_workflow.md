@@ -275,7 +275,11 @@ classification or causal Study loops are outside this integration boundary.
 
 ## 統一Factoryによる候補提案
 
-Factoryは既存クラスを生成する入口であり、学習や候補提案を暗黙に実行しません。
+Factoryは既存クラスまたはBuilderを生成入口として利用し、学習や候補提案を暗黙に実行しません。
+BoTorchとの親和性を重視しますが、APIの形式的一致ではなく手法の性質、数学的な正当性、
+使いやすさ、組み合わせやすさ、保守性を基準に選びます。モデルと獲得関数のBuilderは、
+主要手法の生成入口か、構成機能か、補助処理かを区別します。
+命名だけのために新規クラスや仲介関数を増やさず、既存の命名にも合理性があれば維持します。
 
 ```python
 import torch

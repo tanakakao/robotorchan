@@ -16,7 +16,8 @@ categorical codeを連続補間して丸める方法は人工的な順序を持�
 `MixedVariableSpace` にboundsと離散変数を定義した場合、統一入口は
 `optimize_acqf(acq, q=1, variable_space=space)` と記述でき、boundsの再指定は不要です。
 連続変数だけなら従来通り `optimize_acqf(acq, bounds, q=1)` を使用します。
-両方を指定する既存の呼び方も維持し、値が一致しない場合はエラーとします。
+両方を指定する既存の呼び方も維持しますが、境界値・dtype・deviceが一致する必要があります。
+同じ数値でも計算精度やデバイスが異なる場合は、変数空間を明示的に作り直してください。
 qは明示的に指定してください。
 
 単発の最適化では、`optimize_acqf(acq, bounds, q=1, categorical_values={2: [0, 1, 2]})`

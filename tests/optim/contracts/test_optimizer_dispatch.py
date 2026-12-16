@@ -337,3 +337,10 @@ def test_discrete_shorthand_rejects_overlapping_dimensions() -> None:
         optimize_acqf(
             _SumAcquisition(), bounds, q=1, integer_dims=(1,), categorical_values={1: [0, 3]}
         )
+
+
+def test_dispatch_rejects_mixed_domain_dtype_mismatch() -> None:
+    bounds = torch.tensor([[0.0, 0.0], [1.0, 2.0]], dtype=torch.double)
+    space = MixedVariableSpace(bounds.float(), integer_dims=(1,))
+    with pytest.raises(ValueError, match="variable_space bounds must match bounds"):
+        optimize_acqf(_SumAcquisition(), bounds, q=1, variable_space=space)

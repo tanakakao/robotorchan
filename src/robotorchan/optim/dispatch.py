@@ -5,7 +5,6 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any, Literal
 
-import torch
 from botorch.acquisition.acquisition import AcquisitionFunction
 from botorch.optim.initializers import TGenInitialConditions
 from torch import Tensor
@@ -107,7 +106,7 @@ def optimize_acqf(
     validate_bounds(bounds)
     if q < 1:
         raise ValueError("q must be at least 1.")
-    if variable_space is not None and not torch.equal(variable_space.bounds, bounds):
+    if variable_space is not None and not variable_space.matches_bounds(bounds):
         raise ValueError("variable_space bounds must match bounds.")
     if integer_dims is not None or categorical_values is not None:
         variable_space = MixedVariableSpace(bounds, tuple(integer_dims or ()), categorical_values)
