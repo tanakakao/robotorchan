@@ -202,7 +202,10 @@ def check_compatibility(
         expected_builder = (
             "make_temporal_decoupled_model" if gaussian else "make_temporal_heterogeneous_model"
         )
-        if model not in (expected_model, expected_builder):
+        from robotorchan.models.factory import get_model_builder_registry_entry
+
+        expected_public_name = get_model_builder_registry_entry(expected_builder).public_name
+        if model not in (expected_model, expected_builder, expected_public_name):
             reasons.append(f"requires {expected_model} for temporal masked acquisition")
         conditions.append("validate independent child posteriors and temporal arrival history")
     elif registered_model and entry is not None:

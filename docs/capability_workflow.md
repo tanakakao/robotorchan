@@ -354,7 +354,12 @@ Studyは単目的のスカラー観測を対象とし、すべてのFactory構�
 Factoryの識別子は位置引数で渡します。モデル固有の引数は元のコンストラクタへ渡されます。
 公開名一覧には登録IDとクラス名の両方が含まれる場合があります。
 `list_models(include_builders=True)` と `list_acquisitions(include_builders=True)` は
-Factoryで利用可能な登録済みBuilder名も含めます。既定の一覧と `get_*_class` はクラス専用です。
+Factoryで利用可能なBuilderの正式識別子も含めます。既定の一覧と `get_*_class` はクラス専用です。
+例: `DynamicGP`、`TemporalWeightedGP`、`ColaBO`、`PiBO`、`ForecastLogEI`。
+Builderの従来の make_* 名は互換指定および直接呼出し用として維持します。
+`list_model_builders(canonical=True)` / `list_acquisition_builders(canonical=True)` は正式識別子を返します。
+Builder metadata の public_name が正式識別子、name が実装関数名です。
+同じ実装を一覧に二重掲載せず、正式識別子と実装関数名は同じCallableに解決します。
 `get_model_constructor(name)` / `get_acquisition_constructor(name)` は元のクラスまたは
 Builderを返すため、引数シグネチャの確認や独自の実行フローで再利用できます。
 Factory、Study、Recommendationの引数検査はこの同じ解決処理を使用します。
@@ -405,7 +410,7 @@ Builderの全構成に固定的に割り当てない。
 
 | Builder | 契約 |
 |---|---|
-| make_dynamic_gp | 判断時刻までの到着済み単一出力。cat_dimsによりMixed GP |
+| DynamicGP (make_dynamic_gp) | 判断時刻までの到着済み単一出力。cat_dimsによりMixed GP。既定で時間OU |
 | make_dynamic_model_list | 到着済み独立回帰出力 |
 | make_temporal_decoupled_model | 出力別に解決済みの回帰履歴、明示した忠実度・カテゴリ |
 | make_temporal_heterogeneous_model | 出力別に解決済みの回帰・二値・多クラス・順序観測 |

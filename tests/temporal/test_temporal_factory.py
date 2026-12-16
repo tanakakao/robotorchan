@@ -184,7 +184,7 @@ def test_dynamic_builder_filters_arrivals_before_model_construction(mixed):
         cat_dims=[2] if mixed else None,
     )
     direct = make_dynamic_gp(X, Y, **kwargs).eval()
-    factory = create_model("make_dynamic_gp", X, Y, **kwargs).eval()
+    factory = create_model("DynamicGP", X, Y, **kwargs).eval()
     assert type(factory) is type(direct)
     torch.testing.assert_close(factory.raw_train_X, X[:2])
     torch.testing.assert_close(factory.raw_train_Y, Y[:2])
@@ -281,7 +281,7 @@ def test_dynamic_acquisition_builder_numerical_equivalence(method, q, maximize):
         model, **kwargs, sampler=SobolQMCNormalSampler(torch.Size([16]), seed=42)
     )
     factory = create_acquisition(
-        name, model, **kwargs, sampler=SobolQMCNormalSampler(torch.Size([16]), seed=42)
+        "DynamicAcquisition", model, **kwargs, sampler=SobolQMCNormalSampler(torch.Size([16]), seed=42)
     )
     candidates = X.new_tensor([[0.6, 0.3], [0.6, 0.8]])[:q].unsqueeze(0)
     assert type(factory) is type(direct)
@@ -692,16 +692,26 @@ def test_static_problem_rejects_temporal_builders():
 
 def test_all_factory_constructors_are_discoverable_without_changing_class_lists():
     assert set(list_models(include_builders=True)) == set(list_models()) | set(
-        list_model_builders()
+        list_model_builders(canonical=True)
     )
     assert set(list_acquisitions(include_builders=True)) == set(list_acquisitions()) | set(
-        list_acquisition_builders()
+        list_acquisition_builders(canonical=True)
     )
+    assert not set(list_models()) & set(list_model_builders(canonical=True))
+    assert not set(list_acquisitions()) & set(list_acquisition_builders(canonical=True))
     for name in list_models():
         assert get_model_constructor(name) is get_model_class(name)
     for name in list_model_builders():
+        entry = get_model_builder_registry_entry(name)
+        assert entry.public_name in list_model_builders(canonical=True)
         assert get_model_constructor(name) is get_model_builder(name)
+        assert get_model_constructor(entry.public_name) is get_model_builder(name)
+        assert get_model_builder_registry_entry(entry.public_name) is entry
     for name in list_acquisitions():
         assert get_acquisition_constructor(name) is get_acquisition_class(name)
     for name in list_acquisition_builders():
+        entry = get_acquisition_builder_registry_entry(name)
+        assert entry.public_name in list_acquisition_builders(canonical=True)
         assert get_acquisition_constructor(name) is get_acquisition_builder(name)
+        assert get_acquisition_constructor(entry.public_name) is get_acquisition_builder(name)
+        assert get_acquisition_builder_registry_entry(entry.public_name) is entry

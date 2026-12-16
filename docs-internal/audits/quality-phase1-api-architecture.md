@@ -290,3 +290,24 @@ Independent model-list children must not share supplied mutable kernel,
 mean or outcome transform modules. Retain the existing builders because
 history and covariance assembly are substantive, not mere forwarding.
 Document independent tensor preprocessing plus native GP construction.
+
+### Public method IDs and mixed Dynamic GP defaults
+
+Each registered builder now has an explicit public_name distinct from its
+implementation name. Complete method listings and auto selection use the
+public name, while the original make_* identifier and callable remain
+compatible. This is one metadata entry per method, not duplicate classes or
+forwarding aliases. Distinguish TemporalBinaryGraphFromHistory from the
+existing TemporalBinaryGraphGP class and TemporalSKI from the implementation
+class TemporalSKIGP. Test identity, disjoint names and workflow parity.
+
+Dynamic GP mixed inputs now use the native MixedSingleTaskGP sum/product
+kernel with space-time Matern-5/2 times OU continuous components. Keep its
+category-only main effect: the complete covariance is not fully separable
+in time. Both continuous components initialize the time lengthscale; no user
+kernel is necessary. This changes the previous mixed default intentionally.
+Explicit continuous-kernel factories remain an escape hatch. Mixed
+multi-fidelity has a separate covariance contract and is not changed here.
+The Guide keeps explanatory text rather than executable code, per existing
+ownership rules. Regression tests cover both time-only and spatial mixed
+inputs and discounted observations.

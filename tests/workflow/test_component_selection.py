@@ -496,19 +496,19 @@ def test_builder_inventory_and_auto_recommendation():
     inventory = evaluate_components(spec)
     models = {item.name: item.status for item in inventory.models}
     acquisitions = {item.name: item.status for item in inventory.acquisitions}
-    assert models["make_dynamic_gp"] is SelectionStatus.CONDITIONAL
-    assert acquisitions["make_dynamic_acquisition"] is SelectionStatus.CONDITIONAL
-    results = recommend(spec, model="make_dynamic_gp", acquisition="auto")
-    selected = next(item for item in results if item.acquisition_name == "make_dynamic_acquisition")
+    assert models["DynamicGP"] is SelectionStatus.CONDITIONAL
+    assert acquisitions["DynamicAcquisition"] is SelectionStatus.CONDITIONAL
+    results = recommend(spec, model="DynamicGP", acquisition="auto")
+    selected = next(item for item in results if item.acquisition_name == "DynamicAcquisition")
     assert selected.compatibility.status is SelectionStatus.CONDITIONAL
     required = selected.required_arguments()
     assert "decision_time" in required["model"]
     assert "model" in required["acquisition"]
-    results = recommend(spec, model="auto", acquisition="make_dynamic_acquisition")
-    assert any(item.model_name == "make_dynamic_gp" for item in results)
+    results = recommend(spec, model="auto", acquisition="DynamicAcquisition")
+    assert any(item.model_name == "DynamicGP" for item in results)
 
 
-@pytest.mark.parametrize("name", ["make_colabo_acquisition", "make_pibo_acquisition"])
+@pytest.mark.parametrize("name", ["ColaBO", "PiBO"])
 def test_prior_guided_builder_is_not_temporal_only(name):
     spec = ProblemSpec(purpose="bayesian_optimization")
     inventory = evaluate_components(spec)
@@ -520,3 +520,15 @@ def test_prior_guided_builder_is_not_temporal_only(name):
     spec = ProblemSpec(purpose="active_learning")
     result = check_compatibility(spec, model="SingleTaskGP", acquisition=name, optimizer="botorch")
     assert result.status is SelectionStatus.INCOMPATIBLE
+
+
+def test_legacy_and_canonical_masked_model_names_share_compatibility():
+    spec = ProblemSpec(purpose="active_learning", temporal=True, decoupled=True, output_type="multi")
+    for name in ("TemporalDecoupledModel", "make_temporal_decoupled_model"):
+        result = check_compatibility(
+            spec,
+            model=name,
+            acquisition="TemporalDecoupledInformationGain",
+            optimizer="optimize_temporal_decoupled",
+        )
+        assert result.status is SelectionStatus.CONDITIONAL

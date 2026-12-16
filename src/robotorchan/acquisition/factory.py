@@ -71,16 +71,17 @@ class AcquisitionBuilderRegistryEntry:
     """Argument-dependent acquisition contract, separate from class metadata."""
 
     name: str
+    public_name: str
     module: str
     description: str
     limitations: tuple[str, ...]
 
 
 def _builder_entry(
-    name: str, module: str, description: str, limitation: str
+    name: str, public_name: str, module: str, description: str, limitation: str
 ) -> AcquisitionBuilderRegistryEntry:
     return AcquisitionBuilderRegistryEntry(
-        name, f"robotorchan.acquisition.{module}", description, (limitation,)
+        name, public_name, f"robotorchan.acquisition.{module}", description, (limitation,)
     )
 
 
@@ -89,60 +90,70 @@ ACQUISITION_BUILDER_REGISTRY = {
     for entry in (
         _builder_entry(
             "make_model_discrimination_information_gain",
+            "ModelDiscriminationInformationGain",
             "active_learning.particle_information",
             "Grouped information gain for calibrated model hypotheses.",
             "Requires external model probabilities and equally weighted within-model draws.",
         ),
         _builder_entry(
             "make_particle_calibration_information_gain",
+            "ParticleCalibrationInformationGain",
             "active_learning.particle_information",
             "Particle information gain from joint calibration parameter draws.",
             "Finite Gaussian conditional mixture; fixed base samples; external posterior.",
         ),
         _builder_entry(
             "make_calibration_information_gain",
+            "CalibrationInformationGain",
             "active_learning.parameter_design",
             "Local parameter information gain from a Gaussian calibration posterior.",
             "Fixed conditional covariance at the posterior mean; no GP model required.",
         ),
         _builder_entry(
             "make_colabo_acquisition",
+            "ColaBO",
             "colabo",
             "Pathwise belief-weighted joint expected improvement.",
             "Unbatched scalar GP with pathwise support; continuous box; no pending fantasies.",
         ),
         _builder_entry(
             "make_pibo_acquisition",
+            "PiBO",
             "prior_guided",
             "Prior-guided BO with iteration-dependent prior weighting.",
             "Base acquisition and prior must use matching log or linear scale; no one-shot.",
         ),
         _builder_entry(
             "make_dynamic_acquisition",
+            "DynamicAcquisition",
             "dynamic",
             "Scalar target-time UCB or LogEI.",
             "EI needs exactly one threshold or reference set; q selects analytic or MC.",
         ),
         _builder_entry(
             "make_forecast_logei",
+            "ForecastLogEI",
             "forecast",
             "Scenario-specific plug-in LogEI with shared decisions.",
             "Supply feasible same-time references; aggregate improvement in linear space.",
         ),
         _builder_entry(
             "make_temporal_logehvi",
+            "TemporalLogEHVI",
             "temporal_multiobjective",
             "Native target-time constrained qLogEHVI.",
             "Maximization; predicted Pareto partition; residual constraints <= 0.",
         ),
         _builder_entry(
             "make_forecast_logehvi",
+            "ForecastLogEHVI",
             "forecast",
             "Scenario-specific native constrained qLogEHVI.",
             "Shared feasible target-time pool and reference point; log aggregation.",
         ),
         _builder_entry(
             "make_temporal_classification_acquisition",
+            "TemporalClassificationAcquisition",
             "temporal_classification",
             "Entropy, margin, BALD, probability variance or latent straddle.",
             "Joint BALD requires classes**q <= 256; straddle is binary only.",
@@ -151,14 +162,21 @@ ACQUISITION_BUILDER_REGISTRY = {
 }
 
 
-def list_acquisition_builders() -> tuple[str, ...]:
+_ACQUISITION_PUBLIC_BUILDER_NAMES = {
+    entry.public_name: entry.name for entry in ACQUISITION_BUILDER_REGISTRY.values()
+}
+
+
+def list_acquisition_builders(*, canonical: bool = False) -> tuple[str, ...]:
     """List named builders separately from concrete acquisition classes."""
+    if canonical:
+        return tuple(sorted(_ACQUISITION_PUBLIC_BUILDER_NAMES))
     return tuple(sorted(ACQUISITION_BUILDER_REGISTRY))
 
 
 def get_acquisition_builder_registry_entry(name: str, /) -> AcquisitionBuilderRegistryEntry:
     """Return immutable builder metadata without constructing an acquisition."""
-    return ACQUISITION_BUILDER_REGISTRY[name]
+    return ACQUISITION_BUILDER_REGISTRY[_ACQUISITION_PUBLIC_BUILDER_NAMES.get(name, name)]
 
 
 def get_acquisition_builder(name: str, /) -> Callable[..., AcquisitionFunction]:
@@ -169,7 +187,7 @@ def get_acquisition_builder(name: str, /) -> Callable[..., AcquisitionFunction]:
         raise KeyError(
             f"Unknown acquisition builder {name!r}. Use list_acquisition_builders()."
         ) from error
-    return getattr(import_module(entry.module), name)
+    return getattr(import_module(entry.module), entry.name)
 
 
 T = TypeVar("T")
@@ -207,7 +225,7 @@ def list_acquisitions(*, include_builders: bool = False) -> tuple[str, ...]:
     """List concrete acquisition classes; optionally include registered builders."""
     names = _constructors().keys()
     if include_builders:
-        return tuple(sorted(names | ACQUISITION_BUILDER_REGISTRY.keys()))
+        return tuple(sorted(names | _ACQUISITION_PUBLIC_BUILDER_NAMES.keys()))
     return tuple(sorted(names))
 
 
@@ -223,7 +241,7 @@ def get_acquisition_class(name: str, /) -> type[AcquisitionFunction]:
 
 def get_acquisition_constructor(name: str, /) -> Callable[..., AcquisitionFunction]:
     """Resolve the original class or builder, retaining its actual signature."""
-    if name in ACQUISITION_BUILDER_REGISTRY:
+    if name in ACQUISITION_BUILDER_REGISTRY or name in _ACQUISITION_PUBLIC_BUILDER_NAMES:
         return get_acquisition_builder(name)
     return get_acquisition_class(name)
 

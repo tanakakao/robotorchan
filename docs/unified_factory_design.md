@@ -20,7 +20,9 @@ BoTorch-first。既存クラスを直接生成し、暗黙の学習、引数破�
 Factory の名前指定とコンストラクタ引数は分離する（例: create_acquisition("qLogEI", model=model, best_f=best_f)）。識別子は positional-only を基本とし、model 等の固有引数と衝突させない。生成結果は元の型を保持する。未登録 Callable の生成可能性と capability 確認済みを区別する。optional dependency は既存遅延 import を尊重する。
 
 既定の `list_models()` / `list_acquisitions()` は既存のクラス一覧を維持し、
-`include_builders=True` で登録済みBuilderも列挙する。Factory・Study・Recommendationは
+`include_builders=True` で登録済みBuilderの正式識別子も列挙する。
+公開名はBuilder metadataの public_name に保持し、実装関数名は後方互換指定として維持する。
+Factory・Study・Recommendationは
 同じコンストラクタ解決を再利用し、元のシグネチャとCallableの同一性を維持する。
 Builderの能力は引数に依存するため、登録名の発見可能性と適合性・実行可能性を区別する。
 

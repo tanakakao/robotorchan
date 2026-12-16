@@ -30,8 +30,9 @@ def make_temporal_decoupled_model(
     Native data-fidelity kernels augment a separable spatial and temporal
     covariance. Fidelity and time are distinct coordinates. Each output
     requires at least one resolved observation; fit each member separately.
-    With categorical designs, native mixed covariance includes time as a
-    continuous coordinate rather than claiming a separable temporal OU kernel.
+    With categorical designs and no fidelity dimensions, use Dynamic GP's
+    time-aware native mixed covariance. With fidelity dimensions, native mixed
+    multi-fidelity covariance treats time as an ordinary continuous coordinate.
     """
     d = history.X.shape[-1]
     time_dim = history.time_dim

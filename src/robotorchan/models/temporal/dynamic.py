@@ -39,11 +39,12 @@ def make_dynamic_gp(
 
     Continuous inputs use a spatial Matern-5/2 times temporal exponential
     kernel. The latter is the continuous-time stationary OU covariance.
-    Its lengthscale is initialized, not fixed. Mixed inputs retain the
-    native mixed kernel; they do not claim the separable OU covariance.
+    Its lengthscale is initialized, not fixed. Mixed inputs use the native
+    mixed sum/product covariance with spatial Matern-5/2 times OU continuous
+    components and a time-independent categorical main effect.
     Supply covar_module for continuous inputs or the native cont_kernel_factory
-    for mixed inputs to customize covariance. time_lengthscale initializes only
-    the default continuous covariance.
+    for mixed inputs to customize covariance. time_lengthscale initializes the
+    default OU components, not caller-supplied kernels.
     Discounting requires physical, known Gaussian observation variances.
     No future outcome is read, and fit remains the caller's responsibility.
     A supplied mean must be in model output units; use outcome_transform=None
@@ -116,6 +117,8 @@ def make_dynamic_gp(
         ).base_kernel
         covariance = (spatial * temporal).to(X)
     if cats:
+        if cont_kernel_factory is None:
+            cont_kernel_factory = _dynamic_continuous_kernel_factory(time_dim, time_lengthscale)
         return MixedSingleTaskGP(
             X,
             Y,
@@ -133,3 +136,31 @@ def make_dynamic_gp(
         mean_module=mean_module,
         outcome_transform=outcome_transform,
     )
+
+
+def _dynamic_continuous_kernel_factory(
+    time_dim: int, time_lengthscale: float
+) -> Callable[[torch.Size, int, list[int]], Kernel]:
+    """Build fresh native continuous kernels for each mixed covariance term."""
+
+    def factory(batch_shape: torch.Size, ard_num_dims: int, active_dims: list[int]) -> Kernel:
+        if time_dim not in active_dims or ard_num_dims != len(active_dims):
+            raise ValueError("Expected continuous time coordinate in mixed kernel")
+        temporal = make_temporal_kernel(
+            "exponential",
+            time_dim=time_dim,
+            lengthscale=time_lengthscale,
+            batch_shape=batch_shape,
+        ).base_kernel
+        spatial_dims = tuple(dim for dim in active_dims if dim != time_dim)
+        if not spatial_dims:
+            return temporal
+        spatial = MaternKernel(
+            nu=2.5,
+            active_dims=spatial_dims,
+            ard_num_dims=len(spatial_dims),
+            batch_shape=batch_shape,
+        )
+        return spatial * temporal
+
+    return factory

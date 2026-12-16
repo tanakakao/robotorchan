@@ -385,7 +385,7 @@ def list_models(*, include_builders: bool = False) -> tuple[str, ...]:
     """List concrete model names; optionally include registered builder names."""
     names = list_model_names(_factory_constructors())
     if include_builders:
-        return tuple(sorted(set(names) | set(list_model_builders())))
+        return tuple(sorted(set(names) | set(list_model_builders(canonical=True))))
     return names
 
 
@@ -396,7 +396,7 @@ def get_model_class(name: str, /) -> type:
 
 def get_model_constructor(name: str, /) -> Callable[..., Any]:
     """Resolve the original class or builder, retaining its actual signature."""
-    if name in list_model_builders():
+    if name in list_model_builders() or name in list_model_builders(canonical=True):
         return get_model_builder(name)
     return get_model_class(name)
 

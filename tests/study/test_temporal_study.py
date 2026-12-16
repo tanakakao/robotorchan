@@ -405,8 +405,8 @@ def test_named_dynamic_acquisition_builder_in_study(method, q):
     study = create_study(
         search_space={"x": (0.0, 1.0), "t": (0.0, 1.0)},
         context_names=("t",),
-        model="make_dynamic_gp",
-        acquisition="make_dynamic_acquisition",
+        model="DynamicGP",
+        acquisition="DynamicAcquisition",
         acquisition_kwargs={"method": method},
         optimizer="sobol",
         optimizer_kwargs={"raw_samples": 8},

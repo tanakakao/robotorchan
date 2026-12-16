@@ -1,7 +1,7 @@
 import pytest
 import torch
 from botorch.sampling.normal import SobolQMCNormalSampler
-from gpytorch.kernels import RBFKernel, ScaleKernel
+from gpytorch.kernels import MaternKernel, RBFKernel, ScaleKernel
 
 from robotorchan.acquisition.dynamic import dynamic_reference_value, make_dynamic_acquisition
 from robotorchan.models.standard.single_task import MixedSingleTaskGP, SingleTaskGP
@@ -240,9 +240,7 @@ def test_dynamic_gp_custom_covariance_matches_native_composition(mixed, discount
 def test_dynamic_gp_rejects_incompatible_covariance_options():
     X = torch.tensor([[0.0, 0.0], [0.3, 1.0]], dtype=torch.double)
     with pytest.raises(ValueError, match="cont_kernel_factory"):
-        make_dynamic_gp(
-            X, X[:, :1], decision_time=0.4, cat_dims=[1], covar_module=RBFKernel()
-        )
+        make_dynamic_gp(X, X[:, :1], decision_time=0.4, cat_dims=[1], covar_module=RBFKernel())
     with pytest.raises(ValueError, match="requires categorical dimensions"):
         make_dynamic_gp(
             X,
@@ -250,3 +248,35 @@ def test_dynamic_gp_rejects_incompatible_covariance_options():
             decision_time=0.4,
             cont_kernel_factory=lambda *args: RBFKernel(),
         )
+
+
+@pytest.mark.parametrize("spatial", [False, True])
+@pytest.mark.parametrize("discount", [False, True])
+def test_mixed_dynamic_gp_uses_time_lengthscale_without_custom_kernel(spatial, discount):
+    X = torch.tensor([[0.0, 0], [0.2, 1], [0.5, 0]], dtype=torch.double)
+    if spatial:
+        X = torch.cat((X, X.new_tensor([[0.1], [0.5], [0.1]])), dim=-1)
+    Y = X[:, :1]
+    options = {"half_life": 0.5, "train_Yvar": torch.full_like(Y, 0.02)} if discount else {}
+    models = []
+    for lengthscale in (0.1, 1.0):
+        model = make_dynamic_gp(
+            X, Y, decision_time=0.5, cat_dims=[1], time_lengthscale=lengthscale, **options
+        )
+        assert isinstance(model, MixedSingleTaskGP)
+        temporal = [
+            kernel
+            for kernel in model.covar_module.modules()
+            if isinstance(kernel, MaternKernel) and kernel.nu == 0.5
+        ]
+        assert len(temporal) == 2
+        for kernel in temporal:
+            torch.testing.assert_close(
+                kernel.lengthscale, torch.full_like(kernel.lengthscale, lengthscale)
+            )
+        models.append(model.eval())
+    query = X[[0, 2]]
+    short, long = [model.covar_module(query).to_dense() for model in models]
+    torch.testing.assert_close(short.diagonal(), long.diagonal())
+    assert short[0, 1] < long[0, 1]
+    assert torch.isfinite(models[0].posterior(query).mean).all()

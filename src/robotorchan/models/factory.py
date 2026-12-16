@@ -127,6 +127,7 @@ class ModelBuilderRegistryEntry:
     """Constructor-dependent metadata; not a fixed ModelCapabilities instance."""
 
     name: str
+    public_name: str
     module: str
     description: str
     limitations: tuple[str, ...]
@@ -138,6 +139,7 @@ class ModelBuilderRegistryEntry:
 
 def _builder_entry(
     name: str,
+    public_name: str,
     module: str,
     description: str,
     limitation: str,
@@ -147,6 +149,7 @@ def _builder_entry(
 ) -> ModelBuilderRegistryEntry:
     return ModelBuilderRegistryEntry(
         name,
+        public_name,
         f"robotorchan.models.temporal.{module}",
         description,
         (limitation,),
@@ -168,6 +171,7 @@ MODEL_BUILDER_REGISTRY = {
     for entry in (
         _builder_entry(
             "make_dynamic_gp",
+            "DynamicGP",
             "dynamic",
             "Scalar dynamic GP; categorical coordinates choose the native mixed GP.",
             "Arrival filtering; optional history window, restart or known-noise discounting.",
@@ -177,6 +181,7 @@ MODEL_BUILDER_REGISTRY = {
         ),
         _builder_entry(
             "make_dynamic_model_list",
+            "DynamicModelList",
             "multiobjective",
             "Independent dynamic GP per output.",
             "No learned inter-output covariance; fit each member.",
@@ -186,6 +191,7 @@ MODEL_BUILDER_REGISTRY = {
         ),
         _builder_entry(
             "make_temporal_decoupled_model",
+            "TemporalDecoupledModel",
             "decoupled",
             "Independent regression GPs with output-specific resolved histories.",
             "Requires resolved observations for each output; "
@@ -196,6 +202,7 @@ MODEL_BUILDER_REGISTRY = {
         ),
         _builder_entry(
             "make_temporal_heterogeneous_model",
+            "TemporalHeterogeneousModel",
             "heterogeneous",
             "Independent regression, binary, multiclass and ordinal children.",
             "Explicit families and class counts; "
@@ -206,6 +213,7 @@ MODEL_BUILDER_REGISTRY = {
         ),
         _builder_entry(
             "make_temporal_binary_graph_gp",
+            "TemporalBinaryGraphFromHistory",
             "combinatorial",
             "Binary graph covariance times temporal exponential.",
             "All non-time coordinates are binary; scalar regression.",
@@ -215,6 +223,7 @@ MODEL_BUILDER_REGISTRY = {
         ),
         _builder_entry(
             "make_temporal_ski_gp",
+            "TemporalSKI",
             "scalable",
             "Structured kernel interpolation on the time coordinate.",
             "Explicit grid size and bounds; caller supplies available observations.",
@@ -224,6 +233,7 @@ MODEL_BUILDER_REGISTRY = {
         ),
         _builder_entry(
             "make_temporal_svgp",
+            "TemporalSVGP",
             "scalable",
             "Temporal inducing-point variational GP.",
             "Explicit inducing count; caller supplies available observations.",
@@ -233,6 +243,7 @@ MODEL_BUILDER_REGISTRY = {
         ),
         _builder_entry(
             "make_temporal_multioutput_svgp",
+            "TemporalMultioutputSVGP",
             "scalable",
             "Independent temporal variational members.",
             "Fit members separately; no learned inter-output covariance.",
@@ -242,6 +253,7 @@ MODEL_BUILDER_REGISTRY = {
         ),
         _builder_entry(
             "make_temporal_local_gp",
+            "TemporalLocalGP",
             "scalable",
             "Local GP around a temporal center.",
             "Optional cutoff; caller ensures observation availability.",
@@ -251,6 +263,7 @@ MODEL_BUILDER_REGISTRY = {
         ),
         _builder_entry(
             "make_temporal_weighted_gp",
+            "TemporalWeightedGP",
             "weighted",
             "Known-noise exact GP with temporal discounting.",
             "Positive physical variances required; time cutoff alone is not arrival filtering.",
@@ -260,6 +273,7 @@ MODEL_BUILDER_REGISTRY = {
         ),
         _builder_entry(
             "make_multioutput_streaming_gp",
+            "MultioutputStreamingFromFittedGPs",
             "online_multioutput",
             "Compress fitted scalar variational members into streaming models.",
             "Requires evaluated untransformed Gaussian SVGP members; no automatic refit.",
@@ -271,14 +285,21 @@ MODEL_BUILDER_REGISTRY = {
 }
 
 
-def list_model_builders() -> tuple[str, ...]:
+_MODEL_PUBLIC_BUILDER_NAMES = {
+    entry.public_name: entry.name for entry in MODEL_BUILDER_REGISTRY.values()
+}
+
+
+def list_model_builders(*, canonical: bool = False) -> tuple[str, ...]:
     """List named model builders separately from concrete model classes."""
+    if canonical:
+        return tuple(sorted(_MODEL_PUBLIC_BUILDER_NAMES))
     return tuple(sorted(MODEL_BUILDER_REGISTRY))
 
 
 def get_model_builder_registry_entry(name: str, /) -> ModelBuilderRegistryEntry:
     """Return immutable metadata describing the builder's input and history contract."""
-    return MODEL_BUILDER_REGISTRY[name]
+    return MODEL_BUILDER_REGISTRY[_MODEL_PUBLIC_BUILDER_NAMES.get(name, name)]
 
 
 def get_model_builder(name: str, /) -> Callable[..., Any]:
@@ -287,4 +308,4 @@ def get_model_builder(name: str, /) -> Callable[..., Any]:
         entry = get_model_builder_registry_entry(name)
     except KeyError as error:
         raise KeyError(f"Unknown model builder {name!r}. Use list_model_builders().") from error
-    return getattr(import_module(entry.module), name)
+    return getattr(import_module(entry.module), entry.name)
