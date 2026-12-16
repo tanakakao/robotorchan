@@ -334,3 +334,60 @@ nested-data study, learned input-dependent transfer, and adaptive allocation
 comparisons are useful future work, not established improvements.
 No statistically general superiority, calibrated coverage, or full Bayesian
 nonlinear hierarchy is claimed from these three-seed results.
+
+
+## Physics-informed 統合ベンチマーク
+
+[統合インベントリ](physics_integration/manifest.json) は既存の10件の
+サロゲート評価アーカイブと、CIで再実行した6件の比較キャンペーンを結び付ける。
+計16キャンペーン、1,191レコードである。領域別評価と共通基準の繰り返しを含むため、
+独立な実験数や学習回数とは解釈しない。各実験内の対応のある比較のみを行い、
+異なる真値・予算・評価指標をプールした順位付けは行わない。
+
+### Phase 11–13 の追加保存結果
+
+[CI run 49760042201](https://github.com/tanakakao/robotorchan/actions/runs/49760042201)
+の成功ログから以下を取得した。元の実行条件・依存環境・決定系の個別試行は
+同runのartifactを参照する。時刻に依存する実行時間は固定性能ではない。
+
+| 評価 | レコード | 保存結果 |
+| --- | ---: | --- |
+| データ同化・ドメイン適応 | 72 | [個別](physics_integration/assimilation_raw.jsonl)・[集計](physics_integration/assimilation_summary.csv)・[対応差分](physics_integration/assimilation_paired.csv) |
+| Physics BO | 75 | [集計](physics_integration/bo_summary.json) |
+| Dynamic Physics BO | 60 | [集計](physics_integration/dynamic_bo_summary.json) |
+| Physics MFBO | 20 | [集計](physics_integration/mfbo_summary.json) |
+| Physics AL | 60 | [集計](physics_integration/al_summary.json) |
+| Decoupled Physics AL | 10 | [集計](physics_integration/decoupled_al_summary.json) |
+
+データ同化では線形系のEKF・UKF・cubatureのRMSEは0.18825で一致する。
+弱拘束4D-Varは0.15039だが、同化窓全体を使う解析であり、逐次フィルタと
+同一の情報条件ではない。ドメイン適応のprequential RMSEは整合条件で
+target-only 0.36187、pooled 0.08032、shared/local 0.22991。
+逆方向条件ではそれぞれ0.38614、1.14899、0.54179であり、負の転移を確認する。
+
+静的BOは5 seed・8ラウンド・41候補で比較した。整合条件の累積regretは
+通常BO 0.83306、物理平均0.75189、piBO 0.78784、ColaBO 0.80401。
+逆方向のColaBOは1.16731へ悪化する。最終simple regretは多くの条件でゼロであり、
+この有限候補パイロットの識別力には限界がある。
+動的BOは5 seed・8ラウンド・21候補、遅延0と0.3を比較した。
+遅延なしの累積regretは通常1.60060、整合物理0.14517、偏り0.22079、
+逆方向1.05868。逆方向の最終動的regretは0.40261と通常0.20274より悪い。
+MFBOは予算上限10、9点格子、4 fantasiesで、整合条件の推奨regretは
+通常MFKG 0.00750、物理MFKG 0.00125。ただし平均消費費用は9.4と10で異なる。
+
+ALは5 seed・6ラウンド・21候補で比較した。線形パラメータ推定のtarget errorは
+情報量法0.08154、ランダム0.11239、分散法0.08154。
+物理場では情報量法のRMSE0.04207に対しランダム0.04895、分散法0.04661。
+制約境界では情報量法のtarget error 0.02857がランダム・分散法の0.01905より大きい。
+等費用decoupled ALのRMSEはcoupled 0.06714、decoupled 0.07524であり、
+部分測定の一般的な優位性は確認されていない。
+
+### 統合評価の解釈
+
+正しい構造知識は外挿・データ効率・動的意思決定の改善に寄与する場合があるが、
+誤指定した知識や不十分な不確実性は負の転移、予測区間の過信、regret増加を招く。
+精度、被覆率、制約充足、計算費用、実験費用は別々に評価する。
+固定サンプル外部物理モデルの45レコードは
+[Phase 14のGuide](../docs/guide/physics_informed_foundation.md)に整理した。
+本集約は既存合成パイロットの証拠を保存するものであり、新規の大規模実測材料データ、
+実際のCAE、完全ベイズPINNまたは一般的な性能優越を立証するものではない。
