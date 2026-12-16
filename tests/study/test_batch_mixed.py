@@ -95,3 +95,13 @@ def test_study_supplies_declared_categories_to_encoded_model():
     assert study._generator.model_kwargs["cat_dims"] == [1]
     assert study._generator.model_kwargs["categorical_values"] == {1: (0.0, 2.0, 5.0)}
 
+
+def test_study_rejects_incomplete_encoded_category_domain():
+    from robotorchan.study import Categorical
+
+    with pytest.raises(ValueError, match="categorical_values must match"):
+        create_study(
+            search_space={"x": (0.0, 1.0), "category": Categorical([0, 2, 5])},
+            model="MixedAdditiveMapSaasSingleTaskGP",
+            model_kwargs={"categorical_values": {1: [0, 2]}},
+        )

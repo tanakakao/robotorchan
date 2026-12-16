@@ -85,8 +85,8 @@ BoTorch標準Mixedモデルと同じスケール部品の配置ではありま�
 `CategoricalOneHotInputTransform`を使って訓練入力を符号化します。
 この経路は、カテゴリ比較のnative kernelを組み立てる経路とは異なります。
 
-`CategoricalOneHotInputTransform.__init__()`は、訓練データで観測したカテゴリ値を
-列ごとに収集・整列し、bufferへ保存します。
+`CategoricalOneHotInputTransform.__init__()`は、宣言されたカテゴリ値（省略時は観測値）を
+列ごとに整列し、bufferへ保存します。
 `transform()`はその値との等値比較からone-hot列を作り、
 カテゴリ以外の列と順に連結します。未知のカテゴリは、全て零の符号へ黙って写さず拒否します。
 

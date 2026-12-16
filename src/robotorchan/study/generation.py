@@ -15,6 +15,7 @@ from torch.quasirandom import SobolEngine
 
 from robotorchan.acquisition.dynamic import make_dynamic_acquisition
 from robotorchan.acquisition.factory import get_acquisition_constructor
+from robotorchan.models.base import normalize_feature_dims
 from robotorchan.models.standard.single_task import MixedSingleTaskGP, SingleTaskGP
 from robotorchan.optim.base import SearchStrategy
 from robotorchan.optim.capabilities import OPTIMIZER_CAPABILITIES
@@ -84,9 +85,7 @@ class CandidateGenerator:
             if expected and "cat_dims" in parameters:
                 self._resolve_model_categories(expected)
                 if "categorical_values" in parameters:
-                    self.model_kwargs.setdefault(
-                        "categorical_values", dict(self.variable_space.categorical_values)
-                    )
+                    self._resolve_model_category_values()
         self.acquisition = acquisition
         self.acquisition_kwargs = dict(acquisition_kwargs or {})
         self.optimizer_kwargs = dict(optimizer_kwargs or {})
@@ -115,6 +114,23 @@ class CandidateGenerator:
         ):
             raise ValueError("cat_dims must match variable_space categorical dimensions.")
         self.model_kwargs["cat_dims"] = [dim % d for dim in supplied]
+
+    def _resolve_model_category_values(self) -> None:
+        domain = dict(self.variable_space.categorical_values)
+        supplied = self.model_kwargs.get("categorical_values")
+        if supplied is not None:
+            if not isinstance(supplied, Mapping):
+                raise ValueError("categorical_values must match the Study domain.")
+            dims = normalize_feature_dims(
+                tuple(supplied), len(self.space.bounds), name="categorical_values"
+            )
+            values = dict(zip(dims, supplied.values(), strict=True))
+            if set(values) != set(domain) or any(
+                len(values[dim]) != len(codes) or set(values[dim]) != set(codes)
+                for dim, codes in domain.items()
+            ):
+                raise ValueError("categorical_values must match the Study domain.")
+        self.model_kwargs["categorical_values"] = domain
 
     def _bounds(self) -> Tensor:
         return torch.tensor(list(self.space.bounds.values()), dtype=torch.double).T

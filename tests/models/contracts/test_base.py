@@ -126,7 +126,9 @@ def test_feature_indices_are_not_silently_coerced(dim):
         normalize_feature_dims([dim], 3)
 
 
-@pytest.mark.parametrize("values", [{0: [0, 1]}, {1: [0]}, {1: [0, 1, 1]}, {1: [0, float("nan")]}])
+@pytest.mark.parametrize(
+    "values", [{0: [0, 1]}, {1: [0]}, {1: [0, 1, 1]}, {1: [0, float("nan")]}]
+)
 def test_one_hot_declared_domain_validation(values):
     X = torch.tensor([[0.1, 0.0], [0.5, 1.0]], dtype=torch.double)
     with pytest.raises(ValueError, match="category|categorical_values"):
