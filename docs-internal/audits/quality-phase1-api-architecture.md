@@ -339,3 +339,23 @@ These methods are temporal sampling or weighting recipes, not necessarily
 OU covariance models: unlike DynamicGP, they do not imply a specific
 covariance. Preserve caller-filtered observation availability and standard
 underlying fit/posterior contracts. No new model class is required.
+
+### Cross-cutting constructor contract verification
+
+Study now uses the resolved mixed domain to supply categorical dimensions
+for constructors explicitly declaring cat_dims, regardless of timed or
+ordinary ask. Explicit categorical assignments must match the domain;
+negative dimensions are normalized. This generalizes the existing mixed
+exact GP check and removes the timed-only injection. Constructors without
+an explicit cat_dims parameter are not rewritten or forced into a model
+class. Tests cover ordinary Local GP Study, canonical/legacy names and
+mismatched category assignments before any trials.
+
+Verify every registered builder's public/legacy identity and component
+contract across static BO, temporal mixed BO, classification AL, masked
+AL and forecast BO. The check is about metadata/selection parity, not
+proof that every pair of builders can be trained or composed. Dedicated
+streaming conversion, calibrated external posteriors and masked workflows
+retain their own input contracts. Keep native-class-only lookup and
+legacy builder lists for compatibility. Remaining broader mathematical
+interop and numerical robustness belong to the subsequent audit phases.

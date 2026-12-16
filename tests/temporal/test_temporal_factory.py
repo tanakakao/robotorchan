@@ -718,3 +718,45 @@ def test_all_factory_constructors_are_discoverable_without_changing_class_lists(
         assert get_acquisition_constructor(name) is get_acquisition_builder(name)
         assert get_acquisition_constructor(entry.public_name) is get_acquisition_builder(name)
         assert get_acquisition_builder_registry_entry(entry.public_name) is entry
+
+
+@pytest.mark.parametrize(
+    "spec",
+    [
+        ProblemSpec(purpose="bayesian_optimization"),
+        ProblemSpec(purpose="bayesian_optimization", temporal=True, input_type="mixed"),
+        ProblemSpec(purpose="active_learning", temporal=True, observation_kind="binary"),
+        ProblemSpec(purpose="active_learning", temporal=True, output_type="multi", decoupled=True),
+        ProblemSpec(purpose="bayesian_optimization", temporal=True, forecast_context=True),
+    ],
+)
+def test_all_builder_aliases_have_identical_component_contracts(spec):
+    from robotorchan.workflow.components import evaluate_component_inventory
+
+    model_names = list_model_builders()
+    acquisition_names = list_acquisition_builders()
+    canonical_models = tuple(
+        get_model_builder_registry_entry(name).public_name for name in model_names
+    )
+    canonical_acquisitions = tuple(
+        get_acquisition_builder_registry_entry(name).public_name for name in acquisition_names
+    )
+    assert len(set(canonical_models)) == len(model_names)
+    assert len(set(canonical_acquisitions)) == len(acquisition_names)
+    legacy = evaluate_component_inventory(
+        spec, models=model_names, acquisitions=acquisition_names, optimizers=(), search_strategies=()
+    )
+    canonical = evaluate_component_inventory(
+        spec,
+        models=canonical_models,
+        acquisitions=canonical_acquisitions,
+        optimizers=(),
+        search_strategies=(),
+    )
+    for left, right in zip(
+        (*legacy.models, *legacy.acquisitions),
+        (*canonical.models, *canonical.acquisitions),
+        strict=True,
+    ):
+        assert left.status == right.status
+        assert left.reasons == right.reasons

@@ -52,3 +52,34 @@ def test_mixed_bounds_mismatch_rejected() -> None:
     )
     with pytest.raises(ValueError, match="bounds must match"):
         create_study(search_space={"x": (0.0, 1.0)}, variable_space=variable_space)
+
+
+@pytest.mark.parametrize("name", ["TemporalLocalGP", "make_temporal_local_gp"])
+def test_named_local_gp_infers_categories_from_study(name):
+    from robotorchan.study import Categorical
+
+    study = create_study(
+        search_space={"t": (0.0, 1.0), "category": Categorical((0.0, 2.0))},
+        model=name,
+        model_kwargs={"center": 0.5, "size": 3},
+        optimizer="sobol",
+        n_initial_trials=3,
+        seed=8,
+    )
+    initial = study.ask_batch(3)
+    for trial in initial:
+        study.tell(trial, trial.params["t"] + trial.params["category"])
+    candidate = study.ask()
+    assert candidate.params["category"] in (0.0, 2.0)
+    assert study._generator.model_kwargs["cat_dims"] == [1]
+
+
+@pytest.mark.parametrize("name", ["DynamicGP", "make_dynamic_gp", "TemporalSVGP"])
+def test_builder_categories_are_validated_before_first_trial(name):
+    from robotorchan.study import Categorical
+
+    space = {"t": (0.0, 1.0), "category": Categorical((0.0, 2.0))}
+    with pytest.raises(ValueError, match="cat_dims must match"):
+        create_study(search_space=space, model=name, model_kwargs={"cat_dims": [0]})
+    study = create_study(search_space=space, model=name, model_kwargs={"cat_dims": [-1]})
+    assert study._generator.model_kwargs["cat_dims"] == [1]

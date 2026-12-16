@@ -71,20 +71,18 @@ class CandidateGenerator:
         self.direction = direction
         self.model = model
         self.model_kwargs = dict(model_kwargs or {})
-        if model is MixedSingleTaskGP and self.variable_space is not None:
+        # Reuse explicit constructor contracts, including registered builders.
+        # Do not infer parameters through an arbitrary **kwargs signature.
+        if self.variable_space is not None:
             expected = set(self.variable_space.categorical_dims)
-            if not expected:
+            if model is MixedSingleTaskGP and not expected:
                 raise ValueError("MixedSingleTaskGP requires categorical dimensions.")
-            supplied = self.model_kwargs.get("cat_dims", sorted(expected))
-            d = len(space.bounds)
-            if (
-                not isinstance(supplied, (tuple, list))
-                or any(type(dim) is not int or not -d <= dim < d for dim in supplied)
-                or len(supplied) != len(expected)
-                or {dim % d for dim in supplied} != expected
-            ):
-                raise ValueError("cat_dims must match variable_space categorical dimensions.")
-            self.model_kwargs["cat_dims"] = [dim % d for dim in supplied]
+            try:
+                accepts_categories = "cat_dims" in signature(model).parameters
+            except (TypeError, ValueError):
+                accepts_categories = False
+            if expected and accepts_categories:
+                self._resolve_model_categories(expected)
         self.acquisition = acquisition
         self.acquisition_kwargs = dict(acquisition_kwargs or {})
         self.optimizer_kwargs = dict(optimizer_kwargs or {})
@@ -101,6 +99,18 @@ class CandidateGenerator:
         self._random = torch.Generator()
         if seed is not None:
             self._random.manual_seed(seed)
+
+    def _resolve_model_categories(self, expected: set[int]) -> None:
+        supplied = self.model_kwargs.get("cat_dims", sorted(expected))
+        d = len(self.space.bounds)
+        if (
+            not isinstance(supplied, (tuple, list))
+            or any(type(dim) is not int or not -d <= dim < d for dim in supplied)
+            or len(supplied) != len(expected)
+            or {dim % d for dim in supplied} != expected
+        ):
+            raise ValueError("cat_dims must match variable_space categorical dimensions.")
+        self.model_kwargs["cat_dims"] = [dim % d for dim in supplied]
 
     def _bounds(self) -> Tensor:
         return torch.tensor(list(self.space.bounds.values()), dtype=torch.double).T
@@ -183,9 +193,6 @@ class CandidateGenerator:
                     model_options["decision_time"] = decision_time
                 if "time_dim" in parameters:
                     model_options["time_dim"] = time_dim
-                if "cat_dims" in parameters and self.variable_space is not None:
-                    cats = sorted(self.variable_space.categorical_dims)
-                    model_options.setdefault("cat_dims", cats)
                 if "available_times" in parameters:
                     model_options["available_times"] = train_x.new_tensor(
                         [trial.available_time for trial in completed]
