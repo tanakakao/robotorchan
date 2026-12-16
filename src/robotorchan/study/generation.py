@@ -78,11 +78,15 @@ class CandidateGenerator:
             if model is MixedSingleTaskGP and not expected:
                 raise ValueError("MixedSingleTaskGP requires categorical dimensions.")
             try:
-                accepts_categories = "cat_dims" in signature(model).parameters
+                parameters = signature(model).parameters
             except (TypeError, ValueError):
-                accepts_categories = False
-            if expected and accepts_categories:
+                parameters = {}
+            if expected and "cat_dims" in parameters:
                 self._resolve_model_categories(expected)
+                if "categorical_values" in parameters:
+                    self.model_kwargs.setdefault(
+                        "categorical_values", dict(self.variable_space.categorical_values)
+                    )
         self.acquisition = acquisition
         self.acquisition_kwargs = dict(acquisition_kwargs or {})
         self.optimizer_kwargs = dict(optimizer_kwargs or {})

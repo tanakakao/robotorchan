@@ -391,3 +391,22 @@ classification locations, robust regression defaults and invalid IDs.
 Exact mixed multitask and reduced mixed multitask already preserve structural
 columns outside continuous covariance/reduction. Pairwise GP uses native
 Laplace inference rather than variational inducing rows; no analogous change.
+
+### High-dimensional and acquisition contract audit
+
+One-hot SAAS, MAP-SAAS and orthogonal additive models previously derived
+all allowed categories from observations, which prevented optimization over
+valid but not yet observed levels. Add an optional categorical_values
+vocabulary to the existing shared transform and its five model consumers.
+Require exact categorical dimensions and finite, unique representable codes;
+reject observations outside the vocabulary. Preserve observed-only behavior
+when omitted. Study supplies the declared domain to constructors explicitly
+accepting it. Prediction on declared but unobserved categories remains
+prior/model dependent, not a guarantee of extrapolation accuracy.
+Normalize feature indices without truncating floats or accepting bools.
+Non-GP acquisition validation now checks ownership and does not bypass the
+unsupported-sampling check on lazy sampler initialization. Reduced GP and
+ALEBO have distinct coordinate contracts; causal proposal already delegates
+candidate optimization and requires explicit cross-intervention scores.
+No new class or acquisition wrapper is needed for these fixes.
+

@@ -110,3 +110,14 @@ def test_ngboost_accepts_gaussian_sampler_when_available() -> None:
     )
 
     validate_non_gp_acquisition(model, acqf)
+
+
+def test_non_gp_validation_rejects_acquisition_bound_to_another_model():
+    X = torch.linspace(0, 1, 8, dtype=torch.double).unsqueeze(-1)
+    Y = X.sin()
+    model = RandomForestSurrogate(X, Y, n_estimators=4)
+    other = RandomForestSurrogate(X, Y, n_estimators=4)
+    acquisition = qExpectedImprovement(model=other, best_f=Y.max())
+    with pytest.raises(ValueError, match="bound to the supplied"):
+        validate_non_gp_acquisition(model, acquisition)
+

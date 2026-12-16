@@ -78,6 +78,8 @@ BoTorch標準Mixedモデルと同じスケール部品の配置ではありま�
 
 ## 5. one-hot変換を所有するモデル
 
+内部符号化を所有するMixed SAAS・MAP-SAAS・Orthogonal Additive GPでは、`categorical_values` に raw 列番号から許容カテゴリ集合への辞書を渡せます。省略時は従来どおり観測済みの集合を使用します。宣言済みだが未観測のカテゴリは符号化可能であり、集合外の値は拒否します。Studyは対応するモデルへ探索空間のカテゴリ集合を既定で供給します。未観測カテゴリに対する予測は事前分布とモデル仮定に依存し、観測済みカテゴリと同等の精度を保証するものではありません。
+
 [fully_bayesian.py][fully-bayesian]の`MixedSaasFullyBayesianSingleTaskGP`は、
 `SaasFullyBayesianSingleTaskGP`を拡張し、
 `CategoricalOneHotInputTransform`を使って訓練入力を符号化します。

@@ -83,3 +83,15 @@ def test_builder_categories_are_validated_before_first_trial(name):
         create_study(search_space=space, model=name, model_kwargs={"cat_dims": [0]})
     study = create_study(search_space=space, model=name, model_kwargs={"cat_dims": [-1]})
     assert study._generator.model_kwargs["cat_dims"] == [1]
+
+
+def test_study_supplies_declared_categories_to_encoded_model():
+    from robotorchan.study import Categorical
+
+    study = create_study(
+        search_space={"x": (0.0, 1.0), "category": Categorical([0, 2, 5])},
+        model="MixedAdditiveMapSaasSingleTaskGP",
+    )
+    assert study._generator.model_kwargs["cat_dims"] == [1]
+    assert study._generator.model_kwargs["categorical_values"] == {1: (0.0, 2.0, 5.0)}
+
