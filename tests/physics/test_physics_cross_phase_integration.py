@@ -4,6 +4,7 @@ import torch
 from botorch.acquisition.analytic import UpperConfidenceBound
 from gpytorch.kernels import RBFKernel
 
+from robotorchan.acquisition.active_learning.epig import qJointExpectedPredictiveInformationGain
 from robotorchan.models import create_model
 from robotorchan.optim.dispatch import optimize_acqf
 from robotorchan.physics import (
@@ -12,7 +13,9 @@ from robotorchan.physics import (
     PhysicalCovarianceKernel,
     PhysicalLinearDynamics,
     PhysicsMean,
+    autoregressive_fidelity_kernel,
     calibration_laplace,
+    condition_gaussian_equalities,
     ensemble_assimilation,
     fit_calibration_map,
     make_physics_transforms,
@@ -203,3 +206,76 @@ def test_assimilated_physical_dynamics_and_joint_forecast():
         external.physical_covariance(future.unsqueeze(-1), future.unsqueeze(-1)),
         expected_cov * (4 / 3),
     )
+
+
+def test_multifidelity_physical_boundary_and_target_information():
+    # Structural zero boundary at both fidelities, not a virtual observation.
+    def predict(u):
+        shape = u[..., :1] * (1 - u[..., :1])
+        return torch.stack((0.8 * shape, shape, 1.2 * shape), dim=-3)
+
+    external = ExternalPhysicsEnsemble(predict)
+
+    def law(u):
+        return (1 + 0.25 * u[..., 1]) * external.physical_mean(u)
+
+    def boundary_covariance(a, b, diag=False):
+        return external.physical_covariance(a, b, diag=diag)
+
+    kernel = autoregressive_fidelity_kernel(
+        [
+            PhysicalCovarianceKernel(boundary_covariance),
+            PhysicalCovarianceKernel(boundary_covariance),
+        ],
+        [1.25],
+        fidelity_dim=1,
+    )
+    x = torch.tensor([[0.2, 0.0], [0.5, 0.0], [0.8, 1.0]], dtype=torch.double)
+    y = law(x).unsqueeze(-1) + 0.01
+    model = create_model(
+        "SingleTaskGP",
+        train_X=x,
+        train_Y=y,
+        train_Yvar=torch.full_like(y, 0.002),
+        mean_module=PhysicsMean(law),
+        covar_module=kernel,
+        outcome_transform=None,
+    ).eval()
+    boundary = x.new_tensor([[0.0, 0.0], [1.0, 0.0], [0.0, 1.0], [1.0, 1.0]])
+    posterior = model.posterior(boundary)
+    torch.testing.assert_close(posterior.mean, torch.zeros_like(posterior.mean))
+    torch.testing.assert_close(
+        posterior.mvn.covariance_matrix, x.new_zeros((4, 4)), atol=1e-12, rtol=0
+    )
+
+    target = x.new_tensor([[0.25, 1.0], [0.5, 1.0], [0.75, 1.0]])
+    candidates = x.new_tensor([[[0.5, 0.0]], [[0.5, 1.0]]])
+    information = qJointExpectedPredictiveInformationGain(
+        model, target_X=target, observation_noise=0.002
+    )
+    scores = information(candidates)
+    assert scores.shape == (2,)
+    assert torch.isfinite(scores).all()
+    assert (scores >= 0).all()
+
+    # Finite equality conditioning is a separate operation from the structural boundary.
+    joint = model.posterior(target)
+    mean = joint.mean.squeeze(-1)
+    cov = joint.mvn.covariance_matrix
+    matrix = x.new_tensor([[0.0, 1.0, 0.0]])
+    fixed_mean, fixed_cov = condition_gaussian_equalities(mean, cov, matrix, x.new_tensor([0.3]))
+    torch.testing.assert_close(matrix @ fixed_mean, x.new_tensor([0.3]))
+    torch.testing.assert_close(matrix @ fixed_cov, x.new_zeros((1, 3)), atol=1e-12, rtol=0)
+
+    candidate, score = optimize_acqf(
+        UpperConfidenceBound(model, beta=0.2),
+        x.new_tensor([[0.0, 0.0], [1.0, 1.0]]),
+        q=1,
+        fixed_features={1: 1.0},
+        optimizer="sobol",
+        raw_samples=16,
+        seed=23,
+    )
+    assert candidate.shape == (1, 2)
+    assert candidate[0, 1] == 1
+    assert torch.isfinite(score).all()
