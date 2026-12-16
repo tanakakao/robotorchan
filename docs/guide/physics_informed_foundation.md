@@ -79,3 +79,54 @@ Exact GP の追加引数はキーワード専用で、既定値では従来の B
 補正モデルの構成は[残差学習ガイド](physics_discrepancy.md)を参照してください。
 
 共分散の物理的構成は[物理カーネルガイド](physics_kernels.md)を参照してください。
+
+## 外部確率モデル・Neural Operator
+
+学習済み PINN、DeepONet、Fourier Operator 等の固定された関数サンプルは
+`ExternalPhysicsEnsemble` で BoTorch の EnsemblePosterior に接続できます。
+コールバックは `(..., q, d) -> (..., s, q, m)` を満たし、同じメンバー番号は
+異なる入力点・呼び出しでも同じ関数を表す必要があります。乱数を毎回引き直したり、
+候補集合に依存して予測を変えたりしないでください。学習とモデルの保存は外部で行います。
+
+```python
+from gpytorch.kernels import RBFKernel
+from robotorchan.models import create_model
+from robotorchan.physics import (
+    ExternalPhysicsEnsemble, PhysicalCovarianceKernel, PhysicsMean,
+)
+
+external = ExternalPhysicsEnsemble(predict_members)
+model = create_model(
+    "SingleTaskGP",
+    train_X=train_X,
+    train_Y=train_Y,
+    mean_module=PhysicsMean(external.physical_mean),
+    covar_module=PhysicalCovarianceKernel(external.physical_covariance) + RBFKernel(),
+    outcome_transform=None,
+)
+model.fit()
+```
+
+この例は単一出力・物理座標のままの入力と出力を仮定します。
+外部関数の標本平均・不偏標本共分散をガウス事前分布のモーメントとして利用し、
+独立な残差 GP を加えます。観測で両成分の和を条件付ける近似であり、
+元の非ガウス分布を厳密に条件付けるものではありません。
+外部学習に使用した観測を GP の独立な観測として重複計上しないでください。
+多出力のモーメント連携は出力ごとのスカラー成分に限定されます。
+
+直接のアンサンブル事後分布には IndexSampler とサンプルベース獲得関数を使用します。
+ガウス事後分布を要求する獲得関数や fantasy は、上記の GP 構成を使います。
+固定メンバーの dtype/device と入力微分可能性は利用者が管理してください。
+Deep Ensemble は厳密な Bayesian PINN ではなく、簡略スペクトル演算子も
+完全な FNO/PINO 実装ではありません。
+
+比較実験はリポジトリルートから実行します。
+
+```bash
+python -m benchmarks.surrogates.physics_external --seeds 0,1,2,3,4 --n 8 --maxiter 20
+```
+
+[比較スクリプト](../../benchmarks/surrogates/physics_external.py) は同じ観測に対して
+通常 GP、物理平均 GP、物理平均・共分散 GP を比較し、外挿 RMSE、MAE、
+ガウス NLPD、95% 区間被覆率と幅を JSON Lines で記録します。
+物理事前の誤指定を含む合成問題であり、実測結果の取得前に優位性は主張しません。
