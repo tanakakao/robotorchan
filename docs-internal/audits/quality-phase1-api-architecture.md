@@ -425,3 +425,14 @@ remain supported without expanding restricted combinations. Validate finite
 bounds, assignment values and observed tuple membership before fitting;
 retain separate ranking-weight and acquisition mathematics. Regression
 coverage checks legacy and shortcut calls through both proposal paths.
+
+### Classification registry name parity
+
+Classification model IDs and exported class names now resolve to the same
+existing registry entry in direct acquisition compatibility checks, component
+selection and workflow recommendation. Preserve ID precedence and unknown
+model errors; do not introduce additional model constructors or metadata
+tables. The regression test iterates the complete classification registry
+and compares both spellings for predictive entropy and log expected
+improvement, covering compatible and incompatible cases. This is static
+contract coverage, not a new training or numerical validation claim.
