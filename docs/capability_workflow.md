@@ -416,9 +416,9 @@ Builderの全構成に固定的に割り当てない。
 | make_temporal_heterogeneous_model | 出力別に解決済みの回帰・二値・多クラス・順序観測 |
 | make_temporal_binary_graph_gp | 到着済み履歴、連続時刻と二値操作 |
 | make_temporal_ski_gp | 明示した時間格子。呼出側で観測を選別 |
-| make_temporal_svgp | 誘導点数、呼出側で観測を選別 |
-| make_temporal_multioutput_svgp | 独立出力の誘導点近似 |
-| make_temporal_local_gp | 中心時刻・近傍行数・cutoff |
+| TemporalSVGP (make_temporal_svgp) | 誘導点数、Mixedは既定で誘導行固定、呼出側で観測を選別 |
+| TemporalMultioutputSVGP (make_temporal_multioutput_svgp) | 独立出力の誘導点近似、Mixedは既定で誘導行固定 |
+| TemporalLocalGP (make_temporal_local_gp) | 中心時刻・近傍行数・cutoff、cat_dimsでMixed GP |
 | make_temporal_weighted_gp | 既知観測分散を用いた時間割引 |
 | make_multioutput_streaming_gp | 評価モードの学習済みSVGPからの変換 |
 

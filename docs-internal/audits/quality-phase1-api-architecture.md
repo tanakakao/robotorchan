@@ -325,3 +325,17 @@ conditional utility). Particle base samples must cover candidate and pending
 rows. Regression tests compare canonical factory use with direct joint
 candidate evaluation and explicit grouped mixture information. No new
 acquisition class is introduced.
+
+### Scalable and weighted model builder contracts
+
+TemporalSVGP and TemporalMultioutputSVGP choose trainable inducing points
+for continuous inputs and fixed observed inducing rows for mixed inputs
+when learn_inducing_points is omitted. Explicit unsafe mixed learning still
+raises; no rounding or silent category relaxation. TemporalLocalGP now
+supports the existing mixed exact GP after the same local row selection.
+Optional cont_kernel_factory is forwarded for mixed SVGP, local and weighted
+GP recipes; defaults remain native, and continuous inputs reject this option.
+These methods are temporal sampling or weighting recipes, not necessarily
+OU covariance models: unlike DynamicGP, they do not imply a specific
+covariance. Preserve caller-filtered observation availability and standard
+underlying fit/posterior contracts. No new model class is required.

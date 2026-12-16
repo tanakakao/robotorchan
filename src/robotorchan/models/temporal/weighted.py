@@ -1,6 +1,8 @@
 """Temporal Gaussian power-likelihood conditioning through effective noise."""
 
 import torch
+from collections.abc import Callable
+
 from gpytorch.kernels import Kernel
 from gpytorch.means import Mean
 from torch import Tensor
@@ -27,6 +29,7 @@ def make_temporal_weighted_gp(
     covar_module: Kernel | None = None,
     cat_dims: list[int] | None = None,
     mean_module: Mean | None = None,
+    cont_kernel_factory: Callable[[torch.Size, int, list[int]], Kernel] | None = None,
 ) -> SingleTaskGP | MixedSingleTaskGP:
     """Construct a GP with Gaussian likelihood factors raised to time weights.
 
@@ -59,17 +62,20 @@ def make_temporal_weighted_gp(
     effective_noise = weighted_observation_variance(Yvar, weights[indices])
     if cat_dims:
         if covar_module is not None:
-            raise ValueError("Mixed inputs use the native mixed covariance")
+            raise ValueError("Mixed inputs require cont_kernel_factory, not covar_module")
         if time_dim in [dim % train_X.shape[-1] for dim in cat_dims]:
             raise ValueError("Time dimension must not be categorical")
         return MixedSingleTaskGP(
             X,
             Y,
             cat_dims=cat_dims,
+            cont_kernel_factory=cont_kernel_factory,
             train_Yvar=effective_noise,
             outcome_transform=None,
             mean_module=mean_module,
         )
+    if cont_kernel_factory is not None:
+        raise ValueError("cont_kernel_factory requires categorical dimensions")
     return SingleTaskGP(
         X,
         Y,
