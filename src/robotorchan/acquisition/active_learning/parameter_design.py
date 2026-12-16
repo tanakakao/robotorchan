@@ -110,6 +110,7 @@ def make_calibration_information_gain(
     observation_variance: float,
     *,
     jitter: float = 1e-8,
+    X_pending: Tensor | None = None,
 ) -> qGaussianParameterInformationGain:
     """Local parameter EIG using the conditioned discrepancy mean and covariance.
 
@@ -118,6 +119,7 @@ def make_calibration_information_gain(
     added to the conditioned latent discrepancy covariance. This approximation
     excludes information in parameter-dependent covariance. The posterior must
     be unbatched and expressed in the calibration inference coordinates.
+    Pending locations are included in the joint design by the underlying acquisition.
     """
     if parameter_posterior.batch_shape:
         raise ValueError("Expected an unbatched parameter posterior.")
@@ -151,5 +153,5 @@ def make_calibration_information_gain(
         return torch.stack(values).reshape(*X.shape[:-2], q, q) + noise
 
     return qGaussianParameterInformationGain(
-        parameter_posterior.covariance_matrix, sensitivity, covariance
+        parameter_posterior.covariance_matrix, sensitivity, covariance, X_pending=X_pending
     )

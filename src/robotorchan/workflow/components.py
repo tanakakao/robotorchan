@@ -458,7 +458,7 @@ def _acquisition_builder(spec: ProblemSpec, name: str) -> ComponentSelection | N
         return _result(
             requested_name,
             reasons,
-            (*entry.limitations, "validate the supplied base model or acquisition")
+            (*entry.limitations, "validate the supplied base model or acquisition"),
         )
     classification = name == "make_temporal_classification_acquisition"
     multi = name in ("make_temporal_logehvi", "make_forecast_logehvi")

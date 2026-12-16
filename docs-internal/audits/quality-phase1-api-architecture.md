@@ -311,3 +311,17 @@ multi-fidelity has a separate covariance contract and is not changed here.
 The Guide keeps explanatory text rather than executable code, per existing
 ownership rules. Regression tests cover both time-only and spatial mixed
 inputs and discounted observations.
+
+### Calibration acquisition builder composition
+
+Grouped model discrimination previously constructed complete particle EIG
+objects for every calibration merely to access their prediction callback.
+Share the conditional-moment callback construction instead, creating only
+one final acquisition and one copy of the base samples. Preserve grouped
+mixture weighting, joint observation covariance and parameter uncertainty.
+The three calibration builders now forward optional X_pending to their
+existing acquisition classes (joint-design information, not a different
+conditional utility). Particle base samples must cover candidate and pending
+rows. Regression tests compare canonical factory use with direct joint
+candidate evaluation and explicit grouped mixture information. No new
+acquisition class is introduced.
