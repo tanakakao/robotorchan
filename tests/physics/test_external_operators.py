@@ -49,7 +49,7 @@ def _target(x):
     return (0.8 * a * phase.cos() + 0.3 * b * (2 * phase).sin()).unsqueeze(-1)
 
 
-def _train_members(factory, *, num_points=96, steps=250):
+def _train_members(factory, *, num_points=96, steps=250, loss_function=None):
     models = nn.ModuleList()
     with torch.random.fork_rng(devices=[]):
         for seed in (13, 29, 41):
@@ -58,7 +58,11 @@ def _train_members(factory, *, num_points=96, steps=250):
             model = factory().double()
             optimizer = torch.optim.Adam(model.parameters(), lr=0.025)
             for _ in range(steps):
-                loss = (model(x) - _target(x)).square().mean()
+                loss = (
+                    (model(x) - _target(x)).square().mean()
+                    if loss_function is None
+                    else loss_function(model, x)
+                )
                 optimizer.zero_grad()
                 loss.backward()
                 optimizer.step()
@@ -119,3 +123,24 @@ def test_trained_deeponet_integration():
 
 def test_trained_fourier_operator_integration():
     _check_operator(_FourierOperator, 0.005)
+
+
+def _periodic_pde_loss(model, x):
+    # Solve (I - d²/dz²)u = f for a family of periodic input fields.
+    # Scale the residual by mode-independent constants for stable optimization.
+    points = x.detach().requires_grad_()
+    u = model(points)
+    first = torch.autograd.grad(u.sum(), points, create_graph=True)[0][..., 2]
+    second = torch.autograd.grad(first.sum(), points, create_graph=True)[0][..., 2]
+    a, b, z = points.unbind(-1)
+    phase = 2 * torch.pi * z
+    omega = 2 * torch.pi
+    forcing = (
+        0.8 * (1 + omega**2) * a * phase.cos()
+        + 0.3 * (1 + 4 * omega**2) * b * (2 * phase).sin()
+    )
+    return ((u.squeeze(-1) - second - forcing) / (1 + omega**2)).square().mean()
+
+
+def test_physics_informed_fourier_operator_integration():
+    _check_operator(_FourierOperator, 0.005, loss_function=_periodic_pde_loss)
