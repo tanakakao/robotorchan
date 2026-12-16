@@ -112,4 +112,23 @@ python -m benchmarks.surrogates.physics_external --seeds 0,1,2,3,4 --n 8 --maxit
 [比較スクリプト](../../benchmarks/surrogates/physics_external.py) は同じ観測に対して
 通常 GP、物理平均 GP、物理平均・共分散 GP を比較し、外挿 RMSE、MAE、
 ガウス NLPD、95% 区間被覆率と幅を JSON Lines で記録します。
-物理事前の誤指定を含む合成問題であり、実測結果の取得前に優位性は主張しません。
+検証済みの [45試行の個別結果](../../benchmarks/surrogates/results/physics_external/raw.jsonl)、
+[集計](../../benchmarks/surrogates/results/physics_external/summary.json)、
+[出典と実験条件](../../benchmarks/surrogates/results/physics_external/manifest.json) を保存しています。
+同一の真値と観測を共有する5 seedの比較であり、通常 GP は条件間で同じ結果です。
+
+| 物理事前 | 通常 GP の RMSE | 物理平均 | 物理平均・共分散 |
+| --- | ---: | ---: | ---: |
+| 整合 | 0.12837 | 0.03719 | 0.05292 |
+| 偏り | 0.12837 | 0.03434 | 0.05140 |
+| 逆符号 | 0.12837 | 0.08356 | 0.08772 |
+
+整合条件では平均のみの RMSE が最小ですが、95%区間の被覆率は18.3%、
+ガウス NLPD は10.088です。共分散の追加により被覆率は51.4%、
+NLPD は0.164へ改善する一方、通常 GP の被覆率52.3%と同程度であり、
+95%の較正は達成していません。逆符号条件では両物理 GP の被覆率が100%ですが、
+区間幅は0.5191と0.5274に広がり、通常 GP の0.2233より大きくなります。
+逆符号でも平均 RMSE は改善していますが、seed 3では両物理 GP が通常 GP より悪化します。
+共分散追加が平均のみを RMSE で上回るとは限りません。
+固定された合成関数サンプルの比較であり、実際の PINN/FNO の精度、
+一般的な手法の優位性、予測区間の較正を証明する結果ではありません。
