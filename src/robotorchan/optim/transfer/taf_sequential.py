@@ -40,7 +40,8 @@ def propose_taf_candidate(
     The supplied weights are fixed during this proposal and must have one
     entry per source model plus one for the target model. Evaluate the
     candidate externally, append the observation, and call again for
-    sequential BO. Mixed inputs accept categorical_values or explicit cat_dims and fixed_features_list.
+    sequential BO. Mixed inputs accept categorical_values or explicit
+    cat_dims and fixed_features_list.
     For sequential q>1, greedily condition on posterior-mean fantasies after each
     proposal, keeping source weights fixed. Scalar output only.
     """

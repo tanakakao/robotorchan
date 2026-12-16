@@ -216,9 +216,7 @@ def resolve_categorical_assignments(
         raise ValueError("cat_dims must contain unique categorical dimensions")
     if any(type(dim) is not int or not 0 <= dim < bounds.shape[1] for dim in dims):
         raise ValueError("cat_dims must be valid input dimensions")
-    if not fixed_features_list or any(
-        set(features) != set(dims) for features in fixed_features_list
-    ):
+    if not fixed_features_list or any(set(features) != set(dims) for features in fixed_features_list):
         raise ValueError("fixed_features_list must specify every categorical dimension")
     space = MixedVariableSpace(bounds)
     for features in fixed_features_list:

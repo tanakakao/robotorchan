@@ -45,7 +45,8 @@ def propose_rgpe_candidate(
     Each call fits a target SingleTaskGP and independent LOO target GPs,
     computes RGPE ranking weights, then maximizes analytic EI. The caller
     evaluates the proposed candidate and appends the observation before
-    the next call. Mixed inputs accept categorical_values or explicit cat_dims and fixed_features_list.
+    the next call. Mixed inputs accept categorical_values or explicit
+    cat_dims and fixed_features_list.
     For sequential q>1, greedily condition on posterior-mean fantasies after each
     proposal, without updating RGPE ranking weights. Single-output only.
     Returns (candidate of shape (q, d), model weights).
