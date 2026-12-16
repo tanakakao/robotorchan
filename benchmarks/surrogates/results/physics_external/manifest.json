@@ -1,0 +1,21 @@
+{
+  "source_revision": "5ee593bac314803519d8e4577a7e59a169351902",
+  "workflow_run": 49716956647,
+  "workflow_job": 153151153639,
+  "source": "successful CI log bounded raw and summary sections",
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "n": 8,
+  "maxiter": 20,
+  "noise_std": 0.02,
+  "records": 45,
+  "summary_rows": 45,
+  "independent_recomputed_fields": 180,
+  "max_absolute_difference": 1.7763568394002505e-15,
+  "limitations": "Synthetic fixed function ensemble; not actual PINN/FNO performance or calibrated coverage. Same truth and data across scenarios; GP baseline repeated."
+}

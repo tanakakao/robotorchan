@@ -425,6 +425,14 @@ jobs:
       - name: Validate and summarize paired results
         run: |
           python benchmarks/ci_validation/physics_discrepancy.py
+      - name: Execute and validate external physics pilot
+        env:
+          OMP_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+        run: |
+          python -m benchmarks.surrogates.physics_external --seeds 0,1,2,3,4 --n 8 --maxiter 20 > physics-output/external_raw.jsonl
+          python benchmarks/ci_validation/physics_external.py
       - uses: actions/upload-artifact@v7
         if: always()
         with:

@@ -1,0 +1,452 @@
+[
+  {
+    "scenario": "aligned",
+    "method": "gp",
+    "metric": "rmse",
+    "n": 5,
+    "mean": 0.12836684930934844,
+    "sd": 0.015422329761553399,
+    "paired_mean": 0,
+    "paired_sd": 0
+  },
+  {
+    "scenario": "aligned",
+    "method": "gp",
+    "metric": "mae",
+    "n": 5,
+    "mean": 0.11117840975191035,
+    "sd": 0.017087350627682296,
+    "paired_mean": 0,
+    "paired_sd": 0
+  },
+  {
+    "scenario": "aligned",
+    "method": "gp",
+    "metric": "latent_nlpd",
+    "n": 5,
+    "mean": 1.836533290298764,
+    "sd": 3.610926114839707,
+    "paired_mean": 0,
+    "paired_sd": 0
+  },
+  {
+    "scenario": "aligned",
+    "method": "gp",
+    "metric": "coverage95",
+    "n": 5,
+    "mean": 0.5234567901234568,
+    "sd": 0.31166421537098804,
+    "paired_mean": 0,
+    "paired_sd": 0
+  },
+  {
+    "scenario": "aligned",
+    "method": "gp",
+    "metric": "width95",
+    "n": 5,
+    "mean": 0.22326132461255713,
+    "sd": 0.08860759566737987,
+    "paired_mean": 0,
+    "paired_sd": 0
+  },
+  {
+    "scenario": "aligned",
+    "method": "mean_only",
+    "metric": "rmse",
+    "n": 5,
+    "mean": 0.03718975049315996,
+    "sd": 0.010395932367303308,
+    "paired_mean": -0.09117709881618846,
+    "paired_sd": 0.01617614883789652
+  },
+  {
+    "scenario": "aligned",
+    "method": "mean_only",
+    "metric": "mae",
+    "n": 5,
+    "mean": 0.0366829424584527,
+    "sd": 0.010604709505376743,
+    "paired_mean": -0.07449546729345764,
+    "paired_sd": 0.01627719422920907
+  },
+  {
+    "scenario": "aligned",
+    "method": "mean_only",
+    "metric": "latent_nlpd",
+    "n": 5,
+    "mean": 10.08810827033607,
+    "sd": 11.176918631264034,
+    "paired_mean": 8.251574980037306,
+    "paired_sd": 10.825861974967445
+  },
+  {
+    "scenario": "aligned",
+    "method": "mean_only",
+    "metric": "coverage95",
+    "n": 5,
+    "mean": 0.18271604938271604,
+    "sd": 0.3320046679303034,
+    "paired_mean": -0.34074074074074073,
+    "paired_sd": 0.3980021744082743
+  },
+  {
+    "scenario": "aligned",
+    "method": "mean_only",
+    "metric": "width95",
+    "n": 5,
+    "mean": 0.038831271521915574,
+    "sd": 0.018502820093570762,
+    "paired_mean": -0.18443005309064156,
+    "paired_sd": 0.08332952968275806
+  },
+  {
+    "scenario": "aligned",
+    "method": "mean_covariance",
+    "metric": "rmse",
+    "n": 5,
+    "mean": 0.0529224830032884,
+    "sd": 0.01739565060745277,
+    "paired_mean": -0.07544436630606004,
+    "paired_sd": 0.030035438404933897
+  },
+  {
+    "scenario": "aligned",
+    "method": "mean_covariance",
+    "metric": "mae",
+    "n": 5,
+    "mean": 0.052242379174769406,
+    "sd": 0.017299438238661542,
+    "paired_mean": -0.05893603057714094,
+    "paired_sd": 0.029960856334978404
+  },
+  {
+    "scenario": "aligned",
+    "method": "mean_covariance",
+    "metric": "latent_nlpd",
+    "n": 5,
+    "mean": 0.16419175106560244,
+    "sd": 2.408250431644504,
+    "paired_mean": -1.672341539233162,
+    "paired_sd": 5.070269381578499
+  },
+  {
+    "scenario": "aligned",
+    "method": "mean_covariance",
+    "metric": "coverage95",
+    "n": 5,
+    "mean": 0.5135802469135803,
+    "sd": 0.5009212667986547,
+    "paired_mean": -0.009876543209876543,
+    "paired_sd": 0.5094294515462648
+  },
+  {
+    "scenario": "aligned",
+    "method": "mean_covariance",
+    "metric": "width95",
+    "n": 5,
+    "mean": 0.09339008293458412,
+    "sd": 0.03197855962990264,
+    "paired_mean": -0.129871241677973,
+    "paired_sd": 0.07396056466290596
+  },
+  {
+    "scenario": "biased",
+    "method": "gp",
+    "metric": "rmse",
+    "n": 5,
+    "mean": 0.12836684930934844,
+    "sd": 0.015422329761553399,
+    "paired_mean": 0,
+    "paired_sd": 0
+  },
+  {
+    "scenario": "biased",
+    "method": "gp",
+    "metric": "mae",
+    "n": 5,
+    "mean": 0.11117840975191035,
+    "sd": 0.017087350627682296,
+    "paired_mean": 0,
+    "paired_sd": 0
+  },
+  {
+    "scenario": "biased",
+    "method": "gp",
+    "metric": "latent_nlpd",
+    "n": 5,
+    "mean": 1.836533290298764,
+    "sd": 3.610926114839707,
+    "paired_mean": 0,
+    "paired_sd": 0
+  },
+  {
+    "scenario": "biased",
+    "method": "gp",
+    "metric": "coverage95",
+    "n": 5,
+    "mean": 0.5234567901234568,
+    "sd": 0.31166421537098804,
+    "paired_mean": 0,
+    "paired_sd": 0
+  },
+  {
+    "scenario": "biased",
+    "method": "gp",
+    "metric": "width95",
+    "n": 5,
+    "mean": 0.22326132461255713,
+    "sd": 0.08860759566737987,
+    "paired_mean": 0,
+    "paired_sd": 0
+  },
+  {
+    "scenario": "biased",
+    "method": "mean_only",
+    "metric": "rmse",
+    "n": 5,
+    "mean": 0.03434365644768177,
+    "sd": 0.020403543736214527,
+    "paired_mean": -0.09402319286166666,
+    "paired_sd": 0.018660634547314762
+  },
+  {
+    "scenario": "biased",
+    "method": "mean_only",
+    "metric": "mae",
+    "n": 5,
+    "mean": 0.03130012147674784,
+    "sd": 0.020619212267422284,
+    "paired_mean": -0.07987828827516251,
+    "paired_sd": 0.017855522679980168
+  },
+  {
+    "scenario": "biased",
+    "method": "mean_only",
+    "metric": "latent_nlpd",
+    "n": 5,
+    "mean": -1.5824876611253003,
+    "sd": 0.5994698875172134,
+    "paired_mean": -3.419020951424064,
+    "paired_sd": 3.8047149393634223
+  },
+  {
+    "scenario": "biased",
+    "method": "mean_only",
+    "metric": "coverage95",
+    "n": 5,
+    "mean": 0.9111111111111111,
+    "sd": 0.1987615979999813,
+    "paired_mean": 0.38765432098765434,
+    "paired_sd": 0.24233407517989233
+  },
+  {
+    "scenario": "biased",
+    "method": "mean_only",
+    "metric": "width95",
+    "n": 5,
+    "mean": 0.22310760921518025,
+    "sd": 0.07839676380472997,
+    "paired_mean": -0.00015371539737689676,
+    "paired_sd": 0.027336526315665795
+  },
+  {
+    "scenario": "biased",
+    "method": "mean_covariance",
+    "metric": "rmse",
+    "n": 5,
+    "mean": 0.0513975073309149,
+    "sd": 0.023260448268092426,
+    "paired_mean": -0.07696934197843353,
+    "paired_sd": 0.02473541076265961
+  },
+  {
+    "scenario": "biased",
+    "method": "mean_covariance",
+    "metric": "mae",
+    "n": 5,
+    "mean": 0.04648831244495666,
+    "sd": 0.02312323071498956,
+    "paired_mean": -0.06469009730695369,
+    "paired_sd": 0.022322170966082765
+  },
+  {
+    "scenario": "biased",
+    "method": "mean_covariance",
+    "metric": "latent_nlpd",
+    "n": 5,
+    "mean": -1.4018923759340374,
+    "sd": 0.5699977194142438,
+    "paired_mean": -3.2384256662328013,
+    "paired_sd": 3.799263804174694
+  },
+  {
+    "scenario": "biased",
+    "method": "mean_covariance",
+    "metric": "coverage95",
+    "n": 5,
+    "mean": 0.9234567901234568,
+    "sd": 0.17115582049998393,
+    "paired_mean": 0.4,
+    "paired_sd": 0.24358872542545396
+  },
+  {
+    "scenario": "biased",
+    "method": "mean_covariance",
+    "metric": "width95",
+    "n": 5,
+    "mean": 0.25365140784041473,
+    "sd": 0.08550599543190607,
+    "paired_mean": 0.03039008322785759,
+    "paired_sd": 0.03048435146924856
+  },
+  {
+    "scenario": "wrong_sign",
+    "method": "gp",
+    "metric": "rmse",
+    "n": 5,
+    "mean": 0.12836684930934844,
+    "sd": 0.015422329761553399,
+    "paired_mean": 0,
+    "paired_sd": 0
+  },
+  {
+    "scenario": "wrong_sign",
+    "method": "gp",
+    "metric": "mae",
+    "n": 5,
+    "mean": 0.11117840975191035,
+    "sd": 0.017087350627682296,
+    "paired_mean": 0,
+    "paired_sd": 0
+  },
+  {
+    "scenario": "wrong_sign",
+    "method": "gp",
+    "metric": "latent_nlpd",
+    "n": 5,
+    "mean": 1.836533290298764,
+    "sd": 3.610926114839707,
+    "paired_mean": 0,
+    "paired_sd": 0
+  },
+  {
+    "scenario": "wrong_sign",
+    "method": "gp",
+    "metric": "coverage95",
+    "n": 5,
+    "mean": 0.5234567901234568,
+    "sd": 0.31166421537098804,
+    "paired_mean": 0,
+    "paired_sd": 0
+  },
+  {
+    "scenario": "wrong_sign",
+    "method": "gp",
+    "metric": "width95",
+    "n": 5,
+    "mean": 0.22326132461255713,
+    "sd": 0.08860759566737987,
+    "paired_mean": 0,
+    "paired_sd": 0
+  },
+  {
+    "scenario": "wrong_sign",
+    "method": "mean_only",
+    "metric": "rmse",
+    "n": 5,
+    "mean": 0.08355983289951491,
+    "sd": 0.03501813691641054,
+    "paired_mean": -0.044807016409833526,
+    "paired_sd": 0.03784928569593055
+  },
+  {
+    "scenario": "wrong_sign",
+    "method": "mean_only",
+    "metric": "mae",
+    "n": 5,
+    "mean": 0.06799119627937661,
+    "sd": 0.029706548611740328,
+    "paired_mean": -0.04318721347253373,
+    "paired_sd": 0.032027523307115974
+  },
+  {
+    "scenario": "wrong_sign",
+    "method": "mean_only",
+    "metric": "latent_nlpd",
+    "n": 5,
+    "mean": -1.0521858821850125,
+    "sd": 0.345128840228978,
+    "paired_mean": -2.888719172483776,
+    "paired_sd": 3.90554335171084
+  },
+  {
+    "scenario": "wrong_sign",
+    "method": "mean_only",
+    "metric": "coverage95",
+    "n": 5,
+    "mean": 1,
+    "sd": 0,
+    "paired_mean": 0.4765432098765432,
+    "paired_sd": 0.31166421537098804
+  },
+  {
+    "scenario": "wrong_sign",
+    "method": "mean_only",
+    "metric": "width95",
+    "n": 5,
+    "mean": 0.5190875614638002,
+    "sd": 0.19853483401846847,
+    "paired_mean": 0.29582623685124304,
+    "paired_sd": 0.11205457547464759
+  },
+  {
+    "scenario": "wrong_sign",
+    "method": "mean_covariance",
+    "metric": "rmse",
+    "n": 5,
+    "mean": 0.08772316630071098,
+    "sd": 0.03763158504520091,
+    "paired_mean": -0.04064368300863745,
+    "paired_sd": 0.040429616308306084
+  },
+  {
+    "scenario": "wrong_sign",
+    "method": "mean_covariance",
+    "metric": "mae",
+    "n": 5,
+    "mean": 0.07181973879098567,
+    "sd": 0.031929782542891125,
+    "paired_mean": -0.03935867096092467,
+    "paired_sd": 0.03411245126632754
+  },
+  {
+    "scenario": "wrong_sign",
+    "method": "mean_covariance",
+    "metric": "latent_nlpd",
+    "n": 5,
+    "mean": -1.0285538244157548,
+    "sd": 0.3465556602059619,
+    "paired_mean": -2.865087114714519,
+    "paired_sd": 3.903091162551444
+  },
+  {
+    "scenario": "wrong_sign",
+    "method": "mean_covariance",
+    "metric": "coverage95",
+    "n": 5,
+    "mean": 1,
+    "sd": 0,
+    "paired_mean": 0.4765432098765432,
+    "paired_sd": 0.31166421537098804
+  },
+  {
+    "scenario": "wrong_sign",
+    "method": "mean_covariance",
+    "metric": "width95",
+    "n": 5,
+    "mean": 0.5273994986140316,
+    "sd": 0.19974604976847826,
+    "paired_mean": 0.30413817400147447,
+    "paired_sd": 0.11322482098114832
+  }
+]
