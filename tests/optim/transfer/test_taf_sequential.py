@@ -58,9 +58,7 @@ def test_taf_sequential_mixed_candidate(monkeypatch, shortcut):
         return x[1:2], torch.tensor(0.0)
 
     monkeypatch.setattr(taf_sequential, "optimize_acqf_mixed", fake_optimize)
-    candidate = taf_sequential.propose_taf_candidate(
-        [], x, y, bounds, torch.ones(1), **mixed
-    )
+    candidate = taf_sequential.propose_taf_candidate([], x, y, bounds, torch.ones(1), **mixed)
     assert torch.equal(candidate, x[1:2])
 
 
