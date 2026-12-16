@@ -744,7 +744,11 @@ def test_all_builder_aliases_have_identical_component_contracts(spec):
     assert len(set(canonical_models)) == len(model_names)
     assert len(set(canonical_acquisitions)) == len(acquisition_names)
     legacy = evaluate_component_inventory(
-        spec, models=model_names, acquisitions=acquisition_names, optimizers=(), search_strategies=()
+        spec,
+        models=model_names,
+        acquisitions=acquisition_names,
+        optimizers=(),
+        search_strategies=(),
     )
     canonical = evaluate_component_inventory(
         spec,
