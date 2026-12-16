@@ -183,9 +183,7 @@ def test_assimilated_physical_dynamics_and_joint_forecast():
         paired[:, :1],
         paired[:, 1:],
     )
-    expected_mean, expected_cov = dynamics.joint_moments(
-        future, filtered_mean, filtered_covariance
-    )
+    expected_mean, expected_cov = dynamics.joint_moments(future, filtered_mean, filtered_covariance)
     torch.testing.assert_close(forecast.mean, expected_mean)
     torch.testing.assert_close(forecast.variance.squeeze(-1), expected_cov.diagonal())
     assert forecast.samples.shape == (4, 3, 1)
