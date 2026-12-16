@@ -12,6 +12,11 @@ robotorchanの主な変更を記録します。
 - Public library metadata and OSS project files.
 - Model, theory, and executable Notebook documentation coverage for the current public model API.
 
+### Fixed
+
+- Bound PyTorch to `<2.16` while the current BoTorch / linear_operator stack
+  requires `torch.jit.script`; align CI and installation instructions.
+
 ## [0.1.0] - Unreleased
 
 Initial public release (release date to be set when `v0.1.0` is published).

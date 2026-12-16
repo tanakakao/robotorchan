@@ -70,7 +70,7 @@ jobs:
           path: ~/.cache/pip
           key: ${{ runner.os }}-${{ runner.arch }}-pip-v2-${{ steps.python.outputs.python-version }}-core-${{ hashFiles('pyproject.toml') }}
       - name: Install CPU PyTorch
-        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4"
+        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4,<2.16"
       - name: Install
         run: python -m pip install -e ".[dev,dataframe]" "pytest-xdist>=3.6,<4"
       - name: Lint
@@ -832,7 +832,7 @@ jobs:
         run: >-
           /tmp/robotorchan-smoke/bin/python -m pip install
           --index-url https://download.pytorch.org/whl/cpu
-          "torch>=2.4"
+          "torch>=2.4,<2.16"
       - name: Install built wheel in smoke-test environment
         run: >-
           /tmp/robotorchan-smoke/bin/python -m pip install
@@ -906,7 +906,7 @@ jobs:
           path: ~/.cache/pip
           key: ${{ runner.os }}-${{ runner.arch }}-pip-v1-${{ steps.python.outputs.python-version }}-examples-dataframe-${{ hashFiles('pyproject.toml') }}
       - name: Install CPU PyTorch
-        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4"
+        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4,<2.16"
       - name: Install notebook dependencies
         run: python -m pip install -e ".[examples,dataframe]" scikit-learn
       - name: Execute lightweight notebooks
@@ -961,7 +961,7 @@ jobs:
           path: ~/.cache/pip
           key: ${{ runner.os }}-${{ runner.arch }}-pip-v1-${{ steps.python.outputs.python-version }}-examples-dataframe-${{ hashFiles('pyproject.toml') }}
       - name: Install CPU PyTorch
-        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4"
+        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4,<2.16"
       - name: Install case study dependencies
         run: python -m pip install -e ".[examples,dataframe]" scikit-learn
       - name: Execute all case study comparisons
@@ -1005,7 +1005,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install CPU PyTorch
-        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4"
+        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4,<2.16"
       - name: Install notebook dependencies
         run: python -m pip install -e ".[examples]"
       - name: Execute expressive surrogate notebook
@@ -1035,7 +1035,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install CPU PyTorch
-        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4"
+        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4,<2.16"
       - name: Install notebook dependencies
         run: python -m pip install -e ".[examples]"
       - name: Execute linear and mixed reduced GP notebook
@@ -1058,7 +1058,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install CPU PyTorch
-        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4"
+        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4,<2.16"
       - name: Install notebook dependencies
         run: python -m pip install -e ".[examples]"
       - name: Execute neural reduced GP notebook
@@ -1080,7 +1080,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install CPU PyTorch
-        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4"
+        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4,<2.16"
       - name: Install notebook dependencies
         run: python -m pip install -e ".[examples]"
       - name: Execute structured-output notebook
@@ -1099,7 +1099,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install CPU PyTorch
-        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4"
+        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4,<2.16"
       - name: Install notebook and fully Bayesian dependencies
         run: python -m pip install -e ".[examples,fully-bayesian]"
       - name: Execute SAAS notebook
@@ -1118,7 +1118,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install CPU PyTorch
-        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4"
+        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4,<2.16"
       - name: Install fully Bayesian dependencies
         run: python -m pip install -e ".[dev,fully-bayesian]"
       - name: Optional dependency smoke test
@@ -1142,7 +1142,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install CPU PyTorch
-        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4"
+        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4,<2.16"
       - name: Install NGBoost and notebook dependencies
         run: python -m pip install -e ".[dev,examples,ngboost]"
       - name: Optional dependency smoke test
@@ -1168,7 +1168,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install CPU PyTorch
-        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4"
+        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4,<2.16"
       - name: Install CMA-ES dependencies
         run: python -m pip install -e ".[dev,cmaes]"
       - name: Optional dependency smoke test

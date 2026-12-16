@@ -3,7 +3,11 @@
 ## Requirements
 
 robotorchan は Python 3.11 以上を対象とし、BoTorch / GPyTorch / PyTorch と組み合わせて利用します。
-BoTorch の対応範囲は `>=0.18.1,<0.19` です。GPU は必須ではなく、CIではCPU版のPyTorchを使用します。
+BoTorch の対応範囲は `>=0.18.1,<0.19`、PyTorch は `>=2.4,<2.16` です。
+現行の linear_operator 0.6.1 は torch.jit.script に依存するため、PyTorch 2.16 は除外します。
+CI の直前の成功環境では PyTorch 2.15.0 を使用していました。
+上流ライブラリの対応後に互換性を再検証して上限を見直します。
+GPU は必須ではなく、CIではCPU版のPyTorchを使用します。
 
 ## 開発環境の準備
 
@@ -15,7 +19,7 @@ BoTorch の対応範囲は `>=0.18.1,<0.19` です。GPU は必須ではなく�
 cd robotorchan
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4"
+python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4,<2.16"
 python -m pip install -e ".[dev,examples,dataframe]"
 python -m pip check
 ```
