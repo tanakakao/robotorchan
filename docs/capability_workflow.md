@@ -173,8 +173,10 @@ including special conditional components. Omitted names retain the registered
 default inventory. Class names and registry IDs may refer to the same class.
 `WorkflowRecommendation.required_arguments()` inspects the original
 constructor or optimizer signature on demand, without constructing a model.
-It lists required named parameters, not their values or conditional kwargs;
-None means signature inspection is unavailable. Runtime conditions still apply.
+It lists required named parameters for the canonical call, not their values
+or conditional kwargs. Scalar dispatch reports `acq_function`, `bounds`, and `q`;
+`variable_space` may supply the domain instead of `bounds`. None means
+signature inspection is unavailable. Runtime conditions still apply.
 
 
 Integration tests exercise recommendations through the original factories,

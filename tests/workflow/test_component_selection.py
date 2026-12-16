@@ -317,7 +317,15 @@ def test_recommendation_required_arguments() -> None:
     arguments = result.required_arguments()
     assert {"train_X", "train_Y"} <= set(arguments["model"])
     assert {"model", "best_f"} <= set(arguments["acquisition"])
-    assert {"acq_function", "bounds", "q"} <= set(arguments["optimizer"])
+    assert arguments["optimizer"] == ("acq_function", "bounds", "q")
+
+
+def test_mixed_recommendation_reports_canonical_optimizer_inputs() -> None:
+    spec = ProblemSpec(purpose="bayesian_optimization", input_type="mixed")
+    result = recommend(
+        spec, model="MixedSingleTaskGP", acquisition="qLogExpectedImprovement", optimizer="sobol"
+    )[0]
+    assert result.required_arguments()["optimizer"] == ("acq_function", "bounds", "q")
 
 
 @pytest.mark.parametrize("case", ["single", "multi", "outcome_constrained", "mixed"])

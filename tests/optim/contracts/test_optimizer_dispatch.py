@@ -259,9 +259,7 @@ def test_dispatch_accepts_space_as_only_bounds_source() -> None:
     space = MixedVariableSpace(bounds, categorical_values={1: (0, 3)})
     acq = _SumAcquisition()
     actual = optimize_acqf(acq, q=2, variable_space=space, optimizer="sobol", seed=17)
-    expected = optimize_acqf(
-        acq, bounds, q=2, variable_space=space, optimizer="sobol", seed=17
-    )
+    expected = optimize_acqf(acq, bounds, q=2, variable_space=space, optimizer="sobol", seed=17)
     for result, reference in zip(actual, expected, strict=True):
         torch.testing.assert_close(result, reference)
     assert actual[0].shape == (2, 2)
