@@ -12,6 +12,8 @@ from robotorchan.physics import ExternalPhysicsEnsemble, PhysicalCovarianceKerne
 
 
 def run(seed, n=8, maxiter=20):
+    if n < 3 or maxiter < 1:
+        raise ValueError("n must be at least 3 and maxiter positive.")
     generator = torch.Generator().manual_seed(seed)
     x = 0.1 + 0.55 * torch.rand(n, 1, generator=generator, dtype=torch.double)
     grid = torch.linspace(0.7, 1.0, 81, dtype=x.dtype).unsqueeze(-1)
@@ -23,7 +25,7 @@ def run(seed, n=8, maxiter=20):
     rows = []
     for scenario, scale in (("aligned", 1.0), ("biased", 0.5), ("wrong_sign", -1.0)):
 
-        def predict(z):
+        def predict(z, scale=scale):
             law = scale * z * (1 - z)
             return torch.stack((law - 0.1 * z, law, law + 0.1 * z), dim=-3)
 
@@ -51,6 +53,8 @@ def run(seed, n=8, maxiter=20):
                         "scenario": scenario,
                         "method": method,
                         "n": n,
+                        "maxiter": maxiter,
+                        "noise_std": 0.02,
                         **scores(truth(grid), posterior.mean, posterior.variance),
                     }
                 )
