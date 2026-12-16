@@ -1,9 +1,12 @@
 """External simulator and learned physical prior in a joint fidelity GP."""
 
 import torch
+from botorch.acquisition.analytic import UpperConfidenceBound
 from gpytorch.kernels import RBFKernel
 
+from robotorchan.acquisition.active_learning.epig import qJointExpectedPredictiveInformationGain
 from robotorchan.models import SingleTaskGP
+from robotorchan.optim.dispatch import optimize_acqf
 from robotorchan.physics import (
     ExternalPhysicsEnsemble,
     PhysicalCovarianceKernel,
@@ -14,7 +17,7 @@ from robotorchan.physics import (
 
 
 def test_external_solver_multifidelity_joint_conditioning():
-    # A cheap discretization of a physical response, evaluated outside autograd.
+    # A mock low-fidelity response, evaluated outside autograd.
     simulator = SimulatorAdapter(lambda row: float(row[0] * (1 - row[0])))
     design = torch.linspace(0.1, 0.9, 7, dtype=torch.double).unsqueeze(-1)
     low_y = simulator.evaluate(design)
@@ -61,3 +64,28 @@ def test_external_solver_multifidelity_joint_conditioning():
     assert (posterior.variance.squeeze(-1) < prior.diagonal()).all()
     assert torch.isfinite(posterior.mean).all()
     assert torch.isfinite(posterior.mvn.covariance_matrix).all()
+    # Compare admissible measurement fidelities for a high-fidelity target.
+    target_x = torch.cat((design, torch.ones_like(design)), dim=-1)
+    information = qJointExpectedPredictiveInformationGain(
+        gp, target_X=target_x, observation_noise=0.001
+    )
+    candidates = query.unsqueeze(-2)
+    scores = information(candidates)
+    assert scores.shape == (2,)
+    assert (scores >= 0).all()
+    assert torch.isfinite(scores).all()
+
+    # Optimize the target response at a fixed, admissible fidelity.
+    acquisition = UpperConfidenceBound(gp, beta=0.2)
+    candidate, value = optimize_acqf(
+        acquisition,
+        design.new_tensor([[0.0, 0.0], [1.0, 1.0]]),
+        q=1,
+        fixed_features={1: 1.0},
+        optimizer="sobol",
+        raw_samples=16,
+        seed=23,
+    )
+    assert candidate.shape == (1, 2)
+    assert candidate[0, 1] == 1.0
+    assert torch.isfinite(value).all()
