@@ -19,7 +19,10 @@ from robotorchan.acquisition.registry import (
     TEMPORAL_MASKED_ACQUISITIONS,
 )
 from robotorchan.models.capabilities import InputType
-from robotorchan.models.classification.registry import CLASSIFICATION_MODEL_REGISTRY
+from robotorchan.models.classification.registry import (
+    CLASSIFICATION_MODEL_REGISTRY,
+    get_classification_model_entry,
+)
 from robotorchan.models.registry import MODEL_REGISTRY
 from robotorchan.optim.capabilities import OPTIMIZER_CAPABILITIES
 from robotorchan.optim.factory import create_optimizer, list_optimizers, list_temporal_optimizers
@@ -101,16 +104,12 @@ def recommend_compatible_workflows(spec: ProblemSpec) -> tuple[Recommendation, .
 
 
 def _model_registry_id(model: str) -> str:
-    if model in MODEL_REGISTRY or model in CLASSIFICATION_MODEL_REGISTRY:
+    if model in MODEL_REGISTRY:
         return model
-    return next(
-        (
-            key
-            for key, entry in CLASSIFICATION_MODEL_REGISTRY.items()
-            if entry.model_class.__name__ == model
-        ),
-        model,
-    )
+    try:
+        return get_classification_model_entry(model).model_id
+    except KeyError:
+        return model
 
 
 @dataclass(frozen=True, slots=True)
