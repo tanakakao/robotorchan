@@ -10,11 +10,15 @@ from robotorchan.physics import (
     ExternalPhysicsEnsemble,
     GaussianCalibration,
     PhysicalCovarianceKernel,
+    PhysicalLinearDynamics,
     PhysicsMean,
     calibration_laplace,
+    ensemble_assimilation,
     fit_calibration_map,
     make_physics_transforms,
+    physical_trajectory_forecast,
 )
+from robotorchan.temporal.forecast import joint_forecast
 
 
 def test_external_physical_prior_affine_coordinates_and_native_decisions():
@@ -130,3 +134,74 @@ def test_calibration_uncertainty_to_external_physical_gp():
     posterior = gp.posterior(query)
     assert torch.isfinite(posterior.mean).all()
     assert (posterior.variance.squeeze(-1) < prior).all()
+
+
+def test_assimilated_physical_dynamics_and_joint_forecast():
+    # Linear augmented state: position and a static uncertain velocity.
+    times = torch.tensor([0.0, 0.4, 1.0], dtype=torch.double)
+    dynamics = PhysicalLinearDynamics(
+        times.new_tensor([[0.0, 1.0], [0.0, 0.0]]),
+        times.new_zeros((2, 2)),
+        times.new_tensor([[1.0, 0.0]]),
+    )
+    initial = times.new_tensor([0.0, 0.8])
+    covariance = times.new_tensor([[0.2, 0.05], [0.05, 0.3]])
+    observations = times.new_tensor([[0.1], [float("nan")], [1.1]])
+    noise = times.new_tensor([[0.04]])
+    result = ensemble_assimilation(
+        times,
+        observations,
+        initial,
+        covariance,
+        transition=lambda state, t0, t1: dynamics.discretize(t1 - t0)[0] @ state,
+        observation=lambda state, t: dynamics.H @ state,
+        process_covariance=lambda state, t0, t1: dynamics.discretize(t1 - t0)[1],
+        observation_covariance=noise,
+    )
+
+    # Independent analytic conditioning of the initial augmented state.
+    design = times.new_tensor([[1.0, 0.0], [1.0, 1.0]])
+    cross = covariance @ design.mT
+    innovation = design @ cross + noise[0, 0] * torch.eye(2, dtype=times.dtype)
+    gain = torch.linalg.solve(innovation, cross.mT).mT
+    mean = initial + gain @ (observations[[0, 2], 0] - design @ initial)
+    cov = covariance - gain @ cross.mT
+    transition, _ = dynamics.discretize(times[-1])
+    filtered_mean = transition @ mean
+    filtered_covariance = transition @ cov @ transition.mT
+    torch.testing.assert_close(result.filtered_mean[-1], filtered_mean)
+    torch.testing.assert_close(result.filtered_covariance[-1], filtered_covariance)
+
+    # Paired deterministic sigma points preserve state/parameter correlation.
+    root = torch.linalg.cholesky(filtered_covariance)
+    offsets = 2**0.5 * root.mT
+    paired = filtered_mean + torch.cat((offsets, -offsets))
+    future = times.new_tensor([1.0, 1.5, 2.2])
+    forecast = physical_trajectory_forecast(
+        lambda t, state, theta: theta,
+        future,
+        paired[:, :1],
+        paired[:, 1:],
+    )
+    expected_mean, expected_cov = dynamics.joint_moments(
+        future, filtered_mean, filtered_covariance
+    )
+    torch.testing.assert_close(forecast.mean, expected_mean)
+    torch.testing.assert_close(forecast.variance.squeeze(-1), expected_cov.diagonal())
+    assert forecast.samples.shape == (4, 3, 1)
+    centered = forecast.samples.squeeze(-1) - forecast.mean.squeeze(-1)
+    torch.testing.assert_close(centered.mT @ centered / 4, expected_cov)
+
+    # An empirical model uses unbiased sample covariance, unlike cubature.
+    def predict(u):
+        elapsed = u.unsqueeze(-3) - future[0]
+        return paired[:, :1].reshape(4, 1, 1) + elapsed * paired[:, 1:].reshape(4, 1, 1)
+
+    external = ExternalPhysicsEnsemble(predict)
+    native = joint_forecast(external, future.unsqueeze(-1))
+    torch.testing.assert_close(native.mean, forecast.mean)
+    torch.testing.assert_close(native.variance, forecast.variance * (4 / 3))
+    torch.testing.assert_close(
+        external.physical_covariance(future.unsqueeze(-1), future.unsqueeze(-1)),
+        expected_cov * (4 / 3),
+    )
