@@ -347,9 +347,7 @@ OPTIMIZER_CAPABILITIES: dict[str, OptimizerCapabilities] = {
 }
 
 
-def get_optimizer_capabilities(
-    name: str, *, has_discrete: bool = False
-) -> OptimizerCapabilities:
+def get_optimizer_capabilities(name: str, *, has_discrete: bool = False) -> OptimizerCapabilities:
     """Return the effective scalar backend capabilities for the search domain."""
     name = name.lower()
     if has_discrete:

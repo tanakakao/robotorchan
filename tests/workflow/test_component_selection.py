@@ -44,7 +44,7 @@ def test_mixed_batch_and_candidate_constraints() -> None:
     result = evaluate_components(spec)
     optimizers = {item.name: item for item in result.optimizers}
     assert optimizers["botorch"].status is SelectionStatus.CONDITIONAL
-    assert "requires variable_space or explicit mixed backend assignments" in (
+    assert "requires discrete dimensions or variable_space" in (
         optimizers["botorch"].reasons
     )
     assert optimizers["torch_adam"].status is SelectionStatus.INCOMPATIBLE
@@ -466,11 +466,14 @@ def test_scalar_optimizer_names_match_factory_case_policy(name: str) -> None:
     expected = check_compatibility(spec, optimizer=name, **kwargs)
     actual = check_compatibility(spec, optimizer=name.upper(), **kwargs)
     assert actual == expected
-    assert evaluate_component_inventory(
-        spec, models=(), acquisitions=(), optimizers=(name.upper(),), search_strategies=()
-    ).optimizers == evaluate_component_inventory(
-        spec, models=(), acquisitions=(), optimizers=(name,), search_strategies=()
-    ).optimizers
+    assert (
+        evaluate_component_inventory(
+            spec, models=(), acquisitions=(), optimizers=(name.upper(),), search_strategies=()
+        ).optimizers
+        == evaluate_component_inventory(
+            spec, models=(), acquisitions=(), optimizers=(name,), search_strategies=()
+        ).optimizers
+    )
     assert recommend(spec, optimizer=name.upper(), **kwargs) == recommend(
         spec, optimizer=name, **kwargs
     )
