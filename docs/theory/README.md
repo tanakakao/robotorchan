@@ -46,10 +46,13 @@
 - [物理知識を用いたガウス過程の基礎](physics_informed_foundation.md)
 - [残差学習とGray-boxモデル](physics_discrepancy.md)
 - [物理特徴量・対称性・非定常共分散](physics_kernels.md)
+- [微分観測GP](physics_derivatives.md)
+- [線形演算子・物理制約](physics_operators.md)
 - [Bayesian calibration と逆問題](physics_calibration.md)
 - [物理知識を用いたマルチフィデリティ GP](physics_multifidelity.md)
 - [シンボリック回帰と支配方程式発見](physics_symbolic.md)
 - [物理知識を用いた時系列GPと状態ダイナミクス](physics_temporal.md)
+- [物理データ同化](physics_data_assimilation.md)
 - [獲得関数の詳細理論](acquisition/README.md)
 - [候補最適化の詳細理論](optimization/README.md)
 

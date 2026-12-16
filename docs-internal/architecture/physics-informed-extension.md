@@ -1,6 +1,6 @@
 # Physics-informed extension: design and roadmap
 
-Status: Phases 1 through 8 merged into main; Phase 9 symbolic structure implementation started.
+Status: Phases 1 through 14 merged into main; Phase 15 integrated validation started.
 Audited main commit: e01de9725cda3b0f08cdc79914608f48d85562f5.
 
 ## Existing interfaces and reuse (Phase 1 baseline)
@@ -583,3 +583,92 @@ Phase 10 functional acceptance is satisfied on the tested revision.
 The archive and acceptance documentation changes must pass their checks
 before merge. Phase 11 data assimilation follows merge; no merge is
 asserted here.
+
+
+## Phase 15 integrated validation
+
+Baseline: main revision 2db6ec76c13e440e08abf3365510fbde65fb8f60, after merge of PR #2146.
+The final phase consolidates evidence rather than adding another GP family.
+The public physics namespace exposes composable physical components; the
+existing model, acquisition, optimizer and Study interfaces remain the
+decision layer. External empirical predictions and Gaussian moment
+approximations have distinct capability contracts.
+
+Acceptance work packages:
+
+1. Inventory public exports, model/acquisition capabilities, documentation and
+   measured benchmark provenance from all fourteen preceding phases.
+2. Verify cross-phase composition: external function uncertainty with affine
+   coordinates and residual GP; calibrated parameter uncertainty with
+   coherent function predictions; dynamics/assimilation and decision
+   interfaces where the mathematical contracts agree.
+3. Verify existing Factory, Study, BO and AL routes, including conditioning,
+   serialization and unsupported-operation boundaries. Do not advertise
+   arbitrary combinations or register unsupported acquisitions.
+4. Consolidate measured benchmarks with comparable metrics and explicit
+   scenario, budget, seed and uncertainty assumptions. Do not pool incompatible
+   metrics or count repeated baselines as independent experiments.
+5. Consolidate Theory, Guide and executable examples, cross-links and
+   capability limitations. Keep execution code in notebooks.
+6. Final full CI, evidence reconciliation, public API review and release
+   readiness assessment. No new dependency, solver framework or CI job
+   is planned.
+
+Initial cross-phase regression: fixed external physical ensemble moments
+are transformed with the existing affine coordinates, composed with a
+residual GP, and compared against direct physical-space Gaussian conditioning.
+Use the same observations and physical noise in both calculations. Check
+joint covariance, posterior gradients and native acquisition optimization.
+
+
+### Public surface inventory and cross-phase evidence
+
+At revision 32bc2b4f2e35edd0dfd81d1849aff92de09e0c7e, the physics package contains
+38 implementation modules plus its initializer, with 104 declared public
+exports and 47 physics test files (counts of files and names, not features
+or individual tests). The following inventory maps the roadmap to existing
+components, not new parallel APIs.
+
+| Scope | Public components or existing routes | Focused evidence |
+| --- | --- | --- |
+| 1–2 foundation | PhysicsMean, PhysicalParameter, AffinePhysicsCoordinates, SimulatorAdapter | test_foundation, test_integration |
+| 3–4 discrepancy and kernels | AffinePhysicalLaw, PhysicalCovarianceKernel, ModulatedResidualKernel, symmetry kernels | test_discrepancy, test_physics_kernels, test_physics_symmetry |
+| 5–6 observations and constraints | DerivativeObservationKernel, LinearOperatorKernel, finite Gaussian conditioning | test_physics_derivative_workflow, test_physics_operator_workflow |
+| 7–9 calibration, fidelity and discovery | GaussianCalibration, autoregressive_fidelity_kernel, SymbolicPhysicalLaw, fit_sparse_equations | test_physics_calibration_integration, test_physics_multifidelity, test_equation_discovery |
+| 10–11 dynamics and assimilation | PhysicalLinearDynamics, physical_trajectory_forecast, ensemble_assimilation, physical_domain_kernel | test_physics_temporal_integration, test_ensemble_assimilation, test_domain_adaptation |
+| 12–13 decisions | existing acquisition and optimizer interfaces, physics BO and AL tests | test_physics_bo, test_physics_active_learning |
+| 14 external interoperability | ExternalPhysicsEnsemble and SimulatorAdapter | test_external_ensemble, test_external_pinn, test_external_operators, test_external_physics_workflow |
+
+The cross-phase suite in
+[tests/physics/test_physics_cross_phase_integration.py](../../tests/physics/test_physics_cross_phase_integration.py)
+covers transformed external moments, calibration moments, assimilated
+trajectories, multi-fidelity structural constraints and native decisions.
+The first four integration tests passed CI run 49757297973 at revision
+b717a1eef43b8be90d55a981d20345428b9d10b3. A fifth test checks state
+reconstruction, sequential conditioning and fantasy predictions with
+fixed hyperparameters. It passed CI run 49760042201 at revision
+55e8bd9eea22aee2d141b24e337cd6431b788611. External Python callbacks
+and raw training data are constructor configuration, not an independently
+recoverable serialized model. The finite equality-conditioned moments in
+the fourth test are not themselves the posterior consumed by BO/AL.
+The assimilation test uses deterministic cubature points with population
+covariance; the external ensemble uses the N-1 convention, which is tested
+explicitly rather than silently equated.
+
+The repository contains ten surrogate physics benchmark manifests and two
+physics AL summary files. This is a file inventory, not a count of all
+physics benchmark campaigns or independent experiments. Reconcile additional
+CI-only BO, AL and assimilation evidence in the benchmark consolidation
+work package. Existing foundation through temporal notebooks 92–100
+provide the physics example baseline; additional decision examples are
+to be reconciled against their existing notebook coverage.
+
+
+### Phase 15 benchmark consolidation and documentation
+
+The [benchmark inventory](../../benchmarks/physics_integration/manifest.json)
+links 16 campaigns and 1,191 evaluation records, including repeated controls
+and evaluation regions. The count is not a count of independent experiments.
+The consolidated archive and analysis passed CI run 49763072393 at revision
+04d5011b392c90f6bd0f3af9d150cb738a6ab149. The learning map connects existing
+Theory, Guide and Notebook pages; no new standalone solver is implied.

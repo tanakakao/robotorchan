@@ -370,11 +370,14 @@ Accuracy・NLL・Brier score・ordinal MAEをCSVへ記録します。
 
 ### Physics-informed Gaussian Process
 
-- [92. 物理平均関数と物理モデル統合](notebooks/92_physics_informed_foundation.ipynb)：残差GP、物理座標、制約付き物理パラメータ、無次元特徴量、外部シミュレータ。
+- [92. 物理平均関数と物理モデル統合](notebooks/92_physics_informed_foundation.ipynb)：残差GP、物理座標、制約付き物理パラメータ、無次元特徴量、外部シミュレータ、外部関数アンサンブルと残差GP。
 - [93. Δ学習とGray-boxモデル](notebooks/93_physics_discrepancy.ipynb)：物理平均・乗法残差・アフィン補正の比較。
 - [94. 物理カーネルと対称性](notebooks/94_physics_kernels.ipynb)：無次元特徴、有限群不変性、局所長さ尺度。
 - [95. 微分観測GP](notebooks/95_physics_derivatives.ipynb)：関数値と部分的な偏微分観測の同時学習。
+- [96. 物理演算子と制約](notebooks/96_physics_operators.ipynb)：微分方程式、境界条件、積分観測、形状知識。
 - [97. Bayesian calibration](notebooks/97_physics_calibration.ipynb)：物理パラメータ推定、事後予測、校正済み物理平均によるBO・AL。
 - [98. Physics-informed Multi-Fidelity](notebooks/98_physics_multifidelity.ipynb)：連続・離散忠実度、非線形伝播、目標忠実度BOと費用考慮型AL。
 - [99. シンボリック方程式発見](notebooks/99_physics_symbolic.ipynb)：スパース同定、独立軌道検証、係数校正、残差GPとBO・AL。
-- [100. 物理ダイナミクスと時系列GP](notebooks/100_physics_temporal.ipynb)：物理軌道、微分残差、確率状態方程式、オンライン更新。
+- [100. 物理ダイナミクスと時系列GP](notebooks/100_physics_temporal.ipynb)：物理軌道、微分残差、確率状態方程式、オンライン更新、データ同化。
+
+[Physics-informed学習経路](../docs/guide/README.md) に理論・実装・実行例の対応を示します。回帰ALは [Notebook 35](notebooks/35_regression_active_learning.ipynb)、動的BOは [Notebook 81](notebooks/81_dynamic_bo.ipynb) も参照してください。
