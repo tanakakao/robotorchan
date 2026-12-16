@@ -76,6 +76,7 @@ V = validation gap, not a demonstrated defect.
 | Q08 | P2 V | Runtime performance and import/memory costs | 6 |
 | Q09 | P2 R | Public API tiers and entry-point documentation | 7 |
 | Q10 | P2 V | Wheel/optional dependency/platform release evidence | 8 |
+| Q11 | P1 C | Redundant Factory forwarding and unclear preferred entry points | 2–3, 7 |
 
 ### Q01–Q02: variable space ownership and bounds consistency
 
@@ -192,6 +193,42 @@ introduce a new dependency layer solely on this evidence.
   supported Python versions and Windows/Linux evidence; align compatibility
   promises with measured coverage. Do not trigger a release in this audit.
 
+### Q11: redundant constructor forwarding and preferred entry points
+
+User-reported usability issue: `create_acquisition("qGaussianParameterInformationGain",
+P, sensitivity, covariance)` provides no construction semantics beyond calling
+the original class. The same arguments are required. The public constructor
+is already exported by the acquisition package. The
+[acquisition factory](../../src/robotorchan/acquisition/factory.py) resolves
+the name and forwards arguments unchanged; the
+[model package](../../src/robotorchan/models/__init__.py) does the same for
+`create_model`. Wrapping named `make_*` builders in these factories is
+another level of indirection. This is a usability concern, not a numerical bug.
+
+Prefer direct class constructors and direct public builders in hand-written
+examples and notebooks. Retain string resolution for configuration-driven
+execution, automated method selection, benchmarking, and Study where
+appropriate. A builder performing real assembly, inference or transformation
+is distinct from a pure name resolver: for example
+[make_calibration_information_gain](../../src/robotorchan/acquisition/active_learning/parameter_design.py)
+constructs sensitivity and conditional covariance functions, while
+[make_colabo_acquisition](../../src/robotorchan/acquisition/colabo.py)
+draws paths and finds approximate extrema. Do not remove such builders or
+force them into new classes merely for naming uniformity.
+
+Acceptance: inventory direct constructors, meaningful builders, pure
+resolvers and actual dispatchers across model/acquisition/optimizer APIs;
+document the preferred path for each. Update representative examples to
+direct typed calls where the method is statically known; extend existing
+tests to verify factory/direct semantic equivalence and configuration-based
+usage. Keep existing public factories and named configuration contracts
+compatible unless a separate deprecation decision is made. Avoid adding
+new forwarding aliases, new mandatory abstractions or implicit algorithm
+selection simply to justify a factory. Verify that dispatcher functionality
+such as mixed backend routing is retained. Phase 2 establishes the API
+policy, Phase 3 reviews registry integration, and Phase 7 aligns examples
+and documentation. Scope changes according to actual evidence.
+
 ## Exit and handoff
 
 The complete top-level export inventory, selected dependency edges, concrete
@@ -199,6 +236,6 @@ API inconsistencies, risk locations and bounded next-phase criteria are
 recorded. Phase 1 scoped static inventory is complete, subject to PR review
 and CI; exhaustive static dependency analysis, runtime reproduction and
 performance remain outstanding. No confirmed critical numerical defect is
-claimed. No files are removed or APIs modified. Phase 2 starts with Q01–Q03
+claimed. No files are removed or APIs modified. Phase 2 starts with Q01–Q03 and Q11 policy
 and regression tests, using one coherent patch rather than a separate PR for
 every function. Confirm current main and open changes before implementation.
