@@ -291,7 +291,7 @@ jobs:
           path: continuous-colabo-output/
           if-no-files-found: error
 
-  physics-assimilation-benchmark:
+  physics-dynamics-pilots:
     needs: changes
     if: ${{ needs.changes.outputs.docs-only != 'true' }}
     runs-on: ubuntu-latest
@@ -301,7 +301,60 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: ./.github/actions/setup-benchmark
+        id: benchmark-setup
+      - name: Execute paired physics symbolic pilot
+        if: ${{ !cancelled() && steps.benchmark-setup.outcome == 'success' }}
+        env:
+          OMP_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+        run: |
+          mkdir -p physics-symbolic-output
+          git rev-parse HEAD > physics-symbolic-output/revision.txt
+          python -m pip freeze > physics-symbolic-output/requirements.txt
+          python benchmarks/surrogates/physics_symbolic.py --seeds 0,1,2 --budgets 8,16 --maxiter 20 --output physics-symbolic-output
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: physics-symbolic-pilot
+          path: physics-symbolic-output/
+          if-no-files-found: error
+      - name: Execute paired physics temporal pilot
+        if: ${{ !cancelled() && steps.benchmark-setup.outcome == 'success' }}
+        env:
+          OMP_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+        run: |
+          mkdir -p physics-temporal-output
+          git rev-parse HEAD > physics-temporal-output/revision.txt
+          python -m pip freeze > physics-temporal-output/requirements.txt
+          python benchmarks/surrogates/physics_temporal.py --seeds 0,1,2 --budgets 8,16 --maxiter 20 --output physics-temporal-output
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: physics-temporal-pilot
+          path: physics-temporal-output/
+          if-no-files-found: error
+      - name: Execute paired physics temporal dynamics pilot
+        if: ${{ !cancelled() && steps.benchmark-setup.outcome == 'success' }}
+        env:
+          OMP_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+        run: |
+          mkdir -p physics-temporal-dynamics-output
+          git rev-parse HEAD > physics-temporal-dynamics-output/revision.txt
+          python -m pip freeze > physics-temporal-dynamics-output/requirements.txt
+          python benchmarks/surrogates/physics_temporal_dynamics.py --seeds 0,1,2 --draws 64 --output physics-temporal-dynamics-output
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: physics-temporal-dynamics-pilot
+          path: physics-temporal-dynamics-output/
+          if-no-files-found: error
       - name: Execute paired physics assimilation and domain adaptation pilot
+        if: ${{ !cancelled() && steps.benchmark-setup.outcome == 'success' }}
         env:
           OMP_NUM_THREADS: "1"
           MKL_NUM_THREADS: "1"
@@ -318,7 +371,7 @@ jobs:
           path: physics-assimilation-output/
           if-no-files-found: error
 
-  physics-temporal-benchmark:
+  physics-surrogate-pilots:
     needs: changes
     if: ${{ needs.changes.outputs.docs-only != 'true' }}
     runs-on: ubuntu-latest
@@ -328,142 +381,26 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: ./.github/actions/setup-benchmark
-      - name: Execute paired physics temporal pilot
+        id: benchmark-setup
+      - name: Execute paired physics kernel pilot
+        if: ${{ !cancelled() && steps.benchmark-setup.outcome == 'success' }}
         env:
           OMP_NUM_THREADS: "1"
           MKL_NUM_THREADS: "1"
           OPENBLAS_NUM_THREADS: "1"
         run: |
-          mkdir -p physics-temporal-output
-          git rev-parse HEAD > physics-temporal-output/revision.txt
-          python -m pip freeze > physics-temporal-output/requirements.txt
-          python benchmarks/surrogates/physics_temporal.py --seeds 0,1,2 --budgets 8,16 --maxiter 20 --output physics-temporal-output
+          mkdir -p physics-kernel-output
+          git rev-parse HEAD > physics-kernel-output/revision.txt
+          python -m pip freeze > physics-kernel-output/requirements.txt
+          python benchmarks/surrogates/physics_kernels.py --seeds 0,1,2 --budgets 4,8 --maxiter 30 --output physics-kernel-output
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: physics-temporal-pilot
-          path: physics-temporal-output/
+          name: physics-kernel-pilot
+          path: physics-kernel-output/
           if-no-files-found: error
-
-  physics-temporal-dynamics-benchmark:
-    needs: changes
-    if: ${{ needs.changes.outputs.docs-only != 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - uses: ./.github/actions/setup-benchmark
-      - name: Execute paired physics temporal dynamics pilot
-        env:
-          OMP_NUM_THREADS: "1"
-          MKL_NUM_THREADS: "1"
-          OPENBLAS_NUM_THREADS: "1"
-        run: |
-          mkdir -p physics-temporal-dynamics-output
-          git rev-parse HEAD > physics-temporal-dynamics-output/revision.txt
-          python -m pip freeze > physics-temporal-dynamics-output/requirements.txt
-          python benchmarks/surrogates/physics_temporal_dynamics.py --seeds 0,1,2 --draws 64 --output physics-temporal-dynamics-output
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: physics-temporal-dynamics-pilot
-          path: physics-temporal-dynamics-output/
-          if-no-files-found: error
-
-  physics-symbolic-benchmark:
-    needs: changes
-    if: ${{ needs.changes.outputs.docs-only != 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - uses: ./.github/actions/setup-benchmark
-      - name: Execute paired physics symbolic pilot
-        env:
-          OMP_NUM_THREADS: "1"
-          MKL_NUM_THREADS: "1"
-          OPENBLAS_NUM_THREADS: "1"
-        run: |
-          mkdir -p physics-symbolic-output
-          git rev-parse HEAD > physics-symbolic-output/revision.txt
-          python -m pip freeze > physics-symbolic-output/requirements.txt
-          python benchmarks/surrogates/physics_symbolic.py --seeds 0,1,2 --budgets 8,16 --maxiter 20 --output physics-symbolic-output
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: physics-symbolic-pilot
-          path: physics-symbolic-output/
-          if-no-files-found: error
-
-  physics-multifidelity-benchmark:
-    needs: changes
-    if: ${{ needs.changes.outputs.docs-only != 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - uses: ./.github/actions/setup-benchmark
-      - name: Execute paired physics multifidelity pilot
-        env:
-          OMP_NUM_THREADS: "1"
-          MKL_NUM_THREADS: "1"
-          OPENBLAS_NUM_THREADS: "1"
-        run: |
-          mkdir -p physics-multifidelity-output
-          git rev-parse HEAD > physics-multifidelity-output/revision.txt
-          python -m pip freeze > physics-multifidelity-output/requirements.txt
-          python benchmarks/surrogates/physics_multifidelity.py --seeds 0,1,2 --budgets 3,6 --draws 64 --maxiter 20 --output physics-multifidelity-output
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: physics-multifidelity-pilot
-          path: physics-multifidelity-output/
-          if-no-files-found: error
-
-  physics-calibration-benchmark:
-    needs: changes
-    if: ${{ needs.changes.outputs.docs-only != 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - uses: ./.github/actions/setup-benchmark
-      - name: Execute paired physics calibration pilot
-        env:
-          OMP_NUM_THREADS: "1"
-          MKL_NUM_THREADS: "1"
-          OPENBLAS_NUM_THREADS: "1"
-        run: |
-          mkdir -p physics-calibration-output
-          git rev-parse HEAD > physics-calibration-output/revision.txt
-          python -m pip freeze > physics-calibration-output/requirements.txt
-          python benchmarks/surrogates/physics_calibration.py --seeds 0,1,2 --budgets 8,16 --draws 500 --steps 300 --output physics-calibration-output
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: physics-calibration-pilot
-          path: physics-calibration-output/
-          if-no-files-found: error
-
-  physics-operator-benchmark:
-    needs: changes
-    if: ${{ needs.changes.outputs.docs-only != 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - uses: ./.github/actions/setup-benchmark
       - name: Execute paired physics operator pilot
+        if: ${{ !cancelled() && steps.benchmark-setup.outcome == 'success' }}
         env:
           OMP_NUM_THREADS: "1"
           MKL_NUM_THREADS: "1"
@@ -479,18 +416,8 @@ jobs:
           name: physics-operator-pilot
           path: physics-operator-output/
           if-no-files-found: error
-
-  physics-derivative-benchmark:
-    needs: changes
-    if: ${{ needs.changes.outputs.docs-only != 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - uses: ./.github/actions/setup-benchmark
       - name: Execute paired physics derivative pilot
+        if: ${{ !cancelled() && steps.benchmark-setup.outcome == 'success' }}
         env:
           OMP_NUM_THREADS: "1"
           MKL_NUM_THREADS: "1"
@@ -506,32 +433,39 @@ jobs:
           name: physics-derivative-pilot
           path: physics-derivative-output/
           if-no-files-found: error
-
-  physics-kernel-benchmark:
-    needs: changes
-    if: ${{ needs.changes.outputs.docs-only != 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - uses: ./.github/actions/setup-benchmark
-      - name: Execute paired physics kernel pilot
+      - name: Execute paired physics calibration pilot
+        if: ${{ !cancelled() && steps.benchmark-setup.outcome == 'success' }}
         env:
           OMP_NUM_THREADS: "1"
           MKL_NUM_THREADS: "1"
           OPENBLAS_NUM_THREADS: "1"
         run: |
-          mkdir -p physics-kernel-output
-          git rev-parse HEAD > physics-kernel-output/revision.txt
-          python -m pip freeze > physics-kernel-output/requirements.txt
-          python benchmarks/surrogates/physics_kernels.py --seeds 0,1,2 --budgets 4,8 --maxiter 30 --output physics-kernel-output
+          mkdir -p physics-calibration-output
+          git rev-parse HEAD > physics-calibration-output/revision.txt
+          python -m pip freeze > physics-calibration-output/requirements.txt
+          python benchmarks/surrogates/physics_calibration.py --seeds 0,1,2 --budgets 8,16 --draws 500 --steps 300 --output physics-calibration-output
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: physics-kernel-pilot
-          path: physics-kernel-output/
+          name: physics-calibration-pilot
+          path: physics-calibration-output/
+          if-no-files-found: error
+      - name: Execute paired physics multifidelity pilot
+        if: ${{ !cancelled() && steps.benchmark-setup.outcome == 'success' }}
+        env:
+          OMP_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+        run: |
+          mkdir -p physics-multifidelity-output
+          git rev-parse HEAD > physics-multifidelity-output/revision.txt
+          python -m pip freeze > physics-multifidelity-output/requirements.txt
+          python benchmarks/surrogates/physics_multifidelity.py --seeds 0,1,2 --budgets 3,6 --draws 64 --maxiter 20 --output physics-multifidelity-output
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: physics-multifidelity-pilot
+          path: physics-multifidelity-output/
           if-no-files-found: error
 
   physics-discrepancy-benchmark:
