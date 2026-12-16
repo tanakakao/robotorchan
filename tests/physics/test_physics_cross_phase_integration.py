@@ -2,16 +2,19 @@
 
 import torch
 from botorch.acquisition.analytic import UpperConfidenceBound
+from botorch.sampling.normal import SobolQMCNormalSampler
 from gpytorch.kernels import RBFKernel
 
 from robotorchan.acquisition.active_learning.epig import qJointExpectedPredictiveInformationGain
 from robotorchan.models import create_model
 from robotorchan.optim.dispatch import optimize_acqf
 from robotorchan.physics import (
+    AffinePhysicalLaw,
     ExternalPhysicsEnsemble,
     GaussianCalibration,
     PhysicalCovarianceKernel,
     PhysicalLinearDynamics,
+    PhysicalParameter,
     PhysicsMean,
     autoregressive_fidelity_kernel,
     calibration_laplace,
@@ -279,3 +282,57 @@ def test_multifidelity_physical_boundary_and_target_information():
     assert candidate.shape == (1, 2)
     assert candidate[0, 1] == 1
     assert torch.isfinite(score).all()
+
+
+def test_physical_gp_state_round_trip_and_sequential_conditioning():
+    x = torch.tensor([[0.1], [0.3], [0.6]], dtype=torch.double)
+    y = 2 * x + 0.05 * x.sin()
+    extra_x = x.new_tensor([[0.8]])
+    extra_y = 2 * extra_x + 0.05 * extra_x.sin()
+    query = x.new_tensor([[0.2], [0.7], [0.9]])
+
+    def predict(u):
+        return torch.stack((0.9 * u, u, 1.1 * u), dim=-3)
+
+    def build(train_x, train_y, slope):
+        external = ExternalPhysicsEnsemble(predict)
+        law = AffinePhysicalLaw(
+            external.physical_mean,
+            scale=PhysicalParameter(x.new_tensor(slope), trainable=True, lower=0.0),
+        )
+        return create_model(
+            "SingleTaskGP",
+            train_X=train_x,
+            train_Y=train_y,
+            train_Yvar=torch.full_like(train_y, 0.01),
+            mean_module=PhysicsMean(law),
+            covar_module=PhysicalCovarianceKernel(external.physical_covariance) + RBFKernel(),
+            outcome_transform=None,
+        ).eval()
+
+    model = build(x, y, 1.8)
+    model.mean_module.physical_model.scale.set_value(2.0)
+    original = model.posterior(query)
+    restored = build(x, y, 1.0)
+    restored.load_state_dict(model.state_dict())
+    prediction = restored.posterior(query)
+    torch.testing.assert_close(prediction.mean, original.mean)
+    torch.testing.assert_close(prediction.mvn.covariance_matrix, original.mvn.covariance_matrix)
+    torch.testing.assert_close(restored.mean_module.physical_model.scale.value, x.new_tensor(2.0))
+
+    conditioned = restored.condition_on_observations(
+        X=extra_x, Y=extra_y, noise=torch.full_like(extra_y, 0.01)
+    )
+    rebuilt = build(torch.cat((x, extra_x)), torch.cat((y, extra_y)), 2.0)
+    rebuilt.load_state_dict(model.state_dict())
+    actual = conditioned.posterior(query)
+    expected = rebuilt.posterior(query)
+    torch.testing.assert_close(actual.mean, expected.mean)
+    torch.testing.assert_close(actual.mvn.covariance_matrix, expected.mvn.covariance_matrix)
+    assert (actual.variance <= original.variance + 1e-9).all()
+    torch.testing.assert_close(restored.raw_train_X, x)
+    torch.testing.assert_close(conditioned.raw_train_X, x)
+
+    sampler = SobolQMCNormalSampler(torch.Size([3]), seed=17)
+    fantasy = restored.fantasize(extra_x, sampler=sampler)
+    assert fantasy.posterior(query).mean.shape == (3, 3, 1)
