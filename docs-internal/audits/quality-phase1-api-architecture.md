@@ -436,3 +436,30 @@ tables. The regression test iterates the complete classification registry
 and compares both spellings for predictive entropy and log expected
 improvement, covering compatible and incompatible cases. This is static
 contract coverage, not a new training or numerical validation claim.
+
+### Study feature-index normalization and Phase 3 exit criteria
+
+Study now delegates categorical feature-index normalization to the same
+existing model validator used by encoded and mixed models. Preserve the
+domain membership check, allow negative indices and integer tensor vectors,
+and reject duplicates, floating-point indices and booleans. The regression
+test exercises both canonical and legacy constructor names.
+
+| Exit criterion | Implementation evidence |
+| --- | --- |
+| Q03: name resolution | Scalar optimizer case policy; model/acquisition builder identity; classification ID/class parity |
+| Q04: shared capability resolution | Dispatcher and workflow use the same effective optimizer capability lookup |
+| Q11: constructor ownership | Original callable resolution in Factory, Study and recommendation; no new model classes solely for naming |
+| Conditional workflows | Explicit unknown/incompatible/conditional states; builder inventory and representative execution tests |
+| Mixed domain contracts | Shared index validation, declared category vocabulary, native mixed defaults and transfer assignment validation |
+
+The preceding revision `8257f91` passed all 30 returned CI jobs
+([CI](https://github.com/tanakakao/robotorchan/actions/runs/49931691459))
+and documentation links. The final Study normalization change and this
+record require CI on the new head. A successful final run and PR review
+are the exit gate; no exhaustive runtime compatibility claim is made.
+
+Phase 4 owns cross-feature runtime interoperability and evidence-based
+deduplication (Q05–Q06). Numeric stability, performance, usage documentation
+and release evidence remain in Phases 5–8. Do not add more constructor
+abstractions or reopen completed feature projects without a concrete defect.
