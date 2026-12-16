@@ -88,24 +88,7 @@ Exact GP の追加引数はキーワード専用で、既定値では従来の B
 異なる入力点・呼び出しでも同じ関数を表す必要があります。乱数を毎回引き直したり、
 候補集合に依存して予測を変えたりしないでください。学習とモデルの保存は外部で行います。
 
-```python
-from gpytorch.kernels import RBFKernel
-from robotorchan.models import create_model
-from robotorchan.physics import (
-    ExternalPhysicsEnsemble, PhysicalCovarianceKernel, PhysicsMean,
-)
-
-external = ExternalPhysicsEnsemble(predict_members)
-model = create_model(
-    "SingleTaskGP",
-    train_X=train_X,
-    train_Y=train_Y,
-    mean_module=PhysicsMean(external.physical_mean),
-    covar_module=PhysicalCovarianceKernel(external.physical_covariance) + RBFKernel(),
-    outcome_transform=None,
-)
-model.fit()
-```
+実行可能な構成例は [Notebook 92 の外部確率モデルの節](../../examples/notebooks/92_physics_informed_foundation.ipynb) を参照してください。既存の create_model に PhysicsMean と PhysicalCovarianceKernel を渡し、残差 RBF カーネルを加える構成です。
 
 この例は単一出力・物理座標のままの入力と出力を仮定します。
 外部関数の標本平均・不偏標本共分散をガウス事前分布のモーメントとして利用し、
