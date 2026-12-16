@@ -112,10 +112,7 @@ def test_mixed_orthogonal_additive_gp_rejects_custom_input_transform() -> None:
 
 def test_mixed_orthogonal_additive_declared_domain():
     X, Y = _training_data()
-    model = MixedOrthogonalAdditiveGP(
-        X, Y, cat_dims=[1], categorical_values={1: [10, 20, 30, 40]}
-    )
+    model = MixedOrthogonalAdditiveGP(X, Y, cat_dims=[1], categorical_values={1: [10, 20, 30, 40]})
     assert model.encoded_input_dim == 5
     model.eval()
     assert torch.isfinite(model.posterior(X.new_tensor([[0.5, 40]])).mean).all()
-

@@ -60,4 +60,3 @@ def test_mixed_fully_bayesian_declared_domain():
     model.load_mcmc_samples(samples)
     model.eval()
     assert torch.isfinite(model.posterior(X.new_tensor([[0.2, 30]])).mean).all()
-

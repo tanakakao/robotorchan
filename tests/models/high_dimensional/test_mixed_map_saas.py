@@ -49,4 +49,3 @@ def test_mixed_map_saas_accepts_declared_unobserved_category(model_cls):
     assert torch.isfinite(model.posterior(candidate).mean).all()
     with pytest.raises(ValueError, match="unseen category"):
         model.input_transform(X.new_tensor([[0.2, 40]]))
-

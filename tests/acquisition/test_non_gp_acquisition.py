@@ -120,4 +120,3 @@ def test_non_gp_validation_rejects_acquisition_bound_to_another_model():
     acquisition = qExpectedImprovement(model=other, best_f=Y.max())
     with pytest.raises(ValueError, match="bound to the supplied"):
         validate_non_gp_acquisition(model, acquisition)
-
