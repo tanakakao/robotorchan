@@ -22,6 +22,9 @@ Theory: [Multi-Fidelity](../theory/06_multi_fidelity.md)
 
 `SingleTaskVariationalGP` と `MixedSingleTaskVariationalGP` は inducing points を使う近似 GP です。Exact GP の計算量がボトルネックになるデータ量で候補になります。
 
+連続の標準変分GPでは誘導点位置を既定で学習します。ネイティブカテゴリ共分散を使うMixed変分GPと対応する分類器では、カテゴリ座標を不用意に更新しないよう誘導点位置を既定で固定します。
+変分分布やカーネルの学習は引き続き行います。明示的な learn_inducing_points=True は既存の実験的利用との互換性のため維持しますが、カテゴリ座標の妥当性は保証しません。
+
 Exact GP と同じ fitting contract ではありません。`make_mll()` は Variational ELBO 系の学習を前提とするため、データ件数と minibatch の扱いを確認してください。
 
 Notebook: [Variational GP](../../examples/notebooks/06_variational_gp.ipynb)  

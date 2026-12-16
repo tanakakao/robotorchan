@@ -119,7 +119,7 @@ class MixedMultiFidelityBinaryGPClassifier(MultiFidelityBinaryGPClassifier):
         data_fidelities: Sequence[int] | None = None,
         linear_truncated: bool = False,
         nu: float = 2.5,
-        learn_inducing_points: bool = True,
+        learn_inducing_points: bool = False,
         cont_kernel_factory: ContinuousKernelFactory | None = None,
         mean_module: Mean | None = None,
         variational_distribution: _VariationalDistribution | None = None,

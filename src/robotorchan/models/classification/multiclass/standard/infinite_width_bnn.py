@@ -157,6 +157,7 @@ class MixedInfiniteWidthBNNMulticlassGPClassifier(MulticlassSingleTaskGPClassifi
         bias_variance: float = 0.1,
         ard: bool = True,
         eps: float = 1e-7,
+        learn_inducing_points: bool = False,
     ) -> None:
         covariance, cats = _mixed_kernel(
             train_X,
@@ -167,7 +168,13 @@ class MixedInfiniteWidthBNNMulticlassGPClassifier(MulticlassSingleTaskGPClassifi
             ard=ard,
             eps=eps,
         )
-        super().__init__(train_X, train_Y, num_classes=num_classes, covar_module=covariance)
+        super().__init__(
+            train_X,
+            train_Y,
+            num_classes=num_classes,
+            covar_module=covariance,
+            learn_inducing_points=learn_inducing_points,
+        )
         self.cat_dims = cats
         self.depth = depth
         self.weight_variance = weight_variance
@@ -191,6 +198,7 @@ class MixedInfiniteWidthBNNOrdinalGPClassifier(OrdinalSingleTaskGPClassifier):
         bias_variance: float = 0.1,
         ard: bool = True,
         eps: float = 1e-7,
+        learn_inducing_points: bool = False,
     ) -> None:
         covariance, cats = _mixed_kernel(
             train_X,
@@ -201,7 +209,13 @@ class MixedInfiniteWidthBNNOrdinalGPClassifier(OrdinalSingleTaskGPClassifier):
             ard=ard,
             eps=eps,
         )
-        super().__init__(train_X, train_Y, num_classes=num_classes, covar_module=covariance)
+        super().__init__(
+            train_X,
+            train_Y,
+            num_classes=num_classes,
+            covar_module=covariance,
+            learn_inducing_points=learn_inducing_points,
+        )
         self.cat_dims = cats
         self.depth = depth
         self.weight_variance = weight_variance

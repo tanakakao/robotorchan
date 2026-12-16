@@ -359,3 +359,19 @@ streaming conversion, calibrated external posteriors and masked workflows
 retain their own input contracts. Keep native-class-only lookup and
 legacy builder lists for compatibility. Remaining broader mathematical
 interop and numerical robustness belong to the subsequent audit phases.
+
+### Non-temporal mixed variational defaults
+
+Extend the fixed-inducing default beyond temporal builders to native mixed
+variational regression and binary/multiclass/ordinal classification,
+including spectral mixture, Gibbs, NNGP, and binary multi-fidelity variants.
+Student-t and contaminated scalar mixed surrogates reuse the regression
+constructor and inherit the default. Existing continuous model defaults
+and explicit learn_inducing_points=True calls remain unchanged; the latter
+are not a guarantee of categorical validity. Freeze locations, not the
+variational distribution or covariance parameters. Tests exercise actual
+regression and multiclass training, robust response models, and public
+classifier signatures. Structural task indices, input transforms and
+learned embeddings require separate contracts; do not mechanically freeze
+all models with a discrete variable. This is an initial non-temporal audit,
+not a complete inspection of every surrogate and acquisition implementation.

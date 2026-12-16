@@ -227,3 +227,18 @@ def test_mixed_variational_gp_supports_categorical_only_inputs() -> None:
 
     assert model.cat_dims == (0, 1)
     assert isinstance(model.model.covar_module, ScaleKernel)
+
+
+@pytest.mark.parametrize("learn", [None, False, True])
+def test_mixed_variational_inducing_location_policy(learn):
+    train_X, train_Y = _make_mixed_variational_data()
+    kwargs = {} if learn is None else {"learn_inducing_points": learn}
+    model = MixedSingleTaskVariationalGP(
+        train_X, train_Y, cat_dims=[2], inducing_points=train_X[:5].clone(), **kwargs
+    )
+    inducing = model.model.variational_strategy.inducing_points
+    assert inducing.requires_grad is (learn is True)
+    if learn is not True:
+        before = inducing.detach().clone()
+        model.fit(epochs=2, batch_size=8)
+        torch.testing.assert_close(inducing, before)

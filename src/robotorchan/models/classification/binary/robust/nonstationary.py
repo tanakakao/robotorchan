@@ -79,6 +79,7 @@ class MixedNonstationaryBinarySingleTaskGPClassifier(
         *,
         cat_dims: list[int],
         lengthscale_floor: float = 1e-3,
+        learn_inducing_points: bool = False,
         **kwargs: object,
     ) -> None:
         input_dim = train_X.shape[-1]
@@ -106,6 +107,7 @@ class MixedNonstationaryBinarySingleTaskGPClassifier(
             train_X=train_X,
             train_Y=train_Y,
             covar_module=covar_module,
+            learn_inducing_points=learn_inducing_points,
             **kwargs,
         )
         self.cat_dims = normalized_cat_dims

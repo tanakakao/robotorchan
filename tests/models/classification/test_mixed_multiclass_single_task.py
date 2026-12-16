@@ -17,7 +17,12 @@ def test_mixed_multiclass_fit_and_probability_contract() -> None:
     model = MixedMulticlassSingleTaskGPClassifier(
         X, y, num_classes=3, cat_dims=[1], inducing_points=8
     )
+    locations = [gp.model.variational_strategy.inducing_points for gp in model.class_models]
+    before = [location.detach().clone() for location in locations]
+    assert all(not location.requires_grad for location in locations)
     model.fit(epochs=2, lr=0.01)
+    for location, initial in zip(locations, before, strict=True):
+        torch.testing.assert_close(location, initial)
     test_X = X[:4].unsqueeze(0)
     assert model.posterior(test_X).mean.shape == (1, 4, 3)
     probabilities = model.predict_proba(test_X, num_samples=16)
@@ -34,3 +39,32 @@ def test_mixed_multiclass_registry_and_invalid_cat_dims() -> None:
     y = (torch.arange(6) % 3).long()
     with pytest.raises(ValueError):
         MixedMulticlassSingleTaskGPClassifier(X, y, num_classes=3, cat_dims=[2])
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "MixedBinarySingleTaskGPClassifier",
+        "MixedMulticlassSingleTaskGPClassifier",
+        "MixedOrdinalSingleTaskGPClassifier",
+        "MixedSpectralMixtureBinaryGPClassifier",
+        "MixedSpectralMixtureMulticlassGPClassifier",
+        "MixedSpectralMixtureOrdinalGPClassifier",
+        "MixedNonstationaryBinarySingleTaskGPClassifier",
+        "MixedNonstationaryMulticlassGPClassifier",
+        "MixedNonstationaryOrdinalGPClassifier",
+        "MixedInfiniteWidthBNNBinaryGPClassifier",
+        "MixedInfiniteWidthBNNMulticlassGPClassifier",
+        "MixedInfiniteWidthBNNOrdinalGPClassifier",
+        "MixedMultiFidelityBinaryGPClassifier",
+        "MixedMultiFidelityMulticlassGPClassifier",
+        "MixedMultiFidelityOrdinalGPClassifier",
+    ],
+)
+def test_native_mixed_classifier_inducing_defaults(name):
+    import inspect
+
+    from robotorchan.models import get_model_constructor
+
+    constructor = get_model_constructor(name)
+    assert inspect.signature(constructor).parameters["learn_inducing_points"].default is False

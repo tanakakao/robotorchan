@@ -119,7 +119,7 @@ class MixedNonstationaryMulticlassGPClassifier(MulticlassSingleTaskGPClassifier)
         cat_dims: list[int],
         lengthscale_floor: float = 1e-3,
         inducing_points: Tensor | int | None = None,
-        learn_inducing_points: bool = True,
+        learn_inducing_points: bool = False,
     ) -> None:
         kernel, categories, continuous = _mixed_gibbs_covariance(
             train_X, cat_dims, lengthscale_floor
@@ -148,7 +148,7 @@ class MixedNonstationaryOrdinalGPClassifier(OrdinalSingleTaskGPClassifier):
         cat_dims: list[int],
         lengthscale_floor: float = 1e-3,
         inducing_points: Tensor | int | None = None,
-        learn_inducing_points: bool = True,
+        learn_inducing_points: bool = False,
     ) -> None:
         kernel, categories, continuous = _mixed_gibbs_covariance(
             train_X, cat_dims, lengthscale_floor
