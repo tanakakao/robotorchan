@@ -10,15 +10,28 @@ for dataset, file in (("air_quality", "air_quality.jsonl"), ("power", "power.jso
     for line in (root / file).read_text().splitlines():
         block = json.loads(line)
         column = block.get("column", "Global_active_power")
-        base.extend(dict(h, dataset=dataset, column=column,
-                         elapsed_seconds=block["elapsed_seconds"]) for h in block["horizons"])
+        base.extend(
+            dict(h, dataset=dataset, column=column, elapsed_seconds=block["elapsed_seconds"])
+            for h in block["horizons"]
+        )
 external = []
 for line in (root / "external_forecast.jsonl").read_text().splitlines():
     block = json.loads(line)
-    external.extend(dict(h, dataset=block["dataset"], column=block["column"],
-                         elapsed_seconds=block["elapsed_seconds"]) for h in block["horizons"])
+    external.extend(
+        dict(
+            h,
+            dataset=block["dataset"],
+            column=block["column"],
+            elapsed_seconds=block["elapsed_seconds"],
+        )
+        for h in block["horizons"]
+    )
+
+
 def key(r):
     return (r["dataset"], r["column"], r["start_hour"], r["horizon_hours"])
+
+
 targets = {}
 for r in base:
     assert targets.setdefault(key(r), (r["count"], r["origins"])) == (r["count"], r["origins"])
@@ -43,8 +56,20 @@ for r in rows:
     groups[r["dataset"], r["column"], r["method"], r["horizon_hours"]].append(r)
 with (root / "external_forecast_summary.csv").open("w", newline="") as stream:
     writer = csv.writer(stream)
-    writer.writerow(["dataset", "column", "method", "horizon_hours", "count",
-                     "rmse", "mae", "gaussian_nlpd", "coverage", "crps"])
+    writer.writerow(
+        [
+            "dataset",
+            "column",
+            "method",
+            "horizon_hours",
+            "count",
+            "rmse",
+            "mae",
+            "gaussian_nlpd",
+            "coverage",
+            "crps",
+        ]
+    )
     for k, group in sorted(groups.items()):
         scores = []
         for metric in ("rmse", "mae", "gaussian_nlpd", "coverage", "crps"):
@@ -53,8 +78,8 @@ with (root / "external_forecast_summary.csv").open("w", newline="") as stream:
             if not n:
                 scores.append("")
             elif metric == "rmse":
-                scores.append(math.sqrt(sum(r[metric]**2*r["count"] for r in valid)/n))
+                scores.append(math.sqrt(sum(r[metric] ** 2 * r["count"] for r in valid) / n))
             else:
-                scores.append(sum(r[metric]*r["count"] for r in valid)/n)
+                scores.append(sum(r[metric] * r["count"] for r in valid) / n)
         writer.writerow([*k, sum(r["count"] for r in group), *scores])
 print("Verified 216 external horizon records against 432 existing horizon records")

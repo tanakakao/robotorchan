@@ -7,8 +7,12 @@ from pathlib import Path
 root = Path("temporal-output")
 manifest = json.loads((root / "beijing_manifest.json").read_text())
 blocks = [json.loads(line) for line in (root / "beijing.jsonl").read_text().splitlines()]
-expected = {(s, m, c) for s in manifest["starts"] for m in manifest["methods"]
-            for c in ("native", "asynchronous")}
+expected = {
+    (s, m, c)
+    for s in manifest["starts"]
+    for m in manifest["methods"]
+    for c in ("native", "asynchronous")
+}
 assert len(blocks) == len(expected) == 18
 assert {(r["start_hour"], r["method"], r["missing"]) for r in blocks} == expected
 groups = defaultdict(list)
@@ -24,7 +28,9 @@ for block in blocks:
         count = (row["count"], row["train_count"])
         assert counts.setdefault(key, count) == count
         errors = []
-        for obs, mean, var in zip(block["observed"], block["mean"], block["variance"], strict=False):
+        for obs, mean, var in zip(
+            block["observed"], block["mean"], block["variance"], strict=False
+        ):
             assert len(obs) == len(mean) == len(var) == 3
             assert math.isfinite(mean[j]) and math.isfinite(var[j]) and var[j] >= 0
             if obs[j] is not None:

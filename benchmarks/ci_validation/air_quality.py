@@ -8,11 +8,15 @@ root = Path("temporal-output")
 manifest = json.loads((root / "air_quality_manifest.json").read_text())
 blocks = [json.loads(line) for line in (root / "air_quality.jsonl").read_text().splitlines()]
 rows = [dict(r, column=b["column"]) for b in blocks for r in b["horizons"]]
-expected = {(s, c, m, h) for s in manifest["starts"] for c in manifest["columns"]
-            for m in manifest["methods"] for h in range(1, 7)}
+expected = {
+    (s, c, m, h)
+    for s in manifest["starts"]
+    for c in manifest["columns"]
+    for m in manifest["methods"]
+    for h in range(1, 7)
+}
 assert len(rows) == len(expected) == 324
-assert {(r["start_hour"], r["column"], r["method"], r["horizon_hours"])
-        for r in rows} == expected
+assert {(r["start_hour"], r["column"], r["method"], r["horizon_hours"]) for r in rows} == expected
 groups = defaultdict(list)
 for row in rows:
     assert 0 <= row["count"] <= row["origins"]
@@ -21,8 +25,19 @@ for row in rows:
     groups[row["column"], row["method"], row["horizon_hours"]].append(row)
 with (root / "air_quality_summary.csv").open("w", newline="") as stream:
     writer = csv.writer(stream)
-    writer.writerow(["column", "method", "horizon_hours", "count", "rmse", "mae",
-                     "gaussian_nlpd", "coverage", "crps"])
+    writer.writerow(
+        [
+            "column",
+            "method",
+            "horizon_hours",
+            "count",
+            "rmse",
+            "mae",
+            "gaussian_nlpd",
+            "coverage",
+            "crps",
+        ]
+    )
     for key, group in sorted(groups.items()):
         count = sum(r["count"] for r in group)
         scores = []

@@ -7,9 +7,12 @@ from pathlib import Path
 
 root = Path("temporal-output")
 rows = [json.loads(line) for line in (root / "decomposition.jsonl").read_text().splitlines()]
-expected = {(s, c, m) for s in (10, 11, 12)
-            for c in ("fixed_period", "changing_period")
-            for m in ("periodic", "locally_periodic")}
+expected = {
+    (s, c, m)
+    for s in (10, 11, 12)
+    for c in ("fixed_period", "changing_period")
+    for m in ("periodic", "locally_periodic")
+}
 assert len(rows) == len(expected)
 assert {(r["seed"], r["scenario"], r["method"]) for r in rows} == expected
 groups = defaultdict(list)

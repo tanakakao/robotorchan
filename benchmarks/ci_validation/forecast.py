@@ -23,18 +23,23 @@ for row in rows:
             values = [[None]] * row["settings"]["horizons"]
         for horizon, channels in enumerate(values, start=1):
             groups[row["scenario"], row["method"], metric, horizon][row["seed"]] = channels[0]
-    groups[row["scenario"], row["method"], "elapsed_seconds", 0][row["seed"]] = (
-        row["elapsed_seconds"]
-    )
+    groups[row["scenario"], row["method"], "elapsed_seconds", 0][row["seed"]] = row[
+        "elapsed_seconds"
+    ]
     energy = row["energy_score"]
     groups[row["scenario"], row["method"], "energy_score", 0][row["seed"]] = (
         statistics.mean(energy) if energy is not None else None
     )
+
+
 def finite(values):
     return [v for v in values if v is not None and math.isfinite(v)]
-with (root / "forecast_summary.csv").open("w", newline="") as stream, (
-    root / "forecast_paired.csv"
-).open("w", newline="") as paired_stream:
+
+
+with (
+    (root / "forecast_summary.csv").open("w", newline="") as stream,
+    (root / "forecast_paired.csv").open("w", newline="") as paired_stream,
+):
     writer = csv.writer(stream)
     paired = csv.writer(paired_stream)
     writer.writerow(
@@ -46,13 +51,26 @@ with (root / "forecast_summary.csv").open("w", newline="") as stream, (
     for key, by_seed in sorted(groups.items()):
         assert len(by_seed) == 3
         values = finite(by_seed.values())
-        writer.writerow([*key, len(by_seed), len(values),
-                         statistics.mean(values) if values else "",
-                         statistics.stdev(values) if len(values) > 1 else ""])
+        writer.writerow(
+            [
+                *key,
+                len(by_seed),
+                len(values),
+                statistics.mean(values) if values else "",
+                statistics.stdev(values) if len(values) > 1 else "",
+            ]
+        )
         scenario, method, metric, horizon = key
         reference = groups[scenario, "joint", metric, horizon]
-        differences = [v - reference[s] for s, v in by_seed.items()
-                       if finite([v]) and finite([reference[s]])]
-        paired.writerow([*key, "joint", len(differences),
-                         statistics.mean(differences) if differences else "",
-                         statistics.stdev(differences) if len(differences) > 1 else ""])
+        differences = [
+            v - reference[s] for s, v in by_seed.items() if finite([v]) and finite([reference[s]])
+        ]
+        paired.writerow(
+            [
+                *key,
+                "joint",
+                len(differences),
+                statistics.mean(differences) if differences else "",
+                statistics.stdev(differences) if len(differences) > 1 else "",
+            ]
+        )

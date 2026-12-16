@@ -8,8 +8,7 @@ root = Path("temporal-output")
 manifest = json.loads((root / "power_manifest.json").read_text())
 blocks = [json.loads(line) for line in (root / "power.jsonl").read_text().splitlines()]
 rows = [r for b in blocks for r in b["horizons"]]
-expected = {(s, m, h) for s in manifest["starts"] for m in manifest["methods"]
-            for h in range(1, 7)}
+expected = {(s, m, h) for s in manifest["starts"] for m in manifest["methods"] for h in range(1, 7)}
 assert len(rows) == len(expected) == 108
 assert {(r["start_hour"], r["method"], r["horizon_hours"]) for r in rows} == expected
 groups = defaultdict(list)
@@ -20,8 +19,9 @@ for row in rows:
     groups[row["method"], row["horizon_hours"]].append(row)
 with (root / "power_summary.csv").open("w", newline="") as stream:
     writer = csv.writer(stream)
-    writer.writerow(["method", "horizon_hours", "count", "rmse", "mae",
-                     "gaussian_nlpd", "coverage", "crps"])
+    writer.writerow(
+        ["method", "horizon_hours", "count", "rmse", "mae", "gaussian_nlpd", "coverage", "crps"]
+    )
     for key, group in sorted(groups.items()):
         scores = []
         for metric in ("rmse", "mae", "gaussian_nlpd", "coverage", "crps"):
