@@ -1,8 +1,8 @@
 """Temporal Gaussian power-likelihood conditioning through effective noise."""
 
-import torch
 from collections.abc import Callable
 
+import torch
 from gpytorch.kernels import Kernel
 from gpytorch.means import Mean
 from torch import Tensor
