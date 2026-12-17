@@ -14,38 +14,7 @@ from robotorchan.optim.constraints.contracts import (
     CandidateConstraints,
     reject_unmapped_candidate_constraints,
 )
-
-
-def _project_to_original_box(Z: Tensor, embedding: Tensor, bounds: Tensor) -> tuple[Tensor, Tensor]:
-    """Project hash-embedded coordinates through a normalized ``[-1, 1]^d`` box."""
-    if Z.shape[-1] != embedding.shape[-1]:
-        raise ValueError("Z last dimension must equal embedding_dim.")
-    raw_normalized = Z @ embedding.transpose(-2, -1)
-    normalized = raw_normalized.clamp(-1.0, 1.0)
-    center = bounds.mean(dim=0)
-    half_range = 0.5 * (bounds[1] - bounds[0])
-    X = center + half_range * normalized
-    clipping_distance = (raw_normalized - normalized).norm(dim=-1)
-    return X, clipping_distance
-
-
-class _HeSBOAcquisition(AcquisitionFunction):
-    """Evaluate an original-space acquisition through a fixed hash embedding."""
-
-    def __init__(
-        self,
-        acq_function: AcquisitionFunction,
-        embedding: Tensor,
-        bounds: Tensor,
-    ) -> None:
-        super().__init__(model=acq_function.model)
-        self.acq_function = acq_function
-        self.register_buffer("embedding", embedding.detach().clone())
-        self.register_buffer("original_bounds", bounds.detach().clone())
-
-    def forward(self, Z: Tensor) -> Tensor:
-        X, _ = _project_to_original_box(Z, self.embedding, self.original_bounds)
-        return self.acq_function(X)
+from robotorchan.optim.embedding._projection import _ProjectedAcquisition, _project_to_original_box
 
 
 class HeSBOStrategy(SearchStrategy):
@@ -148,16 +117,19 @@ class HeSBOStrategy(SearchStrategy):
         if q < 1:
             raise ValueError("q must be at least 1.")
 
-        embedded_acq = _HeSBOAcquisition(acq_function, self.embedding, self.bounds)
-        embedded_candidates, _ = optimize_acqf(
-            acq_function=embedded_acq,
-            bounds=self.embedded_bounds,
-            q=q,
-            num_restarts=self.num_restarts,
-            raw_samples=self.raw_samples,
-            options=self.options,
-            sequential=self.sequential,
-        )
+        embedded_acq = _ProjectedAcquisition(acq_function, self.project)
+        try:
+            embedded_candidates, _ = optimize_acqf(
+                acq_function=embedded_acq,
+                bounds=self.embedded_bounds,
+                q=q,
+                num_restarts=self.num_restarts,
+                raw_samples=self.raw_samples,
+                options=self.options,
+                sequential=self.sequential,
+            )
+        finally:
+            embedded_acq.restore_pending()
         candidates, clipping_distance = _project_to_original_box(
             embedded_candidates,
             self.embedding,

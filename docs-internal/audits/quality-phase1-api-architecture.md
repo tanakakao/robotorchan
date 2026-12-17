@@ -541,3 +541,21 @@ recompute acquisition value at the returned point. Reject larger or
 nonfinite violations. Direct project() retains its strict contract, and
 no original-space clipping or unsupported constraint mapping is added.
 Tests inject small and material violations and check metadata/value parity.
+
+### Projected acquisition and sequential pending contracts
+
+Previous revision `a9d5ab6` passed all 30 CI jobs and documentation links;
+the documented Q07 coincident-input regression remains conditional xfail.
+REMBO, HeSBO and BAxUS previously wrapped public-space acquisitions but
+inherited the default pending setter without forwarding greedy pending
+points to the actual acquisition. Share their existing projection adapter,
+preserving each embedding and BAxUS trust-region lifecycle. Forward only
+new embedded pending points after projection, preserve existing public
+pending, restore on success and exception, and preserve log-space metadata.
+Explicitly reject one-shot acquisitions whose auxiliary variables are not
+handled by these wrappers. ALEBO operates on an embedded-space acquisition
+directly and retains its separate polytope contract.
+Cover real native qLogEI sequential q=2 and injected optimizer success/error
+for each strategy; no new public APIs. Do not map arbitrary input constraints
+into embedding coordinates or claim one-shot support without a dedicated
+mathematical mapping.

@@ -16,6 +16,7 @@ from robotorchan.optim.constraints.contracts import (
     CandidateConstraints,
     reject_unmapped_candidate_constraints,
 )
+from robotorchan.optim.embedding._projection import _ProjectedAcquisition
 
 
 @dataclass(frozen=True)
@@ -119,16 +120,6 @@ def update_baxus_state(
         best_value=max(state.best_value, candidate_best),
         restart_triggered=length < state.length_min,
     )
-
-
-class _BAxUSAcquisition(AcquisitionFunction):
-    def __init__(self, acq_function: AcquisitionFunction, strategy: BAxUSStrategy) -> None:
-        super().__init__(model=acq_function.model)
-        self.acq_function = acq_function
-        self.strategy = strategy
-
-    def forward(self, Z: Tensor) -> Tensor:
-        return self.acq_function(self.strategy.project(Z))
 
 
 class BAxUSStrategy(SearchStrategy):
@@ -324,16 +315,19 @@ class BAxUSStrategy(SearchStrategy):
             raise RuntimeError("BAxUS subspace expansion is required before optimization.")
         target_weights = self._target_lengthscale_weights(acq_function)
         target_bounds = self._target_bounds(target_weights)
-        embedded_acq = _BAxUSAcquisition(acq_function, self)
-        Z, _ = optimize_acqf(
-            acq_function=embedded_acq,
-            bounds=target_bounds,
-            q=q,
-            num_restarts=self.num_restarts,
-            raw_samples=self.raw_samples,
-            options=self.options,
-            sequential=self.sequential,
-        )
+        embedded_acq = _ProjectedAcquisition(acq_function, self.project)
+        try:
+            Z, _ = optimize_acqf(
+                acq_function=embedded_acq,
+                bounds=target_bounds,
+                q=q,
+                num_restarts=self.num_restarts,
+                raw_samples=self.raw_samples,
+                options=self.options,
+                sequential=self.sequential,
+            )
+        finally:
+            embedded_acq.restore_pending()
         candidates = self.project(Z)
         with torch.no_grad():
             acquisition_value = acq_function(candidates).reshape(())

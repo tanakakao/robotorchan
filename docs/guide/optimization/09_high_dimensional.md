@@ -61,7 +61,7 @@ clampした候補が元空間の一般非線形制約を満たすとは限らな
 ### REMBO：固定ランダム埋め込み
 
 `REMBOStrategy`は指定seedで`[D,d]`のGaussian行列を生成し、列normで正規化する。
-`_REMBOAcquisition`が元入力空間へ候補を投影してから**元のacquisition**を呼び出す。モデルの`posterior`を低次元の別GPへ置き換えるわけではない。
+共通の内部投影処理が元入力空間へ候補を投影してから**元のacquisition**を呼び出す。モデルの`posterior`を低次元の別GPへ置き換えるわけではない。REMBO・HeSBO・BAxUSの逐次q-batchでは追加候補を元入力空間のpendingとして渡し、終了時に既存pendingを復元する。One-shot獲得関数には専用の埋め込み戦略が必要である。
 投影は元boundsでclampされ、ソースは`clipping_distance`を計算する。複数の潜在点が同じ元空間点へ写る可能性を、保証された探索多様性と取り違えない。
 
 ### ALEBO：制約を持つ潜在polytope
