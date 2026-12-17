@@ -153,9 +153,7 @@ def test_sampling_batch_limit_preserves_first_negative_infinite_tie():
         def forward(self, X):
             return X.new_full(X.shape[:-2], -torch.inf)
 
-    candidate, score = select_best_sampled_batch(
-        ZeroLogUtility(model=None), samples, batch_limit=2
-    )
+    candidate, score = select_best_sampled_batch(ZeroLogUtility(model=None), samples, batch_limit=2)
     torch.testing.assert_close(candidate, samples[0])
     assert torch.isneginf(score)
 

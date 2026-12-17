@@ -11,6 +11,7 @@ from botorch.sampling.normal import SobolQMCNormalSampler
 from robotorchan.models import RandomForestSurrogate, SingleTaskGP
 from robotorchan.optim import TreeEnsembleSearchStrategy
 from robotorchan.optim.backends import optimize_acqf_botorch
+from robotorchan.optim.backends.sampling import sample_candidate_batches, select_best_sampled_batch
 
 
 def _training_data() -> tuple[torch.Tensor, torch.Tensor]:
@@ -271,3 +272,25 @@ def test_input_perturbation_accepts_design_space_batch_initial_conditions() -> N
     assert candidate.shape == torch.Size([2, 1])
     assert torch.isfinite(candidate).all()
     assert torch.isfinite(value).all()
+
+
+def test_sampling_chunked_qlogei_matches_fixed_base_sample_reference():
+    train_x, train_y = _training_data()
+    model = SingleTaskGP(train_x, train_y)
+    model.eval()
+    acquisition = qLogExpectedImprovement(
+        model=model,
+        best_f=train_y.max(),
+        sampler=SobolQMCNormalSampler(torch.Size([32]), seed=17),
+    )
+    bounds = train_x.new_tensor([[0.0], [1.0]])
+    samples = sample_candidate_batches(bounds, 33, q=2, seed=19)
+    with torch.no_grad():
+        full_scores = acquisition(samples)
+        chunked_scores = torch.cat([acquisition(chunk) for chunk in samples.split(8)])
+    torch.testing.assert_close(chunked_scores, full_scores, atol=1e-7, rtol=1e-7)
+    candidate, score = select_best_sampled_batch(acquisition, samples, batch_limit=8)
+    torch.testing.assert_close(score, full_scores.max(), atol=1e-7, rtol=1e-7)
+    with torch.no_grad():
+        selected_score = acquisition(candidate.unsqueeze(0)).squeeze(0)
+    torch.testing.assert_close(selected_score, score, atol=1e-7, rtol=1e-7)

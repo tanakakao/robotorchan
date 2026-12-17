@@ -1169,3 +1169,35 @@ change values under splitting, so it is opt-in. No automatic
 chunking, no new backend or class. Tests cover storage independence,
 seeded joint q-batch and fixed features, tail chunks, first -inf tie,
 invalid limits and invalid scores in later chunks.
+
+### Phase 6: sampling formatter follow-up and end-to-end evidence
+
+Revision `a569a82`, CI 50000415697: 29/30 jobs passed, Python 3.11
+lint succeeded and formatting stopped at one split call in the
+negative-infinity tie regression test. Apply the exact formatter
+output. Docs links passed; factory performance evidence was not
+reached. Python 3.12/3.13 test jobs passed.
+
+Verify optional outer-batch splitting with a real SingleTaskGP
+and native qLogExpectedImprovement, fixed Sobol QMC base samples,
+q=2 and uneven chunks. Compare all scores, selected maximum and
+re-evaluation of the returned candidate. Do not generalize parity
+to batch-dependent or resampling acquisitions.
+
+Add an isolated full versus chunked end-to-end CPU benchmark:
+128 training rows, four features, q=4, 4096 Sobol candidate
+batches, 64 MC samples, fixed seeds, same three-iteration fit
+budget and three proposal repetitions; full evaluation versus
+batch_limit=128. Measure wall time including candidate generation
+and evaluation, final candidate/score storage sizes, whole-process
+peak RSS before and after proposals, and numerical differences.
+The RSS high-water mark includes imports, fit and all repeats;
+it is not a per-call allocation measurement. The paired comparison
+is diagnostic, without wall-clock or RSS pass/fail thresholds.
+No actual package results are asserted until the workflow runs.
+
+Remaining completion gate: successful CI and documentation links,
+factory and sampling benchmark evidence, review of known native
+Kronecker variance discrepancy and bounded performance conclusions.
+No broad new model classes, cache schemes, or automatic approximate
+optimization are required for this quality phase.
