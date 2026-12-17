@@ -7,6 +7,8 @@ from dataclasses import dataclass
 import torch
 from torch import Tensor
 
+from robotorchan.physics.data_assimilation._validation import check_aligned_tensor
+
 
 @dataclass(frozen=True)
 class EnsembleAssimilationResult:
@@ -72,19 +74,10 @@ def ensemble_assimilation(
     ):
         raise ValueError("Invalid times, state or observations.")
 
-    def check(value: Tensor, shape: tuple[int, ...]) -> None:
-        if (
-            value.shape != shape
-            or value.dtype != times.dtype
-            or value.device != times.device
-            or not torch.isfinite(value).all()
-        ):
-            raise ValueError("Expected finite aligned tensor.")
-
-    check(initial_mean, (d,))
-    check(initial_covariance, (d, d))
-    check(observation_covariance, (m, m))
-    check(observations.nan_to_num(), (times.numel(), m))
+    check_aligned_tensor(initial_mean, (d,), times)
+    check_aligned_tensor(initial_covariance, (d, d), times)
+    check_aligned_tensor(observation_covariance, (m, m), times)
+    check_aligned_tensor(observations.nan_to_num(), (times.numel(), m), times)
     torch.linalg.cholesky(observation_covariance)
     _root(observation_covariance)
     stochastic = ensemble_size is not None
@@ -142,10 +135,10 @@ def ensemble_assimilation(
         if i:
             previous = times[i - 1]
             Q = process_covariance(mean, previous, time)
-            check(Q, (d, d))
+            check_aligned_tensor(Q, (d, d), times)
             _root(Q)
             samples = torch.stack([transition(x, previous, time) for x in samples])
-            check(samples, (n, d))
+            check_aligned_tensor(samples, (n, d), times)
             if stochastic:
                 samples = samples + noise(Q)
             else:
@@ -157,7 +150,7 @@ def ensemble_assimilation(
         mask = ~observations[i].isnan()
         if mask.any():
             predicted = torch.stack([observation(x, time) for x in samples])
-            check(predicted, (n, m))
+            check_aligned_tensor(predicted, (n, m), times)
             predicted = predicted[:, mask]
             y_mean, y_cov = moments(predicted)
             R = observation_covariance[mask][:, mask]
