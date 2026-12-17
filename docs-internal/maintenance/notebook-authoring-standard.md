@@ -203,8 +203,10 @@ Use direct public constructors and native BoTorch acquisitions when the method i
 Use factories for configuration-driven selection, comparisons over method names, or teaching the
 factory API itself. For one-off mixed candidate selection, prefer dispatcher metadata arguments
 when they express the problem more clearly; reuse `MixedVariableSpace` without repeated bounds
-when the domain is shared. Explicit native BoTorch mixed examples remain valid when they teach
-native enumeration. Never rewrite special optimizer contracts into an incompatible generic route.
+when the domain is shared. For ordinary candidate generation prefer `robotorchan.optim.optimize_acqf`, whose default
+backend delegates to BoTorch. Preserve direct native optimizers for upstream-specific contracts,
+explicit native demonstrations, or unsupported dispatcher arguments. Explicit native BoTorch
+mixed examples remain valid when they teach native enumeration. Never rewrite special optimizer contracts into an incompatible generic route.
 
 Private imports are prohibited unless a notebook is explicitly a development/debugging notebook,
 which user-facing examples are not.
