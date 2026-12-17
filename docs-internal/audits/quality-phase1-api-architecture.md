@@ -1201,3 +1201,80 @@ factory and sampling benchmark evidence, review of known native
 Kronecker variance discrepancy and bounded performance conclusions.
 No broad new model classes, cache schemes, or automatic approximate
 optimization are required for this quality phase.
+
+### Phase 6: final evidence and completion assessment
+
+Revision `d0cfe2b`: CI 50002445455 completed successfully (30/30
+jobs); documentation links 50002445491 passed. Python 3.11:
+5800 passed, 21 skipped, one existing xfail. Ruff lint and
+format passed (2105 files). No new unexpected failures.
+
+Factory warm-import name lookup, 25 repetitions of 100 lookups
+each, median seconds per lookup:
+
+| Constructor | Uncached discovery | Cached resolution |
+|---|---:|---:|
+|SingleTaskGP|7.758549e-5|7.621e-8|
+|qLogExpectedImprovement|1.7103741e-4|5.448e-8|
+
+These are constructor-resolution measurements only. The first
+discovery still validates registry coverage, and cached lookup does
+not cache model instances, fits, or acquisitions.
+
+End-to-end sampling benchmark (same 128-row scalar GP, four
+features, q=4, 4096 Sobol batches, 64 fixed MC samples, float64,
+CPU one thread, seed 17, three proposal repetitions):
+
+| Measurement | Full | batch_limit=128 |
+|---|---:|---:|
+|Median proposal ms|87.469597|79.784014|
+|Fit ms|194.063248|189.831256|
+|Peak RSS before proposal bytes|534749184|534614016|
+|Peak RSS after proposal bytes|692117504|540512256|
+|Returned candidate storage bytes|128|128|
+|Returned scalar score storage bytes|8|8|
+|Selected score|-2.0860045018976567|-2.0860045018976567|
+
+Maximum absolute candidate difference and absolute score difference
+were both zero. Whole-process peak RSS was 21.9% lower
+(151605248 bytes, approximately 144.6 MiB) and the median proposal
+time was 8.8% lower on this workload. This is not a per-call memory
+measurement or guarantee for other workloads. Default one-call
+behavior remains unchanged; chunking is opt-in.
+
+Kronecker native/exact variance differences were reproduced:
+0.002456282848500191 (16 rows, 2 tasks) and
+0.0002291764276280972 (64 rows, 4 tasks). Mean discrepancies
+were at most 8.45e-14. Independent dense conditioning tests
+for exact mode (including mixed and observed locations) passed
+in the same CI. The measured native variance discrepancy is not
+a new Phase 6 regression, and its mechanism has not been
+isolated. Do not assert parity or switch the default. The
+existing upstream coincident-location gradient xfail remains
+documented separately. Larger-scale mode ranking, upstream
+diagnosis and GPU performance measurements are follow-up
+research, not completed verification.
+
+| Scope | Assessment |
+|---|---|
+|6.1 Measurement infrastructure|Paired timings, CPU process RSS, benchmark synchronization and evidence recorded|
+|6.2 GP fit/posterior/cache|Raw snapshot ownership fixed; bounded native/exact comparison; no speculative GP cache|
+|6.3 Acquisition and MC|Exact qBALD enumeration and scalar Gaussian density accelerated; numerical and gradient regression|
+|6.4 Optimizer and constraints|Vectorized inter-point evaluation, single feasibility calculation, optional outer-batch splitting|
+|6.5 Memory and dtype|Owned snapshots, independent selected result storage, isolated end-to-end RSS measurement|
+|6.6 Import, Factory, Study|Cold import screening, cached built-in constructor discovery, reduced Study conversion overhead|
+|6.7 Regression and conclusion|All 30 CI jobs passed, numerical references and measured limitations recorded|
+
+Phase 6 implementation and bounded verification are complete at
+`d0cfe2b`. Completion means the targeted measured improvements
+and regression gate are satisfied, not that every algorithm or
+hardware configuration is exhaustively optimized. Remaining
+limitations: CPU-only measured results; CUDA timing tests skipped
+on CPU runner; native Kronecker discrepancy and xfail; isolated
+small-workload GP performance; no unconditional equivalence
+for stochastic or cross-batch acquisitions; cold import screening
+is not a statistically robust ranking. No changes to default
+native posterior, model training algorithms or default sampling
+evaluation. Keep follow-up research distinct from Phase 7
+usability/documentation work. This conclusion is documentation-only
+and requires the final revision documentation checks before merge.
