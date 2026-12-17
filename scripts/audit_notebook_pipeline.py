@@ -29,6 +29,8 @@ FIELDS = [
 API_REVIEW_FIELDS = [
     "literal_factory_calls",
     "dynamic_factory_calls",
+    "botorch_optimizer_imports",
+    "robotorchan_optimizer_imports",
     "mixed_native_calls",
     "mixed_direct_calls",
     "mixed_space_calls",
@@ -53,6 +55,15 @@ def api_review(source: str) -> dict[str, int]:
     """Find review candidates, not violations; native and factory routes may be intentional."""
     counts = dict.fromkeys(API_REVIEW_FIELDS, 0)
     for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.ImportFrom):
+            module = node.module or ""
+            if module == "botorch.optim" or module.startswith("botorch.optim."):
+                key = "botorch_optimizer_imports"
+            elif module == "robotorchan.optim" or module.startswith("robotorchan.optim."):
+                key = "robotorchan_optimizer_imports"
+            else:
+                continue
+            counts[key] += sum(alias.name.startswith("optimize_acqf") for alias in node.names)
         if not isinstance(node, ast.Call):
             continue
         if isinstance(node.func, ast.Name):
