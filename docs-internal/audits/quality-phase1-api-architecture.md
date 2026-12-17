@@ -519,3 +519,25 @@ Kronecker posterior autograd instability. No automatic fallback or
 model behavior change is introduced. Q07 must investigate reproduction,
 root decomposition / coincident-input gradients, and gradient-based
 optimization in Phase 5. Latest CI remains required.
+
+### Phase 4 CI follow-up: native Kronecker and ALEBO boundary contracts
+
+CI 49942629255 reproduced NaN acquisition values at a training coordinate
+on all three Python versions (neighboring probes were finite). The
+upstream BoTorch 0.18.1 Kronecker posterior constructs a joint train/test
+root using linear_operator cat_rows; coincident inputs make that joint
+prior singular. This is a suspected numerical mechanism, not yet an
+isolated root-cause proof. Numerical differentiation alone cannot fix it.
+Keep native gradient optimization in a noncoincident interval and record
+the exact observed-input value/gradient regression as a narrowly scoped
+conditional xfail for Q07. Do not mask infinities or unrelated exceptions.
+The earlier numerical-differentiation workaround is superseded. Full-domain
+Kronecker gradient optimization remains unverified and Q07 remains open.
+
+Python 3.13 also exposed ALEBO optimizer output failing strict polytope
+membership. Repair only a small normalized boundary residual (1e-6 or
+dtype precision allowance) by radial contraction in embedding coordinates;
+recompute acquisition value at the returned point. Reject larger or
+nonfinite violations. Direct project() retains its strict contract, and
+no original-space clipping or unsupported constraint mapping is added.
+Tests inject small and material violations and check metadata/value parity.
