@@ -62,7 +62,9 @@ def test_unscented_quadratic_prediction_moments():
 
 
 @pytest.mark.parametrize("method", [extended_kalman_filter, ensemble_assimilation])
-@pytest.mark.parametrize("invalid", ["initial_dtype", "initial_nan", "process_shape", "process_inf"])
+@pytest.mark.parametrize(
+    "invalid", ["initial_dtype", "initial_nan", "process_shape", "process_inf"]
+)
 def test_assimilation_rejects_misaligned_or_nonfinite_tensors(method, invalid):
     times = torch.tensor([0.0, 1.0], dtype=torch.double)
     mean = times.new_zeros(1)
