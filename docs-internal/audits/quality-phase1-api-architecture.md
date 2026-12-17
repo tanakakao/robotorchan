@@ -757,3 +757,21 @@ No tolerance change, implicit candidate clipping, score substitution,
 or native backend algorithm change. Regression tests cover sampling
 methods, invalid scores, fixed coordinates, finite bound widths and
 intra/interpoint linear equality/inequality residual overflow.
+
+### Phase 5: cost-rate numerical stability and sampling format
+
+Revision `a2e3728`, CI 49969545398: Python 3.12/3.13 and all
+27 other jobs passed; Python 3.11 stopped only at Ruff formatting
+of the fixed-feature condition. Documentation links passed.
+Apply the formatter's exact conditional layout.
+
+TemporalCostAwareAcquisition previously computed linear utility times
+the discount divided by the raw sum of costs. Finite costs can sum
+to infinity, and the discount may underflow even when the final
+rate is representable. Share the log-rate expression with the
+existing log-utility mode. For positive utility exponentiate the
+complete log value; at zero retain the linear derivative through
+two half-rate factors, avoiding log(0) and 0 * inf. Test large
+finite costs, underflowing discounts, and zero-utility gradients.
+No change to cost, arrival-delay, or utility semantics; true
+unrepresentable output rates or derivatives are not guaranteed finite.

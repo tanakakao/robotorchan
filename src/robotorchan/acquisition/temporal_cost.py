@@ -50,13 +50,21 @@ class TemporalCostAwareAcquisition(AcquisitionFunction):
         if (cost <= 0).any() or (delay < 0).any():
             raise ValueError("Costs must be positive and delays nonnegative")
         utility = self.acquisition(X)
+        log_rate = -self.discount_rate * delay.amax(dim=-1) - cost.log().logsumexp(dim=-1)
         if self.log_utility:
             if torch.isnan(utility).any() or torch.isposinf(utility).any():
                 raise ValueError(
                     "Expected log nonnegative utility without NaN or positive infinity"
                 )
-            return utility - self.discount_rate * delay.amax(dim=-1) - cost.log().logsumexp(dim=-1)
+            return utility + log_rate
         if not torch.isfinite(utility).all() or (utility < 0).any():
             raise ValueError("Expected finite nonnegative learning utility")
-        discount = torch.exp(-self.discount_rate * delay.amax(dim=-1))
-        return utility * discount / cost.sum(dim=-1)
+        # Work in log space so an overflowing cost sum or underflowing
+        # discount does not erase a representable positive utility rate.
+        positive = utility > 0
+        safe_utility = torch.where(positive, utility, 1.0)
+        log_value = torch.where(positive, safe_utility.log() + log_rate, 0.0)
+        # Preserve the linear derivative at exactly zero utility. Split
+        # the rate into two factors to avoid 0 * inf in the forward pass.
+        half_rate = torch.exp(torch.where(positive, 0.0, 0.5 * log_rate))
+        return torch.where(positive, log_value.exp(), utility * half_rate * half_rate)

@@ -1,5 +1,9 @@
+import math
+
 import pytest
 import torch
+from botorch.acquisition.acquisition import AcquisitionFunction
+from torch import Tensor
 
 from robotorchan.acquisition.forecast import ForecastAwareAcquisition
 from robotorchan.acquisition.temporal_active import TemporalIntegratedVarianceReduction
@@ -55,3 +59,52 @@ def test_forecast_cost_delay(q):
     invalid = TemporalCostAwareAcquisition(base, cost=lambda z: torch.zeros_like(z[..., 0]))
     with pytest.raises(ValueError, match="Costs must be positive"):
         invalid(candidate)
+
+
+class _SumUtility(AcquisitionFunction):
+    def __init__(self):
+        super().__init__(model=None)
+
+    def forward(self, X: Tensor) -> Tensor:
+        return X[..., 0].sum(dim=-1)
+
+
+@pytest.mark.parametrize("dtype", [torch.float32, torch.float64])
+def test_cost_rate_avoids_overflow_in_total_cost(dtype):
+    limit = torch.finfo(dtype).max
+    candidate = torch.tensor([[[limit / 2], [limit / 2]]], dtype=dtype)
+    acquisition = TemporalCostAwareAcquisition(
+        _SumUtility(), cost=lambda x: torch.full_like(x[..., 0], limit)
+    )
+    actual = acquisition(candidate)
+    torch.testing.assert_close(actual, candidate.new_tensor([0.5]), rtol=1e-4, atol=0)
+
+
+@pytest.mark.parametrize("dtype", [torch.float32, torch.float64])
+def test_cost_rate_avoids_premature_discount_underflow(dtype):
+    exponent = 60.0 if dtype == torch.float32 else 400.0
+    magnitude = math.exp(exponent)
+    candidate = torch.tensor([[[magnitude]]], dtype=dtype)
+    acquisition = TemporalCostAwareAcquisition(
+        _SumUtility(),
+        cost=lambda x: torch.full_like(x[..., 0], 1 / magnitude),
+        delay=lambda x: torch.full_like(x[..., 0], 2 * exponent),
+        discount_rate=1.0,
+    )
+    # The discount alone underflows, but the final utility rate is one.
+    torch.testing.assert_close(acquisition(candidate), candidate.new_ones(1), rtol=1e-4, atol=0)
+
+
+def test_cost_rate_preserves_gradient_at_zero_utility():
+    candidate = torch.tensor([[[0.0]], [[0.5]]], dtype=torch.double, requires_grad=True)
+    acquisition = TemporalCostAwareAcquisition(
+        _SumUtility(),
+        cost=lambda x: torch.full_like(x[..., 0], 2.0),
+        delay=lambda x: torch.ones_like(x[..., 0]),
+        discount_rate=0.5,
+    )
+    result = acquisition(candidate)
+    expected = candidate[..., 0].sum(-1) * (math.exp(-0.5) / 2)
+    torch.testing.assert_close(result, expected)
+    gradient = torch.autograd.grad(result.sum(), candidate)[0]
+    torch.testing.assert_close(gradient, torch.full_like(candidate, math.exp(-0.5) / 2))

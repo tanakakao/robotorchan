@@ -223,9 +223,10 @@ def _apply_fixed_features(
             resolved = resolved.reshape(())
         elif resolved.shape != (samples.shape[-2],):
             raise ValueError("Fixed feature values must be scalar or have shape (q,).")
-        if not torch.isfinite(resolved).all() or (
-            (resolved < bounds[0, dim]) | (resolved > bounds[1, dim])
-        ).any():
+        if (
+            not torch.isfinite(resolved).all()
+            or ((resolved < bounds[0, dim]) | (resolved > bounds[1, dim])).any()
+        ):
             raise ValueError(f"fixed_features[{dim}] must be finite and within bounds.")
         samples[..., dim] = resolved
     return samples
