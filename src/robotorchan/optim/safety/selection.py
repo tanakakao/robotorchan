@@ -9,12 +9,9 @@ from botorch.acquisition.acquisition import AcquisitionFunction
 from botorch.optim.optimize import optimize_acqf_discrete
 from torch import Tensor
 
-from robotorchan.optim.backends.sampling import (
-    sample_candidate_batches,
-    sample_mixed_candidate_batches,
-    select_best_sampled_batch,
-)
+from robotorchan.optim.backends.sampling import select_best_sampled_batch
 from robotorchan.optim.domains.variable_space import MixedVariableSpace
+from robotorchan.optim.safety._pool import _sample_safe_candidate_batches
 from robotorchan.semantics.constraints import ContinuousConstraint
 from robotorchan.semantics.safety_bounds import safety_confidence_bounds
 
@@ -53,11 +50,7 @@ def optimize_safe_acqf(
     if variable_space is not None and not variable_space.matches_bounds(bounds):
         raise ValueError("variable_space bounds must match bounds.")
     if q > 1:
-        batches = (
-            sample_candidate_batches(bounds, num_samples, q, seed=seed)
-            if variable_space is None
-            else sample_mixed_candidate_batches(variable_space, num_samples, q=q, seed=seed)
-        )
+        batches = _sample_safe_candidate_batches(bounds, num_samples, q, seed, variable_space)
         with torch.no_grad():
             _, safe_mask = safety_confidence_bounds(
                 safety_model, batches, constraints, beta=beta, tolerance=tolerance
@@ -77,12 +70,8 @@ def optimize_safe_acqf(
         if not bool(verified.all()):
             raise RuntimeError("Selected batch failed the posterior safety recheck.")
         return candidate, value
-    if variable_space is None:
-        engine = torch.quasirandom.SobolEngine(bounds.shape[1], scramble=True, seed=seed)
-        unit = engine.draw(num_samples).to(dtype=bounds.dtype, device=bounds.device)
-        choices = bounds[0] + (bounds[1] - bounds[0]) * unit
-    else:
-        choices = sample_mixed_candidate_batches(variable_space, num_samples, seed=seed).squeeze(1)
+    batches = _sample_safe_candidate_batches(bounds, num_samples, 1, seed, variable_space)
+    choices = batches.squeeze(1)
     with torch.no_grad():
         _, safe_mask = safety_confidence_bounds(
             safety_model, choices.unsqueeze(-2), constraints, beta=beta, tolerance=tolerance
