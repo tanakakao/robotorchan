@@ -109,7 +109,9 @@ def main() -> None:
                 "n_tasks": n_tasks,
                 "max_mean_difference": max(
                     abs(a - b)
-                    for left, right in zip(pair["native"]["mean"], pair["exact"]["mean"], strict=True)
+                    for left, right in zip(
+                        pair["native"]["mean"], pair["exact"]["mean"], strict=True
+                    )
                     for a, b in zip(left, right, strict=True)
                 ),
                 "max_variance_difference": max(
