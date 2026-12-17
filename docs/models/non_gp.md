@@ -16,6 +16,9 @@ sklearn による予測経路は candidate `X` に対して微分可能ではあ
 acquisition optimization には `TreeEnsembleSearchStrategy` などの gradient-free search を
 使用します。analytic Gaussian acquisition の分布仮定を満たすとは扱いません。
 
+scikit-learn を利用する tree surrogate は `python -m pip install "robotorchan[tree]"` で追加依存を導入できます。
+NGBoost は `robotorchan[ngboost]` を使用します。
+
 ## Random Forest / Extra Trees
 
 RF と Extra Trees では、各 fitted tree の予測を empirical function sample として扱います。
