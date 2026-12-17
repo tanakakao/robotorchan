@@ -1366,3 +1366,36 @@ No new public names, wrappers or optimizer algorithms.
 Phase 7 final acceptance requires the new test and final CI to pass.
 The namespace classification is for navigation, not a universal
 stability or experimental-status guarantee for every public symbol.
+
+### Phase 8: Q10 packaging and release readiness
+
+Phase 7 was merged in #2164, main `353f257`. Phase 8 starts
+from the merged revision and does not publish a release or change
+the version. Scope and exit gates:
+
+- 8.1: inspect pyproject, installed distributions, release workflow,
+  optional dependency contracts and documented compatibility.
+- 8.2: reconcile extras and dependency error messages; validate
+  metadata and installed-wheel public APIs outside the source tree.
+- 8.3: exercise the same wheel on supported Python versions and
+  Windows/Linux; record actual dependency versions and runtime results.
+- 8.4: verify representative optional features with declared extras,
+  sdist/wheel metadata and release validation consistency.
+- 8.5: reconcile installation/release docs, changelog and final CI
+  evidence; separate external Trusted Publishing configuration from
+  repository readiness. No tag or release publication in this phase.
+
+Initial source findings: RandomForestSurrogate, ExtraTreesSurrogate,
+GradientBoostingSurrogate and HistGradientBoostingSurrogate recommend
+a tree extra that did not exist. Define tree with scikit-learn;
+do not make this an unconditional direct dependency. Causal extra
+exists but was omitted from the installation table and package CI
+extra checks. Existing package CI builds sdist/wheel on Ubuntu 3.11,
+installs a wheel in an isolated venv, checks metadata, typed marker
+and causal smoke. Core editable tests cover Python 3.11–3.13 on Linux.
+There is no equivalent installed-wheel platform matrix in this CI.
+The release workflow currently checks tag, ancestry, citation version,
+build, metadata and limited wheel smoke. Preserve publishing controls.
+Package metadata allows Python >=3.11; advertise tested versions
+separately from the install resolver. Do not assume all allowed
+dependency combinations or OSes have been tested.
