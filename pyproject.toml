@@ -54,6 +54,9 @@ dataframe = [
 fully-bayesian = [
   "botorch[fully_bayesian]>=0.18.1,<0.19",
 ]
+tree = [
+  "scikit-learn>=1.4",
+]
 ngboost = [
   "ngboost>=0.5,<0.6",
 ]
