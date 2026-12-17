@@ -10,6 +10,27 @@ from torch.distributions import Categorical
 from torch.nn import functional as F
 
 
+def _ordered_probit_log_probabilities(z: Tensor) -> Tensor:
+    """Compute log masses between standardized Gaussian cutpoints."""
+    lower, upper = z[..., :-1], z[..., 1:]
+    # Reflect positive-tail intervals before evaluating the CDF difference.
+    # Select arguments first so unused branches cannot produce NaN gradients.
+    reflect = lower > 0
+    a = torch.where(reflect, -lower, upper)
+    b = torch.where(reflect, -upper, lower)
+    log_a = torch.special.log_ndtr(a)
+    log_b = torch.special.log_ndtr(b)
+    middle = log_a + (-torch.expm1(log_b - log_a)).log()
+    return torch.cat(
+        (
+            torch.special.log_ndtr(z[..., :1]),
+            middle,
+            torch.special.log_ndtr(-z[..., -1:]),
+        ),
+        dim=-1,
+    )
+
+
 class OrderedProbitLikelihood(Likelihood):
     """Ordered-probit observation model with strictly increasing cutpoints.
 
@@ -33,16 +54,13 @@ class OrderedProbitLikelihood(Likelihood):
 
     def class_probabilities(self, latent: Tensor) -> Tensor:
         """Map latent values of shape [...] to ordinal probabilities [..., C]."""
-        boundaries = self.thresholds
-        z = boundaries - latent.unsqueeze(-1)
-        cdf = torch.special.ndtr(z)
-        first = cdf[..., :1]
-        middle = cdf[..., 1:] - cdf[..., :-1]
-        last = 1.0 - cdf[..., -1:]
-        probabilities = torch.cat((first, middle, last), dim=-1)
-        return probabilities.clamp_min(0.0) / probabilities.clamp_min(0.0).sum(
-            dim=-1, keepdim=True
-        ).clamp_min(torch.finfo(probabilities.dtype).tiny)
+        z = self.thresholds - latent.unsqueeze(-1)
+        return _ordered_probit_log_probabilities(z).softmax(dim=-1)
+
+    def _class_log_probabilities(self, latent: Tensor) -> Tensor:
+        """Log masses for the observation likelihood, before quadrature."""
+        z = self.thresholds - latent.unsqueeze(-1)
+        return _ordered_probit_log_probabilities(z)
 
     def forward(self, function_samples: Tensor, **kwargs: object) -> Categorical:
         return Categorical(probs=self.class_probabilities(function_samples))
@@ -54,9 +72,8 @@ class OrderedProbitLikelihood(Likelihood):
         labels = target.long()
 
         def log_probability(latent: Tensor) -> Tensor:
-            probabilities = self.class_probabilities(latent)
-            expanded = labels.expand(probabilities.shape[:-1])
-            selected = probabilities.gather(-1, expanded.unsqueeze(-1)).squeeze(-1)
-            return selected.clamp_min(torch.finfo(selected.dtype).tiny).log()
+            log_probabilities = self._class_log_probabilities(latent)
+            expanded = labels.expand(log_probabilities.shape[:-1])
+            return log_probabilities.gather(-1, expanded.unsqueeze(-1)).squeeze(-1)
 
         return self.quadrature(log_probability, input)

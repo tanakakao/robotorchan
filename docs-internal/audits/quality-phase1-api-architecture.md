@@ -676,3 +676,22 @@ regression tests to include singleton final minibatches. Keep all
 nonfinite loss/gradient protections and native ELBO semantics.
 No further algorithm changes until this cross-family regression is
 verified by CI.
+
+### Phase 5: stable ordinal likelihood and Gaussian marginalization
+
+Revision `1d48c6d` passed all 30 CI jobs and documentation links.
+Direct CDF subtraction and a tiny-probability floor made ordered-probit
+training lose rare-class gradients in the Gaussian tails. Evaluate
+interval log masses as logPhi(a) + log(-expm1(logPhi(b)-logPhi(a))),
+reflecting positive-tail intervals before evaluating the CDF. Reuse
+the same computation for analytic Gaussian marginal probabilities.
+Use log masses directly in expected-log-likelihood quadrature;
+retain public probability normalization and the fixed ordered thresholds.
+Label-noise ordinal models must keep their observation transition:
+compute the channel marginal in log space, retaining the previous
+finite training penalty for structurally impossible observed labels.
+Tests compare extreme log masses with SciPy, require useful finite
+gradients in float32/64, and check a zero-column confusion matrix.
+No arbitrary clipping of rare but possible class probabilities.
+Representability of nearly identical cutpoints at arbitrarily extreme
+latent magnitudes is not guaranteed.
