@@ -1,7 +1,7 @@
 import pytest
 import torch
 
-from robotorchan.acquisition.temporal_classification import TemporalClassificationInformationGain
+from robotorchan.acquisition.temporal.classification import TemporalClassificationInformationGain
 from robotorchan.models.classification.binary.standard.single_task import (
     MixedBinarySingleTaskGPClassifier,
 )

@@ -6,7 +6,7 @@ import json
 import torch
 
 from robotorchan.acquisition.decoupled import qDecoupledExpectedPredictiveInformationGain
-from robotorchan.acquisition.temporal_decoupled import TemporalDecoupledInformationGain
+from robotorchan.acquisition.temporal.decoupled import TemporalDecoupledInformationGain
 from robotorchan.models.temporal.decoupled import make_temporal_decoupled_model
 from robotorchan.optim.temporal_decoupled import optimize_temporal_decoupled
 from robotorchan.temporal.decoupled_history import TemporalEvaluationHistory

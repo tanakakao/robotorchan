@@ -17,9 +17,9 @@
 | 費用・遅延 | TemporalCostAwareAcquisition | Extended |
 | 逐次観測 | run_temporal_al | Implemented |
 
-回帰系は[temporal_active.py](../../src/robotorchan/acquisition/temporal_active.py)、
-分類系は[temporal_classification.py](../../src/robotorchan/acquisition/temporal_classification.py)、
-費用は[temporal_cost.py](../../src/robotorchan/acquisition/temporal_cost.py)を参照する。
+回帰系は[temporal_active.py](../../src/robotorchan/acquisition/temporal/information.py)、
+分類系は[temporal_classification.py](../../src/robotorchan/acquisition/temporal/classification.py)、
+費用は[temporal_cost.py](../../src/robotorchan/acquisition/temporal/cost.py)を参照する。
 
 ## 2. Tensor契約とモデル選択
 

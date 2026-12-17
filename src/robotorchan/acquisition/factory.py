@@ -47,11 +47,11 @@ _LOCAL_MODULES = (
     "classification_constraints",
     "decoupled",
     "forecast",
-    "temporal_active",
-    "temporal_classification",
-    "temporal_cost",
-    "temporal_decoupled",
-    "temporal_robust",
+    "temporal.information",
+    "temporal.classification",
+    "temporal.cost",
+    "temporal.decoupled",
+    "temporal.robust",
 )
 _BASE_NAMES = frozenset(
     {
@@ -141,7 +141,7 @@ ACQUISITION_BUILDER_REGISTRY = {
         _builder_entry(
             "make_temporal_logehvi",
             "TemporalLogEHVI",
-            "temporal_multiobjective",
+            "temporal.multiobjective",
             "Native target-time constrained qLogEHVI.",
             "Maximization; predicted Pareto partition; residual constraints <= 0.",
         ),
@@ -155,7 +155,7 @@ ACQUISITION_BUILDER_REGISTRY = {
         _builder_entry(
             "make_temporal_classification_acquisition",
             "TemporalClassificationAcquisition",
-            "temporal_classification",
+            "temporal.classification",
             "Entropy, margin, BALD, probability variance or latent straddle.",
             "Joint BALD requires classes**q <= 256; straddle is binary only.",
         ),

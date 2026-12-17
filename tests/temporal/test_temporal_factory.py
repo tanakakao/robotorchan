@@ -19,7 +19,7 @@ from robotorchan.acquisition.factory import (
     list_acquisition_builders,
     list_acquisitions,
 )
-from robotorchan.acquisition.temporal_active import (
+from robotorchan.acquisition.temporal.information import (
     TemporalConditionalInformationGain,
     TemporalConditionalVarianceReduction,
 )

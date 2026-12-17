@@ -1,7 +1,7 @@
 import pytest
 import torch
 
-from robotorchan.acquisition.temporal_classification import (
+from robotorchan.acquisition.temporal.classification import (
     TemporalClassificationInformationGain,
     make_temporal_classification_acquisition,
 )

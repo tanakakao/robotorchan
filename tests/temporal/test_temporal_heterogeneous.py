@@ -4,7 +4,7 @@ import pytest
 import torch
 
 from robotorchan.acquisition.decoupled import qDecoupledParticleKnowledgeGradient
-from robotorchan.acquisition.temporal_decoupled import (
+from robotorchan.acquisition.temporal.decoupled import (
     TemporalDecoupledParticleKnowledgeGradient,
     TemporalHeterogeneousInformationGain,
 )

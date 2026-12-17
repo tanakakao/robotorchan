@@ -3,8 +3,8 @@ import torch
 from botorch.sampling.normal import SobolQMCNormalSampler
 
 from robotorchan.acquisition.dynamic import make_dynamic_acquisition
-from robotorchan.acquisition.temporal_feasibility import TemporalLogFeasibility
-from robotorchan.acquisition.temporal_robust import TemporalRobustAcquisition
+from robotorchan.acquisition.temporal.feasibility import TemporalLogFeasibility
+from robotorchan.acquisition.temporal.robust import TemporalRobustAcquisition
 from robotorchan.models.classification.binary.standard.single_task import (
     BinarySingleTaskGPClassifier,
 )

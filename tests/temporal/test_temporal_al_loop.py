@@ -1,11 +1,11 @@
 import pytest
 import torch
 
-from robotorchan.acquisition.temporal_active import (
+from robotorchan.acquisition.temporal.classification import make_temporal_classification_acquisition
+from robotorchan.acquisition.temporal.information import (
     TemporalConditionalVarianceReduction,
     TemporalIntegratedVarianceReduction,
 )
-from robotorchan.acquisition.temporal_classification import make_temporal_classification_acquisition
 from robotorchan.models.classification.binary.standard.single_task import (
     BinarySingleTaskGPClassifier,
 )

@@ -6,8 +6,8 @@ from botorch.acquisition.acquisition import AcquisitionFunction
 from torch import Tensor
 
 from robotorchan.acquisition.forecast import ForecastAwareAcquisition
-from robotorchan.acquisition.temporal_active import TemporalIntegratedVarianceReduction
-from robotorchan.acquisition.temporal_cost import TemporalCostAwareAcquisition
+from robotorchan.acquisition.temporal.cost import TemporalCostAwareAcquisition
+from robotorchan.acquisition.temporal.information import TemporalIntegratedVarianceReduction
 from robotorchan.models.temporal.dynamic import make_dynamic_gp
 from robotorchan.optim.dynamic import optimize_acqf_at_time
 

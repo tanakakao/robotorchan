@@ -10,11 +10,11 @@ from air_quality import load_archive
 from botorch.models import ModelListGP
 
 from robotorchan.acquisition.decoupled import qDecoupledExpectedPredictiveInformationGain
-from robotorchan.acquisition.temporal_active import (
+from robotorchan.acquisition.temporal.decoupled import TemporalDecoupledInformationGain
+from robotorchan.acquisition.temporal.information import (
     TemporalIntegratedVarianceReduction,
     TemporalUncertainty,
 )
-from robotorchan.acquisition.temporal_decoupled import TemporalDecoupledInformationGain
 from robotorchan.models.standard.single_task import SingleTaskGP
 from robotorchan.temporal.decoupled_history import TemporalEvaluationHistory
 

@@ -9,7 +9,7 @@ from robotorchan.acquisition.decoupled import (
     qDecoupledExpectedPredictiveInformationGain,
     qDecoupledKnowledgeGradient,
 )
-from robotorchan.acquisition.temporal_decoupled import (
+from robotorchan.acquisition.temporal.decoupled import (
     TemporalDecoupledInformationGain,
     TemporalDecoupledKnowledgeGradient,
 )

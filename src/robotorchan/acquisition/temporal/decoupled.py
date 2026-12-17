@@ -15,8 +15,8 @@ from robotorchan.acquisition.decoupled import (
     qDecoupledKnowledgeGradient,
     qDecoupledParticleKnowledgeGradient,
 )
-from robotorchan.acquisition.temporal_active import TemporalConditionalInformationGain
-from robotorchan.acquisition.temporal_classification import TemporalClassificationInformationGain
+from robotorchan.acquisition.temporal.classification import TemporalClassificationInformationGain
+from robotorchan.acquisition.temporal.information import TemporalConditionalInformationGain
 from robotorchan.models.heterogeneous import HeterogeneousModel
 from robotorchan.temporal.decoupled_history import TemporalEvaluationHistory
 
