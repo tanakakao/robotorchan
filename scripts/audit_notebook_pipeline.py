@@ -181,6 +181,10 @@ def main() -> None:
         for field in API_REVIEW_FIELDS:
             count = sum(int(row[field]) for row in rows)
             print(f"{field}: {count} call sites")
+            if field in {"literal_factory_calls", "botorch_optimizer_imports"}:
+                for row in rows:
+                    if int(row[field]):
+                        print(f"  {field}: {row['notebook']} ({row[field]})")
         print("Review signals are not violations; inspect the intended workflow before editing.")
     print("These are static signals, not verified end-to-end execution results.")
     print("All execution statuses remain unverified.")
