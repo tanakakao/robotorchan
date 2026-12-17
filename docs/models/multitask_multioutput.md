@@ -15,6 +15,24 @@ train_X: [n, d]
 train_Y: [n, m]
 ```
 
+### 数値安定性と事後分布の選択
+
+通常は BoTorch native の Kronecker 構造を利用する Matheron sampling を維持します。
+BoTorch 0.18.1 / linear_operator 0.6.1 では、学習点と予測点の一致時に
+joint prior root の計算が不安定になるケースを確認しています。
+
+小〜中規模の問題では、同じ GP・kernel・likelihood のまま標準の厳密 GP
+事後分布を選択する経路を使用できます。
+
+```python
+model = KroneckerMultiTaskGP(train_X, train_Y, posterior_mode="exact")
+```
+
+MixedKroneckerMultiTaskGP でも同じ指定を利用できます。既存のデフォルト
+`posterior_mode="native"` は変えていません。exact は自動フォールバックではなく、
+モデル構築時に明示する選択肢です。構造化サンプリングに比べて計算・メモリ負荷が
+増える可能性があり、native 経路そのものの不具合修正ではありません。
+
 ## Kronecker extensions
 
 Kronecker 系は long-format MultiTask の別名ではありません。block design を前提として、task covariance と入力側の構造を組み合わせます。

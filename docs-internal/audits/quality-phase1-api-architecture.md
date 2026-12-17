@@ -583,3 +583,37 @@ Q07 for Phase 5; the conditional xfail is not evidence of a numerical fix.
 Require green CI on the final head, documentation links and mergeability
 before declaring this phase complete. No further abstraction solely for
 uniformity is required.
+
+## Phase 5 — numerical stability (Q07)
+
+Phase 4 merged as `3ff38fc`; final CI 30/30 successful, 5671 passed,
+19 skipped and one known conditional xfail on each Python version.
+
+Initial scope and acceptance gates:
+1. Exact / variational / structured GP covariance, factorization, repeat
+   observations, near-zero noise, gradients, dtype and transform consistency.
+2. Non-Gaussian likelihoods, classification and ordinal probabilities:
+   finite log probabilities and well-defined normalization in extreme tails.
+3. Acquisition values, gradients, log-domain computations, costs and weights:
+   preserve mathematical semantics, not blanket nan_to_num or clipping.
+4. Optimizers and workflow: explicit invalid-input failures, feasible
+   candidates and state integrity; native backend behavior retained.
+5. Representative independent numerical references and CI regressions;
+   distinguish upstream limits, documented workarounds and actual fixes.
+   Phase 6 owns quantitative scalability / memory benchmarking.
+
+First implementation: upstream BoTorch 0.18.1 Kronecker posterior calls
+linear_operator 0.6.1 cat_rows; its scalar root_decomposition takes sqrt
+without Cholesky jitter. A zero/negative-roundoff Schur complement is a
+plausible mechanism for the coincident-point NaN. The dependency-native
+regression remains xfail. Introduce explicit model-level exact posterior
+mode using the public GPyTorchModel.posterior method, not monkey patching,
+input perturbation or candidate-dependent switching of base-sample shapes.
+Default native path remains unchanged. Compare exact full posterior
+covariance and mean against a direct conditioning reference and test native
+qLogEI optimization across observed points. The additional mode requires
+CI verification; it does not repair upstream structured sampling.
+
+Separately fix empirical context mass normalization by scaling before
+summing, preserving ratios even when the original finite masses overflow
+their sum. Test float32/float64 exact and Monte Carlo scale invariance.

@@ -53,3 +53,22 @@ def test_invalid_outcomes_and_sample_count_rejected() -> None:
         expected_policy_value(torch.tensor([1.0, 2.0], dtype=torch.float), weights)
     with pytest.raises(ValueError, match="n_samples"):
         monte_carlo_policy_value(torch.tensor([1.0, 2.0], dtype=torch.double), weights, n_samples=0)
+
+
+@pytest.mark.parametrize("dtype", [torch.float32, torch.float64])
+def test_context_policy_normalization_is_scale_invariant(dtype):
+    large = torch.finfo(dtype).max
+    weights = torch.tensor([large, large / 2, 0], dtype=dtype)
+    reference = torch.tensor([1, 0.5, 0], dtype=dtype)
+    outcomes = torch.tensor([2, 5, 100], dtype=dtype)
+    assert torch.isinf(weights.sum())
+    torch.testing.assert_close(
+        expected_policy_value(outcomes, weights), expected_policy_value(outcomes, reference)
+    )
+    expected = monte_carlo_policy_value(
+        outcomes, reference, n_samples=128, generator=torch.Generator().manual_seed(13)
+    )
+    actual = monte_carlo_policy_value(
+        outcomes, weights, n_samples=128, generator=torch.Generator().manual_seed(13)
+    )
+    torch.testing.assert_close(actual, expected)
