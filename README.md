@@ -60,6 +60,11 @@ Joint Neural GPでは固有の `training_loss()` を最適化する `fit()` を�
 
 より詳しいモデル選択と実行例は [モデルガイド](docs/models.md) と [examples](examples/README.md) を参照してください。
 
+単目的BOの候補生成まで進める場合や、Study・Factory・専門APIの使い分けを確認する場合は
+[Quickstartの利用経路](docs/getting_started/quickstart.md)を参照してください。
+混合変数では [探索空間ガイド](docs/optimization/mixed-variable-space.md) に
+直接指定と再利用する探索空間の両方を掲載しています。
+
 ## ベイズ最適化の実行フローと拡張
 
 robotorchan では、**surrogate model** で目的関数や制約の事後分布を学習し、
