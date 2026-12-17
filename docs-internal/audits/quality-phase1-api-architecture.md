@@ -1509,3 +1509,25 @@ repeated bounds across examples and benchmarks. These are review candidates,
 not automatic violations or runtime results; aliasing and indirect calls
 can escape static inspection. The normal audit output is preserved.
 Initial notebook edits require CI execution confirmation.
+
+### Phase 9: ordinary optimizer paths
+
+Initial revision `219eb31`: CI 50035057091, Notebook schema validation
+50035057047 and Documentation links 50035057149 all succeeded.
+
+Review native optimizer imports as well as factory usage. Prefer the public
+robotorchan dispatcher in ordinary examples when its contract covers the
+arguments; default BoTorch delegation preserves the original optimization
+algorithm. Keep intentional native examples and unsupported upstream-specific
+contracts. Do not replace native initializers or acquisition functions.
+
+Updated notebooks 04, 05, 06, 32, 33, 34, 35, 36 and 37. Notebook 04
+reuses a mixed domain instead of hand-written fixed-category loops; 06
+uses direct categorical metadata. Notebook 35 imports the public optimizer
+once rather than switching import paths in a later cell. The standard
+acquisition notebook still uses native acquisition classes including qKG.
+Notebook 03 has fixed fidelity bounds and two optimizer routes; review its
+specialized fidelity contract separately rather than mechanically changing
+imports. Extend API review inventory to distinguish native and robotorchan
+optimizer imports. Search evidence is not an exhaustive inventory; all
+remaining notebooks and new execution evidence remain to be reviewed.
