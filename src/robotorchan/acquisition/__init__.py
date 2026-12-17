@@ -78,6 +78,7 @@ from robotorchan.acquisition.factory import (
     get_acquisition_builder,
     get_acquisition_builder_registry_entry,
     get_acquisition_class,
+    get_acquisition_constructor,
     list_acquisition_builders,
     list_acquisitions,
 )
@@ -137,6 +138,7 @@ __all__ = [
     "get_acquisition_builder",
     "get_acquisition_builder_registry_entry",
     "get_acquisition_class",
+    "get_acquisition_constructor",
     "get_acquisition_registry_entry",
     "list_acquisition_builders",
     "list_acquisitions",

@@ -11,7 +11,10 @@ from robotorchan.acquisition.compatibility import (
     check_model_acquisition_compatibility,
 )
 from robotorchan.acquisition.registry import ACQUISITION_REGISTRY
-from robotorchan.models.classification import get_classification_model_entry
+from robotorchan.models.classification import (
+    CLASSIFICATION_MODEL_REGISTRY,
+    get_classification_model_entry,
+)
 
 
 def test_registry_covers_public_acquisition_classes() -> None:
@@ -32,6 +35,7 @@ def test_registry_covers_public_acquisition_classes() -> None:
         "get_acquisition_builder",
         "get_acquisition_builder_registry_entry",
         "get_acquisition_class",
+        "get_acquisition_constructor",
         "get_acquisition_registry_entry",
         "list_acquisition_builders",
         "list_acquisitions",
@@ -190,6 +194,17 @@ def test_static_compatibility_does_not_imply_runtime_validation() -> None:
 
     assert result.status is CompatibilityStatus.COMPATIBLE
     assert result.reasons == ()
+
+
+def test_classification_public_names_and_ids_share_compatibility() -> None:
+    for model_id, entry in CLASSIFICATION_MODEL_REGISTRY.items():
+        assert get_classification_model_entry(model_id) is entry
+        name = entry.model_class.__name__
+        assert get_classification_model_entry(name) is entry
+        for acquisition_name in ("qPredictiveEntropy", "qLogExpectedImprovement"):
+            assert check_model_acquisition_compatibility(
+                name, acquisition_name
+            ) == check_model_acquisition_compatibility(model_id, acquisition_name)
 
 
 def test_binary_classifier_rejects_regression_active_learning_acquisition() -> None:

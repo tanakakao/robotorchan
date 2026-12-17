@@ -11,6 +11,7 @@ from torch import Tensor, nn
 from robotorchan.models.base import (
     ContinuousKernelFactory,
     RawDataMixin,
+    indexed_feature_count,
     make_mixed_covar_module,
     normalize_feature_dims,
 )
@@ -189,8 +190,7 @@ def _multitask_covar_module(
             excluded_dims=[task_dim],
             batch_shape=train_X.shape[:-2],
         )
-    task_values = train_X[..., task_dim].long()
-    num_tasks = int(task_values.max().item()) + 1
+    num_tasks = indexed_feature_count(train_X[..., task_dim], name="task_feature")
     task_covar = IndexKernel(num_tasks=num_tasks, active_dims=[task_dim])
     return ProductKernel(data_covar, task_covar), task_dim
 
@@ -207,6 +207,7 @@ class StudentTMultiTaskGP(_StudentTGPBase):
         num_inducing: int = 32,
         df: float = 4.0,
         covar_module: Kernel | None = None,
+        learn_inducing_points: bool = False,
     ) -> None:
         super().__init__()
         if train_Y.shape[-1] != 1:
@@ -225,6 +226,7 @@ class StudentTMultiTaskGP(_StudentTGPBase):
             likelihood=likelihood,
             covar_module=covar_module,
             inducing_points=min(int(num_inducing), train_X.shape[-2]),
+            learn_inducing_points=learn_inducing_points,
         )
         self.task_feature = task_dim
         self._store_raw_tensor("train_X", train_X.detach().clone())
@@ -245,6 +247,7 @@ class MixedStudentTMultiTaskGP(StudentTMultiTaskGP):
         num_inducing: int = 32,
         df: float = 4.0,
         covar_module: Kernel | None = None,
+        learn_inducing_points: bool = False,
     ) -> None:
         _StudentTGPBase.__init__(self)
         if train_Y.shape[-1] != 1:
@@ -263,6 +266,7 @@ class MixedStudentTMultiTaskGP(StudentTMultiTaskGP):
             likelihood=likelihood,
             covar_module=covar_module,
             inducing_points=min(int(num_inducing), train_X.shape[-2]),
+            learn_inducing_points=learn_inducing_points,
         )
         self.task_feature = task_dim
         self.cat_dims = tuple(

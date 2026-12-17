@@ -117,7 +117,7 @@ def test_calibration_information_gain_matches_conditioned_linear_gaussian():
         make_calibration_information_gain
     )
     acq = make_calibration_information_gain(problem, posterior, 0.1)
-    factory_acq = create_acquisition("make_calibration_information_gain", problem, posterior, 0.1)
+    factory_acq = create_acquisition("CalibrationInformationGain", problem, posterior, 0.1)
     query = train.new_tensor([[[0.2], [0.9]], [[0.4], [0.6]]]).requires_grad_()
     assert type(factory_acq) is type(acq)
     torch.testing.assert_close(factory_acq(query), acq(query))
@@ -136,6 +136,12 @@ def test_calibration_information_gain_matches_conditioned_linear_gaussian():
     assert torch.isfinite(torch.autograd.grad(acq(query).sum(), query)[0]).all()
     with torch.no_grad():
         torch.testing.assert_close(acq(query), torch.stack(expected).detach())
+    pending = train.new_tensor([[0.3]])
+    pending_acq = create_acquisition(
+        "CalibrationInformationGain", problem, posterior, 0.1, X_pending=pending
+    )
+    joint = torch.cat((query, pending.expand(len(query), -1, -1)), dim=-2)
+    torch.testing.assert_close(pending_acq(query), acq(joint))
     candidate, score = optimize_acqf(
         acq,
         train.new_tensor([[0.0], [1.0]]),

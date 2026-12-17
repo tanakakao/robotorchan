@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 
 import torch
 from botorch.acquisition.analytic import ExpectedImprovement
@@ -16,6 +16,7 @@ from botorch.sampling.normal import SobolQMCNormalSampler
 from gpytorch.mlls import ExactMarginalLogLikelihood
 from torch import Tensor
 
+from robotorchan.optim.domains.variable_space import resolve_categorical_assignments
 from robotorchan.optim.transfer.loo import target_loo_predictions
 from robotorchan.optim.transfer.rgpe import rgpe_weights
 from robotorchan.optim.transfer.rgpe_model import RGPEModel
@@ -37,13 +38,15 @@ def propose_rgpe_candidate(
     mc_samples: int = 128,
     cat_dims: list[int] | None = None,
     fixed_features_list: list[dict[int, float]] | None = None,
+    categorical_values: Mapping[int, Sequence[float]] | None = None,
 ) -> tuple[Tensor, Tensor]:
     """Propose one candidate from fitted source models and target observations.
 
     Each call fits a target SingleTaskGP and independent LOO target GPs,
     computes RGPE ranking weights, then maximizes analytic EI. The caller
     evaluates the proposed candidate and appends the observation before
-    the next call. Mixed inputs require cat_dims and fixed_features_list.
+    the next call. Mixed inputs accept categorical_values or explicit
+    cat_dims and fixed_features_list.
     For sequential q>1, greedily condition on posterior-mean fantasies after each
     proposal, without updating RGPE ranking weights. Single-output only.
     Returns (candidate of shape (q, d), model weights).
@@ -57,6 +60,8 @@ def propose_rgpe_candidate(
         raise ValueError("bounds must have shape (2, d) with increasing limits")
     if not bool(torch.isfinite(target_x).all() and torch.isfinite(target_y).all()):
         raise ValueError("target observations must be finite")
+    if not bool(torch.isfinite(bounds).all()):
+        raise ValueError("bounds must be finite")
     if not bool(((target_x >= bounds[0]) & (target_x <= bounds[1])).all()):
         raise ValueError("target_x must lie within bounds")
     if batch_strategy not in ("sequential", "joint"):
@@ -68,25 +73,14 @@ def propose_rgpe_candidate(
     if raw_samples < 1 or num_restarts < 1:
         raise ValueError("raw_samples and num_restarts must be positive")
 
-    if (cat_dims is None) != (fixed_features_list is None):
-        raise ValueError("cat_dims and fixed_features_list must be provided together")
-    if cat_dims is not None:
-        if not cat_dims or len(set(cat_dims)) != len(cat_dims):
-            raise ValueError("cat_dims must contain unique categorical dimensions")
-        if any(index < 0 or index >= d for index in cat_dims):
-            raise ValueError("cat_dims must be valid input dimensions")
-        if not fixed_features_list or any(
-            set(features) != set(cat_dims) for features in fixed_features_list
-        ):
-            raise ValueError("fixed_features_list must specify every categorical dimension")
-        if any(
-            not any(
-                all(bool(target_x[row, index] == features[index]) for index in cat_dims)
-                for features in fixed_features_list
-            )
-            for row in range(n)
-        ):
-            raise ValueError("target_x contains unsupported categorical assignments")
+    cat_dims, fixed_features_list = resolve_categorical_assignments(
+        bounds,
+        categorical_values=categorical_values,
+        cat_dims=cat_dims,
+        fixed_features_list=fixed_features_list,
+        observations=target_x,
+    )
+
     y = target_y.reshape(n, 1)
     target_model = (
         MixedSingleTaskGP(target_x, y, cat_dims=cat_dims)

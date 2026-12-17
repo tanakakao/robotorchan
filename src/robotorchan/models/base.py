@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
+from numbers import Integral
 from typing import Any, ClassVar
 
 import torch
@@ -25,7 +26,8 @@ def normalize_feature_dims(
 ) -> tuple[int, ...]:
     """Normalize raw-space feature indices with structural-dimension validation.
 
-    Negative indices follow normal Python indexing. Duplicate dimensions are
+    Python/NumPy integers and scalar integer tensors are accepted. Negative
+    indices follow normal Python indexing. Duplicate dimensions are
     rejected after normalization, including aliases such as -1 and d - 1.
     excluded_dims is for structural task, fidelity, context, or hierarchy
     columns that must not be ordinary categorical design variables.
@@ -34,6 +36,11 @@ def normalize_feature_dims(
         raise ValueError("input_dim must be positive.")
 
     def _normalize(dim: int) -> int:
+        # Iterating an integer tensor yields zero-dimensional integer tensors.
+        if isinstance(dim, Tensor) and dim.ndim == 0:
+            dim = dim.item()
+        if isinstance(dim, bool) or not isinstance(dim, Integral):
+            raise ValueError(f"{name} entries must be integer feature indices.")
         value = int(dim)
         if value < 0:
             value += input_dim
@@ -54,6 +61,22 @@ def normalize_feature_dims(
     if overlap:
         raise ValueError(f"{name} must not overlap structural dimensions {overlap}.")
     return normalized
+
+
+def indexed_feature_count(values: Tensor, *, name: str) -> int:
+    """Validate raw non-negative integer IDs and return the IndexKernel size.
+
+    IDs need not be consecutive; the kernel indexes up to the largest ID.
+    Never round a fractional identifier into a different structural level.
+    """
+    identifiers = "task identifiers" if name == "task_feature" else "identifiers"
+    if not values.numel() or not torch.isfinite(values).all():
+        raise ValueError(f"{name} must contain finite integer {identifiers}.")
+    if not torch.equal(values, values.round()):
+        raise ValueError(f"{name} values must be integer {identifiers}.")
+    if (values < 0).any():
+        raise ValueError(f"{name} values must be non-negative.")
+    return int(values.max().item()) + 1
 
 
 def continuous_feature_dims(
@@ -140,6 +163,7 @@ class CategoricalOneHotInputTransform(InputTransform):
         cat_dims: Sequence[int],
         *,
         excluded_dims: Sequence[int] = (),
+        categorical_values: Mapping[int, Sequence[float]] | None = None,
     ) -> None:
         super().__init__()
         self.transform_on_train = True
@@ -155,16 +179,39 @@ class CategoricalOneHotInputTransform(InputTransform):
         self._category_buffer_names = tuple(
             f"_category_values_{index}" for index in range(len(self.cat_dims))
         )
+        declared = {}
+        if categorical_values is not None:
+            dims = normalize_feature_dims(
+                tuple(categorical_values), self.raw_input_dim, name="categorical_values"
+            )
+            if set(dims) != set(self.cat_dims):
+                raise ValueError("categorical_values must specify exactly cat_dims.")
+            declared = dict(zip(dims, categorical_values.values(), strict=True))
         encoded_input_dim = self.raw_input_dim
         for name, dim in zip(self._category_buffer_names, self.cat_dims, strict=True):
-            values = torch.unique(train_X[..., dim]).sort().values.detach().clone()
+            observed = train_X[..., dim]
+            values = (
+                torch.as_tensor(declared[dim], dtype=train_X.dtype, device=train_X.device)
+                if dim in declared
+                else torch.unique(observed)
+            )
+            if (
+                values.ndim != 1
+                or not values.numel()
+                or not torch.isfinite(values).all()
+                or torch.unique(values).numel() != values.numel()
+            ):
+                raise ValueError("categorical_values must contain unique finite scalar codes.")
+            if not (observed.unsqueeze(-1) == values).any(dim=-1).all():
+                raise ValueError(f"Training data contains an undeclared category in feature {dim}.")
+            values = values.sort().values.detach().clone()
             self.register_buffer(name, values)
             encoded_input_dim += values.numel() - 1
         self.encoded_input_dim = encoded_input_dim
 
     @property
     def category_values(self) -> tuple[Tensor, ...]:
-        """Observed category values in normalized cat_dims order."""
+        """Declared category vocabulary (observed by default) in cat_dims order."""
         return tuple(getattr(self, name) for name in self._category_buffer_names)
 
     def transform(self, X: Tensor) -> Tensor:

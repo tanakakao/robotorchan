@@ -9,7 +9,7 @@ from robotorchan.acquisition.registry import (
     TEMPORAL_MASKED_ACQUISITIONS,
 )
 from robotorchan.models.capabilities import InputType, ObservationType, TaskType
-from robotorchan.models.classification.registry import CLASSIFICATION_MODEL_REGISTRY
+from robotorchan.models.classification.registry import get_classification_model_entry
 from robotorchan.models.registry import MODEL_REGISTRY
 from robotorchan.optim.capabilities import (
     BOTORCH_MIXED_OPTIMIZER_CAPABILITIES,
@@ -176,11 +176,14 @@ def _special_model(spec: ProblemSpec, name: str) -> ComponentSelection:
 
 
 def _model_builder(spec: ProblemSpec, name: str) -> ComponentSelection | None:
-    from robotorchan.models.factory import MODEL_BUILDER_REGISTRY
+    from robotorchan.models.factory import get_model_builder_registry_entry
 
-    entry = MODEL_BUILDER_REGISTRY.get(name)
-    if entry is None:
+    try:
+        entry = get_model_builder_registry_entry(name)
+    except KeyError:
         return None
+    requested_name = name
+    name = entry.name
     reasons = []
     if not spec.temporal:
         reasons.append("requires a temporal problem")
@@ -210,7 +213,7 @@ def _model_builder(spec: ProblemSpec, name: str) -> ComponentSelection | None:
     if spec.structured_output or spec.high_dimensional or spec.robust:
         reasons.append("no verified builder contract for requested additional model structure")
     return _result(
-        name,
+        requested_name,
         reasons,
         (
             *entry.limitations,
@@ -229,14 +232,10 @@ def _model(spec: ProblemSpec, name: str) -> ComponentSelection:
     if entry is not None:
         caps = entry.capabilities
     else:
-        matches = [
-            item
-            for item in CLASSIFICATION_MODEL_REGISTRY.values()
-            if name in (item.model_id, item.model_class.__name__)
-        ]
-        if not matches:
+        try:
+            item = get_classification_model_entry(name)
+        except KeyError:
             return _special_model(spec, name)
-        item = matches[0]
         caps = item.capabilities
         kind = ObservationKind(item.model_id.split(".", 1)[0])
     reasons = list(model_selection_reasons(spec, caps, kind))
@@ -414,11 +413,14 @@ def _special_acquisition(spec: ProblemSpec, name: str) -> ComponentSelection:
 
 
 def _acquisition_builder(spec: ProblemSpec, name: str) -> ComponentSelection | None:
-    from robotorchan.acquisition.factory import ACQUISITION_BUILDER_REGISTRY
+    from robotorchan.acquisition.factory import get_acquisition_builder_registry_entry
 
-    entry = ACQUISITION_BUILDER_REGISTRY.get(name)
-    if entry is None:
+    try:
+        entry = get_acquisition_builder_registry_entry(name)
+    except KeyError:
         return None
+    requested_name = name
+    name = entry.name
     reasons = []
     if name in (
         "make_calibration_information_gain",
@@ -435,7 +437,25 @@ def _acquisition_builder(spec: ProblemSpec, name: str) -> ComponentSelection | N
             reasons.append("requires scalar observation design")
         if spec.constrained:
             reasons.append("requires explicit outcome constraint handling")
-        return _result(name, reasons, entry.limitations)
+        return _result(requested_name, reasons, entry.limitations)
+    if name in ("make_colabo_acquisition", "make_pibo_acquisition"):
+        if spec.purpose.value != "bayesian_optimization":
+            reasons.append("requires Bayesian optimization")
+        if spec.observation_kind is not ObservationKind.REGRESSION:
+            reasons.append("requires a scalar regression acquisition")
+        if spec.output_type is OutputType.MULTI or spec.objective_type is ObjectiveType.MULTI:
+            reasons.append("requires scalar output and objective")
+        if spec.temporal or spec.decoupled or spec.preference or spec.constrained:
+            reasons.append("no verified specialized evaluation contract")
+        if name == "make_colabo_acquisition" and (
+            spec.input_type is not InputType.CONTINUOUS or spec.candidate_constrained
+        ):
+            reasons.append("requires continuous box path optimization")
+        return _result(
+            requested_name,
+            reasons,
+            (*entry.limitations, "validate the supplied base model or acquisition"),
+        )
     classification = name == "make_temporal_classification_acquisition"
     multi = name in ("make_temporal_logehvi", "make_forecast_logehvi")
     forecast = name in ("make_forecast_logei", "make_forecast_logehvi")
@@ -464,7 +484,7 @@ def _acquisition_builder(spec: ProblemSpec, name: str) -> ComponentSelection | N
     if spec.constrained and not multi:
         reasons.append("requires unconstrained scalar utility")
     return _result(
-        name,
+        requested_name,
         reasons,
         (*entry.limitations, "validate resulting acquisition, method and posterior contract"),
     )

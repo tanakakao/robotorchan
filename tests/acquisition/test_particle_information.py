@@ -4,6 +4,7 @@ import pytest
 import torch
 from torch.distributions import MultivariateNormal
 
+from robotorchan.acquisition import create_acquisition
 from robotorchan.acquisition.active_learning.particle_information import (
     gaussian_mixture_information_gain,
     make_particle_calibration_information_gain,
@@ -111,6 +112,39 @@ def test_particle_calibration_uses_joint_nonlinear_conditional_predictions():
         expected.append(information)
     torch.testing.assert_close(acq(query), torch.stack(expected))
     assert torch.isfinite(torch.autograd.grad(acq(query).sum(), query)[0]).all()
+    pending = train.new_tensor([[0.3]])
+    points = query[:, :1]
+    joint = torch.cat((points, pending.expand(len(points), -1, -1)), dim=-2)
+    pending_acq = create_acquisition(
+        "ParticleCalibrationInformationGain",
+        problem,
+        draws,
+        0.1,
+        base,
+        weights=weights,
+        X_pending=pending,
+    )
+    torch.testing.assert_close(pending_acq(points), acq(joint))
+
+    probabilities = train.new_tensor([0.3, 0.7])
+    grouped = create_acquisition(
+        "ModelDiscriminationInformationGain",
+        [problem, problem],
+        [draws[0], draws[1]],
+        probabilities,
+        0.1,
+        base,
+        X_pending=pending,
+    )
+    means, covariances = acq.prediction(joint)
+    expected = gaussian_mixture_information_gain(
+        means,
+        covariances,
+        base,
+        weights=probabilities.repeat_interleave(2) / 2,
+        groups=torch.tensor([0, 0, 1, 1]),
+    )
+    torch.testing.assert_close(grouped(points), expected)
 
 
 def test_hypothesis_weight_update_matches_joint_bayes_rule():

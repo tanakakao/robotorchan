@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
+
 from botorch.models.additive_gp import OrthogonalAdditiveGP as BoTorchOrthogonalAdditiveGP
 from botorch.models.kernels.orthogonal_additive_kernel import OrthogonalAdditiveKernel
 from botorch.models.transforms.input import InputTransform
@@ -75,6 +77,8 @@ class MixedOrthogonalAdditiveGP(OrthogonalAdditiveGP):
         mean_module: Mean | None = None,
         outcome_transform: OutcomeTransform | _DefaultType | None = DEFAULT,
         input_transform: InputTransform | None = None,
+        *,
+        categorical_values: Mapping[int, Sequence[float]] | None = None,
     ) -> None:
         if input_transform is not None:
             raise ValueError(
@@ -86,6 +90,7 @@ class MixedOrthogonalAdditiveGP(OrthogonalAdditiveGP):
         mixed_transform = CategoricalOneHotInputTransform(
             train_X=train_X,
             cat_dims=cat_dims,
+            categorical_values=categorical_values,
         )
         if covar_module is None:
             covar_module = OrthogonalAdditiveKernel(
@@ -116,5 +121,5 @@ class MixedOrthogonalAdditiveGP(OrthogonalAdditiveGP):
 
     @property
     def category_values(self) -> tuple[Tensor, ...]:
-        """Observed category values in normalized ``cat_dims`` order."""
+        """Declared category vocabulary in normalized ``cat_dims`` order."""
         return self.input_transform.category_values

@@ -11,6 +11,7 @@ from botorch.utils.multi_objective.box_decompositions.non_dominated import (
 from gpytorch.kernels import RBFKernel
 from linear_operator.operators import KroneckerProductLinearOperator, ToeplitzLinearOperator
 
+from robotorchan.models.standard.single_task import MixedSingleTaskGP
 from robotorchan.models.temporal import (
     StateSpaceMaternGP,
     make_temporal_local_gp,
@@ -92,9 +93,13 @@ def test_mixed_temporal_svgp():
     x = torch.stack((t, torch.arange(12, dtype=t.dtype) % 2), dim=-1)
     y = (t.sin() + x[:, 1]).unsqueeze(-1)
     with pytest.raises(ValueError, match="fixed"):
-        make_temporal_svgp(x, y, num_inducing=4, cat_dims=[1])
-    model = make_temporal_svgp(x, y, num_inducing=4, cat_dims=[1], learn_inducing_points=False)
+        make_temporal_svgp(x, y, num_inducing=4, cat_dims=[1], learn_inducing_points=True)
+    model = make_temporal_svgp(x, y, num_inducing=4, cat_dims=[1])
+    inducing = model.model.variational_strategy.inducing_points
+    assert not inducing.requires_grad
+    initial = inducing.detach().clone()
     model.fit(epochs=2, batch_size=6)
+    torch.testing.assert_close(inducing, initial)
     posterior = model.posterior(x[:2])
     assert posterior.mean.shape == (2, 1)
     assert torch.isfinite(posterior.variance).all()
@@ -284,3 +289,30 @@ def test_multioutput_temporal_svgp_hypervolume_candidate():
     assert candidates.shape == (2, 1)
     assert ((candidates >= bounds[0]) & (candidates <= bounds[1])).all()
     assert torch.isfinite(value).all()
+
+
+def test_temporal_multioutput_svgp_mixed_defaults_to_fixed_rows():
+    x = torch.tensor([[0.0, 0], [0.2, 1], [0.4, 0], [0.6, 1]], dtype=torch.double)
+    y = x.clone()
+    model = make_temporal_multioutput_svgp(x, y, num_inducing=3, cat_dims=[1])
+    for member in model.models:
+        inducing = member.model.variational_strategy.inducing_points
+        assert not inducing.requires_grad
+        torch.testing.assert_close(inducing, x[temporal_inducing_indices(x, num_inducing=3)])
+    assert model.posterior(x[:2]).mean.shape == (2, 2)
+
+
+def test_temporal_local_gp_mixed_matches_direct_native_model():
+    x = torch.tensor([[0.0, 0], [0.2, 1], [0.4, 0], [0.6, 1]], dtype=torch.double)
+    y = x[:, :1] + x[:, 1:]
+    variance = torch.full_like(y, 0.02)
+    model = make_temporal_local_gp(
+        x, y, center=0.5, size=2, cutoff=0.5, cat_dims=[1], train_Yvar=variance
+    )
+    direct = MixedSingleTaskGP(x[1:3], y[1:3], cat_dims=[1], train_Yvar=variance[1:3])
+    assert isinstance(model, MixedSingleTaskGP)
+    torch.testing.assert_close(model.raw_train_X, x[1:3])
+    torch.testing.assert_close(model.raw_train_Yvar, variance[1:3])
+    model.eval()
+    direct.eval()
+    torch.testing.assert_close(model.posterior(x[:2]).mean, direct.posterior(x[:2]).mean)

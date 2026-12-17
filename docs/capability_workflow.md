@@ -188,7 +188,7 @@ benchmarks or exhaustive validation of every conditional combination.
 
 ### Study integration
 
-型付き探索空間は `Continuous`、`Integer`、`Categorical` で定義できます。`SearchSpace.resolve_variable_space()` の結果を `ProblemSpec.from_variable_space(purpose=..., variable_space=...)` に渡すと、既存の continuous / mixed capability 区分を導出します。この区分は離散候補空間の有無を表す粗い分類で、整数のみの場合にも mixed となります。Study の既定 GP 選択はカテゴリの有無に基づきます。Recommendation は明示したモデル選択として扱い、特殊モデル固有の引数は引き続き必要です。[混合変数の探索空間](optimization/mixed-variable-space.md)も参照してください。
+型付き探索空間は `Continuous`、`Integer`、`Categorical` で定義できます。`SearchSpace.resolve_variable_space()` の結果を `ProblemSpec.from_variable_space(purpose=..., variable_space=...)` に渡すと、既存の continuous / mixed capability 区分を導出します。この区分は離散候補空間の有無を表す粗い分類で、整数のみの場合にも mixed となります。Study の既定 GP 選択はカテゴリの有無に基づきます。明示的に cat_dims を受け取るモデル・Builderには、探索空間のカテゴリ列を自動供給し、明示指定がある場合は一致を検証します。整数列は自動的にカテゴリ列へ変換しません。Recommendation は明示したモデル選択として扱い、特殊モデル固有の引数は引き続き必要です。[混合変数の探索空間](optimization/mixed-variable-space.md)も参照してください。
 
 
 The existing scalar-objective Study accepts exact model and acquisition factory
@@ -353,6 +353,19 @@ Studyは単目的のスカラー観測を対象とし、すべてのFactory構�
 
 Factoryの識別子は位置引数で渡します。モデル固有の引数は元のコンストラクタへ渡されます。
 公開名一覧には登録IDとクラス名の両方が含まれる場合があります。
+`list_models(include_builders=True)` と `list_acquisitions(include_builders=True)` は
+Factoryで利用可能なBuilderの正式識別子も含めます。既定の一覧と `get_*_class` はクラス専用です。
+例: `DynamicGP`、`TemporalWeightedGP`、`ColaBO`、`PiBO`、`ForecastLogEI`。
+Builderの従来の make_* 名は互換指定および直接呼出し用として維持します。
+`list_model_builders(canonical=True)` / `list_acquisition_builders(canonical=True)` は正式識別子を返します。
+Builder metadata の public_name が正式識別子、name が実装関数名です。
+同じ実装を一覧に二重掲載せず、正式識別子と実装関数名は同じCallableに解決します。
+`get_model_constructor(name)` / `get_acquisition_constructor(name)` は元のクラスまたは
+Builderを返すため、引数シグネチャの確認や独自の実行フローで再利用できます。
+Factory、Study、Recommendationの引数検査はこの同じ解決処理を使用します。
+`evaluate_components` と `recommend(..., model="auto", acquisition="auto")` はBuilderも対象にします。
+Builderの適合性は引数依存であり、conditionalは実行保証を意味しません。
+Studyが自動的に供給する引数以外は利用者が明示し、専用の複合評価契約は専用APIを使います。
 `required_arguments()` は必要な引数名を調べるもので、値を自動決定しません。
 専用の因果・安全・多目的ベクトル探索などは固有APIの契約を維持します。
 
@@ -397,15 +410,15 @@ Builderの全構成に固定的に割り当てない。
 
 | Builder | 契約 |
 |---|---|
-| make_dynamic_gp | 判断時刻までの到着済み単一出力。cat_dimsによりMixed GP |
+| DynamicGP (make_dynamic_gp) | 判断時刻までの到着済み単一出力。cat_dimsによりMixed GP。既定で時間OU |
 | make_dynamic_model_list | 到着済み独立回帰出力 |
 | make_temporal_decoupled_model | 出力別に解決済みの回帰履歴、明示した忠実度・カテゴリ |
 | make_temporal_heterogeneous_model | 出力別に解決済みの回帰・二値・多クラス・順序観測 |
 | make_temporal_binary_graph_gp | 到着済み履歴、連続時刻と二値操作 |
 | make_temporal_ski_gp | 明示した時間格子。呼出側で観測を選別 |
-| make_temporal_svgp | 誘導点数、呼出側で観測を選別 |
-| make_temporal_multioutput_svgp | 独立出力の誘導点近似 |
-| make_temporal_local_gp | 中心時刻・近傍行数・cutoff |
+| TemporalSVGP (make_temporal_svgp) | 誘導点数、Mixedは既定で誘導行固定、呼出側で観測を選別 |
+| TemporalMultioutputSVGP (make_temporal_multioutput_svgp) | 独立出力の誘導点近似、Mixedは既定で誘導行固定 |
+| TemporalLocalGP (make_temporal_local_gp) | 中心時刻・近傍行数・cutoff、cat_dimsでMixed GP |
 | make_temporal_weighted_gp | 既知観測分散を用いた時間割引 |
 | make_multioutput_streaming_gp | 評価モードの学習済みSVGPからの変換 |
 

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 
 import torch
 from botorch.fit import fit_gpytorch_mll
@@ -12,6 +12,7 @@ from botorch.optim import optimize_acqf, optimize_acqf_mixed
 from gpytorch.mlls import ExactMarginalLogLikelihood
 from torch import Tensor
 
+from robotorchan.optim.domains.variable_space import resolve_categorical_assignments
 from robotorchan.optim.transfer.taf import TransferAcquisitionFunction
 from robotorchan.optim.transfer.taf_joint import qTransferAcquisitionFunction
 
@@ -32,13 +33,15 @@ def propose_taf_candidate(
     mc_samples: int = 128,
     cat_dims: list[int] | None = None,
     fixed_features_list: list[dict[int, float]] | None = None,
+    categorical_values: Mapping[int, Sequence[float]] | None = None,
 ) -> Tensor:
     """Fit the target GP and propose one candidate using weighted TAF.
 
     The supplied weights are fixed during this proposal and must have one
     entry per source model plus one for the target model. Evaluate the
     candidate externally, append the observation, and call again for
-    sequential BO. Mixed inputs require cat_dims and fixed_features_list.
+    sequential BO. Mixed inputs accept categorical_values or explicit
+    cat_dims and fixed_features_list.
     For sequential q>1, greedily condition on posterior-mean fantasies after each
     proposal, keeping source weights fixed. Scalar output only.
     """
@@ -64,25 +67,13 @@ def propose_taf_candidate(
     if raw_samples < 1 or num_restarts < 1:
         raise ValueError("raw_samples and num_restarts must be positive")
 
-    if (cat_dims is None) != (fixed_features_list is None):
-        raise ValueError("cat_dims and fixed_features_list must be provided together")
-    if cat_dims is not None:
-        if not cat_dims or len(set(cat_dims)) != len(cat_dims):
-            raise ValueError("cat_dims must contain unique categorical dimensions")
-        if any(index < 0 or index >= d for index in cat_dims):
-            raise ValueError("cat_dims must be valid input dimensions")
-        if not fixed_features_list or any(
-            set(features) != set(cat_dims) for features in fixed_features_list
-        ):
-            raise ValueError("fixed_features_list must specify every categorical dimension")
-        if any(
-            not any(
-                all(bool(target_x[row, index] == features[index]) for index in cat_dims)
-                for features in fixed_features_list
-            )
-            for row in range(n)
-        ):
-            raise ValueError("target_x contains unsupported categorical assignments")
+    cat_dims, fixed_features_list = resolve_categorical_assignments(
+        bounds,
+        categorical_values=categorical_values,
+        cat_dims=cat_dims,
+        fixed_features_list=fixed_features_list,
+        observations=target_x,
+    )
 
     y = target_y.reshape(n, 1)
     target_model = (

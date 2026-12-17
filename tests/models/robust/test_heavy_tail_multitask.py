@@ -29,6 +29,7 @@ def test_heavy_tail_multitask_contract(model_class) -> None:
 
     assert model.task_feature == 1
     assert isinstance(model.response_model.model.covar_module, ProductKernel)
+    assert not model.response_model.model.variational_strategy.inducing_points.requires_grad
     assert model.supports_mll is False
     torch.testing.assert_close(model.raw_train_X, train_x)
     torch.testing.assert_close(model.raw_train_Y, train_y)
@@ -52,6 +53,7 @@ def test_mixed_heavy_tail_multitask_contract(model_class) -> None:
     assert model.task_feature == 2
     assert model.cat_dims == (1,)
     assert isinstance(model.response_model.model.covar_module, ProductKernel)
+    assert not model.response_model.model.variational_strategy.inducing_points.requires_grad
     assert torch.isfinite(model.training_loss())
 
 
@@ -63,3 +65,12 @@ def test_mixed_heavy_tail_rejects_task_as_category(model_class) -> None:
     train_x, train_y = _data()
     with pytest.raises(ValueError, match="cat_dims must not overlap structural dimensions"):
         model_class(train_x, train_y, task_feature=-1, cat_dims=[-1])
+
+
+@pytest.mark.parametrize("model_class", [StudentTMultiTaskGP, ContaminatedMultiTaskGP])
+@pytest.mark.parametrize("invalid", [0.5, -1.0, float("nan"), float("inf")])
+def test_heavy_tail_task_ids_require_nonnegative_integers(model_class, invalid):
+    train_x, train_y = _data()
+    train_x[0, -1] = invalid
+    with pytest.raises(ValueError, match="task_feature"):
+        model_class(train_x, train_y, task_feature=-1, num_inducing=4)

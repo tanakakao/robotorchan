@@ -397,3 +397,26 @@ def test_real_temporal_fidelity_study_budget_and_resume():
     restored.tell(first, observations={name: 0.5}, output_available_times={name: 0.6})
     with pytest.raises(ValueError, match="budget exhausted"):
         restored.ask(decision_time=0.6, evaluation_time=0.7, time_name="t")
+
+
+@pytest.mark.parametrize("method", ["ucb", "ei"])
+@pytest.mark.parametrize("q", [1, 2])
+def test_named_dynamic_acquisition_builder_in_study(method, q):
+    study = create_study(
+        search_space={"x": (0.0, 1.0), "t": (0.0, 1.0)},
+        context_names=("t",),
+        model="DynamicGP",
+        acquisition="DynamicAcquisition",
+        acquisition_kwargs={"method": method},
+        optimizer="sobol",
+        optimizer_kwargs={"raw_samples": 8},
+        n_initial_trials=3,
+        seed=17,
+    )
+    for i in range(3):
+        t = i / 10
+        trial = study.ask(decision_time=t, evaluation_time=t, time_name="t")
+        study.tell(trial, trial.params["x"] + t, available_time=t)
+    candidates = study.ask_batch(q, decision_time=0.4, evaluation_time=0.5, time_name="t")
+    assert len(candidates) == q
+    assert all(trial.params["t"] == 0.5 for trial in candidates)

@@ -78,13 +78,15 @@ BoTorch標準Mixedモデルと同じスケール部品の配置ではありま�
 
 ## 5. one-hot変換を所有するモデル
 
+内部符号化を所有するMixed SAAS・MAP-SAAS・Orthogonal Additive GPでは、`categorical_values` に raw 列番号から許容カテゴリ集合への辞書を渡せます。省略時は従来どおり観測済みの集合を使用します。宣言済みだが未観測のカテゴリは符号化可能であり、集合外の値は拒否します。Studyは対応するモデルへ探索空間のカテゴリ集合を既定で供給します。未観測カテゴリに対する予測は事前分布とモデル仮定に依存し、観測済みカテゴリと同等の精度を保証するものではありません。
+
 [fully_bayesian.py][fully-bayesian]の`MixedSaasFullyBayesianSingleTaskGP`は、
 `SaasFullyBayesianSingleTaskGP`を拡張し、
 `CategoricalOneHotInputTransform`を使って訓練入力を符号化します。
 この経路は、カテゴリ比較のnative kernelを組み立てる経路とは異なります。
 
-`CategoricalOneHotInputTransform.__init__()`は、訓練データで観測したカテゴリ値を
-列ごとに収集・整列し、bufferへ保存します。
+`CategoricalOneHotInputTransform.__init__()`は、宣言されたカテゴリ値（省略時は観測値）を
+列ごとに整列し、bufferへ保存します。
 `transform()`はその値との等値比較からone-hot列を作り、
 カテゴリ以外の列と順に連結します。未知のカテゴリは、全て零の符号へ黙って写さず拒否します。
 

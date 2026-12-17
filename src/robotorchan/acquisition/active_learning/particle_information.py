@@ -150,22 +150,13 @@ class qParticleInformationGain(AcquisitionFunction):
         )
 
 
-def make_particle_calibration_information_gain(
+def _calibration_particle_prediction(
     calibration: GaussianCalibration,
     parameter_samples: Tensor,
     observation_variance: float,
-    base_samples: Tensor,
-    *,
-    weights: Tensor | None = None,
-    jitter: float = 1e-8,
-) -> qParticleInformationGain:
-    """Build EIG over joint calibration draws, including nonlinear responses.
-
-    Flatten leading sample dimensions (including chains). Each draw is one
-    finite hypothesis in the same inference coordinates as calibration.
-    The conditional latent discrepancy is conditioned on existing data;
-    independent new measurement noise is added separately.
-    """
+    jitter: float,
+) -> Callable[[Tensor], tuple[Tensor, Tensor]]:
+    """Prepare conditional observation moments without constructing an acquisition."""
     if (
         parameter_samples.ndim < 2
         or not parameter_samples.numel()
@@ -197,7 +188,31 @@ def make_particle_calibration_information_gain(
             torch.stack(covariances).reshape(*X.shape[:-2], h, q, q),
         )
 
-    return qParticleInformationGain(prediction, base_samples, weights=weights)
+    return prediction
+
+
+def make_particle_calibration_information_gain(
+    calibration: GaussianCalibration,
+    parameter_samples: Tensor,
+    observation_variance: float,
+    base_samples: Tensor,
+    *,
+    weights: Tensor | None = None,
+    jitter: float = 1e-8,
+    X_pending: Tensor | None = None,
+) -> qParticleInformationGain:
+    """Build EIG over joint calibration draws, including nonlinear responses.
+
+    Flatten leading sample dimensions (including chains). Each draw is one
+    finite hypothesis in the same inference coordinates as calibration.
+    The conditional latent discrepancy is conditioned on existing data;
+    independent new measurement noise is added separately. Pending rows
+    consume part of the supplied base-sample dimension.
+    """
+    prediction = _calibration_particle_prediction(
+        calibration, parameter_samples, observation_variance, jitter
+    )
+    return qParticleInformationGain(prediction, base_samples, weights=weights, X_pending=X_pending)
 
 
 def update_gaussian_hypothesis_log_weights(
@@ -257,6 +272,7 @@ def make_model_discrimination_information_gain(
     base_samples: Tensor,
     *,
     jitter: float = 1e-8,
+    X_pending: Tensor | None = None,
 ) -> qParticleInformationGain:
     """Discriminate calibrated models, marginalizing within-model draws.
 
@@ -265,6 +281,7 @@ def make_model_discrimination_information_gain(
     Model probabilities must already account for the observed data; this
     function does not estimate evidence or infer model prior probabilities.
     Draws within each model are equally weighted, regardless of draw count.
+    Pending rows consume part of the supplied base-sample dimension.
     """
     count = len(calibrations)
     if count < 2 or len(parameter_samples) != count:
@@ -278,9 +295,7 @@ def make_model_discrimination_information_gain(
     ):
         raise ValueError("Expected finite nonnegative model probabilities.")
     components = [
-        make_particle_calibration_information_gain(
-            calibration, samples, observation_variance, base_samples, jitter=jitter
-        )
+        _calibration_particle_prediction(calibration, samples, observation_variance, jitter)
         for calibration, samples in zip(calibrations, parameter_samples, strict=True)
     ]
     sizes = [samples.numel() // samples.shape[-1] for samples in parameter_samples]
@@ -296,10 +311,12 @@ def make_model_discrimination_information_gain(
     )
 
     def prediction(X: Tensor) -> tuple[Tensor, Tensor]:
-        moments = [component.prediction(X) for component in components]
+        moments = [component(X) for component in components]
         return (
             torch.cat([mean for mean, _ in moments], dim=-2),
             torch.cat([covariance for _, covariance in moments], dim=-3),
         )
 
-    return qParticleInformationGain(prediction, base_samples, weights=weights, groups=groups)
+    return qParticleInformationGain(
+        prediction, base_samples, weights=weights, groups=groups, X_pending=X_pending
+    )

@@ -78,3 +78,25 @@ def test_multitask_binary_classifier_preserves_raw_long_format_data() -> None:
     model = MultiTaskBinaryGPClassifier(train_X, train_Y.bool(), task_feature=1)
     torch.testing.assert_close(model.raw_train_X, train_X)
     torch.testing.assert_close(model.raw_train_Y, train_Y.bool())
+
+
+@pytest.mark.parametrize("value", [0.999999, float("nan"), float("inf")])
+def test_task_identifiers_are_not_silently_rounded(value):
+    train_X, train_Y = _training_data()
+    train_X[0, 1] = value
+    with pytest.raises(ValueError, match="integer task identifiers"):
+        MultiTaskBinaryGPClassifier(train_X, train_Y, task_feature=1)
+
+
+def test_multitask_binary_inducing_locations_fixed_by_default():
+    train_X, train_Y = _training_data()
+    model = MultiTaskBinaryGPClassifier(train_X, train_Y, task_feature=1, inducing_points=4)
+    inducing = model.model.variational_strategy.inducing_points
+    assert not inducing.requires_grad
+    before = inducing.detach().clone()
+    model.fit(epochs=2)
+    torch.testing.assert_close(inducing, before)
+    legacy = MultiTaskBinaryGPClassifier(
+        train_X, train_Y, task_feature=1, inducing_points=4, learn_inducing_points=True
+    )
+    assert legacy.model.variational_strategy.inducing_points.requires_grad

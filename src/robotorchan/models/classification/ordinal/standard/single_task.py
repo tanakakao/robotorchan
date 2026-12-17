@@ -154,7 +154,7 @@ class MixedOrdinalSingleTaskGPClassifier(OrdinalSingleTaskGPClassifier):
         cat_dims: list[int],
         cont_kernel_factory: ContinuousKernelFactory | None = None,
         inducing_points: Tensor | int | None = None,
-        learn_inducing_points: bool = True,
+        learn_inducing_points: bool = False,
     ) -> None:
         normalized_cat_dims = normalize_feature_dims(cat_dims, train_X.shape[-1], name="cat_dims")
         covar_module = make_mixed_covar_module(

@@ -703,7 +703,7 @@ boundsの時刻範囲は実際に選択可能な未来時刻とします。
 
 ### 11.3 Mixed・多出力
 
-`make_temporal_svgp` の `cat_dims` と `learn_inducing_points=False` はMixed入力の誘導行を固定するための契約です。`make_temporal_multioutput_svgp` は出力ごとに独立したSVGPを作成し、BoTorchのModelListとして返します。各子モデルの `fit()` を個別に呼ぶ学習契約です。Mixed・多目的候補提案の実行例はNotebook 77の第4節を参照してください。
+`make_temporal_svgp` は `cat_dims` の指定だけでMixed入力の誘導行を固定します。連続入力では既定で誘導点を学習し、Mixedでは明示的な `learn_inducing_points=True` を拒否します。Local GPも `cat_dims` で既存Mixed GPを構築できます。独自の連続カーネルを使う場合のみ `cont_kernel_factory` を指定します。`make_temporal_multioutput_svgp` は出力ごとに独立したSVGPを作成し、BoTorchのModelListとして返します。各子モデルの `fit()` を個別に呼ぶ学習契約です。Mixed・多目的候補提案の実行例はNotebook 77の第4節を参照してください。
 
 Mixedではカテゴリ列を含む観測行を誘導点として固定します。
 BoTorchのoptimize_acqf_mixedにカテゴリごとのfixed_features_listを渡します。

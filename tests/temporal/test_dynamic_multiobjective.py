@@ -1,5 +1,6 @@
 import pytest
 import torch
+from gpytorch.kernels import RBFKernel
 
 from robotorchan.acquisition.temporal_multiobjective import make_temporal_logehvi
 from robotorchan.models.temporal.multiobjective import (
@@ -94,3 +95,16 @@ def test_reference_time_mismatch_rejected():
             target_time=0.5,
             objective_indices=[0, 1],
         )
+
+
+def test_dynamic_model_list_owns_independent_covariance_modules():
+    X = torch.tensor([[0.0, 0.1], [0.1, 0.5], [0.2, 0.9]], dtype=torch.double)
+    Y = X.clone()
+    kernel = RBFKernel(ard_num_dims=2).to(X)
+    model = make_dynamic_model_list(X, Y, decision_time=0.3, covar_module=kernel)
+    first, second = model.models
+    assert first.covar_module is not kernel
+    assert second.covar_module is not kernel
+    assert first.covar_module is not second.covar_module
+    first.covar_module.lengthscale = 0.3
+    torch.testing.assert_close(second.covar_module.lengthscale, kernel.lengthscale)

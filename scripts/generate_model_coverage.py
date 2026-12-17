@@ -26,6 +26,7 @@ EXCLUDED_PUBLIC_EXPORTS = (
     "create_model",
     "get_model_builder",
     "get_model_class",
+    "get_model_constructor",
     "get_model_registry_entry",
     "list_model_builders",
     "list_models",

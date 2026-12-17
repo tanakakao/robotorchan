@@ -45,3 +45,28 @@ def temporal_forgetting_weights(
         raise ValueError("as_of must be finite and half_life positive and finite")
     age = (as_of - times).clamp_min(0)
     return torch.where(times <= as_of, torch.exp2(-age / half_life), 0.0)
+
+
+def weighted_observation_variance(variance: Tensor, weights: Tensor) -> Tensor:
+    """Convert aligned fixed Gaussian observation variances to power-likelihood noise.
+
+    Rows must already be selected, with positive finite weights and physical
+    variances. The result is effective training noise, not prediction noise.
+    This tensor operation is independent of model or time-coordinate choice.
+    """
+    if (
+        variance.ndim != 2
+        or weights.shape != (len(variance),)
+        or not variance.is_floating_point()
+        or weights.dtype != variance.dtype
+        or weights.device != variance.device
+    ):
+        raise ValueError("Variance and weights must be aligned floating tensors")
+    if not torch.isfinite(variance).all() or (variance <= 0).any():
+        raise ValueError("Observation variances must be positive and finite")
+    if not torch.isfinite(weights).all() or (weights <= 0).any():
+        raise ValueError("Weights must be positive and finite")
+    effective_noise = variance / weights[:, None]
+    if not torch.isfinite(effective_noise).all() or (effective_noise <= 0).any():
+        raise ValueError("Effective noise overflow or underflow; check variance and weights")
+    return effective_noise

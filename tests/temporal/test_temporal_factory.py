@@ -15,6 +15,7 @@ from robotorchan.acquisition.factory import (
     get_acquisition_builder,
     get_acquisition_builder_registry_entry,
     get_acquisition_class,
+    get_acquisition_constructor,
     list_acquisition_builders,
     list_acquisitions,
 )
@@ -26,6 +27,7 @@ from robotorchan.models import (
     create_model,
     get_model_builder,
     get_model_class,
+    get_model_constructor,
     list_model_builders,
     list_models,
 )
@@ -182,7 +184,7 @@ def test_dynamic_builder_filters_arrivals_before_model_construction(mixed):
         cat_dims=[2] if mixed else None,
     )
     direct = make_dynamic_gp(X, Y, **kwargs).eval()
-    factory = create_model("make_dynamic_gp", X, Y, **kwargs).eval()
+    factory = create_model("DynamicGP", X, Y, **kwargs).eval()
     assert type(factory) is type(direct)
     torch.testing.assert_close(factory.raw_train_X, X[:2])
     torch.testing.assert_close(factory.raw_train_Y, Y[:2])
@@ -279,7 +281,10 @@ def test_dynamic_acquisition_builder_numerical_equivalence(method, q, maximize):
         model, **kwargs, sampler=SobolQMCNormalSampler(torch.Size([16]), seed=42)
     )
     factory = create_acquisition(
-        name, model, **kwargs, sampler=SobolQMCNormalSampler(torch.Size([16]), seed=42)
+        "DynamicAcquisition",
+        model,
+        **kwargs,
+        sampler=SobolQMCNormalSampler(torch.Size([16]), seed=42),
     )
     candidates = X.new_tensor([[0.6, 0.3], [0.6, 0.8]])[:q].unsqueeze(0)
     assert type(factory) is type(direct)
@@ -686,3 +691,76 @@ def test_static_problem_rejects_temporal_builders():
         spec, model="make_dynamic_gp", acquisition="make_dynamic_acquisition"
     )
     assert result.status is SelectionStatus.INCOMPATIBLE
+
+
+def test_all_factory_constructors_are_discoverable_without_changing_class_lists():
+    assert set(list_models(include_builders=True)) == set(list_models()) | set(
+        list_model_builders(canonical=True)
+    )
+    assert set(list_acquisitions(include_builders=True)) == set(list_acquisitions()) | set(
+        list_acquisition_builders(canonical=True)
+    )
+    assert not set(list_models()) & set(list_model_builders(canonical=True))
+    assert not set(list_acquisitions()) & set(list_acquisition_builders(canonical=True))
+    for name in list_models():
+        assert get_model_constructor(name) is get_model_class(name)
+    for name in list_model_builders():
+        entry = get_model_builder_registry_entry(name)
+        assert entry.public_name in list_model_builders(canonical=True)
+        assert get_model_constructor(name) is get_model_builder(name)
+        assert get_model_constructor(entry.public_name) is get_model_builder(name)
+        assert get_model_builder_registry_entry(entry.public_name) is entry
+    for name in list_acquisitions():
+        assert get_acquisition_constructor(name) is get_acquisition_class(name)
+    for name in list_acquisition_builders():
+        entry = get_acquisition_builder_registry_entry(name)
+        assert entry.public_name in list_acquisition_builders(canonical=True)
+        assert get_acquisition_constructor(name) is get_acquisition_builder(name)
+        assert get_acquisition_constructor(entry.public_name) is get_acquisition_builder(name)
+        assert get_acquisition_builder_registry_entry(entry.public_name) is entry
+
+
+@pytest.mark.parametrize(
+    "spec",
+    [
+        ProblemSpec(purpose="bayesian_optimization"),
+        ProblemSpec(purpose="bayesian_optimization", temporal=True, input_type="mixed"),
+        ProblemSpec(purpose="active_learning", temporal=True, observation_kind="binary"),
+        ProblemSpec(purpose="active_learning", temporal=True, output_type="multi", decoupled=True),
+        ProblemSpec(purpose="bayesian_optimization", temporal=True, forecast_context=True),
+    ],
+)
+def test_all_builder_aliases_have_identical_component_contracts(spec):
+    from robotorchan.workflow.components import evaluate_component_inventory
+
+    model_names = list_model_builders()
+    acquisition_names = list_acquisition_builders()
+    canonical_models = tuple(
+        get_model_builder_registry_entry(name).public_name for name in model_names
+    )
+    canonical_acquisitions = tuple(
+        get_acquisition_builder_registry_entry(name).public_name for name in acquisition_names
+    )
+    assert len(set(canonical_models)) == len(model_names)
+    assert len(set(canonical_acquisitions)) == len(acquisition_names)
+    legacy = evaluate_component_inventory(
+        spec,
+        models=model_names,
+        acquisitions=acquisition_names,
+        optimizers=(),
+        search_strategies=(),
+    )
+    canonical = evaluate_component_inventory(
+        spec,
+        models=canonical_models,
+        acquisitions=canonical_acquisitions,
+        optimizers=(),
+        search_strategies=(),
+    )
+    for left, right in zip(
+        (*legacy.models, *legacy.acquisitions),
+        (*canonical.models, *canonical.acquisitions),
+        strict=True,
+    ):
+        assert left.status == right.status
+        assert left.reasons == right.reasons

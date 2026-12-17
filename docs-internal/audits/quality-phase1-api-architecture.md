@@ -239,3 +239,227 @@ performance remain outstanding. No confirmed critical numerical defect is
 claimed. No files are removed or APIs modified. Phase 2 starts with Q01–Q03 and Q11 policy
 and regression tests, using one coherent patch rather than a separate PR for
 every function. Confirm current main and open changes before implementation.
+
+## Phase 3 follow-up: builder roles and constructor discovery
+
+The 11 registered model builders and 10 registered acquisition builders are
+not all forwarding aliases. Initial classification from registry contracts
+and representative source inspection:
+
+| Registered builder(s) | Role and design question |
+| --- | --- |
+| make_dynamic_gp, make_temporal_weighted_gp, make_temporal_local_gp | History/noise policy plus GP assembly; expose reusable components and investigate overlapping history handling. |
+| make_dynamic_model_list, make_temporal_decoupled_model, make_temporal_heterogeneous_model | Output-specific model assembly; preserve genuine output/history semantics. |
+| make_temporal_binary_graph_gp, make_temporal_ski_gp, make_temporal_svgp, make_temporal_multioutput_svgp | Structured kernel or approximation recipes; assess overlap with existing native constructors and class names. |
+| make_multioutput_streaming_gp | Fitted-member conversion; not a generic unfitted constructor. |
+| make_calibration_information_gain, make_particle_calibration_information_gain, make_model_discrimination_information_gain | Mathematical transformation of external posterior or hypotheses; not mere name forwarding. |
+| make_colabo_acquisition | Path sampling and extrema optimization; significant method construction. |
+| make_pibo_acquisition | Iteration-dependent weighting of a supplied native acquisition; composition rather than an independent posterior. |
+| make_dynamic_acquisition, make_temporal_classification_acquisition | Select and configure existing analytic/MC utility by method and q; assess whether generic selection is sufficient. |
+| make_forecast_logei, make_temporal_logehvi, make_forecast_logehvi | Target-time reference/partition and scenario composition; retain mathematical contracts. |
+
+Initial implementation: resolve the original constructor consistently in
+factory, Study and recommendation introspection. Preserve concrete-class
+list and lookup defaults; offer complete discovery including registered
+builders and classify builders in the explicit auto/inventory workflows.
+Prior-guided BO builders are not inherently temporal; classify their
+verified scalar non-temporal contract conditionally. Do not claim general
+support for arbitrary builder combinations or automatic initialization.
+
+Naming is a separate decision: method importance is independent of whether
+implementation uses a class, function, or composition. Compare existing
+scientific method names, collisions (e.g. TemporalBinaryGraphGP already
+exists), actual returned types, signatures, usage, and maintenance cost.
+Do not bulk rename make_* or create classes solely to look like models.
+Keep existing callable identity and compatibility. BoTorch-first is a
+principle of reuse and interoperability, not mandatory API spelling.
+This inventory is a starting classification, not an exhaustive function-level
+audit of all public make_* utilities; follow-up reviews must inspect code.
+
+### Dynamic and weighted GP composition follow-up
+
+Dynamic history already returns selected indices and weights. The previous
+Dynamic GP called the weighted GP builder after selection, causing a second
+history window and weight computation. Reuse the selected rows and weights;
+share only the fixed-noise power-likelihood transformation. Preserve the
+minimum weight, arrival rules, stable ordering, untransformed likelihood,
+and existing continuous and mixed return types. Expose native covariance
+customization through covar_module or cont_kernel_factory; the default
+continuous time_lengthscale does not parameterize the native mixed kernel.
+Independent model-list children must not share supplied mutable kernel,
+mean or outcome transform modules. Retain the existing builders because
+history and covariance assembly are substantive, not mere forwarding.
+Document independent tensor preprocessing plus native GP construction.
+
+### Public method IDs and mixed Dynamic GP defaults
+
+Each registered builder now has an explicit public_name distinct from its
+implementation name. Complete method listings and auto selection use the
+public name, while the original make_* identifier and callable remain
+compatible. This is one metadata entry per method, not duplicate classes or
+forwarding aliases. Distinguish TemporalBinaryGraphFromHistory from the
+existing TemporalBinaryGraphGP class and TemporalSKI from the implementation
+class TemporalSKIGP. Test identity, disjoint names and workflow parity.
+
+Dynamic GP mixed inputs now use the native MixedSingleTaskGP sum/product
+kernel with space-time Matern-5/2 times OU continuous components. Keep its
+category-only main effect: the complete covariance is not fully separable
+in time. Both continuous components initialize the time lengthscale; no user
+kernel is necessary. This changes the previous mixed default intentionally.
+Explicit continuous-kernel factories remain an escape hatch. Mixed
+multi-fidelity has a separate covariance contract and is not changed here.
+The Guide keeps explanatory text rather than executable code, per existing
+ownership rules. Regression tests cover both time-only and spatial mixed
+inputs and discounted observations.
+
+### Calibration acquisition builder composition
+
+Grouped model discrimination previously constructed complete particle EIG
+objects for every calibration merely to access their prediction callback.
+Share the conditional-moment callback construction instead, creating only
+one final acquisition and one copy of the base samples. Preserve grouped
+mixture weighting, joint observation covariance and parameter uncertainty.
+The three calibration builders now forward optional X_pending to their
+existing acquisition classes (joint-design information, not a different
+conditional utility). Particle base samples must cover candidate and pending
+rows. Regression tests compare canonical factory use with direct joint
+candidate evaluation and explicit grouped mixture information. No new
+acquisition class is introduced.
+
+### Scalable and weighted model builder contracts
+
+TemporalSVGP and TemporalMultioutputSVGP choose trainable inducing points
+for continuous inputs and fixed observed inducing rows for mixed inputs
+when learn_inducing_points is omitted. Explicit unsafe mixed learning still
+raises; no rounding or silent category relaxation. TemporalLocalGP now
+supports the existing mixed exact GP after the same local row selection.
+Optional cont_kernel_factory is forwarded for mixed SVGP, local and weighted
+GP recipes; defaults remain native, and continuous inputs reject this option.
+These methods are temporal sampling or weighting recipes, not necessarily
+OU covariance models: unlike DynamicGP, they do not imply a specific
+covariance. Preserve caller-filtered observation availability and standard
+underlying fit/posterior contracts. No new model class is required.
+
+### Cross-cutting constructor contract verification
+
+Study now uses the resolved mixed domain to supply categorical dimensions
+for constructors explicitly declaring cat_dims, regardless of timed or
+ordinary ask. Explicit categorical assignments must match the domain;
+negative dimensions are normalized. This generalizes the existing mixed
+exact GP check and removes the timed-only injection. Constructors without
+an explicit cat_dims parameter are not rewritten or forced into a model
+class. Tests cover ordinary Local GP Study, canonical/legacy names and
+mismatched category assignments before any trials.
+
+Verify every registered builder's public/legacy identity and component
+contract across static BO, temporal mixed BO, classification AL, masked
+AL and forecast BO. The check is about metadata/selection parity, not
+proof that every pair of builders can be trained or composed. Dedicated
+streaming conversion, calibrated external posteriors and masked workflows
+retain their own input contracts. Keep native-class-only lookup and
+legacy builder lists for compatibility. Remaining broader mathematical
+interop and numerical robustness belong to the subsequent audit phases.
+
+### Non-temporal mixed variational defaults
+
+Extend the fixed-inducing default beyond temporal builders to native mixed
+variational regression and binary/multiclass/ordinal classification,
+including spectral mixture, Gibbs, NNGP, and binary multi-fidelity variants.
+Student-t and contaminated scalar mixed surrogates reuse the regression
+constructor and inherit the default. Existing continuous model defaults
+and explicit learn_inducing_points=True calls remain unchanged; the latter
+are not a guarantee of categorical validity. Freeze locations, not the
+variational distribution or covariance parameters. Tests exercise actual
+regression and multiclass training, robust response models, and public
+classifier signatures. Structural task indices, input transforms and
+learned embeddings require separate contracts; do not mechanically freeze
+all models with a discrete variable. This is an initial non-temporal audit,
+not a complete inspection of every surrogate and acquisition implementation.
+
+### Structural-index model audit
+
+Reuse one raw structural-ID validation in binary and multiclass/ordinal
+multitask, contextual and hierarchical kernels, nonstationary binary
+multitask and heavy-tail multitask regression. Fractional, nonfinite and
+negative IDs must fail before constructing an IndexKernel; do not round or
+truncate them. Preserve the max-ID-plus-one indexing and existing covariance
+and rank contracts. Default inducing locations are fixed for these indexed
+variational models, including inherited block-design classifiers. Expose
+explicit learning on direct constructors where previously implicit; this
+opt-in does not validate optimized IDs. Tests cover the actual fitted
+classification locations, robust regression defaults and invalid IDs.
+Exact mixed multitask and reduced mixed multitask already preserve structural
+columns outside continuous covariance/reduction. Pairwise GP uses native
+Laplace inference rather than variational inducing rows; no analogous change.
+
+### High-dimensional and acquisition contract audit
+
+One-hot SAAS, MAP-SAAS and orthogonal additive models previously derived
+all allowed categories from observations, which prevented optimization over
+valid but not yet observed levels. Add an optional categorical_values
+vocabulary to the existing shared transform and its five model consumers.
+Require exact categorical dimensions and finite, unique representable codes;
+reject observations outside the vocabulary. Preserve observed-only behavior
+when omitted. Study supplies the declared domain to constructors explicitly
+accepting it. Prediction on declared but unobserved categories remains
+prior/model dependent, not a guarantee of extrapolation accuracy.
+Normalize feature indices without truncating floats or accepting bools.
+Non-GP acquisition validation now checks ownership and does not bypass the
+unsupported-sampling check on lazy sampler initialization. Reduced GP and
+ALEBO have distinct coordinate contracts; causal proposal already delegates
+candidate optimization and requires explicit cross-intervention scores.
+No new class or acquisition wrapper is needed for these fixes.
+
+The strict feature-index validator must preserve the existing tensor-like
+fidelity input contract. Accept scalar integer tensor elements without
+coercing floating or boolean tensors. Regression tests cover tensor vectors,
+negative indices, alias duplicates and rejection of noninteger types.
+
+### Transfer BO mixed-domain consistency
+
+RGPE and TAF candidate helpers share categorical assignment resolution,
+using the existing mixed-domain validation and bounded enumeration. The
+categorical_values shortcut determines both target GP categorical columns
+and the discrete optimizer assignments. Explicit legacy joint assignments
+remain supported without expanding restricted combinations. Validate finite
+bounds, assignment values and observed tuple membership before fitting;
+retain separate ranking-weight and acquisition mathematics. Regression
+coverage checks legacy and shortcut calls through both proposal paths.
+
+### Classification registry name parity
+
+Classification model IDs and exported class names now resolve to the same
+existing registry entry in direct acquisition compatibility checks, component
+selection and workflow recommendation. Preserve ID precedence and unknown
+model errors; do not introduce additional model constructors or metadata
+tables. The regression test iterates the complete classification registry
+and compares both spellings for predictive entropy and log expected
+improvement, covering compatible and incompatible cases. This is static
+contract coverage, not a new training or numerical validation claim.
+
+### Study feature-index normalization and Phase 3 exit criteria
+
+Study now delegates categorical feature-index normalization to the same
+existing model validator used by encoded and mixed models. Preserve the
+domain membership check, allow negative indices and integer tensor vectors,
+and reject duplicates, floating-point indices and booleans. The regression
+test exercises both canonical and legacy constructor names.
+
+| Exit criterion | Implementation evidence |
+| --- | --- |
+| Q03: name resolution | Scalar optimizer case policy; model/acquisition builder identity; classification ID/class parity |
+| Q04: shared capability resolution | Dispatcher and workflow use the same effective optimizer capability lookup |
+| Q11: constructor ownership | Original callable resolution in Factory, Study and recommendation; no new model classes solely for naming |
+| Conditional workflows | Explicit unknown/incompatible/conditional states; builder inventory and representative execution tests |
+| Mixed domain contracts | Shared index validation, declared category vocabulary, native mixed defaults and transfer assignment validation |
+
+The preceding revision `8257f91` passed all 30 returned CI jobs
+([CI](https://github.com/tanakakao/robotorchan/actions/runs/49931691459))
+and documentation links. The final Study normalization change and this
+record require CI on the new head. A successful final run and PR review
+are the exit gate; no exhaustive runtime compatibility claim is made.
+
+Phase 4 owns cross-feature runtime interoperability and evidence-based
+deduplication (Q05–Q06). Numeric stability, performance, usage documentation
+and release evidence remain in Phases 5–8. Do not add more constructor
+abstractions or reopen completed feature projects without a concrete defect.

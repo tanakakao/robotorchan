@@ -17,6 +17,7 @@ def _data():
 def test_mixed_student_t_training_and_acquisition() -> None:
     X, Y = _data()
     model = MixedStudentTSingleTaskGP(X, Y, cat_dims=[1], num_inducing=5)
+    assert not model.response_model.model.variational_strategy.inducing_points.requires_grad
     loss = model.training_loss()
     loss.backward()
     assert torch.isfinite(loss)
@@ -35,6 +36,7 @@ def test_mixed_contamination_training_and_acquisition() -> None:
         num_inducing=5,
         num_likelihood_samples=4,
     )
+    assert not model.response_model.model.variational_strategy.inducing_points.requires_grad
     loss = model.training_loss()
     loss.backward()
     assert torch.isfinite(loss)

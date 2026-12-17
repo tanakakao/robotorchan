@@ -40,6 +40,8 @@ classifiers = [
 ]
 dependencies = [
   "botorch>=0.18.1,<0.19",
+  # linear_operator 0.6.1 still requires torch.jit.script (absent in 2.16).
+  "torch>=2.4,<2.16",
 ]
 
 [project.optional-dependencies]

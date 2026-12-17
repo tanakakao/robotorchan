@@ -307,7 +307,7 @@ class MixedBinarySingleTaskGPClassifier(BinarySingleTaskGPClassifier):
         train_Y: Tensor,
         *,
         cat_dims: list[int],
-        learn_inducing_points: bool = True,
+        learn_inducing_points: bool = False,
         cont_kernel_factory: ContinuousKernelFactory | None = None,
         mean_module: Mean | None = None,
         variational_distribution: _VariationalDistribution | None = None,

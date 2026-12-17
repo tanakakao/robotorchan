@@ -31,8 +31,10 @@ from robotorchan.workflow.components import evaluate_component_inventory
 
 def test_every_factory_name_has_an_explicit_status() -> None:
     result = evaluate_components(ProblemSpec(purpose="bayesian_optimization"))
-    assert tuple(item.name for item in result.models) == list_models()
-    assert tuple(item.name for item in result.acquisitions) == list_acquisitions()
+    assert tuple(item.name for item in result.models) == list_models(include_builders=True)
+    assert tuple(item.name for item in result.acquisitions) == list_acquisitions(
+        include_builders=True
+    )
     assert tuple(item.name for item in result.optimizers) == list_optimizers()
     assert tuple(item.name for item in result.search_strategies) == list_search_strategies()
 
@@ -487,3 +489,48 @@ def test_specialist_optimizer_name_remains_case_sensitive() -> None:
         search_strategies=(),
     )
     assert result.optimizers[0].status is SelectionStatus.UNKNOWN
+
+
+def test_builder_inventory_and_auto_recommendation():
+    spec = ProblemSpec(purpose="bayesian_optimization", temporal=True)
+    inventory = evaluate_components(spec)
+    models = {item.name: item.status for item in inventory.models}
+    acquisitions = {item.name: item.status for item in inventory.acquisitions}
+    assert models["DynamicGP"] is SelectionStatus.CONDITIONAL
+    assert acquisitions["DynamicAcquisition"] is SelectionStatus.CONDITIONAL
+    results = recommend(spec, model="DynamicGP", acquisition="auto")
+    selected = next(item for item in results if item.acquisition_name == "DynamicAcquisition")
+    assert selected.compatibility.status is SelectionStatus.CONDITIONAL
+    required = selected.required_arguments()
+    assert "decision_time" in required["model"]
+    assert "model" in required["acquisition"]
+    results = recommend(spec, model="auto", acquisition="DynamicAcquisition")
+    assert any(item.model_name == "DynamicGP" for item in results)
+
+
+@pytest.mark.parametrize("name", ["ColaBO", "PiBO"])
+def test_prior_guided_builder_is_not_temporal_only(name):
+    spec = ProblemSpec(purpose="bayesian_optimization")
+    inventory = evaluate_components(spec)
+    assert next(item for item in inventory.acquisitions if item.name == name).status is (
+        SelectionStatus.CONDITIONAL
+    )
+    result = check_compatibility(spec, model="SingleTaskGP", acquisition=name, optimizer="botorch")
+    assert result.status is SelectionStatus.CONDITIONAL
+    spec = ProblemSpec(purpose="active_learning")
+    result = check_compatibility(spec, model="SingleTaskGP", acquisition=name, optimizer="botorch")
+    assert result.status is SelectionStatus.INCOMPATIBLE
+
+
+def test_legacy_and_canonical_masked_model_names_share_compatibility():
+    spec = ProblemSpec(
+        purpose="active_learning", temporal=True, decoupled=True, output_type="multi"
+    )
+    for name in ("TemporalDecoupledModel", "make_temporal_decoupled_model"):
+        result = check_compatibility(
+            spec,
+            model=name,
+            acquisition="TemporalDecoupledInformationGain",
+            optimizer="optimize_temporal_decoupled",
+        )
+        assert result.status is SelectionStatus.CONDITIONAL

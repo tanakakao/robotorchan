@@ -31,7 +31,13 @@ def test_long_format_task_correlation_fit_probability_candidate(model_type):
     assert any(isinstance(part, IndexKernel) for part in kernel.kernels)
     assert model.num_tasks == 2
     assert model.rank == 2
+    members = model.class_models if hasattr(model, "class_models") else [model]
+    locations = [member.model.variational_strategy.inducing_points for member in members]
+    before = [location.detach().clone() for location in locations]
+    assert all(not location.requires_grad for location in locations)
     model.fit(epochs=2, lr=0.005)
+    for location, initial in zip(locations, before, strict=True):
+        torch.testing.assert_close(location, initial)
     candidate_X = train_X[:8].clone()
     with torch.no_grad():
         probabilities = model.predict_proba(candidate_X)

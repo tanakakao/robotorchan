@@ -276,7 +276,7 @@ class MixedMulticlassSingleTaskGPClassifier(MulticlassSingleTaskGPClassifier):
         cat_dims: list[int],
         cont_kernel_factory: ContinuousKernelFactory | None = None,
         inducing_points: Tensor | int | None = None,
-        learn_inducing_points: bool = True,
+        learn_inducing_points: bool = False,
     ) -> None:
         """Construct independent class GPs sharing the mixed-kernel specification."""
         covar_module = make_mixed_covar_module(

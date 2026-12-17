@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 import torch
@@ -169,6 +170,7 @@ class MixedSaasFullyBayesianSingleTaskGP(SaasFullyBayesianSingleTaskGP):
         train_Y: Tensor,
         *,
         cat_dims: list[int],
+        categorical_values: Mapping[int, Sequence[float]] | None = None,
         train_Yvar: Tensor | None = None,
         outcome_transform: OutcomeTransform | None = None,
         input_transform: InputTransform | None = None,
@@ -180,7 +182,9 @@ class MixedSaasFullyBayesianSingleTaskGP(SaasFullyBayesianSingleTaskGP):
                 "MixedSaasFullyBayesianSingleTaskGP owns its categorical input transform."
             )
         raw_train_X = train_X.detach().clone()
-        transform = CategoricalOneHotInputTransform(train_X, cat_dims)
+        transform = CategoricalOneHotInputTransform(
+            train_X, cat_dims, categorical_values=categorical_values
+        )
         encoded_train_X = transform(train_X)
         if use_input_warping:
             if indices_to_warp is None:
@@ -216,7 +220,7 @@ class MixedSaasFullyBayesianSingleTaskGP(SaasFullyBayesianSingleTaskGP):
 
     @property
     def category_values(self) -> tuple[Tensor, ...]:
-        """Observed category values in cat_dims order."""
+        """Declared category vocabulary (observed by default) in cat_dims order."""
         return self.mixed_input_transform.category_values
 
     def posterior(self, X: Tensor, *args: Any, **kwargs: Any) -> Any:
@@ -234,6 +238,7 @@ class MixedSaasFullyBayesianMultiTaskGP(SaasFullyBayesianMultiTaskGP):
         task_feature: int,
         *,
         cat_dims: list[int],
+        categorical_values: Mapping[int, Sequence[float]] | None = None,
         train_Yvar: Tensor | None = None,
         output_tasks: list[int] | None = None,
         rank: int | None = None,
@@ -255,6 +260,7 @@ class MixedSaasFullyBayesianMultiTaskGP(SaasFullyBayesianMultiTaskGP):
             train_X,
             cat_dims,
             excluded_dims=[resolved_task_feature],
+            categorical_values=categorical_values,
         )
         raw_train_X = train_X.detach().clone()
         encoded_train_X = transform(train_X)
@@ -281,7 +287,7 @@ class MixedSaasFullyBayesianMultiTaskGP(SaasFullyBayesianMultiTaskGP):
 
     @property
     def category_values(self) -> tuple[Tensor, ...]:
-        """Observed category values in cat_dims order."""
+        """Declared category vocabulary (observed by default) in cat_dims order."""
         return self.mixed_input_transform.category_values
 
     def posterior(self, X: Tensor, *args: Any, **kwargs: Any) -> Any:

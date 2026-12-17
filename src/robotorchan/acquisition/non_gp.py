@@ -29,12 +29,17 @@ def validate_non_gp_acquisition(
     if not isinstance(acquisition, MCAcquisitionFunction):
         raise TypeError("Non-GP surrogates require a Monte Carlo acquisition function.")
 
+    if acquisition.model is not model:
+        raise ValueError("Acquisition must be bound to the supplied non-GP model.")
+
     model_name = type(model).__name__
     entry = MODEL_REGISTRY.get(model_name)
     if entry is None:
         raise TypeError(f"Non-GP model {model_name!r} is not registered.")
     sampling_type = entry.capabilities.posterior_sampling_type
 
+    if sampling_type is PosteriorSamplingType.NONE:
+        raise TypeError(f"Non-GP model {model_name!r} does not support posterior sampling.")
     sampler = acquisition.sampler
     if sampler is None:
         return
@@ -42,8 +47,6 @@ def validate_non_gp_acquisition(
         raise TypeError("Ensemble non-GP surrogates require IndexSampler for Monte Carlo sampling.")
     if sampling_type is PosteriorSamplingType.GAUSSIAN and isinstance(sampler, IndexSampler):
         raise TypeError("Gaussian non-GP surrogates require a Gaussian Monte Carlo sampler.")
-    if sampling_type is PosteriorSamplingType.NONE:
-        raise TypeError(f"Non-GP model {model_name!r} does not support posterior sampling.")
     if not isinstance(sampler, MCSampler):
         raise TypeError("Non-GP surrogates require a BoTorch Monte Carlo sampler.")
 

@@ -77,7 +77,7 @@ class MixedInfiniteWidthBNNBinaryGPClassifier(BinarySingleTaskGPClassifier):
         bias_variance: float = 0.1,
         ard: bool = True,
         eps: float = 1e-7,
-        learn_inducing_points: bool = True,
+        learn_inducing_points: bool = False,
         mean_module: Mean | None = None,
         variational_distribution: _VariationalDistribution | None = None,
         variational_strategy: type[_VariationalStrategy] = VariationalStrategy,

@@ -8,7 +8,7 @@ from robotorchan.acquisition.capabilities import AcquisitionPurpose
 from robotorchan.acquisition.compatibility import (
     check_model_acquisition_compatibility,
 )
-from robotorchan.acquisition.factory import get_acquisition_class, list_acquisitions
+from robotorchan.acquisition.factory import get_acquisition_constructor, list_acquisitions
 from robotorchan.acquisition.optimizer_compatibility import (
     CandidateOptimizer,
     check_acquisition_optimizer_compatibility,
@@ -19,7 +19,10 @@ from robotorchan.acquisition.registry import (
     TEMPORAL_MASKED_ACQUISITIONS,
 )
 from robotorchan.models.capabilities import InputType
-from robotorchan.models.classification.registry import CLASSIFICATION_MODEL_REGISTRY
+from robotorchan.models.classification.registry import (
+    CLASSIFICATION_MODEL_REGISTRY,
+    get_classification_model_entry,
+)
 from robotorchan.models.registry import MODEL_REGISTRY
 from robotorchan.optim.capabilities import OPTIMIZER_CAPABILITIES
 from robotorchan.optim.factory import create_optimizer, list_optimizers, list_temporal_optimizers
@@ -101,16 +104,12 @@ def recommend_compatible_workflows(spec: ProblemSpec) -> tuple[Recommendation, .
 
 
 def _model_registry_id(model: str) -> str:
-    if model in MODEL_REGISTRY or model in CLASSIFICATION_MODEL_REGISTRY:
+    if model in MODEL_REGISTRY:
         return model
-    return next(
-        (
-            key
-            for key, entry in CLASSIFICATION_MODEL_REGISTRY.items()
-            if entry.model_class.__name__ == model
-        ),
-        model,
-    )
+    try:
+        return get_classification_model_entry(model).model_id
+    except KeyError:
+        return model
 
 
 @dataclass(frozen=True, slots=True)
@@ -202,7 +201,10 @@ def check_compatibility(
         expected_builder = (
             "make_temporal_decoupled_model" if gaussian else "make_temporal_heterogeneous_model"
         )
-        if model not in (expected_model, expected_builder):
+        from robotorchan.models.factory import get_model_builder_registry_entry
+
+        expected_public_name = get_model_builder_registry_entry(expected_builder).public_name
+        if model not in (expected_model, expected_builder, expected_public_name):
             reasons.append(f"requires {expected_model} for temporal masked acquisition")
         conditions.append("validate independent child posteriors and temporal arrival history")
     elif registered_model and entry is not None:
@@ -328,21 +330,8 @@ class WorkflowRecommendation:
         original signatures. None means introspection is unavailable.
         """
         models = import_module("robotorchan.models")
-        from robotorchan.acquisition.factory import (
-            get_acquisition_builder,
-            list_acquisition_builders,
-        )
-
-        model_constructor = (
-            models.get_model_builder(self.model_name)
-            if self.model_name in models.list_model_builders()
-            else models.get_model_class(self.model_name)
-        )
-        acquisition_constructor = (
-            get_acquisition_builder(self.acquisition_name)
-            if self.acquisition_name in list_acquisition_builders()
-            else get_acquisition_class(self.acquisition_name)
-        )
+        model_constructor = models.get_model_constructor(self.model_name)
+        acquisition_constructor = get_acquisition_constructor(self.acquisition_name)
         result = {
             "model": _required_parameters(model_constructor),
             "acquisition": _required_parameters(acquisition_constructor),
@@ -395,11 +384,11 @@ def recommend(
                 optimizer = "optimize_acqf_at_time"
     if model == "auto":
         models = import_module("robotorchan.models")
-        model_names = models.list_models()
+        model_names = models.list_models(include_builders=True)
     else:
         model_names = (model,) if model is not None else select_compatible_models(spec)
     if acquisition == "auto":
-        acquisition_names = list_acquisitions()
+        acquisition_names = list_acquisitions(include_builders=True)
     elif acquisition is None:
         acquisition_names = (
             ("ForecastAwareAcquisition",) if spec.forecast_context else tuple(ACQUISITION_REGISTRY)
