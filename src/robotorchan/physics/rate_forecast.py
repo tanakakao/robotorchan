@@ -8,7 +8,7 @@ from linear_operator.operators import DenseLinearOperator
 from torch import Tensor
 
 from robotorchan.temporal.forecast import ForecastResult
-from robotorchan.temporal.recursive_forecast import _point_covariance, recursive_forecast
+from robotorchan.temporal.forecasting.recursive import _point_covariance, recursive_forecast
 
 
 def physical_rate_forecast(

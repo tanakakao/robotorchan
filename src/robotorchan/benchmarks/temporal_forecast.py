@@ -8,12 +8,12 @@ from torch import Tensor
 from robotorchan.models.standard.single_task import SingleTaskGP
 from robotorchan.temporal.autoregression import autoregressive_features, autoregressive_rows
 from robotorchan.temporal.forecast import ForecastResult, direct_forecast, joint_forecast
-from robotorchan.temporal.forecast_validation import (
+from robotorchan.temporal.forecasting.recursive import recursive_forecast
+from robotorchan.temporal.forecasting.validation import (
     RollingForecastResult,
     rolling_forecast_backtest,
 )
 from robotorchan.temporal.kernels import make_temporal_kernel
-from robotorchan.temporal.recursive_forecast import recursive_forecast
 from robotorchan.temporal.regimes import ChangePointKernel
 
 METHODS = ("persistence", "linear_trend", "direct", "recursive_mean", "recursive_path", "joint")

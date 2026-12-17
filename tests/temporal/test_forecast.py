@@ -3,7 +3,7 @@ import torch
 
 from robotorchan.models.standard.single_task import SingleTaskGP
 from robotorchan.temporal.forecast import direct_forecast, joint_forecast, scenario_forecast
-from robotorchan.temporal.recursive_forecast import recursive_forecast
+from robotorchan.temporal.forecasting.recursive import recursive_forecast
 
 
 def test_joint_and_direct_forecast():

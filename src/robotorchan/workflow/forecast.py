@@ -25,12 +25,12 @@ from robotorchan.temporal.forecast import (
     joint_forecast,
     scenario_forecast,
 )
-from robotorchan.temporal.forecast_scenarios import recursive_scenario_forecast
-from robotorchan.temporal.forecast_validation import (
+from robotorchan.temporal.forecasting.recursive import recursive_forecast
+from robotorchan.temporal.forecasting.scenarios import recursive_scenario_forecast
+from robotorchan.temporal.forecasting.validation import (
     RollingForecastResult,
     rolling_forecast_backtest,
 )
-from robotorchan.temporal.recursive_forecast import recursive_forecast
 
 
 def forecast(
