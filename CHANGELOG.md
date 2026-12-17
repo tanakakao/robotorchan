@@ -11,6 +11,8 @@ robotorchanの主な変更を記録します。
 
 - Public library metadata and OSS project files.
 - Model, theory, and executable Notebook documentation coverage for the current public model API.
+- Optional `tree` extra for scikit-learn-backed surrogates.
+- Installed-wheel smoke tests across Linux and Windows with Python 3.11–3.13.
 
 ### Fixed
 
@@ -27,6 +29,10 @@ Initial public release (release date to be set when `v0.1.0` is published).
 - Acquisition optimization, mixed-variable and q-batch candidate selection, and constraint handling.
 - TuRBO, cost-aware / multi-fidelity, safe, preference, transfer, and combinatorial BO workflows.
 - Known-DAG Causal BO with hard interventions, per-set GPs, LogEI, ask/tell, and benchmarks.
+- Decoupled BO and active learning with evaluation masks, partial observations and costs.
+- Contextual and temporal GP modeling, forecasting, dynamic BO and temporal active learning.
+- Physics-informed GP components, residual learning, physical constraints, calibration and data assimilation.
+- Capability-aware component selection, typed mixed-variable Study and representative application examples.
 - Japanese guides, theory documentation, and executable notebooks.
 - Python distribution packaging and GitHub Actions validation for wheel and sdist.
 
