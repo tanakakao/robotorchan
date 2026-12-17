@@ -5,7 +5,7 @@ from dataclasses import dataclass
 import torch
 from torch import Tensor
 
-from robotorchan.models.classification.base import ClassificationModelMixin
+from robotorchan.models.classification.base import ClassificationModelMixin, _class_entropy
 
 
 @dataclass(frozen=True)
@@ -29,7 +29,7 @@ class ClassificationForecastResult:
     def predictive_entropy(self) -> Tensor:
         """Total uncertainty of the categorical observation."""
         p = self.probabilities
-        return -torch.special.xlogy(p, p).sum(-1)
+        return _class_entropy(p)
 
     @property
     def epistemic_variance(self) -> Tensor | None:
@@ -45,8 +45,8 @@ class ClassificationForecastResult:
             return None
         p = self.probability_samples
         mean = p.mean(0)
-        entropy = -torch.special.xlogy(mean, mean).sum(-1)
-        conditional = -torch.special.xlogy(p, p).sum(-1).mean(0)
+        entropy = _class_entropy(mean)
+        conditional = _class_entropy(p).mean(0)
         return (entropy - conditional).clamp_min(0)
 
     def event_probability(self, classes: tuple[int, ...]) -> Tensor:

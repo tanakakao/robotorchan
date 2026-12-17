@@ -19,7 +19,8 @@ train_Y: [n, m]
 
 通常は BoTorch native の Kronecker 構造を利用する Matheron sampling を維持します。
 BoTorch 0.18.1 / linear_operator 0.6.1 では、学習点と予測点の一致時に
-joint prior root の計算が不安定になるケースを確認しています。
+native posterior の獲得関数値・勾配が NaN になるケースを確認しています。
+joint prior root の計算が原因候補ですが、依存ライブラリ内の根本原因は未確定です。
 
 小〜中規模の問題では、同じ GP・kernel・likelihood のまま標準の厳密 GP
 事後分布を選択する経路を使用できます。
@@ -32,6 +33,8 @@ MixedKroneckerMultiTaskGP でも同じ指定を利用できます。既存のデ
 `posterior_mode="native"` は変えていません。exact は自動フォールバックではなく、
 モデル構築時に明示する選択肢です。構造化サンプリングに比べて計算・メモリ負荷が
 増える可能性があり、native 経路そのものの不具合修正ではありません。
+exact 経路は全出力の同時事後分布を対象とし、出力の部分選択や Tensor による
+観測ノイズの指定には対応していません。
 
 ## Kronecker extensions
 

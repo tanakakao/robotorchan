@@ -794,3 +794,45 @@ entropy gradients and saturated qBALD against reference values.
 Other direct entropy overrides remain a follow-up audit item.
 Require green CI and document the native Kronecker limitation
 before Phase 5 exit. Performance measurement belongs to Phase 6.
+
+### Phase 5: cross-family entropy completion and exit review
+
+Revision `072d55e` passed all 30 CI jobs and documentation links.
+The shared zero-probability entropy convention is now also used by
+binary/multiclass/ordinal DeepGP, binary and multiclass calibration,
+non-GP adapters, classification ensembles, forecast results and
+reliability fallback. No new model or acquisition classes. Ensemble
+weights are max-scaled before native normalization to preserve
+finite relative weights whose sum would overflow. Tests cover
+float32/64 saturated weighted ensemble moments and gradients,
+forecast mutual information and reliability at exact zero probabilities.
+
+Q07 acceptance review (pending CI on final head):
+- GP covariance/posterior: native exact-GP repeated-input and small
+  noise references, explicit exact Kronecker posterior with independent
+  conditioning and full-interval qLogEI; native Kronecker limitation
+  remains documented and separately tracked.
+- GP training: batched/multi-output and scalar-label variational fit,
+  strict learning settings and nonfinite loss/gradient checks; robust
+  Student-t and contamination warmup use their existing shared fit path.
+- Classification: stable ordered-probit log likelihood, label transition
+  channel, entropy boundary convention across core and extension paths.
+- Acquisition/objective: Gaussian entropy positive definiteness,
+  particle weight updates, context/ensemble weight scaling, Taguchi
+  S/N ratio and discounted cost rate; preserve existing definitions.
+- Optimizers: finite bound widths, sampled scores/fixed features and
+  constraint residuals; native BoTorch solvers unchanged.
+- Regression: representative independent formulas, float32/64 tests,
+  gradients, negative tests, full CI and notebook/benchmark checks.
+
+The remaining dependency-native Kronecker xfail is not a fixed bug;
+the explicit exact posterior is an alternative, not a silent fallback.
+The suspected root-decomposition mechanism is not a proven root cause.
+Zero-probability entropy uses a documented finite gradient convention,
+not the singular mathematical derivative at zero. Fail-fast training
+does not roll back prior optimizer steps; true unrepresentable
+quantities are not guaranteed finite. No universal stability claim
+across all model/acquisition combinations or dtype/device settings.
+Phase 6 owns performance and memory measurements, including native
+versus exact Kronecker tradeoffs. Require final green CI and no
+conflict before closing Phase 5 with this known upstream limitation.

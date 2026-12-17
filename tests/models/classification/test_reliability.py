@@ -77,3 +77,12 @@ def test_input_ood_score_preserves_candidate_gradients() -> None:
 
     assert X.grad is not None
     assert torch.isfinite(X.grad).all()
+
+
+def test_reliability_entropy_at_saturated_probability():
+    evaluator = ClassificationReliabilityEvaluator(_ReliabilityModel())
+    x = torch.tensor([[-1000.0], [1000.0]], dtype=torch.double, requires_grad=True)
+    entropy = evaluator.predictive_entropy(x)
+    torch.testing.assert_close(entropy, x.new_zeros(2))
+    gradient = torch.autograd.grad(entropy.sum(), x)[0]
+    assert torch.isfinite(gradient).all()
