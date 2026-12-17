@@ -5,6 +5,8 @@ from dataclasses import dataclass
 import torch
 from torch import Tensor
 
+from robotorchan.temporal.state_space import _van_loan_blocks
+
 
 @dataclass(frozen=True)
 class PhysicalLinearDynamics:
@@ -49,7 +51,6 @@ class PhysicalLinearDynamics:
             or dt < 0
         ):
             raise ValueError("Expected aligned finite nonnegative duration.")
-        d = self.F.shape[0]
         # Scaling and composition avoid exponentiating a large unstable
         # inverse-drift block for long intervals of stable dynamics.
         scale = torch.linalg.matrix_norm(self.F * dt).detach().item()
@@ -59,17 +60,8 @@ class PhysicalLinearDynamics:
         while scale > 0.5:
             scale /= 2
             halvings += 1
-        zeros = torch.zeros_like(self.F)
-        block = torch.cat(
-            (
-                torch.cat((self.F, self.diffusion), dim=-1),
-                torch.cat((zeros, -self.F.T), dim=-1),
-            ),
-            dim=-2,
-        )
-        exponential = torch.matrix_exp(block * (dt / 2**halvings))
-        A = exponential[:d, :d]
-        Q = exponential[:d, d:] @ A.T
+        A, cross = _van_loan_blocks(self.F, self.diffusion, dt / 2**halvings)
+        Q = cross @ A.T
         for _ in range(halvings):
             Q = Q + A @ Q @ A.T
             A = A @ A

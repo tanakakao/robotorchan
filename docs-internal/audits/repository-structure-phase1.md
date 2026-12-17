@@ -199,3 +199,41 @@ review complete; full source graph execution and semantic duplicate
 analysis remain pending. No production code was changed. CI confirmation
 is required before Phase 1 is accepted. This is a scoped structural
 baseline, not a certification of all 565 source files or numerical results.
+
+## Phase 2 implementation checkpoint (2026-12-18 JST)
+
+The five focused PRs have passed their individual CI and documentation
+checks; the acquisition PR also passed notebook schema validation.
+
+| PR | Ownership decision | Moved modules |
+| --- | --- | ---: |
+| [#2168](https://github.com/tanakakao/robotorchan/pull/2168) | Temporal classification | 8 |
+| [#2169](https://github.com/tanakakao/robotorchan/pull/2169) | Physical equation learning and data assimilation | 7 |
+| [#2170](https://github.com/tanakakao/robotorchan/pull/2170) | Continuous forecast extensions | 4 |
+| [#2171](https://github.com/tanakakao/robotorchan/pull/2171) | Safe optimization | 4 |
+| [#2172](https://github.com/tanakakao/robotorchan/pull/2172) | Temporal acquisition criteria | 7 |
+
+No further directory moves are selected for Phase 2. The established model
+families, optimizer backends and strategies, generic acquisition composition,
+causal, reduction, semantics, uncertainty, objectives, study and workflow
+retain their ownership. Remaining temporal/physical primitives are retained
+rather than introducing small speculative packages. Benchmark ownership is
+reserved for Phase 4. This is a scoped structural decision, not an assertion
+that all source implementations have been semantically audited.
+
+All five PRs were still open at the checkpoint. Merge #2168 before #2170,
+and retarget #2170 to main if needed. #2171 and #2172 overlap in three files;
+recheck their mergeability and rerun CI after integration. Phase 2 remains
+conditionally accepted pending merged-main validation. The first Phase 3
+change touches no files changed in the five Phase 2 PRs.
+
+## Phase 3 initial implementation
+
+Extract the shared Van Loan block exponential into the existing low-level
+temporal state-space module. Retain the separate transition exponential and
+stationary covariance subtraction in the stationary GP path, and the scaled
+composition, validation and finite-moment check in physical dynamics.
+No new dependency, package, public class or API is introduced. Regression
+coverage compares both paths with analytic scalar Ornstein–Uhlenbeck
+moments, including zero, tiny and long intervals in float32 and float64,
+and checks gradients and unstable nonstationary dynamics. CI is pending.
