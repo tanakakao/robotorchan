@@ -6,7 +6,7 @@ import torch
 from torch import Tensor
 
 from robotorchan.models.classification.calibration.temperature import TemperatureScalingCalibrator
-from robotorchan.temporal.classification_forecast import _check_probabilities
+from robotorchan.temporal.classification.forecast import _check_probabilities
 
 
 @dataclass(frozen=True)

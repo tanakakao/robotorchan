@@ -6,29 +6,29 @@ from robotorchan.temporal.autoregression import (
     autoregressive_rows,
 )
 from robotorchan.temporal.axis import TimeAxis, datetime_seconds
-from robotorchan.temporal.classification_calibration import (
+from robotorchan.temporal.classification.calibration import (
     TemporalCalibrationResult,
     rolling_temperature_calibration,
 )
-from robotorchan.temporal.classification_forecast import (
+from robotorchan.temporal.classification.forecast import (
     ClassificationForecastResult,
     classification_forecast,
 )
-from robotorchan.temporal.classification_metrics import (
+from robotorchan.temporal.classification.metrics import (
     TemporalClassificationMetrics,
     evaluate_classification_forecast,
 )
-from robotorchan.temporal.classification_multitask import multitask_classification_forecast
-from robotorchan.temporal.classification_online import (
+from robotorchan.temporal.classification.multitask import multitask_classification_forecast
+from robotorchan.temporal.classification.online import (
     OnlineClassificationResult,
     prequential_classification,
 )
-from robotorchan.temporal.classification_recursive import recursive_classification_forecast
-from robotorchan.temporal.classification_scenarios import (
+from robotorchan.temporal.classification.recursive import recursive_classification_forecast
+from robotorchan.temporal.classification.scenarios import (
     recursive_scenario_classification_forecast,
     scenario_classification_forecast,
 )
-from robotorchan.temporal.classification_validation import (
+from robotorchan.temporal.classification.validation import (
     RollingClassificationResult,
     rolling_classification_backtest,
 )

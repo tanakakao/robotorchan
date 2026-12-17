@@ -19,12 +19,12 @@ from robotorchan.models.classification.multiclass.standard.single_task import (
 from robotorchan.models.classification.ordinal.standard.single_task import (
     OrdinalSingleTaskGPClassifier,
 )
-from robotorchan.temporal.classification_forecast import (
+from robotorchan.temporal.classification.forecast import (
     ClassificationForecastResult,
     classification_forecast,
 )
-from robotorchan.temporal.classification_recursive import recursive_classification_forecast
-from robotorchan.temporal.classification_validation import (
+from robotorchan.temporal.classification.recursive import recursive_classification_forecast
+from robotorchan.temporal.classification.validation import (
     RollingClassificationResult,
     rolling_classification_backtest,
 )

@@ -7,11 +7,11 @@ from itertools import pairwise
 import torch
 from torch import Tensor
 
-from robotorchan.temporal.classification_forecast import (
+from robotorchan.temporal.classification.forecast import (
     ClassificationForecastResult,
     _check_probabilities,
 )
-from robotorchan.temporal.classification_metrics import (
+from robotorchan.temporal.classification.metrics import (
     TemporalClassificationMetrics,
     evaluate_classification_forecast,
 )

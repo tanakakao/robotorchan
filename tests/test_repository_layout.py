@@ -271,3 +271,19 @@ def test_repository_contains_no_obsolete_structure_references() -> None:
             continue
         for token in forbidden_tokens:
             assert token not in text, f"obsolete reference {token!r} remains in {path}"
+
+
+def test_temporal_classification_helpers_have_dedicated_ownership() -> None:
+    temporal_root = SOURCE_ROOT / "temporal"
+    names = {
+        "calibration",
+        "forecast",
+        "metrics",
+        "multitask",
+        "online",
+        "recursive",
+        "scenarios",
+        "validation",
+    }
+    assert all((temporal_root / "classification" / f"{name}.py").is_file() for name in names)
+    assert not any((temporal_root / f"classification_{name}.py").exists() for name in names)
