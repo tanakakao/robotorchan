@@ -229,9 +229,7 @@ def test_physics_mean_mechanism_preserves_intervention_semantics():
     from robotorchan.physics import PhysicsMean
 
     graph = CausalGraph({"X": (), "Y": ("X",)})
-    records = [
-        CausalObservation({"X": x, "Y": 2 * x + 1}) for x in (0.1, 0.4, 0.7, 0.9)
-    ]
+    records = [CausalObservation({"X": x, "Y": 2 * x + 1}) for x in (0.1, 0.4, 0.7, 0.9)]
     records.append(CausalObservation({"X": 0.4, "Y": 10.0}, HardIntervention({"Y": 10.0})))
 
     def law(inputs):

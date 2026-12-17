@@ -500,3 +500,22 @@ optimizer interfaces; no new public classes or special optimizers.
 Previous revision `1afb751` passed 30 CI jobs and documentation links.
 Current changes require CI; runtime claims remain limited to tested
 combinations.
+
+### Q07 numerical follow-up discovered during Phase 4 CI
+
+Revision `3bce2b8`: Python 3.12 and 3.13 both failed the existing native
+KroneckerMultiTaskGP / scalarized qLogEI optimization smoke test with
+BoTorch OptimizationGradientError (NaN gradient; float64). Python 3.11
+stopped at a formatting error in the new GP-SCM test. Other reported
+jobs and documentation links passed. See
+[CI 49940275010](https://github.com/tanakakao/robotorchan/actions/runs/49940275010).
+
+Keep the same model, acquisition and native optimizer in the smoke test,
+with explicit numerical differentiation (with_grad=False) and a fixed
+sampler/initialization seed. Check finite acquisition values at and near
+an observed input, plus feasible finite candidates. This is an explicit
+workaround for interoperability testing, not a fix for the underlying
+Kronecker posterior autograd instability. No automatic fallback or
+model behavior change is introduced. Q07 must investigate reproduction,
+root decomposition / coincident-input gradients, and gradient-based
+optimization in Phase 5. Latest CI remains required.
