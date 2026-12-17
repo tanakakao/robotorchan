@@ -13,6 +13,7 @@ from gpytorch.mlls import ExactMarginalLogLikelihood
 from torch import Tensor
 
 from robotorchan.optim.domains.variable_space import resolve_categorical_assignments
+from robotorchan.optim.transfer._proposal import validate_target_proposal
 from robotorchan.optim.transfer.taf import TransferAcquisitionFunction
 from robotorchan.optim.transfer.taf_joint import qTransferAcquisitionFunction
 
@@ -45,27 +46,17 @@ def propose_taf_candidate(
     For sequential q>1, greedily condition on posterior-mean fantasies after each
     proposal, keeping source weights fixed. Scalar output only.
     """
-    if target_x.ndim != 2 or target_x.shape[0] < 2:
-        raise ValueError("target_x must have shape (n, d) with n >= 2")
-    n, d = target_x.shape
-    if target_y.shape not in ((n,), (n, 1)):
-        raise ValueError("target_y must have shape (n,) or (n, 1)")
-    if bounds.shape != (2, d) or not bool((bounds[0] < bounds[1]).all()):
-        raise ValueError("bounds must have shape (2, d) with increasing limits")
-    if not bool(torch.isfinite(target_x).all() and torch.isfinite(target_y).all()):
-        raise ValueError("target observations must be finite")
-    if not bool(torch.isfinite(bounds).all()):
-        raise ValueError("bounds must be finite")
-    if not bool(((target_x >= bounds[0]) & (target_x <= bounds[1])).all()):
-        raise ValueError("target_x must lie within bounds")
-    if batch_strategy not in ("sequential", "joint"):
-        raise ValueError("batch_strategy must be 'sequential' or 'joint'")
-    if mc_samples < 1:
-        raise ValueError("mc_samples must be positive")
-    if q < 1:
-        raise ValueError("q must be positive")
-    if raw_samples < 1 or num_restarts < 1:
-        raise ValueError("raw_samples and num_restarts must be positive")
+    n = validate_target_proposal(
+        target_x,
+        target_y,
+        bounds,
+        min_observations=2,
+        q=q,
+        batch_strategy=batch_strategy,
+        mc_samples=mc_samples,
+        raw_samples=raw_samples,
+        num_restarts=num_restarts,
+    )
 
     cat_dims, fixed_features_list = resolve_categorical_assignments(
         bounds,

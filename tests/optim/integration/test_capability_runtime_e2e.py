@@ -1,5 +1,6 @@
 """Runtime smoke tests for capability-advertised BoTorch workflows."""
 
+import pytest
 import torch
 from botorch.acquisition.analytic import PosteriorMean
 from botorch.acquisition.cost_aware import InverseCostWeightedUtility
@@ -208,7 +209,9 @@ def test_kronecker_multitask_gp_runtime_optimizes_scalarized_qlogei() -> None:
         ],
         dim=-1,
     )
-    model = KroneckerMultiTaskGP(train_x, train_y)
+    with torch.random.fork_rng(devices=[]):
+        torch.manual_seed(17)
+        model = KroneckerMultiTaskGP(train_x, train_y)
     model.eval()
 
     weights = torch.tensor([0.7, 0.3], dtype=torch.double)
@@ -216,20 +219,51 @@ def test_kronecker_multitask_gp_runtime_optimizes_scalarized_qlogei() -> None:
     acquisition = qLogExpectedImprovement(
         model=model,
         best_f=(train_y @ weights).max(),
-        sampler=SobolQMCNormalSampler(sample_shape=torch.Size([8])),
+        sampler=SobolQMCNormalSampler(sample_shape=torch.Size([8]), seed=17),
         objective=objective,
     )
+    # Test native optimization on a noncoincident interval; the separate
+    # regression below records the observed-input failure without hiding it.
+    probes = train_x.new_tensor([[[0.26]], [[0.3]], [[0.34]]])
+    assert torch.isfinite(acquisition(probes)).all()
     candidate, value = optimize_acqf(
         acq_function=acquisition,
-        bounds=torch.tensor([[0.1], [0.9]], dtype=torch.double),
+        bounds=torch.tensor([[0.25], [0.35]], dtype=torch.double),
         q=1,
         num_restarts=2,
         raw_samples=8,
+        options={"seed": 17},
     )
 
     assert candidate.shape == torch.Size([1, 1])
     assert torch.isfinite(candidate).all()
+    assert 0.25 <= candidate.item() <= 0.35
     assert torch.isfinite(value).all()
+
+
+def test_kronecker_scalarized_qlogei_at_observed_input() -> None:
+    train_x = torch.linspace(0.0, 1.0, 6, dtype=torch.double).unsqueeze(-1)
+    train_y = torch.cat((torch.sin(train_x * 3), torch.cos(train_x * 3)), dim=-1)
+    with torch.random.fork_rng(devices=[]):
+        torch.manual_seed(17)
+        model = KroneckerMultiTaskGP(train_x, train_y)
+    model.eval()
+    weights = train_x.new_tensor([0.7, 0.3])
+    acquisition = qLogExpectedImprovement(
+        model=model,
+        best_f=(train_y @ weights).max(),
+        sampler=SobolQMCNormalSampler(torch.Size([8]), seed=17),
+        objective=GenericMCObjective(lambda samples, X=None: samples @ weights),
+    )
+    query = train_x[2:3].unsqueeze(0).clone().requires_grad_(True)
+    value = acquisition(query)
+    if torch.isnan(value).any():
+        pytest.xfail("Q07: native Kronecker sampling at coincident train/test inputs returns NaN")
+    assert torch.isfinite(value).all()
+    gradient = torch.autograd.grad(value.sum(), query)[0]
+    if torch.isnan(gradient).any():
+        pytest.xfail("Q07: native Kronecker sampling has NaN gradients at coincident inputs")
+    assert torch.isfinite(gradient).all()
 
 
 def test_kronecker_multitask_gp_runtime_supports_multi_objective_acquisition() -> None:

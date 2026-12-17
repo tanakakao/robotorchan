@@ -177,3 +177,58 @@ def test_multifidelity_calibration_analytic_posterior():
     assert moments.mean.shape == (2,)
     assert (moments.covariance_matrix.diagonal() > 0).all()
     assert moments.parameter_covariance.diagonal().sum() > 0
+
+
+def test_physics_mixed_fidelity_model_with_joint_constrained_optimizer():
+    from botorch.acquisition.logei import qLogExpectedImprovement
+    from botorch.sampling.normal import SobolQMCNormalSampler
+
+    from robotorchan.optim import CandidateConstraints, MixedVariableSpace, optimize_acqf
+    from robotorchan.optim.constraints.evaluation import candidate_is_feasible
+
+    x = torch.tensor(
+        [[0.1, 0, 0.5], [0.4, 1, 1.0], [0.7, 0, 1.0], [0.9, 1, 0.5]],
+        dtype=torch.double,
+    )
+
+    def physical(inputs):
+        return inputs[..., 0] + 0.2 * inputs[..., 1] + 0.3 * (1 - inputs[..., 2])
+
+    y = physical(x).unsqueeze(-1)
+    model = MixedSingleTaskMultiFidelityGP(
+        x,
+        y,
+        cat_dims=[1],
+        data_fidelities=[2],
+        train_Yvar=torch.full_like(y, 0.01),
+        mean_module=PhysicsMean(physical),
+        outcome_transform=None,
+    )
+    model.eval()
+    acquisition = qLogExpectedImprovement(
+        model,
+        best_f=y[x[:, 2] == 1].max(),
+        sampler=SobolQMCNormalSampler(torch.Size([16]), seed=11),
+    )
+    bounds = x.new_tensor([[0, 0, 0.5], [1, 1, 1]])
+    space = MixedVariableSpace(bounds, categorical_values={1: (0, 1)})
+    constraints = CandidateConstraints(
+        nonlinear_inequality_constraints=((lambda batch: 1.5 - batch[:, 0].sum(), False),)
+    )
+    candidates, score = optimize_acqf(
+        acquisition,
+        bounds,
+        q=2,
+        optimizer="sobol",
+        variable_space=space,
+        fixed_features={2: 1.0},
+        constraints=constraints,
+        raw_samples=32,
+        seed=19,
+    )
+    assert candidates.shape == (2, 3)
+    assert torch.isin(candidates[:, 1], x.new_tensor([0, 1])).all()
+    assert (candidates[:, 2] == 1.0).all()
+    assert candidate_is_feasible(candidates.unsqueeze(0), constraints).all()
+    assert torch.isfinite(score).all()
+    assert torch.isfinite(model.posterior(candidates).mean).all()

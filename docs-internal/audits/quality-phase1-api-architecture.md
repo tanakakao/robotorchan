@@ -463,3 +463,123 @@ Phase 4 owns cross-feature runtime interoperability and evidence-based
 deduplication (Q05–Q06). Numeric stability, performance, usage documentation
 and release evidence remain in Phases 5–8. Do not add more constructor
 abstractions or reopen completed feature projects without a concrete defect.
+
+## Phase 4: interoperability and evidence-based consolidation
+
+Baseline: Phase 3 merged at `a5ea608`. Q05 starts with the two finite
+temporal fidelity optimizers. They share legal sampled pools and
+affordable signed-utility scoring, including expected versus reservation
+cost. Keep separate candidate-level and output-level assignments, expanded
+row feasibility, returned fidelity semantics, and mask restoration.
+Regression coverage exercises negative utility, error restoration and
+existing joint scenario/mixed/budget contracts. Q06 also adds an ordinary
+physics mean + mixed multi-fidelity GP + native qLogEI + constrained joint
+sampling contract; this is not a temporal-only workstream.
+
+Further work: review other representative cross-feature combinations,
+including causal/physical composition where mathematically valid,
+ordinary mixed and constrained acquisitions, and the boundaries of
+specialized optimizers. Do not claim support for the Cartesian product
+or create new wrappers simply to force interoperability.
+
+### Transfer proposal contracts and cross-feature native composition
+
+RGPE and TAF shared target validation (observation count remains three and
+two respectively), including strict positive integer search counts.
+Keep target fitting, LOO ranking, acquisition construction, native
+optimization and sequential fantasies in their respective implementations.
+
+Add runtime coverage for the existing GP-SCM mechanism_factory with a
+physical mean, excluding direct outcome interventions from mechanism
+training and preserving differentiable conditional prediction and do
+semantics. This is not observational causal identification. Also exercise
+a mixed RGPE posterior with native qLogEI, fixed context, an interpoint
+constraint and joint Sobol search. The test composes existing model and
+optimizer interfaces; no new public classes or special optimizers.
+
+Previous revision `1afb751` passed 30 CI jobs and documentation links.
+Current changes require CI; runtime claims remain limited to tested
+combinations.
+
+### Q07 numerical follow-up discovered during Phase 4 CI
+
+Revision `3bce2b8`: Python 3.12 and 3.13 both failed the existing native
+KroneckerMultiTaskGP / scalarized qLogEI optimization smoke test with
+BoTorch OptimizationGradientError (NaN gradient; float64). Python 3.11
+stopped at a formatting error in the new GP-SCM test. Other reported
+jobs and documentation links passed. See
+[CI 49940275010](https://github.com/tanakakao/robotorchan/actions/runs/49940275010).
+
+Keep the same model, acquisition and native optimizer in the smoke test,
+with explicit numerical differentiation (with_grad=False) and a fixed
+sampler/initialization seed. Check finite acquisition values at and near
+an observed input, plus feasible finite candidates. This is an explicit
+workaround for interoperability testing, not a fix for the underlying
+Kronecker posterior autograd instability. No automatic fallback or
+model behavior change is introduced. Q07 must investigate reproduction,
+root decomposition / coincident-input gradients, and gradient-based
+optimization in Phase 5. Latest CI remains required.
+
+### Phase 4 CI follow-up: native Kronecker and ALEBO boundary contracts
+
+CI 49942629255 reproduced NaN acquisition values at a training coordinate
+on all three Python versions (neighboring probes were finite). The
+upstream BoTorch 0.18.1 Kronecker posterior constructs a joint train/test
+root using linear_operator cat_rows; coincident inputs make that joint
+prior singular. This is a suspected numerical mechanism, not yet an
+isolated root-cause proof. Numerical differentiation alone cannot fix it.
+Keep native gradient optimization in a noncoincident interval and record
+the exact observed-input value/gradient regression as a narrowly scoped
+conditional xfail for Q07. Do not mask infinities or unrelated exceptions.
+The earlier numerical-differentiation workaround is superseded. Full-domain
+Kronecker gradient optimization remains unverified and Q07 remains open.
+
+Python 3.13 also exposed ALEBO optimizer output failing strict polytope
+membership. Repair only a small normalized boundary residual (1e-6 or
+dtype precision allowance) by radial contraction in embedding coordinates;
+recompute acquisition value at the returned point. Reject larger or
+nonfinite violations. Direct project() retains its strict contract, and
+no original-space clipping or unsupported constraint mapping is added.
+Tests inject small and material violations and check metadata/value parity.
+
+### Projected acquisition and sequential pending contracts
+
+Previous revision `a9d5ab6` passed all 30 CI jobs and documentation links;
+the documented Q07 coincident-input regression remains conditional xfail.
+REMBO, HeSBO and BAxUS previously wrapped public-space acquisitions but
+inherited the default pending setter without forwarding greedy pending
+points to the actual acquisition. Share their existing projection adapter,
+preserving each embedding and BAxUS trust-region lifecycle. Forward only
+new embedded pending points after projection, preserve existing public
+pending, restore on success and exception, and preserve log-space metadata.
+Explicitly reject one-shot acquisitions whose auxiliary variables are not
+handled by these wrappers. ALEBO operates on an embedded-space acquisition
+directly and retains its separate polytope contract.
+Cover real native qLogEI sequential q=2 and injected optimizer success/error
+for each strategy; no new public APIs. Do not map arbitrary input constraints
+into embedding coordinates or claim one-shot support without a dedicated
+mathematical mapping.
+
+### SearchStrategy shared bounds contract and Phase 4 exit gate
+
+Revision `d1515a5` passed Python 3.12 and 3.13 runtime suites and
+27 other CI jobs in total including package and benchmarks (29/30
+successful jobs overall); Python 3.11 stopped at two import-order
+violations. Documentation links passed. Correct the exact import order.
+SearchStrategy now delegates bounds validation to the existing shared
+backend runtime helper, so nonfloating and nonfinite bounds are rejected
+before strategy-specific geometry or optimization. Preserve the defensive
+copy and public shape contract. Tests cover integer, NaN and infinite bounds.
+
+Phase 4 exit: Q05 evidence-based consolidation of fidelity scoring,
+transfer validation, projected acquisitions and bounds validation;
+Q06 representative native combinations across mixed, physics, causal,
+contextual, transfer, joint constraints and embedding pending semantics;
+ALEBO boundary repair with score/coordinate parity. No exhaustive
+Cartesian-product support is claimed. Arbitrary embedded-space mapping
+of public constraints and unsupported one-shot combinations remain
+explicit boundaries. The observed-input Kronecker NaN is tracked under
+Q07 for Phase 5; the conditional xfail is not evidence of a numerical fix.
+Require green CI on the final head, documentation links and mergeability
+before declaring this phase complete. No further abstraction solely for
+uniformity is required.

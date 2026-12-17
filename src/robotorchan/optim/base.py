@@ -20,6 +20,8 @@ from typing import Any
 from botorch.acquisition.acquisition import AcquisitionFunction
 from torch import Tensor
 
+from robotorchan.optim.backend_support.runtime import validate_bounds
+
 
 @dataclass(frozen=True)
 class SearchResult:
@@ -83,9 +85,4 @@ class SearchStrategy(ABC):
 
     @staticmethod
     def _validate_bounds(bounds: Tensor) -> None:
-        if bounds.ndim != 2 or bounds.shape[0] != 2:
-            raise ValueError("bounds must have shape [2, d].")
-        if bounds.shape[1] < 1:
-            raise ValueError("bounds must contain at least one input dimension.")
-        if not (bounds[0] < bounds[1]).all():
-            raise ValueError("Every lower bound must be strictly below its upper bound.")
+        validate_bounds(bounds)

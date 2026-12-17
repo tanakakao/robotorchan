@@ -198,8 +198,24 @@ class ALEBOStrategy(SearchStrategy):
             sequential=self.sequential,
             ic_generator=initializer,
         )
+        # Native constrained optimizers allow small numerical boundary residuals.
+        # Repair only that tolerance in embedded coordinates, not public-space
+        # clipping, and score the actual returned point. Larger violations fail.
+        normalized = embedded_candidates @ self.embedding_pinv.mT
+        max_abs = normalized.abs().amax(dim=-1, keepdim=True)
+        tolerance = max(1e-6, 10 * torch.finfo(self.bounds.dtype).eps)
+        if not torch.isfinite(max_abs).all() or (max_abs > 1 + tolerance).any():
+            raise ValueError("Optimizer returned a candidate outside the ALEBO polytope.")
+        repaired = not bool(self.is_feasible(embedded_candidates).all())
+        if repaired:
+            scale = torch.where(
+                max_abs > 1,
+                max_abs / (1 - 4 * torch.finfo(self.bounds.dtype).eps),
+                torch.ones_like(max_abs),
+            )
+            embedded_candidates = embedded_candidates / scale
         candidates = self.project(embedded_candidates)
-        if self.sequential:
+        if self.sequential or repaired:
             with torch.no_grad():
                 acquisition_value = acq_function(embedded_candidates).reshape(())
 
