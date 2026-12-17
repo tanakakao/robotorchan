@@ -1448,3 +1448,32 @@ job/OIDC controls intact. No release event was triggered and the
 publish workflow itself has not been executed. Documentation
 describes the extra and platform boundaries. Final CI, individual
 platform evidence and release readiness review are still required.
+
+### Phase 8: platform and optional-feature acceptance evidence
+
+Revision `0566da9`: CI 50027462049 and Documentation links 50027462092
+succeeded. Core Python 3.11/3.12/3.13 each reported 5802 passed,
+21 skipped and one existing xfail. The package job 154216440375
+confirmed the combined runtime-extra smoke and pip check on Linux
+Python 3.11.18, torch 2.15.0+cpu, BoTorch 0.18.1, GPyTorch 1.15.2.
+Resolved extras: scikit-learn 1.9.1, NetworkX 3.6.1, pandas 2.3.3,
+NGBoost 0.5.11, CMA-ES 0.13.1, NumPyro 0.22.0.
+
+The five successful platform smoke reports are evidenced by artifacts:
+Ubuntu 3.12 (17101774070), 3.13 (17103885699); Windows 3.11
+(17103330866), 3.12 (17102864182), 3.13 (17102393721).
+Artifact names and successful overall workflow were checked, not
+the individual ZIP contents. These are CPU wheel smoke tests rather
+than full Windows test suites.
+
+Final packaging follow-up: compare wheel and sdist metadata with
+pyproject, normalize dependency names/extras, verify pure Python
+wheel tag and matching packaged Python sources and typing marker
+bytes, and print archive sizes and SHA256. Use the same check in CI
+and publish.yml. Existing build, license, installation and release
+guards remain. Update the unreleased changelog for the existing
+decoupled, temporal, physics and workflow features; no release date
+or version change. Final CI for these archive checks is pending.
+MacOS, CUDA, every dependency combination and external Trusted
+Publishing configuration are not certified. Actual publication
+requires a separate decision and external configuration.
