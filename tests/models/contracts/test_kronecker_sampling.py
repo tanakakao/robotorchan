@@ -116,9 +116,8 @@ def test_exact_kronecker_posterior_matches_conditioning_reference(mixed):
         noise_cov = observed.covariance_matrix
         delta = (y - train_prior.mean).reshape(-1, 1)
         mean = query_prior.mean.reshape(-1, 1) + cross @ torch.linalg.solve(noise_cov, delta)
-        covariance = query_prior.covariance_matrix - cross @ torch.linalg.solve(
-            noise_cov, cross.mT
-        )
+        solved_cross = torch.linalg.solve(noise_cov, cross.mT)
+        covariance = query_prior.covariance_matrix - cross @ solved_cross
     torch.testing.assert_close(posterior.mean, mean.reshape(2, 2), atol=1e-7, rtol=1e-6)
     torch.testing.assert_close(
         posterior.distribution.covariance_matrix, covariance, atol=1e-7, rtol=1e-6
