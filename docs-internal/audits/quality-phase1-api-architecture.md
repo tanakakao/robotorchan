@@ -1399,3 +1399,22 @@ build, metadata and limited wheel smoke. Preserve publishing controls.
 Package metadata allows Python >=3.11; advertise tested versions
 separately from the install resolver. Do not assume all allowed
 dependency combinations or OSes have been tested.
+
+Initial implementation extends the existing package job with a shared
+installed-wheel smoke script: verify site-packages provenance, exact
+version/Python/extras metadata, typed marker, all 13 public subpackages
+and their declared exports, and a small fitted GP/native qLogEI/Sobol
+workflow. Run it under isolated Python (-I), then install the built
+wheel's tree extra and exercise RandomForestSurrogate. This verifies
+the base resolver environment, not artificial absence of all optional
+modules; transitive dependencies may already be installed.
+
+Add a bounded platform matrix consuming the same wheel artifact from
+the existing Ubuntu 3.11 package job: Ubuntu 3.12/3.13 and Windows
+3.11/3.12/3.13. These jobs install CPU PyTorch and the wheel without an
+editable install, run the shared smoke and pip check, and report actual
+versions and platform. Skip this additional matrix for docs-only PRs.
+The existing package job name and full core-test coverage are retained.
+No successful platform execution is claimed before CI. This adds five
+lightweight jobs, not five full-suite executions. Further optional
+feature checks, release workflow reuse, and final acceptance remain.
