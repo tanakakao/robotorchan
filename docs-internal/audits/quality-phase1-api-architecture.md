@@ -1140,3 +1140,32 @@ rebuilding a Tensor per returned candidate solely to check integer
 coordinates: the already converted Python float is checked directly.
 The existing domain and feasibility validations remain in place.
 No new public API or claimed end-to-end speedup before measurement.
+
+### Phase 6: sampling result storage and opt-in acquisition batching
+
+Revision `4fcf1c1`, CI 49998380702: 29/30 jobs passed; Python 3.11
+lint passed and stopped at a formatter-only assertion layout in
+test_model_factory. Apply exact formatter output. Docs links passed.
+Factory benchmark was not reached.
+
+Sampling best-candidate and score scalar indexing retained backing
+storage of the whole candidate and score tensors. Local CPU check
+(PyTorch 2.10.0+cpu, float64, 65536 x 4 x 32) measured storage sizes:
+selected candidate view 67108864 bytes vs cloned result 1024 bytes;
+score view 524288 bytes vs cloned scalar 8 bytes. These are backing
+storage sizes, not measured RSS or peak memory. Clone only the
+selected batch and score; values, first-index tie breaking and
+negative-infinity handling remain unchanged.
+
+Add optional batch_limit to the existing random/Sobol backend and
+shared selection helper, forwarded via existing optimizer_options.
+Default remains a single acquisition call. Split the outer
+candidate axis only, preserve all q points and the seeded candidate
+pool, check score count per chunk and all scores for nonfinite
+values before selecting the global argmax. This bounds per-call
+acquisition intermediate size, not the full pool or constraint
+screening memory. Stochastic/batch-dependent acquisitions may
+change values under splitting, so it is opt-in. No automatic
+chunking, no new backend or class. Tests cover storage independence,
+seeded joint q-batch and fixed features, tail chunks, first -inf tie,
+invalid limits and invalid scores in later chunks.

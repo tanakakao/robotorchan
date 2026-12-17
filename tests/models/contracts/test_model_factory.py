@@ -105,9 +105,10 @@ def test_builtin_constructor_inventory_is_reused():
         assert get_model_class("SingleTaskGP") is models.SingleTaskGP
         names = list_models()
         assert "SingleTaskGP" in names
-        assert get_model_class("binary.standard") is classification.CLASSIFICATION_MODEL_REGISTRY[
-            "binary.standard"
-        ].model_class
+        assert (
+            get_model_class("binary.standard")
+            is classification.CLASSIFICATION_MODEL_REGISTRY["binary.standard"].model_class
+        )
         info = _factory_constructors.cache_info()
         assert info.misses == 1
         assert info.hits == 2
