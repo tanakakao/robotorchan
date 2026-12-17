@@ -1625,3 +1625,39 @@ Remaining: audit real-data/benchmark notebooks and shared helpers,
 remaining basic/specialist paths and factory call sites, and obtain
 new-head CI evidence. The static inventory is not an exhaustive
 semantic review. Total changed notebooks so far: 52.
+
+### Phase 9: real-data and benchmark notebook review
+
+Revision `7df1c6b`: CI 50047673467, Notebook schema validation
+50047673413 and Documentation links 50047673509 succeeded.
+All four default notebook shards succeeded. API inventory in job
+154288881665: 139 notebooks, zero invalid Python-code notebooks,
+68 literal and 64 dynamic factory call sites, three native and 63
+robotorchan optimizer import occurrences, zero native mixed calls,
+12 direct mixed calls and 10 reusable-domain calls; zero duplicate
+bounds in ordinary dispatcher calls.
+
+Reviewed all 37 real-data case-study notebooks (including the 13
+network-dependent temporal examples), the dielectric ceramic research
+workflow and the eight benchmark notebooks listed in their respective
+README files. Updated 11 case studies, the research workflow, and two
+benchmark notebooks (14 additional notebooks; cumulative 66).
+Use direct known model and acquisition constructors, retaining
+FiniteReplay, eligible candidate IDs, score ranking, seed/budget,
+measurement masks and stored benchmark results. Do not replace finite
+catalog searches with continuous optimization. The concrete strength
+case deliberately compares factory and direct constructors; keep it.
+Benchmark unified_study deliberately compares factory and Study
+workflows; keep the comparison while simplifying its mixed integer
+domain via typed SearchSpace. Causal benchmark uses the public
+dispatcher import and correctly describes Sobol as the backend.
+Reviewed shared replay, partial_measurements, slump, engineering and
+label_data helpers for optimizer/factory migration; no changes needed.
+No saved results or runtime algorithms modified.
+
+Target changed manual causal notebook for execution through existing
+PR-only matrix, with the causal extra. API inventory also logs paths
+for remaining literal factory and native optimizer imports to support
+final review. Network-dependent temporal case study runtime verification
+remains separate from static inspection. Pending final review of
+remaining numbered and factory-oriented notebooks and new-head CI.
