@@ -4,7 +4,7 @@ import pytest
 import torch
 from botorch.models import SingleTaskGP
 
-from robotorchan.optim.transfer import taf_sequential
+from robotorchan.optim.transfer import rgpe_sequential, taf_sequential
 
 
 def test_taf_sequential_candidate_with_source_model(monkeypatch):
@@ -164,3 +164,18 @@ def test_taf_mixed_q_two_integration(monkeypatch, batch_strategy):
     assert candidate.shape == (2, 2)
     assert set(candidate[:, 1].tolist()) <= {0.0, 1.0}
     assert calls == ([2] if batch_strategy == "joint" else [1, 1])
+
+
+@pytest.mark.parametrize("method", ["rgpe", "taf"])
+@pytest.mark.parametrize("parameter", ["q", "mc_samples", "raw_samples", "num_restarts"])
+@pytest.mark.parametrize("invalid", [True, 1.5, 0])
+def test_transfer_proposals_reject_invalid_search_counts(method, parameter, invalid):
+    x = torch.tensor([[0.0], [0.5], [1.0]], dtype=torch.double)
+    y = x.square()
+    bounds = x.new_tensor([[0.0], [1.0]])
+    kwargs = {parameter: invalid}
+    with pytest.raises(ValueError, match="positive"):
+        if method == "rgpe":
+            rgpe_sequential.propose_rgpe_candidate([], x, y, bounds, **kwargs)
+        else:
+            taf_sequential.propose_taf_candidate([], x, y, bounds, x.new_ones(1), **kwargs)

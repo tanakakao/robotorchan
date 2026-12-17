@@ -222,3 +222,45 @@ def test_root_model_does_not_require_networkx() -> None:
         HardIntervention({"X": 0.7}), outcome="Y", sample_shape=torch.Size([10])
     )
     assert sample.shape == (10,)
+
+
+def test_physics_mean_mechanism_preserves_intervention_semantics():
+    from robotorchan.models import SingleTaskGP
+    from robotorchan.physics import PhysicsMean
+
+    graph = CausalGraph({"X": (), "Y": ("X",)})
+    records = [
+        CausalObservation({"X": x, "Y": 2 * x + 1}) for x in (0.1, 0.4, 0.7, 0.9)
+    ]
+    records.append(CausalObservation({"X": 0.4, "Y": 10.0}, HardIntervention({"Y": 10.0})))
+
+    def law(inputs):
+        return 2 * inputs[..., 0] + 1
+
+    def factory(node, train_x, train_y):
+        assert node == "Y"
+        return SingleTaskGP(
+            train_x,
+            train_y,
+            train_Yvar=torch.full_like(train_y, 0.01),
+            mean_module=PhysicsMean(law),
+            outcome_transform=None,
+        )
+
+    scm = GPStructuralCausalModel(graph, records, mechanism_factory=factory)
+    scm.fit(optimizer_kwargs={"options": {"maxiter": 5}})
+    assert isinstance(scm.mechanisms["Y"].mean_module, PhysicsMean)
+    assert scm.mechanisms["Y"].raw_train_X.shape == (4, 1)
+    query = torch.tensor([[0.2], [0.8]], dtype=DTYPE, requires_grad=True)
+    mean = scm.mechanism_posterior("Y", query).mean
+    torch.testing.assert_close(mean.squeeze(-1), law(query))
+    torch.testing.assert_close(torch.autograd.grad(mean.sum(), query)[0], query.new_full((2, 1), 2))
+    draws = scm.sample_interventions(
+        query.detach(), intervention_nodes=("X",), outcome="Y", sample_shape=torch.Size([16])
+    )
+    assert draws.shape == (16, 2)
+    assert torch.isfinite(draws).all()
+    fixed = scm.sample_intervention(
+        HardIntervention({"Y": 7.0}), outcome="Y", sample_shape=torch.Size([16])
+    )
+    torch.testing.assert_close(fixed, query.new_full((16,), 7.0))

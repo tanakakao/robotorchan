@@ -481,3 +481,22 @@ including causal/physical composition where mathematically valid,
 ordinary mixed and constrained acquisitions, and the boundaries of
 specialized optimizers. Do not claim support for the Cartesian product
 or create new wrappers simply to force interoperability.
+
+### Transfer proposal contracts and cross-feature native composition
+
+RGPE and TAF shared target validation (observation count remains three and
+two respectively), including strict positive integer search counts.
+Keep target fitting, LOO ranking, acquisition construction, native
+optimization and sequential fantasies in their respective implementations.
+
+Add runtime coverage for the existing GP-SCM mechanism_factory with a
+physical mean, excluding direct outcome interventions from mechanism
+training and preserving differentiable conditional prediction and do
+semantics. This is not observational causal identification. Also exercise
+a mixed RGPE posterior with native qLogEI, fixed context, an interpoint
+constraint and joint Sobol search. The test composes existing model and
+optimizer interfaces; no new public classes or special optimizers.
+
+Previous revision `1afb751` passed 30 CI jobs and documentation links.
+Current changes require CI; runtime claims remain limited to tested
+combinations.
