@@ -31,7 +31,7 @@ class BinarySingleTaskDeepGPClassifier(BinaryClassificationMixin, SingleTaskDeep
         model_train_Y = model_train_Y.to(dtype=train_X.dtype, device=train_X.device)
         super().__init__(train_X=train_X, train_Y=model_train_Y, **kwargs)
         self.likelihood = BernoulliLikelihood().to(train_X)
-        self._store_raw_tensor("train_Y", raw_train_Y)
+        self._store_raw_tensor("train_Y", raw_train_Y, owned_snapshot=True)
 
     def make_mll(self, num_data: int | None = None) -> DeepApproximateMLL:
         """Construct the Bernoulli DeepGP variational ELBO."""

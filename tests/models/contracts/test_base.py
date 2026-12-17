@@ -140,3 +140,20 @@ def test_normalize_feature_dims_accepts_integer_tensors():
     assert normalize_feature_dims([torch.tensor(-1, dtype=torch.int32)], 4) == (3,)
     with pytest.raises(ValueError, match="duplicate"):
         normalize_feature_dims(torch.tensor([-1, 3]), 4)
+
+
+def test_owned_raw_snapshot_is_registered_without_second_copy():
+    model = DummyRawModel()
+    source = torch.rand(4, 2, requires_grad=True)
+    snapshot = source.detach().clone()
+    model._store_raw_tensor("train_X", snapshot, owned_snapshot=True)
+    assert model.raw_data["train_X"] is snapshot
+    assert not snapshot.requires_grad
+    with torch.no_grad():
+        source.add_(1)
+    assert not torch.equal(source, model.raw_data["train_X"])
+    assert "_raw_train_X" not in model.state_dict()
+    replacement = source.detach().clone()
+    model._store_raw_tensor("train_X", replacement, owned_snapshot=True)
+    assert model.raw_data_names == ("train_X",)
+    assert model.raw_data["train_X"] is replacement

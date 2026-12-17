@@ -60,8 +60,8 @@ class PairwiseGP(RawDataMixin, ModelTrainingMixin, BoTorchPairwiseGP):
             consolidate_atol=consolidate_atol,
             maxfev=maxfev,
         )
-        self._store_raw_tensor("datapoints", raw_datapoints)
-        self._store_raw_tensor("comparisons", raw_comparisons)
+        self._store_raw_tensor("datapoints", raw_datapoints, owned_snapshot=True)
+        self._store_raw_tensor("comparisons", raw_comparisons, owned_snapshot=True)
 
     @property
     def raw_datapoints(self) -> Tensor | None:

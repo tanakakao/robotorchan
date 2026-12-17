@@ -991,3 +991,42 @@ qBALD latency. Add actual-package paired benchmark to the existing
 CI measurement step, and forward/gradient parity tests across binary,
 multiclass, q=1 and maximum enumeration size, float32/64 and multiple
 leading batch dimensions. No new public API.
+
+### Phase 6: redundant constructor snapshot copies
+
+Revision `197e8a0`, CI 49985411188: all 30 jobs and documentation
+links passed. Python 3.11: 5774 passed, 21 skipped, one known xfail.
+qBALD actual-package paired CI enumeration timings (ms, reference
+versus current, in the original workload order): 23.845/3.238,
+7.720/1.344, 0.05386/0.02199, 0.03151/0.003305, 5.969/0.642.
+This confirms speedups of 2.45x to 9.53x for enumeration, not the
+entire acquisition evaluation.
+
+The standard GP wrappers preserve original inputs by cloning before
+upstream initialization; RawDataMixin then clones those already
+independent tensors again. Preserve the first pre-transform snapshot,
+transfer ownership at buffer registration only for explicitly audited
+constructor-local detached clones. Keep default defensive copying for
+arbitrary callers. Apply to standard exact/mixed/multitask/Kronecker,
+variational, pairwise, latent Kronecker and binary GP/DeepGP label
+snapshots. No change to model fitting, transforms, native train data,
+buffer persistence, dtype/device behavior or public constructor API.
+Other specialized wrappers remain on default defensive copy until
+their ownership is audited.
+
+Local PyTorch 2.10.0+cpu, one thread, float64, three warmups and
+15 alternating repetitions, two input tensors (n,d) and (n,1),
+copy-only median timings:
+
+| n | d | Two copies ms | One copy ms | Avoided copy bytes |
+|---:|---:|---:|---:|---:|
+|4096|32|0.0561|0.0279|1081344|
+|65536|32|5.7600|4.0426|17301504|
+|262144|32|37.9523|18.7954|69206016|
+
+The avoided payload is one full temporary snapshot, not a measured
+peak RSS reduction or persistent model memory reduction. Constructor
+wall time may be dominated by native fitting or transforms.
+Regression covers direct buffer identity, replacement, isolation
+from source mutation and transformed standard model provenance.
+Full package verification remains CI-dependent.

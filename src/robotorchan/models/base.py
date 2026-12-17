@@ -282,7 +282,9 @@ class RawDataMixin:
     _RAW_BUFFER_PREFIX: ClassVar[str] = "_raw_"
     _raw_data_names: tuple[str, ...]
 
-    def _store_raw_tensor(self, name: str, tensor: Tensor | None) -> None:
+    def _store_raw_tensor(
+        self, name: str, tensor: Tensor | None, *, owned_snapshot: bool = False
+    ) -> None:
         """Store one raw tensor under a stable robotorchan name.
 
         Args:
@@ -290,6 +292,9 @@ class RawDataMixin:
                 ``train_X`` or ``comparisons``.
             tensor: Tensor supplied by the caller, or ``None`` when the concept
                 applies but no tensor was supplied.
+            owned_snapshot: True only for a detached, independent constructor
+                snapshot already created by the wrapper. Transfer its ownership
+                to the buffer rather than copying it a second time.
 
         Raises:
             ValueError: If ``name`` is empty or cannot be used as a PyTorch
@@ -299,7 +304,9 @@ class RawDataMixin:
             raise ValueError("Raw-data names must be non-empty and cannot contain '.'.")
 
         buffer_name = f"{self._RAW_BUFFER_PREFIX}{name}"
-        value = None if tensor is None else tensor.detach().clone()
+        value = tensor
+        if tensor is not None and not owned_snapshot:
+            value = tensor.detach().clone()
 
         buffers = getattr(self, "_buffers", {})
         if buffer_name in buffers:
@@ -343,11 +350,13 @@ class SupervisedTrainingDataMixin(RawDataMixin):
         train_X: Tensor,
         train_Y: Tensor,
         train_Yvar: Tensor | None = None,
+        *,
+        owned_snapshot: bool = False,
     ) -> None:
-        """Store detached copies of standard supervised training tensors."""
-        self._store_raw_tensor("train_X", train_X)
-        self._store_raw_tensor("train_Y", train_Y)
-        self._store_raw_tensor("train_Yvar", train_Yvar)
+        """Store independent raw tensors, optionally transferring existing snapshots."""
+        self._store_raw_tensor("train_X", train_X, owned_snapshot=owned_snapshot)
+        self._store_raw_tensor("train_Y", train_Y, owned_snapshot=owned_snapshot)
+        self._store_raw_tensor("train_Yvar", train_Yvar, owned_snapshot=owned_snapshot)
 
     @property
     def raw_train_X(self) -> Tensor:

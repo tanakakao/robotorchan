@@ -68,7 +68,7 @@ class BinarySingleTaskGPClassifier(BinaryClassificationMixin, SingleTaskVariatio
             outcome_transform=None,
             input_transform=input_transform,
         )
-        self._store_raw_tensor("train_Y", raw_train_Y)
+        self._store_raw_tensor("train_Y", raw_train_Y, owned_snapshot=True)
         self._probability_quadrature = GaussHermiteQuadrature1D(num_locs=128).to(train_X)
 
     def _variational_training_data(self) -> tuple[Tensor, Tensor]:

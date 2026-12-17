@@ -169,8 +169,9 @@ class LatentKroneckerGP(ExactGPModelMixin, BoTorchLatentKroneckerGP):
             train_X=raw_train_X,
             train_Y=raw_train_Y,
             train_Yvar=None,
+            owned_snapshot=True,
         )
-        self._store_raw_tensor("train_T", raw_train_T)
+        self._store_raw_tensor("train_T", raw_train_T, owned_snapshot=True)
 
     @property
     def raw_train_T(self) -> Tensor:

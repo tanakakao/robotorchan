@@ -80,8 +80,8 @@ class SingleTaskVariationalGP(
             outcome_transform=outcome_transform,
             input_transform=input_transform,
         )
-        self._store_raw_tensor("train_X", raw_train_X)
-        self._store_raw_tensor("train_Y", raw_train_Y)
+        self._store_raw_tensor("train_X", raw_train_X, owned_snapshot=True)
+        self._store_raw_tensor("train_Y", raw_train_Y, owned_snapshot=True)
         self._store_raw_tensor("train_Yvar", None)
 
     @property
