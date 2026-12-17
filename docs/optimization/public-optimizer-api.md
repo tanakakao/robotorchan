@@ -8,7 +8,7 @@ BoTorch の獲得関数体系を保ち、任意の名前付き optimizer 選択�
 
 backend 固有の制御は `optimizer_options`、BoTorch と意味が同じ共通引数は明示的な引数に置きます。未対応の組合せは引数を無視せず拒否します。
 
-Mixed GA とベクトル値 NSGA-II は `robotorchan.optim.backends` の専用 API です。通常の scalar continuous 呼び出しと同一視しません。追加の runtime 依存が必要なのはこの集合では CMA-ES のみで、`cmaes` extra を導入してください。
+Mixed GA は `optimizer="ga"` と離散変数の指定で選択できます。専用 backend の直接利用も可能です。ベクトル値 NSGA-II は `robotorchan.optim.backends` の専用 API であり、通常のスカラー獲得関数最適化とは区別します。追加の runtime 依存が必要なのはこの集合では CMA-ES のみで、`cmaes` extra を導入してください。
 
 ## Random・Sobol の大規模候補評価
 
@@ -36,7 +36,7 @@ backendの直接呼び出しでは `batch_limit=128` を指定できます。
 
 ## 構造化変数空間
 
-通常の bounds、q、制約、fixed features と併せて `MixedVariableSpace` で整数・カテゴリを宣言できます。連続変数は暗黙です。
+`bounds` と `integer_dims` / `categorical_values` による直接指定、または再利用可能な `MixedVariableSpace` で整数・カテゴリを宣言できます。後者では bounds の再指定は不要です。連続変数は暗黙です。[混合変数の実行例](mixed-variable-space.md)を参照してください。
 
 実行前に変数型と capability を照合し、未対応の座標を丸め・無視しません。固定値も整数・カテゴリ領域に対して検証します。
 
