@@ -1661,3 +1661,27 @@ for remaining literal factory and native optimizer imports to support
 final review. Network-dependent temporal case study runtime verification
 remains separate from static inspection. Pending final review of
 remaining numbered and factory-oriented notebooks and new-head CI.
+
+### Phase 9: lint recovery and remaining standard examples
+
+Revision `a7c357f`: CI 50051847303 failed in test (3.11) job
+154300185288 at Ruff lint: six I001 import-order findings and one
+E501 (103 characters). Schema validation 50051847278 and documentation
+links 50051847316 succeeded; Python 3.12/3.13 test jobs, all three
+case-study shards and the specialist jobs listed in the first page
+succeeded. Corrected all six notebook imports using the logged Ruff
+diffs; split the long dielectric research import. No test expectations
+or lint settings changed.
+
+Reviewed remaining numbered examples 09–12, 14–15, 23, 28–29,
+35, 40, 44, 46–48, 53, 58, 60–63, 65 and 68.
+Use public optimizer imports in 40, 46, 58, 65; retain native BoTorch
+acquisitions and explicit Sobol/specialized search semantics. In 35,
+construct qGaussianParameterInformationGain directly. Notebook 46
+already uses typed integer/categorical Study domains and now qualifies
+for targeted manual execution. Keep factory demonstrations in 62,
+63, 91, the concrete strength case and unified_study benchmark;
+method-name-driven comparisons and recommendation builders are intentional.
+The two finite-pool discrete optimizer imports in 30/31 are intentional.
+Updated notebook count: 70 unique files (35 previously counted).
+Final new-head lint, format, runtime and inventory evidence pending.
