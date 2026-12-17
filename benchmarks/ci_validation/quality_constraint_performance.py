@@ -20,11 +20,11 @@ def main() -> None:
         indices = torch.stack((i % 8, (i // 8) % 32), dim=-1)
         coefficients = torch.randn(terms, dtype=x.dtype, generator=generator)
 
-        def reference():
+        def reference(x=x, indices=indices, coefficients=coefficients):
             values = torch.stack([x[..., int(q), int(d)] for q, d in indices.tolist()], dim=-1)
             return (values * coefficients).sum(dim=-1)
 
-        def current():
+        def current(x=x, indices=indices, coefficients=coefficients):
             return _linear_residual(x, (indices, coefficients, 0.0))
 
         torch.testing.assert_close(current(), reference())

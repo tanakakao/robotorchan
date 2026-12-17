@@ -1,5 +1,6 @@
 """Tests for the acquisition-function benchmark harness."""
 
+import pytest
 import torch
 from botorch.acquisition.acquisition import AcquisitionFunction
 from torch import Tensor
@@ -37,3 +38,23 @@ def test_benchmark_acquisition_accepts_multiple_batch_dimensions() -> None:
     assert result.batch_size == 6
     assert result.q == 1
     assert result.input_dim == 4
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA unavailable")
+def test_benchmark_acquisition_synchronizes_timed_cuda_work(monkeypatch):
+    x = torch.zeros(4, 2, 3, dtype=torch.double, device="cuda")
+    events = []
+    synchronize = torch.cuda.synchronize
+
+    def record_sync(device):
+        events.append("sync")
+        synchronize(device)
+
+    class RecordedAcquisition(_QuadraticAcquisition):
+        def forward(self, X):
+            events.append("evaluate")
+            return super().forward(X)
+
+    monkeypatch.setattr(torch.cuda, "synchronize", record_sync)
+    benchmark_acquisition("quadratic", RecordedAcquisition(), x)
+    assert events == ["sync", "evaluate", "sync"]

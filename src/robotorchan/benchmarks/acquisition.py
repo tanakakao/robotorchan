@@ -32,9 +32,13 @@ def benchmark_acquisition(
     if X.ndim < 3:
         raise ValueError("X must have shape [..., q, d].")
     batch_size = int(torch.tensor(X.shape[:-2]).prod().item())
+    if X.is_cuda:
+        torch.cuda.synchronize(X.device)
     start = perf_counter()
     with torch.no_grad():
         values = acquisition(X)
+    if X.is_cuda:
+        torch.cuda.synchronize(X.device)
     elapsed = perf_counter() - start
     flat_values = values.detach().reshape(-1).double()
     if not torch.isfinite(flat_values).all():

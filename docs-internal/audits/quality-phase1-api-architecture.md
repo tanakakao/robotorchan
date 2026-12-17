@@ -880,3 +880,35 @@ runtime. BoTorch and GPyTorch are unavailable locally. Add a standalone
 paired benchmark using the actual package residual implementation
 and correctness tests; run package CI before accepting the change.
 Reproduce with `python benchmarks/ci_validation/quality_constraint_performance.py`.
+
+### Phase 6: measurement correctness and initial CI follow-up
+
+Revision `2576409`, CI 49979043478: Python 3.12/3.13 and 27 other
+jobs passed; Python 3.11 stopped at six Ruff B023 diagnostics in
+the paired benchmark's loop-local functions. Bind the workload
+arguments explicitly. Documentation links passed.
+
+The existing acquisition and optimizer benchmarks timed asynchronous
+CUDA launches before synchronization. Synchronize the input CUDA
+device immediately before and after the timed work; keep CPU behavior
+and metric schemas unchanged. This is single-device CUDA timing, not
+multi-device synchronization. GPU tests are conditional on CUDA
+availability; no GPU performance figures are claimed. Reuse the final
+constraint violation for feasibility instead of evaluating user
+constraint functions twice in benchmark reporting (outside optimizer
+timing). Test the exact invocation count and unchanged report.
+
+Additional local CPU tensor-only screening of intra-point advanced
+indexing versus index_select (PyTorch 2.10.0+cpu, float64, one thread,
+q=8, d=32, seed 17, 4 warmups, 25 alternating repetitions):
+
+| Population | Terms | Advanced indexing median ms | index_select median ms |
+|---:|---:|---:|---:|
+| 4096 | 16 | 3.3632 | 2.6745 |
+| 4096 | 32 | 7.1999 | 8.3145 |
+| 128 | 16 | 0.0522 | 0.0331 |
+| 4096 | 4 | 0.7609 | 0.3624 |
+
+Identical outputs in all four cases. Mixed timing results do not justify
+an unconditional intra-point change. Retain the existing implementation.
+This screening does not measure full optimizer runtime or peak RSS.

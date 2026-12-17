@@ -151,3 +151,49 @@ def test_benchmark_result_records_are_serialization_friendly() -> None:
     for result, record in zip(results, records, strict=True):
         expected = result.wall_time_seconds / result.acquisition_evaluations
         assert record["seconds_per_acquisition_evaluation"] == expected
+
+
+def test_benchmark_optimizer_evaluates_final_constraint_only_once():
+    bounds = torch.tensor([[0.0], [1.0]], dtype=torch.double)
+    calls = []
+
+    def constraint(x):
+        calls.append(x.clone())
+        return x[0] - 0.5
+
+    def optimizer(acquisition, bounds, q, **kwargs):
+        candidate = bounds.new_full((q, 1), 0.25)
+        return candidate, acquisition(candidate.unsqueeze(0))
+
+    result = benchmark_optimizer(
+        "fixed",
+        optimizer,
+        _Quadratic(),
+        bounds,
+        1,
+        constraints=CandidateConstraints(nonlinear_inequality_constraints=((constraint, True),)),
+    )
+    assert len(calls) == 1
+    assert result.feasible is False
+    assert result.constraint_violation == 0.25
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA unavailable")
+def test_benchmark_optimizer_synchronizes_only_timed_cuda_work(monkeypatch):
+    bounds = torch.tensor([[0.0], [1.0]], dtype=torch.double, device="cuda")
+    events = []
+    synchronize = torch.cuda.synchronize
+
+    def record_sync(device):
+        events.append("sync")
+        synchronize(device)
+
+    def optimizer(acquisition, bounds, q, **kwargs):
+        events.append("optimize")
+        candidate = bounds.new_full((q, 1), 0.25)
+        return candidate, acquisition(candidate.unsqueeze(0))
+
+    monkeypatch.setattr(torch.cuda, "synchronize", record_sync)
+    result = benchmark_optimizer("fixed", optimizer, _Quadratic(), bounds, 1)
+    assert events == ["sync", "optimize", "sync"]
+    assert result.acquisition_evaluations == 1
