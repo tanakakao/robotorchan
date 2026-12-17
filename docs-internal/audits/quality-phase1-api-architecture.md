@@ -1418,3 +1418,33 @@ The existing package job name and full core-test coverage are retained.
 No successful platform execution is claimed before CI. This adds five
 lightweight jobs, not five full-suite executions. Further optional
 feature checks, release workflow reuse, and final acceptance remain.
+
+### Phase 8: verified baseline and optional-feature/release follow-up
+
+Revision `d3914f9`: CI 50025068493 and Documentation links
+50025068476 succeeded. The first page of 30 jobs all succeeded;
+the overall workflow conclusion is success. Package job
+154208046817 individually confirmed base and tree smoke with
+Linux x86_64, Python 3.11.18, torch 2.15.0+cpu and BoTorch 0.18.1,
+installed in an isolated site-packages location. Both pip checks
+passed. The five platform jobs are beyond the returned job page;
+do not claim their individual runtime versions were inspected.
+Record per-platform JSON artifacts in the existing matrix so
+future validation can retrieve the individual evidence.
+
+Extend the installed-wheel optional test to install the six runtime
+extras together (tree, causal, dataframe, ngboost, cmaes,
+fully-bayesian). Exercise RandomForest and NGBoost fits/posteriors,
+NetworkX DAG roundtrip, Study ask/tell/DataFrame, real CMA-ES with
+two generations and a SAAS constructor. Fully Bayesian NUTS is not
+executed by this wheel smoke; retain the existing specialist CI
+for that test. Combined-extra success does not certify every
+independent dependency combination or every feature.
+
+Reuse the shared base smoke in publish.yml after installing CPU
+PyTorch and the wheel and running pip check. Keep tag, version,
+citation, main ancestry, release event and protected publish
+job/OIDC controls intact. No release event was triggered and the
+publish workflow itself has not been executed. Documentation
+describes the extra and platform boundaries. Final CI, individual
+platform evidence and release readiness review are still required.
