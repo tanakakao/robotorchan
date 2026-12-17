@@ -1557,3 +1557,36 @@ manifest and needs targeted execution evidence; 07/22 have specialist
 CI. New head execution remains pending. The overall inventory, fidelity
 and other specialist workflows, temporal/physics and application/benchmark
 review remain open. No runtime API changes.
+
+### Phase 9: fidelity, transfer, safe and decoupled workflows
+
+Revision `b5247a3`: CI 50041519775, Notebook schema validation
+50041519588 and Documentation links 50041519571 succeeded.
+
+Updated 03/49 to use the public optimizer consistently. Use nondegenerate
+fidelity bounds and fixed_features for the target-fidelity incumbent;
+the actual MFKG observation remains free to select fidelity. In 03,
+replace the manual category loop for mixed MF with categorical_values
+plus a fixed fidelity. Preserve native BoTorch MFKG and cost utility.
+
+Updated 43/51 to use public optimizer exports; preserve the safe workflow,
+candidate-space and constraint semantics. In 52, TAF/RGPE accept direct
+categorical_values and derive both model categorical columns and fixed
+assignments. Assert batch shape and legal category values; explain the
+mixed BoTorch enumeration's sequential candidate generation even for
+a joint acquisition. Retain the specialized preference-pair optimizer
+in 25 because the two points are optimized as a pair; its API requires
+explicit cat_dims and fixed_features_list. Retain the dedicated
+safe, combinatorial, contextual and decoupled workflows where needed.
+
+Updated 66/67 to instantiate known local acquisitions and native
+MFHVKG directly, retaining optimize_acqf_decoupled and its required
+bounds/masks. No forced generic optimizer or new runtime APIs.
+
+CI now generates the existing audit script's optional API-review
+inventory CSV covering example and benchmark notebooks. A PR-only
+matrix runs selected changed manual notebooks (27, 46, 49, 51, 52)
+in independent jobs, using the existing runner; untouched manual
+notebooks and main pushes do not acquire extra execution jobs.
+This targets the gap between schema validation and actual execution.
+Final execution, inventory and remaining notebook review are pending.
