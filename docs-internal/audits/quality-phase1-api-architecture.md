@@ -1531,3 +1531,29 @@ specialized fidelity contract separately rather than mechanically changing
 imports. Extend API review inventory to distinguish native and robotorchan
 optimizer imports. Search evidence is not an exhaustive inventory; all
 remaining notebooks and new execution evidence remain to be reviewed.
+
+### Phase 9: specialist model and classification optimizer paths
+
+Revision `023ac77`: CI 50037586860, Notebook schema validation
+50037586672 and Documentation links 50037586850 succeeded.
+
+Reviewed and updated 07 (SAAS), 08 (MAP-SAAS/additive), 13 (robust),
+16 (uncertain input), 17 (nonstationary), 18 (reduced), 19 (neural
+reduction), 20 (reduced multitask), 22 (expressive), 24 (preference),
+26 (binary AL), and 27 (binary extensions). All ordinary acquisition
+optimization uses the public dispatcher with its default BoTorch backend.
+Use shared mixed domains in 07/08/22 and direct categorical metadata
+for individual mixed calls. For 13, a task column previously had equal
+lower/upper bounds; use its valid task range and explicitly fix task
+0 instead, retaining exactly the feasible fixed-task domain. Assert the
+returned task coordinate. Do not treat task IDs as design categories.
+Mixed q>1 BoTorch enumeration selects sequentially, not joint q search;
+Notebook 27 explains this distinction.
+
+Reviewed 30/31: retain native optimize_acqf_discrete for genuine finite
+candidate pools, rather than replace with sampled continuous search.
+Existing Sobol strategies are valid. Notebook 27 is manual in the
+manifest and needs targeted execution evidence; 07/22 have specialist
+CI. New head execution remains pending. The overall inventory, fidelity
+and other specialist workflows, temporal/physics and application/benchmark
+review remain open. No runtime API changes.
