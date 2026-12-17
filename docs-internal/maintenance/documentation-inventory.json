@@ -7751,6 +7751,11 @@
       "path": "docs/development/ci-optimization-baseline.md",
       "category": "Guide",
       "reason": "CI timing baseline and development workflow optimization plan."
+    },
+    {
+      "path": "docs-internal/audits/repository-structure-phase1.md",
+      "category": "Engineering audit",
+      "reason": "Repository structural baseline, ownership decisions, and bounded consolidation gates."
     }
   ],
   "status": "Documentation restructuring complete; local validation passed. Remote CI has not been run.",
