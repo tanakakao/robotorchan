@@ -912,3 +912,28 @@ q=8, d=32, seed 17, 4 warmups, 25 alternating repetitions):
 Identical outputs in all four cases. Mixed timing results do not justify
 an unconditional intra-point change. Retain the existing implementation.
 This screening does not measure full optimizer runtime or peak RSS.
+
+### Phase 6: GP posterior comparison and format follow-up
+
+Revision `a33625b`, CI 49981148786: 29/30 jobs passed, Python 3.11
+lint passed but stopped at one formatter-only difference in the
+constraint gradient reference test. Apply exact formatter output;
+documentation links passed.
+
+Move the existing cross-platform whole-process peak RSS helper from
+the temporal benchmark module into the existing profiling module.
+Preserve temporal usage and distinguish it from tracemalloc.
+Add isolated native/exact Kronecker posterior performance evidence
+with identical seeded data, initialization, fit iteration budget,
+rank, dtype and query shapes. Noncoincident random 2D queries keep
+the known native coincident-input limitation separate. Record
+construction/fit, cold and repeated warm prediction and sampling,
+finite shape checks, peak process RSS, and paired posterior mean
+and variance differences. Different posterior sampling
+representations do not imply identical seeded draws. RSS includes
+imports and fitting; not isolated tensor memory or per-call RSS.
+Report timing and numerical differences rather than impose noisy
+speed thresholds. Use the existing Python 3.11 CI job for the
+two bounded workloads and prior constraint microbenchmark;
+no separate job or production model changes. No actual package
+timing or memory result is claimed until the workflow executes.

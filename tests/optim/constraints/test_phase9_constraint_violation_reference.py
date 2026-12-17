@@ -95,10 +95,13 @@ def test_interpoint_vectorized_residual_preserves_values_and_gradients(dtype, no
     rhs = 10.0
     constraints = CandidateConstraints(inequality_constraints=((indices, coefficients, rhs),))
     actual = candidate_constraint_violation(candidates, constraints)
-    residual = sum(
-        coefficient * candidates[..., int(q), int(d)]
-        for (q, d), coefficient in zip(indices.tolist(), coefficients, strict=True)
-    ) - rhs
+    residual = (
+        sum(
+            coefficient * candidates[..., int(q), int(d)]
+            for (q, d), coefficient in zip(indices.tolist(), coefficients, strict=True)
+        )
+        - rhs
+    )
     expected = (-residual).relu()
     torch.testing.assert_close(actual, expected)
     actual_grad = torch.autograd.grad(actual.sum(), candidates, retain_graph=True)[0]

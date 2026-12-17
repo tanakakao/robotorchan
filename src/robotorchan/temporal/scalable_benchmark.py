@@ -11,6 +11,7 @@ import torch
 from gpytorch.kernels import GridInterpolationKernel, MaternKernel, ScaleKernel
 from linear_operator.operators import KroneckerProductLinearOperator, ToeplitzLinearOperator
 
+from robotorchan.benchmarks.profiling import _peak_rss_bytes
 from robotorchan.models.standard.multitask import KroneckerMultiTaskGP
 from robotorchan.models.standard.single_task import SingleTaskGP
 from robotorchan.models.temporal.scalable import (
@@ -351,53 +352,6 @@ def benchmark_block_temporal_gp(
                 }
             )
     return results
-
-
-def _peak_rss_bytes() -> int | None:
-    if sys.platform in ("linux", "darwin"):
-        import resource
-
-        rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-        return int(rss * (1024 if sys.platform == "linux" else 1))
-    if sys.platform == "win32":
-        import ctypes
-        from ctypes import wintypes
-
-        class ProcessMemoryCounters(ctypes.Structure):
-            _fields_ = [
-                ("cb", wintypes.DWORD),
-                ("PageFaultCount", wintypes.DWORD),
-                *(
-                    (name, ctypes.c_size_t)
-                    for name in (
-                        "PeakWorkingSetSize",
-                        "WorkingSetSize",
-                        "QuotaPeakPagedPoolUsage",
-                        "QuotaPagedPoolUsage",
-                        "QuotaPeakNonPagedPoolUsage",
-                        "QuotaNonPagedPoolUsage",
-                        "PagefileUsage",
-                        "PeakPagefileUsage",
-                    )
-                ),
-            ]
-
-        kernel = ctypes.WinDLL("kernel32", use_last_error=True)
-        psapi = ctypes.WinDLL("psapi", use_last_error=True)
-        kernel.GetCurrentProcess.restype = wintypes.HANDLE
-        get_memory = psapi.GetProcessMemoryInfo
-        get_memory.argtypes = [
-            wintypes.HANDLE,
-            ctypes.POINTER(ProcessMemoryCounters),
-            wintypes.DWORD,
-        ]
-        get_memory.restype = wintypes.BOOL
-        counters = ProcessMemoryCounters()
-        counters.cb = ctypes.sizeof(counters)
-        if not get_memory(kernel.GetCurrentProcess(), ctypes.byref(counters), counters.cb):
-            raise ctypes.WinError(ctypes.get_last_error())
-        return int(counters.PeakWorkingSetSize)
-    return None
 
 
 def _main() -> None:

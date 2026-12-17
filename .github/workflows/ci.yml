@@ -102,6 +102,16 @@ jobs:
           --ignore=tests/models/high_dimensional/test_fully_bayesian_multi_task_gp.py
           --ignore=tests/models/high_dimensional/test_mixed_fully_bayesian.py
 
+      - name: Record paired numerical performance evidence
+        if: matrix.python-version == '3.11'
+        env:
+          OMP_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+        run: |
+          python benchmarks/ci_validation/quality_constraint_performance.py
+          python benchmarks/ci_validation/quality_kronecker_performance.py
+
   physics-bo-benchmark:
     needs: changes
     if: ${{ needs.changes.outputs.docs-only != 'true' }}
