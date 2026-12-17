@@ -43,7 +43,7 @@ candidates, score = optimize_acqf(
     acquisition, bounds, q=2, optimizer="botorch", num_restarts=5, raw_samples=64
 )
 print(candidates)  # (2, 2): 2候補 × 2変数
-print(score)       # joint q-batch の獲得関数値
+print(score)  # joint q-batch の獲得関数値
 ```
 
 これは既知の評価済み最大値を基準とする例です。観測ノイズが重要な場合は
