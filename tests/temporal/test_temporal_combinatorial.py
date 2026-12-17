@@ -420,5 +420,5 @@ def test_robust_scenario_utility_contract(kind, value, log_worst_case, valid):
     if valid:
         torch.testing.assert_close(acq(query), x.new_tensor([value]))
     else:
-        with pytest.raises(ValueError, match="Expected .*utilit"):
+        with pytest.raises(ValueError, match=r"Expected .*utilit"):
             acq(query)
