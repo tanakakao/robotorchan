@@ -11,6 +11,8 @@ from botorch.models.model import Model
 from botorch.utils.transforms import concatenate_pending_points
 from torch import Tensor
 
+from robotorchan.models.classification.base import _class_entropy
+
 
 class ClassificationAcquisitionModel(Protocol):
     """Prediction surface required by classification acquisitions."""
@@ -67,8 +69,7 @@ def _require_q_one(X: Tensor, name: str) -> None:
 
 
 def _entropy(probabilities: Tensor) -> Tensor:
-    probabilities = probabilities.clamp_min(torch.finfo(probabilities.dtype).tiny)
-    return -torch.special.xlogy(probabilities, probabilities).sum(dim=-1)
+    return _class_entropy(probabilities)
 
 
 class PredictiveEntropy(AcquisitionFunction):
@@ -226,10 +227,8 @@ class qBALD(BALD):
         )
         conditional_joint = selected.prod(dim=-1)
         predictive_joint = conditional_joint.mean(dim=0)
-        predictive_entropy = -torch.special.xlogy(predictive_joint, predictive_joint).sum(dim=-1)
-        conditional_entropy = (
-            -torch.special.xlogy(conditional_joint, conditional_joint).sum(dim=-1).mean(dim=0)
-        )
+        predictive_entropy = _class_entropy(predictive_joint)
+        conditional_entropy = _class_entropy(conditional_joint).mean(dim=0)
         return (predictive_entropy - conditional_entropy).clamp_min(0.0)
 
 

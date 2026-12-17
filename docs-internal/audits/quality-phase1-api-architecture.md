@@ -775,3 +775,22 @@ two half-rate factors, avoiding log(0) and 0 * inf. Test large
 finite costs, underflowing discounts, and zero-utility gradients.
 No change to cost, arrival-delay, or utility semantics; true
 unrepresentable output rates or derivatives are not guaranteed finite.
+
+### Phase 5: classification entropy boundary and exit preparation
+
+Revision `8a79969`, CI 49971908755: all 30 jobs and documentation
+links succeeded; Python 3.12 reported 5749 passes, 19 skips and one
+known conditional Kronecker xfail. The classification entropy audit
+found that xlogy(0, 0) has a finite forward value but can yield NaN
+gradients. Share one internal entropy calculation across the base
+classification mixin, standard binary, multiclass, ordinal models
+and classification acquisitions (including joint qBALD).
+Preserve exact Shannon entropy, use the ordinary derivative for
+positive probabilities and explicitly adopt zero backward at exact
+zero (the mathematical derivative is singular there). This does not
+recover gradients lost in saturated likelihoods or avoid all joint
+label product underflow. No new public API. Test exact zero/positive
+entropy gradients and saturated qBALD against reference values.
+Other direct entropy overrides remain a follow-up audit item.
+Require green CI and document the native Kronecker limitation
+before Phase 5 exit. Performance measurement belongs to Phase 6.

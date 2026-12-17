@@ -20,6 +20,7 @@ from robotorchan.models.base import (
     make_mixed_covar_module,
     normalize_feature_dims,
 )
+from robotorchan.models.classification.base import _class_entropy
 from robotorchan.models.classification.binary.base import BinaryClassificationMixin
 from robotorchan.models.classification.binary.validation import validate_binary_labels
 from robotorchan.models.classification.posterior.probability import (
@@ -236,11 +237,7 @@ class BinarySingleTaskGPClassifier(BinaryClassificationMixin, SingleTaskVariatio
 
         def entropy(values: Tensor) -> Tensor:
             positive = self._positive_probability_from_latent(values, X)
-            # Bernoulli likelihoods can saturate exactly at 0 or 1.
-            # Bound both sides to avoid undefined xlogy gradients at those limits.
-            eps = torch.finfo(positive.dtype).eps
-            safe = positive.clamp(min=eps, max=1.0 - eps)
-            return -torch.special.xlogy(safe, safe) - torch.special.xlogy(1.0 - safe, 1.0 - safe)
+            return _class_entropy(torch.stack((1.0 - positive, positive), dim=-1))
 
         result = self._probability_quadrature(entropy, latent.distribution)
         return result.squeeze(-1) if result.shape[-1:] == (1,) else result
@@ -273,8 +270,7 @@ class BinarySingleTaskGPClassifier(BinaryClassificationMixin, SingleTaskVariatio
     def predictive_entropy(self, X: Tensor, **kwargs: object) -> Tensor:
         """Return Bernoulli predictive entropy for each input point."""
         probabilities = self.predict_proba(X, **kwargs)
-        terms = torch.special.xlogy(probabilities, probabilities)
-        return -terms.sum(dim=-1)
+        return _class_entropy(probabilities)
 
     def predict_class(
         self,

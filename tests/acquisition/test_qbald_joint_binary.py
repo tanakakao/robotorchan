@@ -41,3 +41,19 @@ def test_qbald_rejects_exponential_batch_size() -> None:
     model = BinarySingleTaskGPClassifier(train_x, train_y, inducing_points=2)
     with pytest.raises(ValueError, match="1 <= q <= 8"):
         qBALD(model)(torch.zeros(1, 9, 1, dtype=torch.double))
+
+
+def test_qbald_saturated_joint_probabilities_have_finite_gradient():
+    x = torch.tensor([[0.0], [1.0]], dtype=torch.double)
+    model = BinarySingleTaskGPClassifier(x, x[:, 0], inducing_points=2)
+    candidate = x.reshape(1, 2, 1).clone().requires_grad_()
+
+    def sample(X, **kwargs):
+        positive = torch.stack((X[..., 0], 1.0 - X[..., 0]))
+        return torch.stack((1.0 - positive, positive), dim=-1)
+
+    with patch.object(model, "sample_class_probabilities", side_effect=sample):
+        value = qBALD(model, num_samples=2)(candidate)
+    torch.testing.assert_close(value, candidate.new_tensor([0.6931471805599453]))
+    gradient = torch.autograd.grad(value.sum(), candidate)[0]
+    assert torch.isfinite(gradient).all()

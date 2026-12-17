@@ -12,6 +12,17 @@ from botorch.posteriors import Posterior
 from torch import Tensor
 
 
+def _class_entropy(probabilities: Tensor) -> Tensor:
+    """Shannon entropy with zero contribution and zero backward at exact zeros.
+
+    The derivative at p=0 is singular. Use a zero gradient convention
+    for saturated or structurally absent classes, preserving the ordinary
+    derivative for positive probabilities.
+    """
+    safe = torch.where(probabilities == 0, 1.0, probabilities)
+    return -(probabilities * safe.log()).sum(dim=-1)
+
+
 class ClassificationLikelihoodFamily(StrEnum):
     """Likelihood families exposed by classification models."""
 
@@ -148,9 +159,7 @@ class ClassificationModelMixin(ABC):
             sample_shape=torch.Size([num_samples]),
             **kwargs,
         )
-        tiny = torch.finfo(probabilities.dtype).tiny
-        probabilities = probabilities.clamp_min(tiny)
-        entropy = -torch.special.xlogy(probabilities, probabilities).sum(dim=-1)
+        entropy = _class_entropy(probabilities)
         return entropy.mean(dim=0)
 
     def mutual_information(
@@ -173,17 +182,9 @@ class ClassificationModelMixin(ABC):
             sample_shape=torch.Size([num_samples]),
             **kwargs,
         )
-        tiny = torch.finfo(probabilities.dtype).tiny
-        probabilities = probabilities.clamp_min(tiny)
         mean_probabilities = probabilities.mean(dim=0)
-        predictive = -torch.special.xlogy(
-            mean_probabilities,
-            mean_probabilities,
-        ).sum(dim=-1)
-        conditional = -torch.special.xlogy(
-            probabilities,
-            probabilities,
-        ).sum(dim=-1)
+        predictive = _class_entropy(mean_probabilities)
+        conditional = _class_entropy(probabilities)
         expected = conditional.mean(dim=0)
         return (predictive - expected).clamp_min(0.0)
 
