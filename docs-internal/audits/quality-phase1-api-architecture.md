@@ -633,3 +633,22 @@ kinds and defaults without relaxing any of those contracts; permit only
 this one extension. Make it explicit in MixedKroneckerMultiTaskGP too,
 forwarding unchanged to the parent. No additional posterior algorithm or
 fallback is introduced. The upstream native xfail remains open.
+
+### Phase 5: standard exact and variational GP fit
+
+Revision `03449c6` passed all 30 CI jobs and documentation links.
+BoTorch native SingleTaskGP MLL fitting stays unchanged. Add a seeded
+sampler regression for repeated training coordinates with small known
+observation noise in float32 and float64, including gradients.
+
+SingleTaskVariationalGP previously used TensorDataset on the leading
+axis, which does not represent observations for batched GPs, and called
+backward on the unreduced ELBO. Iterate shuffled indices on axis -2,
+retain the full num_data, and sum independent batch ELBOs. Validate
+integer epochs, batch_size and num_data, finite positive learning rate
+and transformed data. Refuse nonfinite loss/gradient before Adam.step
+and restore caller training modes on failure; do not claim rollback of
+earlier successful updates or a finite post-update guarantee. Cover
+batched and multi-output native SVGP, invalid settings, injected loss
+and gradient failures. No changes to the native exact MLL algorithm,
+variational inference objective, or inducing-point allocation.

@@ -34,3 +34,72 @@ def test_variational_fit_requires_training_targets() -> None:
 
     with pytest.raises(ValueError, match="requires train_Y"):
         model.fit()
+
+
+@pytest.mark.parametrize("layout", ["batched", "multioutput"])
+def test_variational_fit_observation_axis_and_scalar_elbo(layout):
+    x = torch.linspace(0.1, 0.9, 8, dtype=torch.double).unsqueeze(-1)
+    y = torch.sin(x * 3)
+    if layout == "batched":
+        x = torch.stack((x, x))
+        y = torch.stack((y, -y))
+    else:
+        y = torch.cat((y, -y), dim=-1)
+    model = SingleTaskVariationalGP(x, y, inducing_points=4)
+    seen = []
+    handle = model.model.register_forward_pre_hook(lambda module, args: seen.append(args[0].shape))
+    try:
+        model.fit(epochs=2, batch_size=3, lr=0.01)
+    finally:
+        handle.remove()
+    assert seen
+    posterior = model.posterior(x[..., :2, :])
+    assert posterior.mean.shape == y[..., :2, :].shape
+    assert torch.isfinite(posterior.mean).all()
+    assert torch.isfinite(posterior.variance).all()
+    assert all(torch.isfinite(parameter).all() for parameter in model.parameters())
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"epochs": True},
+        {"epochs": 1.5},
+        {"lr": float("nan")},
+        {"lr": float("inf")},
+        {"batch_size": True},
+        {"batch_size": 2.5},
+    ],
+)
+def test_variational_fit_rejects_invalid_settings(kwargs):
+    x = torch.linspace(0.1, 0.9, 6, dtype=torch.double).unsqueeze(-1)
+    model = SingleTaskVariationalGP(x, torch.sin(x), inducing_points=3)
+    with pytest.raises(ValueError):
+        model.fit(**kwargs)
+
+
+@pytest.mark.parametrize("failure", ["loss", "gradient"])
+def test_variational_fit_rejects_nonfinite_step_and_restores_mode(monkeypatch, failure):
+    x = torch.linspace(0.1, 0.9, 6, dtype=torch.double).unsqueeze(-1)
+    model = SingleTaskVariationalGP(x, torch.sin(x), inducing_points=3)
+    model.eval()
+    parameter = next(model.parameters())
+
+    def make_mll(**kwargs):
+        def mll(output, targets):
+            if failure == "loss":
+                return parameter.sum() * float("nan")
+            # The value is finite at zero, but its square-root derivative is not.
+            return (parameter - parameter.detach()).sqrt().sum()
+
+        return mll
+
+    def unexpected_step(*args, **kwargs):
+        pytest.fail("Adam must not step on a nonfinite loss or gradient")
+
+    monkeypatch.setattr(model, "make_mll", make_mll)
+    monkeypatch.setattr(torch.optim.Adam, "step", unexpected_step)
+    with pytest.raises(FloatingPointError, match=f"ELBO {failure}"):
+        model.fit(epochs=1, lr=0.01)
+    assert not model.training
+    assert not model.likelihood.training
