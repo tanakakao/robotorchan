@@ -43,6 +43,7 @@ def main() -> None:
     parser.add_argument("pyproject", type=Path)
     parser.add_argument("--tree", action="store_true")
     parser.add_argument("--runtime-extras", action="store_true")
+    parser.add_argument("--report", type=Path)
     args = parser.parse_args()
     with args.pyproject.open("rb") as stream:
         project = tomllib.load(stream)["project"]
@@ -137,25 +138,26 @@ def main() -> None:
         for name in ("scikit-learn", "networkx", "pandas", "ngboost", "cmaes", "numpyro"):
             optional_versions[name] = version(name)
 
-    print(
-        json.dumps(
-            {
-                "python": sys.version,
-                "platform": platform.platform(),
-                "package": installed.version,
-                "package_path": str(root),
-                "torch": version("torch"),
-                "botorch": version("botorch"),
-                "gpytorch": version("gpytorch"),
-                "extras": sorted(extras),
-                "tree_smoke": args.tree or args.runtime_extras,
-                "runtime_extras_smoke": args.runtime_extras,
-                "optional_versions": optional_versions,
-                "public_packages": list(PUBLIC_PACKAGES),
-            },
-            indent=2,
-        )
+    report = json.dumps(
+        {
+            "python": sys.version,
+            "platform": platform.platform(),
+            "package": installed.version,
+            "package_path": str(root),
+            "torch": version("torch"),
+            "botorch": version("botorch"),
+            "gpytorch": version("gpytorch"),
+            "extras": sorted(extras),
+            "tree_smoke": args.tree or args.runtime_extras,
+            "runtime_extras_smoke": args.runtime_extras,
+            "optional_versions": optional_versions,
+            "public_packages": list(PUBLIC_PACKAGES),
+        },
+        indent=2,
     )
+    if args.report is not None:
+        args.report.write_text(report + "\n", encoding="utf-8")
+    print(report)
 
 
 if __name__ == "__main__":
