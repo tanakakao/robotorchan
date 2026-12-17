@@ -20,7 +20,7 @@ import torch
 from robotorchan.models.standard.single_task import SingleTaskGP
 from robotorchan.models.temporal.state_space import StateSpaceMaternGP
 from robotorchan.temporal.forecast import ForecastResult, joint_forecast
-from robotorchan.temporal.forecast_validation import rolling_forecast_backtest
+from robotorchan.temporal.forecasting.validation import rolling_forecast_backtest
 from robotorchan.temporal.kernels import make_temporal_kernel
 
 METHODS = ("persistence", "seasonal_naive", "ar1", "matern", "locally_periodic", "state_space")

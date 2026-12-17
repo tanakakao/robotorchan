@@ -10,7 +10,7 @@ from robotorchan.models.standard.single_task import SingleTaskGP
 from robotorchan.models.temporal.multivariate_state import MultiOutputStateSpaceMaternGP
 from robotorchan.models.temporal.state_space import StateSpaceMaternGP
 from robotorchan.temporal.forecast import ForecastResult, joint_forecast
-from robotorchan.temporal.forecast_metrics import evaluate_forecast
+from robotorchan.temporal.forecasting.metrics import evaluate_forecast
 from robotorchan.temporal.kernels import make_temporal_kernel
 from robotorchan.temporal.spatiotemporal import make_spatiotemporal_kernel
 
