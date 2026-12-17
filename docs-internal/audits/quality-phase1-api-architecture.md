@@ -559,3 +559,27 @@ Cover real native qLogEI sequential q=2 and injected optimizer success/error
 for each strategy; no new public APIs. Do not map arbitrary input constraints
 into embedding coordinates or claim one-shot support without a dedicated
 mathematical mapping.
+
+### SearchStrategy shared bounds contract and Phase 4 exit gate
+
+Revision `d1515a5` passed Python 3.12 and 3.13 runtime suites and
+27 other CI jobs in total including package and benchmarks (29/30
+successful jobs overall); Python 3.11 stopped at two import-order
+violations. Documentation links passed. Correct the exact import order.
+SearchStrategy now delegates bounds validation to the existing shared
+backend runtime helper, so nonfloating and nonfinite bounds are rejected
+before strategy-specific geometry or optimization. Preserve the defensive
+copy and public shape contract. Tests cover integer, NaN and infinite bounds.
+
+Phase 4 exit: Q05 evidence-based consolidation of fidelity scoring,
+transfer validation, projected acquisitions and bounds validation;
+Q06 representative native combinations across mixed, physics, causal,
+contextual, transfer, joint constraints and embedding pending semantics;
+ALEBO boundary repair with score/coordinate parity. No exhaustive
+Cartesian-product support is claimed. Arbitrary embedded-space mapping
+of public constraints and unsupported one-shot combinations remain
+explicit boundaries. The observed-input Kronecker NaN is tracked under
+Q07 for Phase 5; the conditional xfail is not evidence of a numerical fix.
+Require green CI on the final head, documentation links and mergeability
+before declaring this phase complete. No further abstraction solely for
+uniformity is required.

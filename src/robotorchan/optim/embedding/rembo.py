@@ -14,7 +14,7 @@ from robotorchan.optim.constraints.contracts import (
     CandidateConstraints,
     reject_unmapped_candidate_constraints,
 )
-from robotorchan.optim.embedding._projection import _ProjectedAcquisition, _project_to_original_box
+from robotorchan.optim.embedding._projection import _project_to_original_box, _ProjectedAcquisition
 
 
 class REMBOStrategy(SearchStrategy):
