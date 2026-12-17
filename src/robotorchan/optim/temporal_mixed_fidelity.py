@@ -19,7 +19,6 @@ from robotorchan.temporal.cost import TemporalScenarioCost
 from robotorchan.workflow.cost_budget import CostBudget
 
 
-
 def _sample_fidelity_pool(
     bounds: Tensor,
     *,
@@ -70,13 +69,15 @@ def _best_affordable_batch(
     if not affordable.any():
         return None
     acquisition.X_evaluation_mask = mask
-    utility = acquisition(candidates[affordable])
-    if utility.shape != (int(affordable.sum()),) or not torch.isfinite(utility).all():
+    affordable_candidates = candidates[affordable]
+    utility = acquisition(affordable_candidates)
+    if utility.shape != (len(affordable_candidates),) or not torch.isfinite(utility).all():
         raise ValueError("Expected finite scalar utility per candidate batch")
     expected = expected[affordable]
     scores = torch.where(utility >= 0, utility / expected, utility * expected)
-    index = torch.where(affordable)[0][scores.argmax()]
-    return index, scores.max(), reservation[index]
+    local_index = scores.argmax()
+    index = torch.where(affordable)[0][local_index]
+    return index, scores[local_index], reservation[index]
 
 
 def optimize_temporal_mixed_fidelity(

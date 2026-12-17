@@ -178,6 +178,7 @@ def test_multifidelity_calibration_analytic_posterior():
     assert (moments.covariance_matrix.diagonal() > 0).all()
     assert moments.parameter_covariance.diagonal().sum() > 0
 
+
 def test_physics_mixed_fidelity_model_with_joint_constrained_optimizer():
     from botorch.acquisition.logei import qLogExpectedImprovement
     from botorch.sampling.normal import SobolQMCNormalSampler

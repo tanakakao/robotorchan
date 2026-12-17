@@ -155,6 +155,7 @@ def test_output_fidelity_mixed_context_and_reservation_lifecycle(q):
             **{**kwargs, "variable_space": MixedVariableSpace(bounds, integer_dims=(0,))},
         )
 
+
 @pytest.mark.parametrize(
     "optimizer", [optimize_temporal_mixed_fidelity, optimize_temporal_output_fidelity]
 )
