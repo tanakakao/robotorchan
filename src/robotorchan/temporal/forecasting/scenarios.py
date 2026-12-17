@@ -7,7 +7,7 @@ from botorch.models.model import Model
 from torch import Tensor
 
 from robotorchan.temporal.forecast import ForecastResult
-from robotorchan.temporal.recursive_forecast import recursive_forecast
+from robotorchan.temporal.forecasting.recursive import recursive_forecast
 
 
 def recursive_scenario_forecast(
