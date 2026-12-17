@@ -737,3 +737,23 @@ scenario batches without undefined backward. Test large finite inputs
 and zero gradients. Residual subtraction itself can still overflow
 when inputs and targets have extreme opposite signs. No risk-definition
 change, no clipping of acquisition scores or implicit optimizer fallback.
+
+### Phase 5: optimizer numerical boundaries
+
+Revision `76d851e` passed CI and documentation links.
+Sampling argmax previously accepted NaN and positive infinity. Reject
+them explicitly; negative infinity remains valid log zero utility,
+including deterministic tie selection when all scores are -inf.
+Validate finite candidate pools and fixed coordinates within bounds;
+preserve scalar and per-q fixed values on the continuous path.
+Reject unrepresentable bound widths before native or derivative-free
+search rather than allow overflowing affine coordinates.
+
+Shared constraint evaluation now rejects nonfinite candidate coordinates,
+linear residuals before relu/abs, and overflowing total violation.
+This prevents positive infinite inequality residuals from appearing
+feasible and NaN violations from leaking into strict penalty checks.
+No tolerance change, implicit candidate clipping, score substitution,
+or native backend algorithm change. Regression tests cover sampling
+methods, invalid scores, fixed coordinates, finite bound widths and
+intra/interpoint linear equality/inequality residual overflow.

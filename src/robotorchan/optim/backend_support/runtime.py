@@ -18,6 +18,8 @@ def validate_bounds(bounds: Tensor) -> None:
         raise ValueError("bounds must contain only finite values.")
     if torch.any(bounds[0] >= bounds[1]):
         raise ValueError("Every lower bound must be strictly smaller than its upper bound.")
+    if not torch.isfinite(bounds[1] - bounds[0]).all():
+        raise ValueError("bounds widths must be finite in the supplied dtype.")
 
 
 def make_generator(bounds: Tensor, seed: int | None) -> torch.Generator | None:

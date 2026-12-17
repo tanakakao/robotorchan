@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from numbers import Integral
+
 import torch
 from botorch.acquisition.acquisition import AcquisitionFunction
 from torch import Tensor
@@ -32,10 +34,10 @@ def sample_candidate_batches(
 ) -> Tensor:
     """Draw continuous candidate q-batches using the requested sampling method."""
     validate_bounds(bounds)
-    if q < 1:
-        raise ValueError("q must be at least 1.")
-    if num_samples < 1:
-        raise ValueError("num_samples must be at least 1.")
+    if isinstance(q, bool) or not isinstance(q, Integral) or q < 1:
+        raise ValueError("q must be at least 1 and integer-valued.")
+    if isinstance(num_samples, bool) or not isinstance(num_samples, Integral) or num_samples < 1:
+        raise ValueError("num_samples must be at least 1 and integer-valued.")
     method = method.lower()
     if method == "sobol":
         return _draw_sobol(bounds, num_samples, q, seed)
@@ -60,13 +62,23 @@ def select_best_sampled_batch(
     acq_function: AcquisitionFunction,
     samples: Tensor,
 ) -> tuple[Tensor, Tensor]:
-    """Return the highest-valued candidate batch from precomputed samples."""
+    """Return the highest-valued candidate batch from precomputed samples.
+
+    Negative infinity is valid for zero log utility; NaN and positive
+    infinity are rejected rather than silently winning the argmax.
+    """
+    if samples.ndim != 3 or not samples.numel():
+        raise ValueError("samples must have nonempty shape [num_samples, q, d].")
+    if not samples.is_floating_point() or not torch.isfinite(samples).all():
+        raise ValueError("samples must contain finite floating-point candidates.")
     num_samples = samples.shape[0]
     with torch.no_grad():
         values = acq_function(samples)
     if values.numel() != num_samples:
         raise ValueError("Sampling optimization requires one scalar value per sampled q-batch.")
     scores = values.reshape(num_samples)
+    if torch.isnan(scores).any() or torch.isposinf(scores).any():
+        raise FloatingPointError("Sampling acquisition values contain NaN or positive infinity.")
     selected = scores.argmax()
     return samples[selected], scores[selected]
 
@@ -90,10 +102,10 @@ def optimize_acqf_sampling(
 ) -> tuple[Tensor, Tensor]:
     """Return the best acquisition-valued q-batch from sampled candidates."""
     validate_bounds(bounds)
-    if q < 1:
-        raise ValueError("q must be at least 1.")
-    if num_samples < 1:
-        raise ValueError("num_samples must be at least 1.")
+    if isinstance(q, bool) or not isinstance(q, Integral) or q < 1:
+        raise ValueError("q must be at least 1 and integer-valued.")
+    if isinstance(num_samples, bool) or not isinstance(num_samples, Integral) or num_samples < 1:
+        raise ValueError("num_samples must be at least 1 and integer-valued.")
     method = method.lower()
     if method not in {"random", "sobol"}:
         raise ValueError("method must be either 'random' or 'sobol'.")
@@ -128,7 +140,7 @@ def optimize_acqf_sampling(
         samples = _apply_mixed_sobol_semantics(samples, variable_space)
     elif variable_space is not None:
         samples = _apply_mixed_random_semantics(samples, variable_space, seed)
-    samples = _apply_fixed_features(samples, fixed_features)
+    samples = _apply_fixed_features(samples, fixed_features, bounds)
 
     if candidate_constraints.has_constraints:
         feasible = candidate_is_feasible(samples, candidate_constraints)
@@ -197,13 +209,25 @@ def _apply_mixed_random_semantics(
 def _apply_fixed_features(
     samples: Tensor,
     fixed_features: dict[int, float | Tensor] | None,
+    bounds: Tensor,
 ) -> Tensor:
     if not fixed_features:
         return samples
     for dim, value in fixed_features.items():
+        if isinstance(dim, bool) or not isinstance(dim, Integral):
+            raise ValueError("fixed_features dimensions must be integers.")
         if dim < 0 or dim >= samples.shape[-1]:
             raise ValueError(f"fixed_features dimension {dim} is out of range.")
-        samples[..., dim] = torch.as_tensor(value, dtype=samples.dtype, device=samples.device)
+        resolved = torch.as_tensor(value, dtype=samples.dtype, device=samples.device)
+        if resolved.numel() == 1:
+            resolved = resolved.reshape(())
+        elif resolved.shape != (samples.shape[-2],):
+            raise ValueError("Fixed feature values must be scalar or have shape (q,).")
+        if not torch.isfinite(resolved).all() or (
+            (resolved < bounds[0, dim]) | (resolved > bounds[1, dim])
+        ).any():
+            raise ValueError(f"fixed_features[{dim}] must be finite and within bounds.")
+        samples[..., dim] = resolved
     return samples
 
 

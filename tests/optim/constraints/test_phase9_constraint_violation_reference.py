@@ -1,5 +1,6 @@
 """Phase 9 reference for candidate-space constraint violation arithmetic."""
 
+import pytest
 import torch
 
 from robotorchan.optim import CandidateConstraints
@@ -60,3 +61,23 @@ def test_feasibility_first_ordering_ignores_infeasible_objective_advantage() -> 
     ranks = feasibility_first_ranks(values, violation)
 
     torch.testing.assert_close(ranks, torch.tensor([3.0, 1.0, 4.0, 2.0], dtype=torch.float64))
+
+
+@pytest.mark.parametrize("interpoint", [False, True])
+@pytest.mark.parametrize("equality", [False, True])
+def test_linear_residual_overflow_is_not_feasibility(interpoint, equality):
+    candidates = torch.full((2, 2, 1), 1e30, dtype=torch.float32)
+    indices = torch.tensor([[0, 0], [1, 0]]) if interpoint else torch.tensor([0])
+    coefficients = torch.full((indices.shape[0],), 1e20, dtype=torch.float32)
+    entry = (indices, coefficients, 0.0)
+    kwargs = {"equality_constraints" if equality else "inequality_constraints": (entry,)}
+    constraints = CandidateConstraints(**kwargs)
+    with pytest.raises(FloatingPointError, match="Linear constraint residual"):
+        candidate_is_feasible(candidates, constraints)
+
+
+@pytest.mark.parametrize("invalid", [float("nan"), float("inf"), -float("inf")])
+def test_nonfinite_candidate_never_counts_as_feasible(invalid):
+    candidates = torch.tensor([[invalid]], dtype=torch.double)
+    with pytest.raises(ValueError, match="finite floating-point"):
+        candidate_is_feasible(candidates, None)
