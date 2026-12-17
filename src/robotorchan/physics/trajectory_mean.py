@@ -5,7 +5,7 @@ from collections.abc import Callable
 import torch
 from torch import Tensor, nn
 
-from robotorchan.physics.equation_dynamics import physical_rollout
+from robotorchan.physics.equation_learning.dynamics import physical_rollout
 
 
 class PhysicalTrajectory(nn.Module):

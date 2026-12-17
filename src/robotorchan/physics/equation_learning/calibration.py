@@ -5,7 +5,7 @@ from collections.abc import Callable
 from torch import Tensor
 
 from robotorchan.physics.calibration import GaussianCalibration
-from robotorchan.physics.equation_discovery import EquationLibrary, SparseEquationResult
+from robotorchan.physics.equation_learning.discovery import EquationLibrary, SparseEquationResult
 
 
 def equation_calibration(

@@ -1,7 +1,6 @@
 """Composable physical knowledge for existing probabilistic models."""
 
 from robotorchan.physics.anisotropic import PhysicalAnisotropicKernel
-from robotorchan.physics.assimilation import extended_kalman_filter
 from robotorchan.physics.calibration import (
     CalibrationIdentifiability,
     CalibrationMCMCResult,
@@ -28,6 +27,15 @@ from robotorchan.physics.constrained_gaussian import (
     sample_truncated_gaussian,
 )
 from robotorchan.physics.coordinates import AffinePhysicsCoordinates, make_physics_transforms
+from robotorchan.physics.data_assimilation.ensemble import (
+    EnsembleAssimilationResult,
+    ensemble_assimilation,
+)
+from robotorchan.physics.data_assimilation.extended_kalman import extended_kalman_filter
+from robotorchan.physics.data_assimilation.variational import (
+    VariationalAssimilationResult,
+    variational_assimilation,
+)
 from robotorchan.physics.derivatives import (
     DerivativeConstantMean,
     DerivativeObservationKernel,
@@ -47,18 +55,14 @@ from robotorchan.physics.discrepancy import (
     PhysicalCovarianceKernel,
 )
 from robotorchan.physics.domain_adaptation import physical_domain_kernel
-from robotorchan.physics.ensemble_assimilation import (
-    EnsembleAssimilationResult,
-    ensemble_assimilation,
-)
-from robotorchan.physics.equation_calibration import equation_calibration
-from robotorchan.physics.equation_discovery import (
+from robotorchan.physics.equation_learning.calibration import equation_calibration
+from robotorchan.physics.equation_learning.discovery import (
     EquationLibrary,
     SparseEquationResult,
     fit_sparse_equations,
     polynomial_equation_library,
 )
-from robotorchan.physics.equation_dynamics import (
+from robotorchan.physics.equation_learning.dynamics import (
     EquationValidation,
     equation_rollout,
     fit_trajectory_equations,
@@ -67,7 +71,7 @@ from robotorchan.physics.equation_dynamics import (
     trajectory_derivative_data,
     validate_equations,
 )
-from robotorchan.physics.equation_import import (
+from robotorchan.physics.equation_learning.importing import (
     import_equation_coefficients,
     import_symbolic_expression,
 )
@@ -136,10 +140,6 @@ from robotorchan.physics.symmetry import (
 from robotorchan.physics.trajectory_mean import PhysicalTrajectory
 from robotorchan.physics.trajectory_uncertainty import physical_trajectory_forecast
 from robotorchan.physics.transition import PhysicalTransition
-from robotorchan.physics.variational_assimilation import (
-    VariationalAssimilationResult,
-    variational_assimilation,
-)
 from robotorchan.physics.vector_kernels import CurlFreeRBFKernel, DivergenceFreeRBFKernel
 
 __all__ = [

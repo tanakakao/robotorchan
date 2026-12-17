@@ -67,7 +67,7 @@ extended_kalman_filter は初期平均・共分散と厳密に増加する時刻
 PhysicalLinearDynamics.discretize の離散共分散を利用できる。
 KalmanResult を返し、予測共分散が正則なら既存の kalman_smoother に接続できる。
 平滑化は未来の観測を利用するため逐次予測の評価には使用しない。
-実装: src/robotorchan/physics/assimilation.py
+実装: src/robotorchan/physics/data_assimilation/extended_kalman.py
 
 ensemble_assimilation は同じ状態遷移・観測関数・共分散の契約を使用する。
 ensemble_size=None は等重みの 2*d 点による cubature 方式であり、
@@ -76,7 +76,7 @@ unscented_parameters=(alpha, beta, kappa) を指定すると重み付きUKFと�
 不定性が生じる場合がある。ensemble_size に正整数を指定すると確率的EnKFとなる。
 generator により乱数を制御できる。EnsembleAssimilationResult の
 ensembles は確率的方式でのみ返される。いずれも微分不要の推定処理である。
-実装: src/robotorchan/physics/ensemble_assimilation.py
+実装: src/robotorchan/physics/data_assimilation/ensemble.py
 
 多峰性や非ガウス観測には既存の bootstrap_particle_filter を使用できる。
 初期粒子は最初の観測時刻の事前分布から生成する。
@@ -98,7 +98,7 @@ process_covariance に正定値の離散共分散 (d,d) を指定すると弱拘
 弱拘束方式の optimization.mode は点優先で平坦化した全状態、
 強拘束方式では初期状態である。最適化の収束診断を確認する。
 事後共分散を直接返す機能ではなく、窓全体を使用する非因果的な状態推定である。
-実装: src/robotorchan/physics/variational_assimilation.py
+実装: src/robotorchan/physics/data_assimilation/variational.py
 
 ## 7. 残差の逐次更新と設備間適応
 

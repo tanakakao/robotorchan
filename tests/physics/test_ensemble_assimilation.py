@@ -1,8 +1,8 @@
 import pytest
 import torch
 
-from robotorchan.physics.assimilation import extended_kalman_filter
-from robotorchan.physics.ensemble_assimilation import ensemble_assimilation
+from robotorchan.physics.data_assimilation.ensemble import ensemble_assimilation
+from robotorchan.physics.data_assimilation.extended_kalman import extended_kalman_filter
 
 
 @pytest.mark.parametrize("parameters", [None, (1.0, 2.0, 0.0), (0.5, 2.0, 0.0)])

@@ -1,6 +1,6 @@
 import torch
 
-from robotorchan.physics.assimilation import extended_kalman_filter
+from robotorchan.physics.data_assimilation.extended_kalman import extended_kalman_filter
 from robotorchan.temporal.kalman import kalman_smoother
 
 

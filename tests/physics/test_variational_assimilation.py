@@ -1,6 +1,6 @@
 import torch
 
-from robotorchan.physics.variational_assimilation import variational_assimilation
+from robotorchan.physics.data_assimilation.variational import variational_assimilation
 from robotorchan.temporal.particle_filter import bootstrap_particle_filter
 
 
