@@ -937,3 +937,57 @@ speed thresholds. Use the existing Python 3.11 CI job for the
 two bounded workloads and prior constraint microbenchmark;
 no separate job or production model changes. No actual package
 timing or memory result is claimed until the workflow executes.
+
+### Phase 6: CI performance evidence and exact qBALD enumeration
+
+Revision `615770e`, CI 49983153464: 30/30 jobs passed; Python 3.11
+5766 passed, 21 skipped (including CUDA tests), one known xfail.
+Documentation links passed. Actual package inter-point residual
+benchmark (PyTorch 2.15.0+cpu, one thread, float64, 25 repetitions)
+confirmed median speedups of 2.60x, 1.76x, 5.34x, and 2.45x in
+the four original workload strata respectively.
+
+Kronecker isolated CPU comparison, same seeded model construction
+and fit budget, q=4, 32 Sobol samples, five warm repetitions:
+
+| n | Tasks | Mode | Fit ms | Warm prediction ms | Warm sampling ms | Peak RSS bytes |
+|---:|---:|---|---:|---:|---:|---:|
+|16|2|native|218.693|2.853|1.543|548818944|
+|16|2|exact|194.298|1.331|0.184|544886784|
+|64|4|native|250.953|3.086|2.751|565153792|
+|64|4|exact|251.013|1.579|0.215|552169472|
+
+Maximum absolute mean differences: 4.66e-15 and 1.19e-13;
+maximum marginal variance differences: 2.4563e-3 and 2.2918e-4.
+These are small-workload measurements, not a universal performance
+ordering. Variance discrepancy needs an independent diagnostic;
+do not assert native variance parity or switch the default.
+RSS is the whole process high-water mark, not posterior allocation.
+
+Next measured hotspot: qBALD exact conditional joint probabilities.
+Replace the expanded gather and product over label tuples by successive
+outer products. Keep the same enumeration order, conditional label
+independence assumption, posterior Monte Carlo samples, entropy
+formula, pending points, and C**q <= 256 cap. The largest forward
+gather tensor had q times as many elements as the final joint
+tensor. Partial products are still retained by autograd; this
+does not measure total peak memory or make enumeration polynomial.
+
+Local tensor-only paired measurement (PyTorch 2.10.0+cpu, Linux
+x86_64, float64, one thread, seed 17, 32 samples, 3 warmups and
+15 alternating repetitions):
+
+| Batch | q | Classes | Reference median ms | New median ms |
+|---:|---:|---:|---:|---:|
+|64|8|2|19.79483|1.73291|
+|256|4|3|10.27449|1.83466|
+|16|2|2|0.07116|0.02299|
+|64|1|2|0.03511|0.00328|
+|64|4|4|9.88006|0.85397|
+
+All five outputs agree within torch.testing.assert_close tolerances.
+This measures enumeration only, not model posterior sampling or full
+qBALD latency. Add actual-package paired benchmark to the existing
+CI measurement step, and forward/gradient parity tests across binary,
+multiclass, q=1 and maximum enumeration size, float32/64 and multiple
+leading batch dimensions. No new public API.
