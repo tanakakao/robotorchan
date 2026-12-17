@@ -83,6 +83,7 @@ class MultiTaskGP(FittableExactGPModelMixin, BoTorchMultiTaskGP):
             train_X=raw_train_X,
             train_Y=raw_train_Y,
             train_Yvar=raw_train_Yvar,
+            owned_snapshot=True,
         )
 
 
@@ -211,6 +212,7 @@ class KroneckerMultiTaskGP(FittableExactGPModelMixin, BoTorchKroneckerMultiTaskG
             train_X=raw_train_X,
             train_Y=raw_train_Y,
             train_Yvar=None,
+            owned_snapshot=True,
         )
 
     def posterior(

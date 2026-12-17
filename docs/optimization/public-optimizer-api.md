@@ -10,6 +10,30 @@ backend 固有の制御は `optimizer_options`、BoTorch と意味が同じ共�
 
 Mixed GA とベクトル値 NSGA-II は `robotorchan.optim.backends` の専用 API です。通常の scalar continuous 呼び出しと同一視しません。追加の runtime 依存が必要なのはこの集合では CMA-ES のみで、`cmaes` extra を導入してください。
 
+## Random・Sobol の大規模候補評価
+
+候補集合が大きい場合、`optimizer_options={"batch_limit": 128}` で獲得関数を
+最大128組ずつ評価できます。q-batch 内の点は分割せず、全候補の最大値を選択します。
+
+```python
+candidate, value = optimize_acqf(
+    acquisition,
+    bounds,
+    q=2,
+    optimizer="sobol",
+    raw_samples=4096,
+    optimizer_options={"batch_limit": 128},
+    seed=17,
+)
+```
+
+既定値は `None`（一括評価）です。候補集合の生成・制約判定は従来の一括処理で、
+この指定は獲得関数の評価時の中間Tensorを抑えるためのものです。
+外側の候補バッチ間で独立したスコアを返す獲得関数に使用してください。
+乱数を呼び出しごとに生成する獲得関数やバッチ依存の獲得関数では、
+分割の有無によりスコアが変わる可能性があります。
+backendの直接呼び出しでは `batch_limit=128` を指定できます。
+
 ## 構造化変数空間
 
 通常の bounds、q、制約、fixed features と併せて `MixedVariableSpace` で整数・カテゴリを宣言できます。連続変数は暗黙です。

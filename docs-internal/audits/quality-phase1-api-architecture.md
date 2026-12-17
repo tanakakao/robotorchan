@@ -836,3 +836,445 @@ across all model/acquisition combinations or dtype/device settings.
 Phase 6 owns performance and memory measurements, including native
 versus exact Kronecker tradeoffs. Require final green CI and no
 conflict before closing Phase 5 with this known upstream limitation.
+
+## Phase 6 — performance and memory (Q08)
+
+Phase 5 merged as `2a5f37e`; final CI 49976388872 passed 30/30,
+5756 tests per Python version, 19 skips and one known Kronecker xfail.
+
+Scope: (6.1) measurement inventory and paired baselines; (6.2) fit,
+posterior and cache; (6.3) acquisition and MC batch evaluation;
+(6.4) optimizer and constraint cost; (6.5) memory and dtype;
+(6.6) import, factory and Study overhead; (6.7) final evidence and
+regression review. Work on measured bottlenecks in any order; reuse
+existing profiler, optimization/acquisition benchmark and isolated
+temporal RSS measurement where appropriate. Python tracemalloc peak
+does not measure native tensor allocation; do not treat it as RSS.
+Record device, dtype, versions, thread count, seed, warmup, repetitions,
+problem size, numerical agreement and timing distribution. No fixed
+wall-clock CI threshold or broad cache/approximation changes without
+evidence. Compare native versus exact Kronecker on noncoincident
+inputs; keep the known coincident native defect separate from speed.
+
+First measured hotspot: inter-point linear residual coordinate gather.
+Replace Python per-term indexing, device-to-host list and stack by
+flattened coordinate index_select, validating both index axes first.
+Preserve duplicates, dtype, arbitrary leading batches, noncontiguous
+inputs and gradients. The flatten may copy noncontiguous inputs;
+speedup is not guaranteed for every layout or device.
+
+Local tensor-only paired microbenchmark, Linux x86_64, PyTorch
+2.10.0+cpu, float64, one thread, q=8, d=32, seed 17,
+4 warmups, 25 alternating repetitions, numerical parity:
+
+| Population | Terms | Reference median ms | New median ms |
+|---:|---:|---:|---:|
+| 4096 | 128 | 3.197 | 1.557 |
+| 4096 | 16 | 0.317 | 0.229 |
+| 128 | 128 | 0.322 | 0.077 |
+| 4096 | 512 | 24.859 | 14.088 |
+
+These timings measure the arithmetic/gather kernel (including new
+index checks), not end-to-end optimization, memory savings or package
+runtime. BoTorch and GPyTorch are unavailable locally. Add a standalone
+paired benchmark using the actual package residual implementation
+and correctness tests; run package CI before accepting the change.
+Reproduce with `python benchmarks/ci_validation/quality_constraint_performance.py`.
+
+### Phase 6: measurement correctness and initial CI follow-up
+
+Revision `2576409`, CI 49979043478: Python 3.12/3.13 and 27 other
+jobs passed; Python 3.11 stopped at six Ruff B023 diagnostics in
+the paired benchmark's loop-local functions. Bind the workload
+arguments explicitly. Documentation links passed.
+
+The existing acquisition and optimizer benchmarks timed asynchronous
+CUDA launches before synchronization. Synchronize the input CUDA
+device immediately before and after the timed work; keep CPU behavior
+and metric schemas unchanged. This is single-device CUDA timing, not
+multi-device synchronization. GPU tests are conditional on CUDA
+availability; no GPU performance figures are claimed. Reuse the final
+constraint violation for feasibility instead of evaluating user
+constraint functions twice in benchmark reporting (outside optimizer
+timing). Test the exact invocation count and unchanged report.
+
+Additional local CPU tensor-only screening of intra-point advanced
+indexing versus index_select (PyTorch 2.10.0+cpu, float64, one thread,
+q=8, d=32, seed 17, 4 warmups, 25 alternating repetitions):
+
+| Population | Terms | Advanced indexing median ms | index_select median ms |
+|---:|---:|---:|---:|
+| 4096 | 16 | 3.3632 | 2.6745 |
+| 4096 | 32 | 7.1999 | 8.3145 |
+| 128 | 16 | 0.0522 | 0.0331 |
+| 4096 | 4 | 0.7609 | 0.3624 |
+
+Identical outputs in all four cases. Mixed timing results do not justify
+an unconditional intra-point change. Retain the existing implementation.
+This screening does not measure full optimizer runtime or peak RSS.
+
+### Phase 6: GP posterior comparison and format follow-up
+
+Revision `a33625b`, CI 49981148786: 29/30 jobs passed, Python 3.11
+lint passed but stopped at one formatter-only difference in the
+constraint gradient reference test. Apply exact formatter output;
+documentation links passed.
+
+Move the existing cross-platform whole-process peak RSS helper from
+the temporal benchmark module into the existing profiling module.
+Preserve temporal usage and distinguish it from tracemalloc.
+Add isolated native/exact Kronecker posterior performance evidence
+with identical seeded data, initialization, fit iteration budget,
+rank, dtype and query shapes. Noncoincident random 2D queries keep
+the known native coincident-input limitation separate. Record
+construction/fit, cold and repeated warm prediction and sampling,
+finite shape checks, peak process RSS, and paired posterior mean
+and variance differences. Different posterior sampling
+representations do not imply identical seeded draws. RSS includes
+imports and fitting; not isolated tensor memory or per-call RSS.
+Report timing and numerical differences rather than impose noisy
+speed thresholds. Use the existing Python 3.11 CI job for the
+two bounded workloads and prior constraint microbenchmark;
+no separate job or production model changes. No actual package
+timing or memory result is claimed until the workflow executes.
+
+### Phase 6: CI performance evidence and exact qBALD enumeration
+
+Revision `615770e`, CI 49983153464: 30/30 jobs passed; Python 3.11
+5766 passed, 21 skipped (including CUDA tests), one known xfail.
+Documentation links passed. Actual package inter-point residual
+benchmark (PyTorch 2.15.0+cpu, one thread, float64, 25 repetitions)
+confirmed median speedups of 2.60x, 1.76x, 5.34x, and 2.45x in
+the four original workload strata respectively.
+
+Kronecker isolated CPU comparison, same seeded model construction
+and fit budget, q=4, 32 Sobol samples, five warm repetitions:
+
+| n | Tasks | Mode | Fit ms | Warm prediction ms | Warm sampling ms | Peak RSS bytes |
+|---:|---:|---|---:|---:|---:|---:|
+|16|2|native|218.693|2.853|1.543|548818944|
+|16|2|exact|194.298|1.331|0.184|544886784|
+|64|4|native|250.953|3.086|2.751|565153792|
+|64|4|exact|251.013|1.579|0.215|552169472|
+
+Maximum absolute mean differences: 4.66e-15 and 1.19e-13;
+maximum marginal variance differences: 2.4563e-3 and 2.2918e-4.
+These are small-workload measurements, not a universal performance
+ordering. Variance discrepancy needs an independent diagnostic;
+do not assert native variance parity or switch the default.
+RSS is the whole process high-water mark, not posterior allocation.
+
+Next measured hotspot: qBALD exact conditional joint probabilities.
+Replace the expanded gather and product over label tuples by successive
+outer products. Keep the same enumeration order, conditional label
+independence assumption, posterior Monte Carlo samples, entropy
+formula, pending points, and C**q <= 256 cap. The largest forward
+gather tensor had q times as many elements as the final joint
+tensor. Partial products are still retained by autograd; this
+does not measure total peak memory or make enumeration polynomial.
+
+Local tensor-only paired measurement (PyTorch 2.10.0+cpu, Linux
+x86_64, float64, one thread, seed 17, 32 samples, 3 warmups and
+15 alternating repetitions):
+
+| Batch | q | Classes | Reference median ms | New median ms |
+|---:|---:|---:|---:|---:|
+|64|8|2|19.79483|1.73291|
+|256|4|3|10.27449|1.83466|
+|16|2|2|0.07116|0.02299|
+|64|1|2|0.03511|0.00328|
+|64|4|4|9.88006|0.85397|
+
+All five outputs agree within torch.testing.assert_close tolerances.
+This measures enumeration only, not model posterior sampling or full
+qBALD latency. Add actual-package paired benchmark to the existing
+CI measurement step, and forward/gradient parity tests across binary,
+multiclass, q=1 and maximum enumeration size, float32/64 and multiple
+leading batch dimensions. No new public API.
+
+### Phase 6: redundant constructor snapshot copies
+
+Revision `197e8a0`, CI 49985411188: all 30 jobs and documentation
+links passed. Python 3.11: 5774 passed, 21 skipped, one known xfail.
+qBALD actual-package paired CI enumeration timings (ms, reference
+versus current, in the original workload order): 23.845/3.238,
+7.720/1.344, 0.05386/0.02199, 0.03151/0.003305, 5.969/0.642.
+This confirms speedups of 2.45x to 9.53x for enumeration, not the
+entire acquisition evaluation.
+
+The standard GP wrappers preserve original inputs by cloning before
+upstream initialization; RawDataMixin then clones those already
+independent tensors again. Preserve the first pre-transform snapshot,
+transfer ownership at buffer registration only for explicitly audited
+constructor-local detached clones. Keep default defensive copying for
+arbitrary callers. Apply to standard exact/mixed/multitask/Kronecker,
+variational, pairwise, latent Kronecker and binary GP/DeepGP label
+snapshots. No change to model fitting, transforms, native train data,
+buffer persistence, dtype/device behavior or public constructor API.
+Other specialized wrappers remain on default defensive copy until
+their ownership is audited.
+
+Local PyTorch 2.10.0+cpu, one thread, float64, three warmups and
+15 alternating repetitions, two input tensors (n,d) and (n,1),
+copy-only median timings:
+
+| n | d | Two copies ms | One copy ms | Avoided copy bytes |
+|---:|---:|---:|---:|---:|
+|4096|32|0.0561|0.0279|1081344|
+|65536|32|5.7600|4.0426|17301504|
+|262144|32|37.9523|18.7954|69206016|
+
+The avoided payload is one full temporary snapshot, not a measured
+peak RSS reduction or persistent model memory reduction. Constructor
+wall time may be dominated by native fitting or transforms.
+Regression covers direct buffer identity, replacement, isolation
+from source mutation and transformed standard model provenance.
+Full package verification remains CI-dependent.
+
+### Phase 6: mixed input transform and cold import screening
+
+Revision `0eecc7b`, CI 49989516895: 30/30 jobs passed; Python 3.11
+5778 passed, 21 skipped, one known xfail. Documentation links passed.
+Raw constructor snapshot provenance and existing conditioning/fantasy
+contracts passed. The private owned-snapshot option does not change
+the default defensive copy behavior.
+
+Mixed-domain one-hot encoding previously sliced every continuous
+feature individually and concatenated all columns. Group adjacent
+continuous features in one slice while preserving raw-column order,
+declared category order, strict unknown-category checks and gradients.
+This benefits models using the common one-hot transform, not the
+native categorical-kernel path. No caches or new constructor options.
+Local screening of equivalent tensor operations, PyTorch 2.10.0+cpu,
+float64, one thread, seed 17, 3 warmups, 15 alternating repetitions:
+
+| n | d | categorical columns | Old ms | Grouped ms |
+|---:|---:|---:|---:|---:|
+|4096|64|3|0.9252|0.3790|
+|128|512|3|1.5896|0.0954|
+|4096|8|3|0.2522|0.2296|
+|128|32|32|0.4932|0.4586|
+
+Outputs were bitwise equal. This screening measures slicing,
+encoding, validation and concatenation, not end-to-end model
+latency. The actual-package benchmark retains vocabulary handling.
+Six regression cases cover unsorted, boundary/adjacent, all-category
+layouts, multiple leading dimensions, noncontiguous tensors,
+declared unobserved codes, unseen categories and input gradients.
+
+Start 6.6 with isolated cold import screening for torch, BoTorch,
+root robotorchan and five public subpackages. Record import wall
+time, module count and Linux/macOS process peak RSS without importing
+extra benchmark modules inside the timed worker. One process per
+module is screening only, not a repeatable speed ranking; repeat
+relevant strata before optimizing package imports. Add to existing
+CI evidence step; no new workflow job or runtime dependency.
+
+### Phase 6: scalar Gaussian density and lint follow-up
+
+Revision `647fc97`, CI 49993508123: 29/30 jobs passed; Python 3.11
+stopped at two RUF024 lint diagnostics for mutable list values in
+dict.fromkeys. Replace both by immutable tuples, retaining the same
+categorical vocabulary. Documentation links passed. The new CI
+one-hot and cold import measurements were not reached.
+
+For particle information gain at q=1, evaluate the normal log
+density directly using the existing Cholesky factor and draws.
+Keep positive-definiteness validation, hypothesis masks, weights,
+group handling, conditional entropy and sampling unchanged.
+The multivariate path remains unchanged for q>1. This is the same
+Gaussian density, not a change to the Monte Carlo estimator.
+Local CPU tensor-only measurement of the density operation with
+PyTorch 2.10.0+cpu, float64, one thread, seed 17, four warmups,
+15 alternating repetitions, torch.testing.assert_close parity:
+
+| Batch | Hypotheses | Draws | MVN median ms | Scalar median ms |
+|---:|---:|---:|---:|---:|
+|16|8|32|0.40055|0.08449|
+|16|32|64|25.27449|13.55666|
+|4|64|64|22.57792|14.34972|
+|1|4|16|0.17225|0.02967|
+
+Speedup measures log-density evaluation only, not acquisition or
+GP prediction. Pairwise hypothesis complexity remains quadratic.
+Add float32/64 and multiple leading batch gradient/value parity
+tests and actual-package paired benchmark in existing CI step.
+No change to public API, no peak memory claim.
+
+### Phase 6: verified one-hot and scalar density results; factory overhead
+
+Revision `45f2441`, CI 49995762241: 30/30 jobs passed; 5788
+passed, 21 skipped, one known xfail on Python 3.11; docs passed.
+Actual-package one-hot medians (old/new ms): 1.2592/0.5459,
+1.8101/0.1562, 0.3778/0.3847, 0.8046/0.8156. High-dimensional
+benefits confirmed; small/all-category workloads roughly unchanged.
+Scalar Gaussian density medians (old/new ms): 0.4578/0.1040,
+36.4884/23.3006, 33.6854/23.3873, 0.2525/0.03959.
+These are component-level timings, not whole acquisition/model speed.
+
+Cold import screening (one fresh process per module):
+
+| Module | Seconds | Loaded modules | Process peak RSS bytes |
+|---|---:|---:|---:|
+|torch|1.0652|1145|300961792|
+|botorch|1.1877|1366|321019904|
+|robotorchan|0.0314|143|16764928|
+|robotorchan.models|2.3417|2899|459423744|
+|robotorchan.acquisition|2.3315|3055|463495168|
+|robotorchan.optim|2.3966|3155|466096128|
+|robotorchan.study|2.4888|3172|466563072|
+|robotorchan.workflow|2.3581|3164|466501632|
+
+Avoid broad lazy-import refactoring based on one measurement per
+module. Built-in constructor inventories were rebuilt on every
+name lookup, scanning public model exports and acquisition modules.
+Cache the existing private discovery result lazily for the process
+lifetime; retain original constructors, registry completeness
+validation at first discovery and separate builder resolution.
+No instance caching, no caching of fit results or arbitrary custom
+callables. Built-in registry/export mutation after discovery is
+not a supported registration interface; tests clear private caches
+when checking discovery. Add paired warm-import discovery/lookup
+benchmark and cache-hit regression tests. Study also avoids
+rebuilding a Tensor per returned candidate solely to check integer
+coordinates: the already converted Python float is checked directly.
+The existing domain and feasibility validations remain in place.
+No new public API or claimed end-to-end speedup before measurement.
+
+### Phase 6: sampling result storage and opt-in acquisition batching
+
+Revision `4fcf1c1`, CI 49998380702: 29/30 jobs passed; Python 3.11
+lint passed and stopped at a formatter-only assertion layout in
+test_model_factory. Apply exact formatter output. Docs links passed.
+Factory benchmark was not reached.
+
+Sampling best-candidate and score scalar indexing retained backing
+storage of the whole candidate and score tensors. Local CPU check
+(PyTorch 2.10.0+cpu, float64, 65536 x 4 x 32) measured storage sizes:
+selected candidate view 67108864 bytes vs cloned result 1024 bytes;
+score view 524288 bytes vs cloned scalar 8 bytes. These are backing
+storage sizes, not measured RSS or peak memory. Clone only the
+selected batch and score; values, first-index tie breaking and
+negative-infinity handling remain unchanged.
+
+Add optional batch_limit to the existing random/Sobol backend and
+shared selection helper, forwarded via existing optimizer_options.
+Default remains a single acquisition call. Split the outer
+candidate axis only, preserve all q points and the seeded candidate
+pool, check score count per chunk and all scores for nonfinite
+values before selecting the global argmax. This bounds per-call
+acquisition intermediate size, not the full pool or constraint
+screening memory. Stochastic/batch-dependent acquisitions may
+change values under splitting, so it is opt-in. No automatic
+chunking, no new backend or class. Tests cover storage independence,
+seeded joint q-batch and fixed features, tail chunks, first -inf tie,
+invalid limits and invalid scores in later chunks.
+
+### Phase 6: sampling formatter follow-up and end-to-end evidence
+
+Revision `a569a82`, CI 50000415697: 29/30 jobs passed, Python 3.11
+lint succeeded and formatting stopped at one split call in the
+negative-infinity tie regression test. Apply the exact formatter
+output. Docs links passed; factory performance evidence was not
+reached. Python 3.12/3.13 test jobs passed.
+
+Verify optional outer-batch splitting with a real SingleTaskGP
+and native qLogExpectedImprovement, fixed Sobol QMC base samples,
+q=2 and uneven chunks. Compare all scores, selected maximum and
+re-evaluation of the returned candidate. Do not generalize parity
+to batch-dependent or resampling acquisitions.
+
+Add an isolated full versus chunked end-to-end CPU benchmark:
+128 training rows, four features, q=4, 4096 Sobol candidate
+batches, 64 MC samples, fixed seeds, same three-iteration fit
+budget and three proposal repetitions; full evaluation versus
+batch_limit=128. Measure wall time including candidate generation
+and evaluation, final candidate/score storage sizes, whole-process
+peak RSS before and after proposals, and numerical differences.
+The RSS high-water mark includes imports, fit and all repeats;
+it is not a per-call allocation measurement. The paired comparison
+is diagnostic, without wall-clock or RSS pass/fail thresholds.
+No actual package results are asserted until the workflow runs.
+
+Remaining completion gate: successful CI and documentation links,
+factory and sampling benchmark evidence, review of known native
+Kronecker variance discrepancy and bounded performance conclusions.
+No broad new model classes, cache schemes, or automatic approximate
+optimization are required for this quality phase.
+
+### Phase 6: final evidence and completion assessment
+
+Revision `d0cfe2b`: CI 50002445455 completed successfully (30/30
+jobs); documentation links 50002445491 passed. Python 3.11:
+5800 passed, 21 skipped, one existing xfail. Ruff lint and
+format passed (2105 files). No new unexpected failures.
+
+Factory warm-import name lookup, 25 repetitions of 100 lookups
+each, median seconds per lookup:
+
+| Constructor | Uncached discovery | Cached resolution |
+|---|---:|---:|
+|SingleTaskGP|7.758549e-5|7.621e-8|
+|qLogExpectedImprovement|1.7103741e-4|5.448e-8|
+
+These are constructor-resolution measurements only. The first
+discovery still validates registry coverage, and cached lookup does
+not cache model instances, fits, or acquisitions.
+
+End-to-end sampling benchmark (same 128-row scalar GP, four
+features, q=4, 4096 Sobol batches, 64 fixed MC samples, float64,
+CPU one thread, seed 17, three proposal repetitions):
+
+| Measurement | Full | batch_limit=128 |
+|---|---:|---:|
+|Median proposal ms|87.469597|79.784014|
+|Fit ms|194.063248|189.831256|
+|Peak RSS before proposal bytes|534749184|534614016|
+|Peak RSS after proposal bytes|692117504|540512256|
+|Returned candidate storage bytes|128|128|
+|Returned scalar score storage bytes|8|8|
+|Selected score|-2.0860045018976567|-2.0860045018976567|
+
+Maximum absolute candidate difference and absolute score difference
+were both zero. Whole-process peak RSS was 21.9% lower
+(151605248 bytes, approximately 144.6 MiB) and the median proposal
+time was 8.8% lower on this workload. This is not a per-call memory
+measurement or guarantee for other workloads. Default one-call
+behavior remains unchanged; chunking is opt-in.
+
+Kronecker native/exact variance differences were reproduced:
+0.002456282848500191 (16 rows, 2 tasks) and
+0.0002291764276280972 (64 rows, 4 tasks). Mean discrepancies
+were at most 8.45e-14. Independent dense conditioning tests
+for exact mode (including mixed and observed locations) passed
+in the same CI. The measured native variance discrepancy is not
+a new Phase 6 regression, and its mechanism has not been
+isolated. Do not assert parity or switch the default. The
+existing upstream coincident-location gradient xfail remains
+documented separately. Larger-scale mode ranking, upstream
+diagnosis and GPU performance measurements are follow-up
+research, not completed verification.
+
+| Scope | Assessment |
+|---|---|
+|6.1 Measurement infrastructure|Paired timings, CPU process RSS, benchmark synchronization and evidence recorded|
+|6.2 GP fit/posterior/cache|Raw snapshot ownership fixed; bounded native/exact comparison; no speculative GP cache|
+|6.3 Acquisition and MC|Exact qBALD enumeration and scalar Gaussian density accelerated; numerical and gradient regression|
+|6.4 Optimizer and constraints|Vectorized inter-point evaluation, single feasibility calculation, optional outer-batch splitting|
+|6.5 Memory and dtype|Owned snapshots, independent selected result storage, isolated end-to-end RSS measurement|
+|6.6 Import, Factory, Study|Cold import screening, cached built-in constructor discovery, reduced Study conversion overhead|
+|6.7 Regression and conclusion|All 30 CI jobs passed, numerical references and measured limitations recorded|
+
+Phase 6 implementation and bounded verification are complete at
+`d0cfe2b`. Completion means the targeted measured improvements
+and regression gate are satisfied, not that every algorithm or
+hardware configuration is exhaustively optimized. Remaining
+limitations: CPU-only measured results; CUDA timing tests skipped
+on CPU runner; native Kronecker discrepancy and xfail; isolated
+small-workload GP performance; no unconditional equivalence
+for stochastic or cross-batch acquisitions; cold import screening
+is not a statistically robust ranking. No changes to default
+native posterior, model training algorithms or default sampling
+evaluation. Keep follow-up research distinct from Phase 7
+usability/documentation work. This conclusion is documentation-only
+and requires the final revision documentation checks before merge.

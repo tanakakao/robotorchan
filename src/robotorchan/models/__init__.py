@@ -1,6 +1,7 @@
 """Surrogate-model extensions and BoTorch-compatible wrappers."""
 
 from collections.abc import Callable
+from functools import cache
 from importlib import import_module
 from typing import Any, TypeVar, overload
 
@@ -373,6 +374,7 @@ __all__ = [
 T = TypeVar("T")
 
 
+@cache
 def _factory_constructors() -> dict[str, type]:
     # Discovery belongs at the public facade, not in implementation modules.
     return public_constructors(

@@ -140,3 +140,55 @@ def test_normalize_feature_dims_accepts_integer_tensors():
     assert normalize_feature_dims([torch.tensor(-1, dtype=torch.int32)], 4) == (3,)
     with pytest.raises(ValueError, match="duplicate"):
         normalize_feature_dims(torch.tensor([-1, 3]), 4)
+
+
+def test_owned_raw_snapshot_is_registered_without_second_copy():
+    model = DummyRawModel()
+    source = torch.rand(4, 2, requires_grad=True)
+    snapshot = source.detach().clone()
+    model._store_raw_tensor("train_X", snapshot, owned_snapshot=True)
+    assert model.raw_data["train_X"] is snapshot
+    assert not snapshot.requires_grad
+    with torch.no_grad():
+        source.add_(1)
+    assert not torch.equal(source, model.raw_data["train_X"])
+    assert "_raw_train_X" not in model.state_dict()
+    replacement = source.detach().clone()
+    model._store_raw_tensor("train_X", replacement, owned_snapshot=True)
+    assert model.raw_data_names == ("train_X",)
+    assert model.raw_data["train_X"] is replacement
+
+
+@pytest.mark.parametrize("dtype", [torch.float32, torch.float64])
+@pytest.mark.parametrize("cat_dims", [(5, 1), (0, 3, 6), tuple(range(7))])
+def test_one_hot_contiguous_slices_preserve_encoding_and_gradients(dtype, cat_dims):
+    generator = torch.Generator().manual_seed(17)
+    x = torch.rand(2, 7, 4, generator=generator, dtype=dtype).transpose(-1, -2)
+    for dim in cat_dims:
+        x[..., dim] = torch.randint(0, 2, x.shape[:-1], generator=generator).to(dtype)
+    x.requires_grad_()
+    transform = CategoricalOneHotInputTransform(
+        x.detach(), cat_dims, categorical_values=dict.fromkeys(cat_dims, (0, 1, 3))
+    )
+    expected_parts = []
+    for dim in range(7):
+        column = x[..., dim : dim + 1]
+        if dim in cat_dims:
+            expected_parts.append((column == x.new_tensor([0, 1, 3])).to(dtype))
+        else:
+            expected_parts.append(column)
+    expected = torch.cat(expected_parts, dim=-1)
+    actual = transform.transform(x)
+    torch.testing.assert_close(actual, expected, rtol=0, atol=0)
+    assert actual.shape[-1] == transform.encoded_input_dim
+    if len(cat_dims) == 7:
+        assert not actual.requires_grad
+    else:
+        weights = torch.randn(actual.shape, generator=generator, dtype=dtype)
+        actual_grad = torch.autograd.grad((actual * weights).sum(), x)[0]
+        expected_grad = torch.autograd.grad((expected * weights).sum(), x)[0]
+        torch.testing.assert_close(actual_grad, expected_grad, rtol=0, atol=0)
+    invalid = x.detach().clone()
+    invalid[..., cat_dims[0]] = 2
+    with pytest.raises(ValueError, match="unseen category"):
+        transform.transform(invalid)

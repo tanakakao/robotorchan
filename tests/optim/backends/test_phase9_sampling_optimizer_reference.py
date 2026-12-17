@@ -101,3 +101,77 @@ def test_sampling_rejects_unrepresentable_bounds_width(method):
     bounds = torch.tensor([[-limit], [limit]], dtype=torch.float32)
     with pytest.raises(ValueError, match="widths must be finite"):
         sample_candidate_batches(bounds, 8, q=1, method=method)
+
+
+def test_sampling_result_does_not_retain_candidate_or_score_pool_storage():
+    samples = torch.arange(128, dtype=torch.double).reshape(16, 2, 4)
+    scores = torch.arange(16, dtype=samples.dtype)
+    candidate, score = select_best_sampled_batch(FixedScores(scores), samples)
+    torch.testing.assert_close(candidate, samples[-1])
+    torch.testing.assert_close(score, scores[-1])
+    assert candidate.untyped_storage().nbytes() == candidate.numel() * candidate.element_size()
+    assert score.untyped_storage().nbytes() == score.element_size()
+    samples[-1].zero_()
+    scores[-1] = -1
+    assert candidate[0, 0] == 120
+    assert score == 15
+
+
+@pytest.mark.parametrize("method", ["random", "sobol"])
+def test_sampling_batch_limit_preserves_seeded_joint_q_batch(method):
+    bounds = torch.tensor([[0.0, 0.0], [1.0, 1.0]], dtype=torch.double)
+    target = bounds.new_tensor([[0.25, 0.75], [0.8, 0.75]])
+    sizes = []
+
+    class RecordedQuadratic(NegativeQuadratic):
+        def forward(self, X):
+            sizes.append(X.shape[0])
+            assert X.shape[-2:] == (2, 2)
+            assert torch.all(X[..., 1] == 0.75)
+            return super().forward(X)
+
+    kwargs = {
+        "q": 2,
+        "optimizer": method,
+        "seed": 17,
+        "raw_samples": 23,
+        "fixed_features": {1: 0.75},
+    }
+    expected = optimize_acqf(NegativeQuadratic(target), bounds, **kwargs)
+    actual = optimize_acqf(
+        RecordedQuadratic(target), bounds, optimizer_options={"batch_limit": 5}, **kwargs
+    )
+    assert sizes == [5, 5, 5, 5, 3]
+    for result, reference in zip(actual, expected, strict=True):
+        torch.testing.assert_close(result, reference, rtol=0, atol=0)
+
+
+def test_sampling_batch_limit_preserves_first_negative_infinite_tie():
+    samples = torch.arange(7, dtype=torch.double).reshape(7, 1, 1)
+
+    class ZeroLogUtility(AcquisitionFunction):
+        def forward(self, X):
+            return X.new_full(X.shape[:-2], -torch.inf)
+
+    candidate, score = select_best_sampled_batch(ZeroLogUtility(model=None), samples, batch_limit=2)
+    torch.testing.assert_close(candidate, samples[0])
+    assert torch.isneginf(score)
+
+
+@pytest.mark.parametrize("invalid", [0, -1, True, 1.5])
+def test_sampling_rejects_invalid_batch_limit(invalid):
+    samples = torch.zeros(4, 1, 1, dtype=torch.double)
+    with pytest.raises(ValueError, match="batch_limit"):
+        select_best_sampled_batch(NegativeQuadratic(samples[0]), samples, batch_limit=invalid)
+
+
+def test_sampling_batch_limit_rejects_nonfinite_score_in_later_chunk():
+    samples = torch.arange(7, dtype=torch.double).reshape(7, 1, 1)
+
+    class InvalidLast(AcquisitionFunction):
+        def forward(self, X):
+            values = X[..., 0, 0]
+            return torch.where(values == 6, torch.nan, values)
+
+    with pytest.raises(FloatingPointError, match="acquisition values"):
+        select_best_sampled_batch(InvalidLast(model=None), samples, batch_limit=2)

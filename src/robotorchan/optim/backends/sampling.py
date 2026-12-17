@@ -61,8 +61,14 @@ def sample_mixed_candidate_batches(
 def select_best_sampled_batch(
     acq_function: AcquisitionFunction,
     samples: Tensor,
+    *,
+    batch_limit: int | None = None,
 ) -> tuple[Tensor, Tensor]:
     """Return the highest-valued candidate batch from precomputed samples.
+
+    An explicit batch_limit splits only the outer candidate batch axis.
+    Use it with acquisitions whose scores are independent across that axis.
+    Stochastic or batch-dependent acquisitions can differ from a single call.
 
     Negative infinity is valid for zero log utility; NaN and positive
     infinity are rejected rather than silently winning the argmax.
@@ -71,16 +77,34 @@ def select_best_sampled_batch(
         raise ValueError("samples must have nonempty shape [num_samples, q, d].")
     if not samples.is_floating_point() or not torch.isfinite(samples).all():
         raise ValueError("samples must contain finite floating-point candidates.")
-    num_samples = samples.shape[0]
+    _validate_batch_limit(batch_limit)
+    chunks = (
+        (samples,)
+        if batch_limit is None or batch_limit >= samples.shape[0]
+        else samples.split(batch_limit, dim=0)
+    )
+    scores_by_chunk = []
     with torch.no_grad():
-        values = acq_function(samples)
-    if values.numel() != num_samples:
-        raise ValueError("Sampling optimization requires one scalar value per sampled q-batch.")
-    scores = values.reshape(num_samples)
+        for chunk in chunks:
+            values = acq_function(chunk)
+            if values.numel() != chunk.shape[0]:
+                raise ValueError(
+                    "Sampling optimization requires one scalar value per sampled q-batch."
+                )
+            scores_by_chunk.append(values.reshape(chunk.shape[0]))
+        scores = scores_by_chunk[0] if len(scores_by_chunk) == 1 else torch.cat(scores_by_chunk)
     if torch.isnan(scores).any() or torch.isposinf(scores).any():
         raise FloatingPointError("Sampling acquisition values contain NaN or positive infinity.")
     selected = scores.argmax()
-    return samples[selected], scores[selected]
+    # A scalar index returns a view and can keep the entire pool alive.
+    return samples[selected].clone(), scores[selected].clone()
+
+
+def _validate_batch_limit(batch_limit: int | None) -> None:
+    if batch_limit is not None and (
+        isinstance(batch_limit, bool) or not isinstance(batch_limit, Integral) or batch_limit < 1
+    ):
+        raise ValueError("batch_limit must be a positive integer or None.")
 
 
 def optimize_acqf_sampling(
@@ -89,6 +113,7 @@ def optimize_acqf_sampling(
     q: int,
     *,
     num_samples: int = 4096,
+    batch_limit: int | None = None,
     method: str = "sobol",
     seed: int | None = None,
     variable_space: MixedVariableSpace | None = None,
@@ -100,7 +125,12 @@ def optimize_acqf_sampling(
     nonlinear_equality_constraints: tuple[NonlinearConstraint, ...] | None = None,
     nonlinear_equality_tolerance: float = 1e-6,
 ) -> tuple[Tensor, Tensor]:
-    """Return the best acquisition-valued q-batch from sampled candidates."""
+    """Return the best acquisition-valued q-batch from sampled candidates.
+
+    batch_limit optionally bounds acquisition evaluation batches, not the
+    candidate pool or constraint-screening memory. By default evaluate once.
+    """
+    _validate_batch_limit(batch_limit)
     validate_bounds(bounds)
     if isinstance(q, bool) or not isinstance(q, Integral) or q < 1:
         raise ValueError("q must be at least 1 and integer-valued.")
@@ -148,7 +178,7 @@ def optimize_acqf_sampling(
             raise ValueError("Sampling found no feasible candidate among the sampled batches.")
         samples = samples[feasible]
 
-    return select_best_sampled_batch(acq_function, samples)
+    return select_best_sampled_batch(acq_function, samples, batch_limit=batch_limit)
 
 
 def _draw_random(bounds: Tensor, num_samples: int, q: int, seed: int | None) -> Tensor:

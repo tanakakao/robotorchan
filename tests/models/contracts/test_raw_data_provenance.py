@@ -1,8 +1,10 @@
+import pytest
 import torch
 from botorch.acquisition.logei import qLogExpectedImprovement
+from botorch.models.transforms.input import Normalize
 from botorch.sampling.normal import SobolQMCNormalSampler
 
-from robotorchan.models import SingleTaskGP
+from robotorchan.models import MixedSingleTaskGP, SingleTaskGP, SingleTaskVariationalGP
 from robotorchan.optim.backends import optimize_acqf_botorch
 
 
@@ -135,3 +137,25 @@ def test_fantasy_batch_does_not_change_explicit_initial_condition_axes() -> None
     assert candidate.shape == torch.Size([2, 1])
     assert torch.isfinite(candidate).all()
     assert torch.isfinite(value).all()
+
+
+@pytest.mark.parametrize("kind", ["exact", "mixed", "variational"])
+def test_constructor_snapshot_remains_independent_with_input_transform(kind):
+    x = torch.tensor([[2.0, 0.0], [3.0, 1.0], [4.0, 0.0], [5.0, 1.0]], dtype=torch.double)
+    y = (x[:, :1] / 5).clone()
+    expected_x, expected_y = x.clone(), y.clone()
+    transform = Normalize(d=2, indices=[0])
+    if kind == "mixed":
+        model = MixedSingleTaskGP(x, y, cat_dims=[1], input_transform=transform)
+    elif kind == "variational":
+        model = SingleTaskVariationalGP(x, y, input_transform=transform, inducing_points=2)
+    else:
+        model = SingleTaskGP(x, y, input_transform=transform)
+    assert model.raw_train_X.data_ptr() != x.data_ptr()
+    assert model.raw_train_Y.data_ptr() != y.data_ptr()
+    x.add_(1)
+    y.add_(1)
+    torch.testing.assert_close(model.raw_train_X, expected_x)
+    torch.testing.assert_close(model.raw_train_Y, expected_y)
+    assert not model.raw_train_X.requires_grad
+    assert "_raw_train_X" not in model.state_dict()

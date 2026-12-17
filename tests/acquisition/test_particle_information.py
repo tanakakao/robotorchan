@@ -6,6 +6,7 @@ from torch.distributions import MultivariateNormal
 
 from robotorchan.acquisition import create_acquisition
 from robotorchan.acquisition.active_learning.particle_information import (
+    _scalar_gaussian_log_density,
     gaussian_mixture_information_gain,
     make_particle_calibration_information_gain,
     qParticleInformationGain,
@@ -291,3 +292,28 @@ def test_particle_zero_weight_has_finite_active_weight_gradients():
     assert torch.isfinite(gradient).all()
     # Zero-mass components are excluded by contract, not optimized across zero.
     assert gradient[-1] == 0
+
+
+@pytest.mark.parametrize("dtype", [torch.float32, torch.float64])
+@pytest.mark.parametrize("batch_shape", [(), (2, 3)])
+def test_scalar_gaussian_density_matches_multivariate_values_and_gradients(dtype, batch_shape):
+    generator = torch.Generator().manual_seed(17)
+    means = torch.randn(*batch_shape, 4, 1, dtype=dtype, generator=generator)
+    means.requires_grad_()
+    factor = torch.rand(*batch_shape, 4, 1, 1, dtype=dtype, generator=generator) + 0.3
+    factor.requires_grad_()
+    base = torch.randn(8, 1, dtype=dtype, generator=generator)
+    draws = means.unsqueeze(-2) + base @ factor.mT
+    actual = _scalar_gaussian_log_density(means, factor, draws)
+    distribution = MultivariateNormal(
+        means.unsqueeze(-3).unsqueeze(-3),
+        scale_tril=factor.unsqueeze(-4).unsqueeze(-4),
+    )
+    expected = distribution.log_prob(draws.unsqueeze(-2))
+    assert actual.shape == (*batch_shape, 4, 8, 4)
+    torch.testing.assert_close(actual, expected)
+    weights = torch.randn(actual.shape, dtype=dtype, generator=generator)
+    actual_grads = torch.autograd.grad((actual * weights).sum(), (means, factor), retain_graph=True)
+    expected_grads = torch.autograd.grad((expected * weights).sum(), (means, factor))
+    for actual_grad, expected_grad in zip(actual_grads, expected_grads, strict=True):
+        torch.testing.assert_close(actual_grad, expected_grad, atol=2e-4, rtol=2e-5)

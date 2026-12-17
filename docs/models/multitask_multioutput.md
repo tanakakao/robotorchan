@@ -36,6 +36,13 @@ MixedKroneckerMultiTaskGP でも同じ指定を利用できます。既存のデ
 exact 経路は全出力の同時事後分布を対象とし、出力の部分選択や Tensor による
 観測ノイズの指定には対応していません。
 
+Phase 6 の CPU ベンチマークでは、学習16点・2タスクおよび64点・4タスクの
+条件で exact の反復予測とサンプリングが高速でした。ただし、同一条件の
+native と exact の予測平均はほぼ一致する一方、周辺分散の最大絶対差は
+それぞれ約0.00246と0.000229でした。exact の独立した条件付き分布参照テストは
+成功していますが、native 側との差の原因は未確定です。大規模問題や GPU での
+優劣はこの測定からは判断できません。既定の native 経路は維持します。
+
 ## Kronecker extensions
 
 Kronecker 系は long-format MultiTask の別名ではありません。block design を前提として、task covariance と入力側の構造を組み合わせます。
