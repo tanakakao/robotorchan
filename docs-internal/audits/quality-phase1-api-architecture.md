@@ -463,3 +463,21 @@ Phase 4 owns cross-feature runtime interoperability and evidence-based
 deduplication (Q05–Q06). Numeric stability, performance, usage documentation
 and release evidence remain in Phases 5–8. Do not add more constructor
 abstractions or reopen completed feature projects without a concrete defect.
+
+## Phase 4: interoperability and evidence-based consolidation
+
+Baseline: Phase 3 merged at `a5ea608`. Q05 starts with the two finite
+temporal fidelity optimizers. They share legal sampled pools and
+affordable signed-utility scoring, including expected versus reservation
+cost. Keep separate candidate-level and output-level assignments, expanded
+row feasibility, returned fidelity semantics, and mask restoration.
+Regression coverage exercises negative utility, error restoration and
+existing joint scenario/mixed/budget contracts. Q06 also adds an ordinary
+physics mean + mixed multi-fidelity GP + native qLogEI + constrained joint
+sampling contract; this is not a temporal-only workstream.
+
+Further work: review other representative cross-feature combinations,
+including causal/physical composition where mathematically valid,
+ordinary mixed and constrained acquisitions, and the boundaries of
+specialized optimizers. Do not claim support for the Cartesian product
+or create new wrappers simply to force interoperability.
