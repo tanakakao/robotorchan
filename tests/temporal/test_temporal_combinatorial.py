@@ -6,7 +6,7 @@ from botorch.acquisition.acquisition import AcquisitionFunction
 from botorch.acquisition.knowledge_gradient import qKnowledgeGradient
 
 from robotorchan.acquisition.dynamic import make_dynamic_acquisition
-from robotorchan.acquisition.temporal_robust import (
+from robotorchan.acquisition.temporal.robust import (
     TemporalBinaryRobustAcquisition,
     TemporalCategoricalRobustAcquisition,
 )

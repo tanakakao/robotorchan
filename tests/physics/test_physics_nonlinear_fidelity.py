@@ -9,7 +9,7 @@ from botorch.sampling.index_sampler import IndexSampler
 from gpytorch.kernels import RBFKernel
 
 from robotorchan.acquisition import qJointExpectedPredictiveInformationGain
-from robotorchan.acquisition.temporal_cost import TemporalCostAwareAcquisition
+from robotorchan.acquisition.temporal.cost import TemporalCostAwareAcquisition
 from robotorchan.models import SingleTaskGP, SingleTaskMultiFidelityGP
 from robotorchan.physics import (
     NonlinearFidelityModel,

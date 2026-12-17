@@ -4,7 +4,7 @@ import pytest
 import torch
 from botorch.models.model import Model
 
-from robotorchan.acquisition.temporal_classification import TemporalClassificationInformationGain
+from robotorchan.acquisition.temporal.classification import TemporalClassificationInformationGain
 
 
 class FixedProbabilityModel(Model):

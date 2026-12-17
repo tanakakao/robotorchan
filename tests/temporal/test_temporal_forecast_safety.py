@@ -6,7 +6,7 @@ import pytest
 import torch
 
 from robotorchan.acquisition.forecast import make_forecast_logehvi
-from robotorchan.acquisition.temporal_robust import TemporalRobustAcquisition
+from robotorchan.acquisition.temporal.robust import TemporalRobustAcquisition
 from robotorchan.models.temporal.multiobjective import make_dynamic_model_list
 from robotorchan.optim import create_optimizer
 from robotorchan.optim.constraints.contracts import CandidateConstraints

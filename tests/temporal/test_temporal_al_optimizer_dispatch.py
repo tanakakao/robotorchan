@@ -1,7 +1,7 @@
 import pytest
 import torch
 
-from robotorchan.acquisition.temporal_active import TemporalConditionalVarianceReduction
+from robotorchan.acquisition.temporal.information import TemporalConditionalVarianceReduction
 from robotorchan.models.temporal.dynamic import make_dynamic_gp
 from robotorchan.optim.dynamic import optimize_acqf_at_time
 

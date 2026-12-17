@@ -10,8 +10,8 @@ from botorch.models import ModelListGP
 
 from robotorchan.acquisition.dynamic import make_dynamic_acquisition
 from robotorchan.acquisition.forecast import ForecastAwareAcquisition, make_forecast_logehvi
-from robotorchan.acquisition.temporal_cost import TemporalCostAwareAcquisition
-from robotorchan.acquisition.temporal_robust import (
+from robotorchan.acquisition.temporal.cost import TemporalCostAwareAcquisition
+from robotorchan.acquisition.temporal.robust import (
     TemporalCategoricalRobustAcquisition,
     TemporalRobustAcquisition,
 )

@@ -7,12 +7,12 @@ from botorch.models import ModelListGP
 from robotorchan.acquisition.active_learning.epig import qJointExpectedPredictiveInformationGain
 from robotorchan.acquisition.active_learning.straddle import qBoundaryVariance, qStraddle
 from robotorchan.acquisition.decoupled import qDecoupledExpectedPredictiveInformationGain
-from robotorchan.acquisition.temporal_active import (
+from robotorchan.acquisition.temporal.decoupled import TemporalDecoupledInformationGain
+from robotorchan.acquisition.temporal.information import (
     TemporalConditionalInformationGain,
     TemporalInformationGain,
     TemporalIntegratedVarianceReduction,
 )
-from robotorchan.acquisition.temporal_decoupled import TemporalDecoupledInformationGain
 from robotorchan.models.standard.single_task import SingleTaskGP
 from robotorchan.models.temporal.dynamic import make_dynamic_gp
 from robotorchan.optim.decoupled import optimize_acqf_decoupled

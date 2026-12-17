@@ -6,7 +6,7 @@ from statistics import mean, stdev
 import torch
 from botorch.acquisition.acquisition import AcquisitionFunction
 
-from robotorchan.acquisition.temporal_active import (
+from robotorchan.acquisition.temporal.information import (
     TemporalConditionalVarianceReduction,
     TemporalIntegratedVarianceReduction,
     TemporalUncertainty,

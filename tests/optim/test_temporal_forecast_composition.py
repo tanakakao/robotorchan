@@ -6,9 +6,9 @@ from botorch.acquisition.acquisition import AcquisitionFunction
 from botorch.models import ModelListGP, SingleTaskGP
 
 from robotorchan.acquisition.forecast import ForecastAwareAcquisition, make_forecast_logehvi
-from robotorchan.acquisition.temporal_cost import TemporalCostAwareAcquisition
-from robotorchan.acquisition.temporal_multiobjective import make_temporal_logehvi
-from robotorchan.acquisition.temporal_robust import TemporalRobustAcquisition
+from robotorchan.acquisition.temporal.cost import TemporalCostAwareAcquisition
+from robotorchan.acquisition.temporal.multiobjective import make_temporal_logehvi
+from robotorchan.acquisition.temporal.robust import TemporalRobustAcquisition
 from robotorchan.objectives.risk import Expectation
 from robotorchan.optim.constraints.contracts import CandidateConstraints
 from robotorchan.optim.dynamic import optimize_acqf_at_time

@@ -2,7 +2,7 @@ import pytest
 import torch
 from gpytorch.kernels import RBFKernel
 
-from robotorchan.acquisition.temporal_multiobjective import make_temporal_logehvi
+from robotorchan.acquisition.temporal.multiobjective import make_temporal_logehvi
 from robotorchan.models.temporal.multiobjective import (
     make_dynamic_model_list,
     temporal_reference_outcomes,

@@ -4,7 +4,7 @@ import math
 
 import torch
 
-from robotorchan.acquisition.temporal_active import (
+from robotorchan.acquisition.temporal.information import (
     TemporalIntegratedVarianceReduction,
     TemporalLevelSetReduction,
     TemporalUncertainty,

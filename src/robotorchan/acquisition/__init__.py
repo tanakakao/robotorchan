@@ -86,7 +86,14 @@ from robotorchan.acquisition.non_gp import make_non_gp_acquisition, validate_non
 from robotorchan.acquisition.prior_guided import make_pibo_acquisition
 from robotorchan.acquisition.registry import get_acquisition_registry_entry
 from robotorchan.acquisition.sampling import select_thompson_candidates
-from robotorchan.acquisition.temporal_active import (
+from robotorchan.acquisition.temporal.classification import TemporalClassificationInformationGain
+from robotorchan.acquisition.temporal.decoupled import (
+    TemporalDecoupledInformationGain,
+    TemporalDecoupledKnowledgeGradient,
+    TemporalDecoupledParticleKnowledgeGradient,
+    TemporalHeterogeneousInformationGain,
+)
+from robotorchan.acquisition.temporal.information import (
     TemporalConditionalInformationGain,
     TemporalConditionalLevelSetReduction,
     TemporalConditionalVarianceReduction,
@@ -94,13 +101,6 @@ from robotorchan.acquisition.temporal_active import (
     TemporalIntegratedVarianceReduction,
     TemporalLevelSetReduction,
     TemporalUncertainty,
-)
-from robotorchan.acquisition.temporal_classification import TemporalClassificationInformationGain
-from robotorchan.acquisition.temporal_decoupled import (
-    TemporalDecoupledInformationGain,
-    TemporalDecoupledKnowledgeGradient,
-    TemporalDecoupledParticleKnowledgeGradient,
-    TemporalHeterogeneousInformationGain,
 )
 
 __all__ = [
