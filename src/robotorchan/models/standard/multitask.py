@@ -213,7 +213,6 @@ class KroneckerMultiTaskGP(FittableExactGPModelMixin, BoTorchKroneckerMultiTaskG
             train_Yvar=None,
         )
 
-
     def posterior(
         self,
         X: Tensor,
@@ -263,6 +262,8 @@ class MixedKroneckerMultiTaskGP(KroneckerMultiTaskGP):
         rank: int | None = None,
         outcome_transform: OutcomeTransform | None = None,
         input_transform: InputTransform | None = None,
+        *,
+        posterior_mode: Literal["native", "exact"] = "native",
         **kwargs: Any,
     ) -> None:
         """Initialize a mixed-input Kronecker multi-task GP."""
@@ -284,6 +285,7 @@ class MixedKroneckerMultiTaskGP(KroneckerMultiTaskGP):
             rank=rank,
             outcome_transform=outcome_transform,
             input_transform=input_transform,
+            posterior_mode=posterior_mode,
             **kwargs,
         )
         self.cat_dims = tuple(normalized_cat_dims)

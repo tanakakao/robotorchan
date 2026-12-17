@@ -617,3 +617,19 @@ CI verification; it does not repair upstream structured sampling.
 Separately fix empirical context mass normalization by scaling before
 summing, preserving ratios even when the original finite masses overflow
 their sum. Test float32/float64 exact and Monte Carlo scale invariance.
+
+### Phase 5 initial CI follow-up
+
+Revision `4b1eb9b`, CI 49950604225: Python 3.12 and 3.13 each had
+5676 passing tests, 19 skipped, one known xfail, and one failure of the
+strict upstream constructor-signature test. New exact posterior reference,
+observed-point gradient, optimization and contextual normalization tests
+passed. Python 3.11 stopped on a redundant blank line in multitask.py.
+All other 27 jobs and documentation links passed.
+
+Retain the explicitly documented keyword-only posterior_mode extension
+rather than hide it in kwargs. Check all original upstream argument names,
+kinds and defaults without relaxing any of those contracts; permit only
+this one extension. Make it explicit in MixedKroneckerMultiTaskGP too,
+forwarding unchanged to the parent. No additional posterior algorithm or
+fallback is introduced. The upstream native xfail remains open.
