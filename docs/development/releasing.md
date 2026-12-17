@@ -29,6 +29,7 @@ Semantic Versioningを基本とし、Git tag / GitHub Releaseは `v{version}` �
 python -m pip install build twine
 python -m build
 python -m twine check dist/*
+python scripts/check_distributions.py dist pyproject.toml
 ```
 
 同じwheelをLinux / WindowsのPython 3.11–3.13で検証するCIを用意しています。
@@ -57,6 +58,7 @@ pip install robotorchan
 - `CITATION.cff` のversionが `project.version` と一致する
 - sdist / wheelのbuildが成功する
 - `twine check` が成功する
+- wheelとsdistのPythonソース・型マーカー、依存関係・extra・バージョンのmetadataが一致する
 - build済みwheelをinstallできる
 - installされたpackage versionがRelease versionと一致する
 - pip checkが成功し、インストール済みの公開名前空間、公開シンボル、型マーカー、
