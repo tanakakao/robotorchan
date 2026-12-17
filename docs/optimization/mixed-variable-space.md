@@ -30,9 +30,7 @@ counts = x.new_tensor([0, 1])
 materials = x.new_tensor([0, 1, 2])
 train_X = torch.cartesian_prod(x, counts, materials)
 train_Y = (
-    -(train_X[:, :1] - 0.6).square()
-    + 0.1 * train_X[:, 1:2]
-    - 0.2 * (train_X[:, 2:3] - 1).square()
+    -(train_X[:, :1] - 0.6).square() + 0.1 * train_X[:, 1:2] - 0.2 * (train_X[:, 2:3] - 1).square()
 )
 model = MixedSingleTaskGP(train_X, train_Y, cat_dims=[2])
 model.fit(optimizer_kwargs={"options": {"maxiter": 10}})
