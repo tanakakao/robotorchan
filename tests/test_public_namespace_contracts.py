@@ -47,6 +47,23 @@ def test_public_namespaces_import() -> None:
         assert importlib.import_module(module_name).__name__ == module_name
 
 
+def test_extension_namespace_exports_resolve() -> None:
+    for module_name in (
+        "robotorchan.causal",
+        "robotorchan.models.temporal",
+        "robotorchan.physics",
+        "robotorchan.semantics",
+        "robotorchan.study",
+        "robotorchan.temporal",
+    ):
+        module = importlib.import_module(module_name)
+        names = module.__all__
+        assert names, f"empty public namespace: {module_name}"
+        assert len(names) == len(set(names)), f"duplicate exports: {module_name}"
+        for name in names:
+            assert getattr(module, name) is not None, f"missing export: {module_name}.{name}"
+
+
 def test_reduced_models_are_canonical_model_exports() -> None:
     reduced = importlib.import_module("robotorchan.models.high_dimensional.reduced")
 
