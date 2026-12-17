@@ -19,8 +19,8 @@ from robotorchan.models.classification.base import (
     LatentOutputStructure,
 )
 from robotorchan.models.classification.ordinal.likelihood import (
-    _ordered_probit_log_probabilities,
     OrderedProbitLikelihood,
+    _ordered_probit_log_probabilities,
 )
 from robotorchan.models.classification.posterior.probability import (
     ClassificationProbabilityPosterior,

@@ -695,3 +695,21 @@ gradients in float32/64, and check a zero-column confusion matrix.
 No arbitrary clipping of rare but possible class probabilities.
 Representability of nearly identical cutpoints at arbitrarily extreme
 latent magnitudes is not guaranteed.
+
+### Phase 5: robust observation fit safety
+
+Revision `fc8c840`, CI 49957847927: Python 3.12/3.13 and 27 other
+jobs succeeded, documentation links succeeded; Python 3.11 failed
+only import order. Apply the exact Ruff import order correction.
+
+Reuse the existing robust observation fit mixin for both ordinary
+and annealed contamination training steps. Check scalar loss and
+gradients before Adam.step, restore training mode on failure and
+retain the existing restoration of the original inlier scale.
+Require finite Student-t degrees of freedom, contamination scales
+and ELBO beta; require integral training counts and finite learning
+rates. Student-t and contamination likelihood objectives and native
+posterior behavior stay unchanged. Inject nonfinite losses/gradients
+into both model families and warmup, verify no update and mode/scale
+restoration. Earlier successful steps are not rolled back. The
+native Kronecker numerical defect remains tracked separately.

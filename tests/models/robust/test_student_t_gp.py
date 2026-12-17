@@ -1,8 +1,10 @@
 """Tests for the Student-t observation GP."""
 
+import pytest
 import torch
 from botorch.acquisition.monte_carlo import qUpperConfidenceBound
 
+from robotorchan.models.robust.contaminated import ContaminatedSingleTaskGP
 from robotorchan.models.robust.student_t import StudentTSingleTaskGP
 
 
@@ -69,3 +71,37 @@ def test_student_t_validation() -> None:
         pass
     else:
         raise AssertionError("df <= 2 must be rejected.")
+
+
+@pytest.mark.parametrize("family", ["student", "contaminated", "warmup"])
+@pytest.mark.parametrize("failure", ["loss", "gradient"])
+def test_robust_fit_rejects_nonfinite_update_and_restores_mode(monkeypatch, family, failure):
+    x, y = _data()
+    model_type = StudentTSingleTaskGP if family == "student" else ContaminatedSingleTaskGP
+    model = model_type(x, y, num_inducing=4)
+    model.eval()
+    parameter = next(model.parameters())
+
+    def training_loss():
+        if failure == "loss":
+            return parameter.sum() * float("nan")
+        return (parameter - parameter.detach()).sqrt().sum()
+
+    def unexpected_step(*args, **kwargs):
+        pytest.fail("Adam must not update after a nonfinite loss or gradient")
+
+    monkeypatch.setattr(model, "training_loss", training_loss)
+    monkeypatch.setattr(torch.optim.Adam, "step", unexpected_step)
+    kwargs = {"warmup_steps": 1} if family == "warmup" else {}
+    with pytest.raises(FloatingPointError, match=f"observation {failure}"):
+        model.fit(steps=2, **kwargs)
+    assert not model.training
+    if family != "student":
+        assert model.inlier_scale == 0.05
+
+
+@pytest.mark.parametrize("df", [float("nan"), float("inf")])
+def test_student_t_rejects_nonfinite_degrees_of_freedom(df):
+    x, y = _data()
+    with pytest.raises(ValueError, match="df"):
+        StudentTSingleTaskGP(x, y, df=df)
