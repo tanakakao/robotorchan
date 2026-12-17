@@ -6,11 +6,11 @@ import torch
 from torch import Tensor
 
 from robotorchan.models.classification.base import ClassificationModelMixin
-from robotorchan.temporal.classification_forecast import (
+from robotorchan.temporal.classification.forecast import (
     ClassificationForecastResult,
     classification_forecast,
 )
-from robotorchan.temporal.classification_recursive import recursive_classification_forecast
+from robotorchan.temporal.classification.recursive import recursive_classification_forecast
 
 
 def _scenario_weights(scenarios: Tensor, weights: Tensor | None) -> Tensor:

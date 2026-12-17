@@ -5,17 +5,17 @@ from typing import Any
 
 from torch import Tensor
 
-from robotorchan.temporal.classification_forecast import (
+from robotorchan.temporal.classification.forecast import (
     ClassificationForecastResult,
     classification_forecast,
 )
-from robotorchan.temporal.classification_multitask import multitask_classification_forecast
-from robotorchan.temporal.classification_recursive import recursive_classification_forecast
-from robotorchan.temporal.classification_scenarios import (
+from robotorchan.temporal.classification.multitask import multitask_classification_forecast
+from robotorchan.temporal.classification.recursive import recursive_classification_forecast
+from robotorchan.temporal.classification.scenarios import (
     recursive_scenario_classification_forecast,
     scenario_classification_forecast,
 )
-from robotorchan.temporal.classification_validation import (
+from robotorchan.temporal.classification.validation import (
     RollingClassificationResult,
     rolling_classification_backtest,
 )

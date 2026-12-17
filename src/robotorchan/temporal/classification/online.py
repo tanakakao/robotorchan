@@ -7,8 +7,8 @@ import torch
 from torch import Tensor
 
 from robotorchan.models.classification.base import ClassificationModelMixin
-from robotorchan.temporal.classification_forecast import classification_forecast
-from robotorchan.temporal.classification_metrics import (
+from robotorchan.temporal.classification.forecast import classification_forecast
+from robotorchan.temporal.classification.metrics import (
     TemporalClassificationMetrics,
     evaluate_classification_forecast,
 )

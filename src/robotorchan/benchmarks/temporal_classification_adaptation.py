@@ -18,10 +18,10 @@ from robotorchan.models.classification.multiclass.standard.single_task import (
 from robotorchan.models.classification.ordinal.standard.single_task import (
     OrdinalSingleTaskGPClassifier,
 )
-from robotorchan.temporal.classification_calibration import rolling_temperature_calibration
-from robotorchan.temporal.classification_metrics import evaluate_classification_forecast
-from robotorchan.temporal.classification_online import prequential_classification
-from robotorchan.temporal.classification_validation import RollingClassificationResult
+from robotorchan.temporal.classification.calibration import rolling_temperature_calibration
+from robotorchan.temporal.classification.metrics import evaluate_classification_forecast
+from robotorchan.temporal.classification.online import prequential_classification
+from robotorchan.temporal.classification.validation import RollingClassificationResult
 from robotorchan.temporal.drift import RetrainingPolicy
 
 POLICIES = ("frozen", "full", "window", "adaptive")

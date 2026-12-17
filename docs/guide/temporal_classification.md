@@ -21,14 +21,14 @@
 
 | API | 実装モジュール | 責務 |
 | --- | --- | --- |
-| ClassificationForecastResult / classification_forecast | [classification_forecast.py](../../src/robotorchan/temporal/classification_forecast.py) | 周辺確率・同時確率サンプル・ラベル軌跡 |
-| multitask_classification_forecast | [classification_multitask.py](../../src/robotorchan/temporal/classification_multitask.py) | 時間・タスク格子 |
-| recursive_classification_forecast | [classification_recursive.py](../../src/robotorchan/temporal/classification_recursive.py) | 有限状態格子・状態遷移 |
-| scenario_classification_forecast / recursive_scenario_classification_forecast | [classification_scenarios.py](../../src/robotorchan/temporal/classification_scenarios.py) | 外生経路の混合 |
-| evaluate_classification_forecast | [classification_metrics.py](../../src/robotorchan/temporal/classification_metrics.py) | ホライズン別評価 |
-| rolling_classification_backtest | [classification_validation.py](../../src/robotorchan/temporal/classification_validation.py) | 起点ごとの履歴制限 |
-| rolling_temperature_calibration | [classification_calibration.py](../../src/robotorchan/temporal/classification_calibration.py) | 到着済みラベルによる温度推定 |
-| prequential_classification | [classification_online.py](../../src/robotorchan/temporal/classification_online.py) | ドリフト診断・モデル再構築 |
+| ClassificationForecastResult / classification_forecast | [forecast.py](../../src/robotorchan/temporal/classification/forecast.py) | 周辺確率・同時確率サンプル・ラベル軌跡 |
+| multitask_classification_forecast | [multitask.py](../../src/robotorchan/temporal/classification/multitask.py) | 時間・タスク格子 |
+| recursive_classification_forecast | [recursive.py](../../src/robotorchan/temporal/classification/recursive.py) | 有限状態格子・状態遷移 |
+| scenario_classification_forecast / recursive_scenario_classification_forecast | [scenarios.py](../../src/robotorchan/temporal/classification/scenarios.py) | 外生経路の混合 |
+| evaluate_classification_forecast | [metrics.py](../../src/robotorchan/temporal/classification/metrics.py) | ホライズン別評価 |
+| rolling_classification_backtest | [validation.py](../../src/robotorchan/temporal/classification/validation.py) | 起点ごとの履歴制限 |
+| rolling_temperature_calibration | [calibration.py](../../src/robotorchan/temporal/classification/calibration.py) | 到着済みラベルによる温度推定 |
+| prequential_classification | [online.py](../../src/robotorchan/temporal/classification/online.py) | ドリフト診断・モデル再構築 |
 
 すべて robotorchan.temporal から公開される。モデルのハイパーパラメータ選択は呼び出し側の責務であり、予測関数は学習を行わない。学習済みモデルを eval に切り替える。推論のみなら torch.no_grad を使うが、校正器の fit や勾配ベース最適化には勾配が必要である。
 

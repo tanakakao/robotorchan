@@ -5,7 +5,7 @@ from dataclasses import dataclass
 import torch
 from torch import Tensor
 
-from robotorchan.temporal.classification_forecast import _check_probabilities
+from robotorchan.temporal.classification.forecast import _check_probabilities
 
 
 @dataclass(frozen=True)

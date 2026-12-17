@@ -7,7 +7,7 @@ from robotorchan.models.classification.base import ClassificationModelMixin
 from robotorchan.models.classification.binary.standard.multitask import (
     KroneckerMultiTaskBinaryGPClassifier,
 )
-from robotorchan.temporal.classification_forecast import (
+from robotorchan.temporal.classification.forecast import (
     ClassificationForecastResult,
     _check_probabilities,
     classification_forecast,

@@ -9,12 +9,12 @@ from robotorchan.models.classification import (
     MulticlassSingleTaskGPClassifier,
     OrdinalSingleTaskGPClassifier,
 )
-from robotorchan.temporal.classification_forecast import (
+from robotorchan.temporal.classification.forecast import (
     ClassificationForecastResult,
     classification_forecast,
 )
-from robotorchan.temporal.classification_metrics import evaluate_classification_forecast
-from robotorchan.temporal.classification_validation import rolling_classification_backtest
+from robotorchan.temporal.classification.metrics import evaluate_classification_forecast
+from robotorchan.temporal.classification.validation import rolling_classification_backtest
 from robotorchan.temporal.kernels import make_temporal_kernel
 
 
