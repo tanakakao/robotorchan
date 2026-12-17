@@ -1590,3 +1590,38 @@ in independent jobs, using the existing runner; untouched manual
 notebooks and main pushes do not acquire extra execution jobs.
 This targets the gap between schema validation and actual execution.
 Final execution, inventory and remaining notebook review are pending.
+
+### Phase 9: temporal and physics workflow review
+
+Revision `6c4ef4f`: CI 50044554286, Notebook schema validation
+50044554204, and Documentation links 50044554236 succeeded.
+Changed-manual jobs for 27, 49, 51 and 52 succeeded individually.
+The API inventory job reported 139 notebooks, zero notebooks with invalid
+Python code cells, 71 literal and 64 dynamic factory call sites,
+19 native and 50 robotorchan optimizer import occurrences, four native
+mixed call sites, eight direct mixed calls, nine reusable space calls,
+and zero bounds-with-variable-space occurrences in the ordinary dispatcher.
+Artifact 17108994334 contains the CSV; counts were verified in job
+154275187295 logs, not the ZIP contents.
+
+Reviewed temporal notebooks 70–91 and physics notebooks 92–100.
+Updated 70–78, 80, 82, 83, 85, 87–89, 93, 95, 97–99:
+21 notebooks. Keep same-category joint batches in 70/73; replacing
+those loops by BoTorch mixed sequential enumeration would change the
+feasible batch set and optimization semantics. Assert shared category
+and fixed time/state where appropriate. For 75–78 use direct category
+metadata and explicit fixed time when relevant; 78 replaces degenerate
+time bounds with valid ranges and retains exact time via fixed_features.
+80 uses the public Sobol dispatcher with shared variable space; do not
+duplicate its bounds. Time-specific helpers keep their required bounds
+and separate fixed-context/time contracts. Preserve the deliberate
+factory comparison in 91 and specialist workflow methods in 79,
+81, 84, 86, 90 and physics notebooks without applicable ordinary
+optimizer calls. In 93 use direct PiBO/ColaBO builders, 95 directly
+use the optimizer with native FixedFeatureAcquisitionFunction,
+97–99 use public dispatcher. No model or algorithm changes.
+
+Remaining: audit real-data/benchmark notebooks and shared helpers,
+remaining basic/specialist paths and factory call sites, and obtain
+new-head CI evidence. The static inventory is not an exhaustive
+semantic review. Total changed notebooks so far: 52.
