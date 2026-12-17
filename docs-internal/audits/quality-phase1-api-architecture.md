@@ -583,3 +583,256 @@ Q07 for Phase 5; the conditional xfail is not evidence of a numerical fix.
 Require green CI on the final head, documentation links and mergeability
 before declaring this phase complete. No further abstraction solely for
 uniformity is required.
+
+## Phase 5 — numerical stability (Q07)
+
+Phase 4 merged as `3ff38fc`; final CI 30/30 successful, 5671 passed,
+19 skipped and one known conditional xfail on each Python version.
+
+Initial scope and acceptance gates:
+1. Exact / variational / structured GP covariance, factorization, repeat
+   observations, near-zero noise, gradients, dtype and transform consistency.
+2. Non-Gaussian likelihoods, classification and ordinal probabilities:
+   finite log probabilities and well-defined normalization in extreme tails.
+3. Acquisition values, gradients, log-domain computations, costs and weights:
+   preserve mathematical semantics, not blanket nan_to_num or clipping.
+4. Optimizers and workflow: explicit invalid-input failures, feasible
+   candidates and state integrity; native backend behavior retained.
+5. Representative independent numerical references and CI regressions;
+   distinguish upstream limits, documented workarounds and actual fixes.
+   Phase 6 owns quantitative scalability / memory benchmarking.
+
+First implementation: upstream BoTorch 0.18.1 Kronecker posterior calls
+linear_operator 0.6.1 cat_rows; its scalar root_decomposition takes sqrt
+without Cholesky jitter. A zero/negative-roundoff Schur complement is a
+plausible mechanism for the coincident-point NaN. The dependency-native
+regression remains xfail. Introduce explicit model-level exact posterior
+mode using the public GPyTorchModel.posterior method, not monkey patching,
+input perturbation or candidate-dependent switching of base-sample shapes.
+Default native path remains unchanged. Compare exact full posterior
+covariance and mean against a direct conditioning reference and test native
+qLogEI optimization across observed points. The additional mode requires
+CI verification; it does not repair upstream structured sampling.
+
+Separately fix empirical context mass normalization by scaling before
+summing, preserving ratios even when the original finite masses overflow
+their sum. Test float32/float64 exact and Monte Carlo scale invariance.
+
+### Phase 5 initial CI follow-up
+
+Revision `4b1eb9b`, CI 49950604225: Python 3.12 and 3.13 each had
+5676 passing tests, 19 skipped, one known xfail, and one failure of the
+strict upstream constructor-signature test. New exact posterior reference,
+observed-point gradient, optimization and contextual normalization tests
+passed. Python 3.11 stopped on a redundant blank line in multitask.py.
+All other 27 jobs and documentation links passed.
+
+Retain the explicitly documented keyword-only posterior_mode extension
+rather than hide it in kwargs. Check all original upstream argument names,
+kinds and defaults without relaxing any of those contracts; permit only
+this one extension. Make it explicit in MixedKroneckerMultiTaskGP too,
+forwarding unchanged to the parent. No additional posterior algorithm or
+fallback is introduced. The upstream native xfail remains open.
+
+### Phase 5: standard exact and variational GP fit
+
+Revision `03449c6` passed all 30 CI jobs and documentation links.
+BoTorch native SingleTaskGP MLL fitting stays unchanged. Add a seeded
+sampler regression for repeated training coordinates with small known
+observation noise in float32 and float64, including gradients.
+
+SingleTaskVariationalGP previously used TensorDataset on the leading
+axis, which does not represent observations for batched GPs, and called
+backward on the unreduced ELBO. Iterate shuffled indices on axis -2,
+retain the full num_data, and sum independent batch ELBOs. Validate
+integer epochs, batch_size and num_data, finite positive learning rate
+and transformed data. Refuse nonfinite loss/gradient before Adam.step
+and restore caller training modes on failure; do not claim rollback of
+earlier successful updates or a finite post-update guarantee. Cover
+batched and multi-output native SVGP, invalid settings, injected loss
+and gradient failures. No changes to the native exact MLL algorithm,
+variational inference objective, or inducing-point allocation.
+
+### Phase 5 variational fit regression correction
+
+Revision `e12ba84`, CI 49954524065: each Python suite reported
+153 failures, 12 setup errors, 5526 passes, 17 skips and the known
+Kronecker xfail. Seven additional notebook/case-study/benchmark jobs
+failed. Most failures came from indexing the observation axis of a
+one-dimensional classification label tensor. Binary, ordinal, reduced
+and block-design classifiers inherit the fit method but can supply
+scalar targets without an output axis. Normalize only that missing
+axis based on input/target shape, then index observations consistently
+and squeeze only the normalized singleton output dimension. This
+also preserves a singleton final minibatch as a vector of length one.
+
+Two tests expected the existing num_data validation message; retain its
+prefix while adding integer validation. The two newly added batched
+and multioutput tests completed fit but failed because GPyTorch's
+approximate GP call did not invoke the registered forward pre-hook.
+Record targets at the actual ELBO invocation instead and assert the
+full observation count and each minibatch shape. Extend binary
+regression tests to include singleton final minibatches. Keep all
+nonfinite loss/gradient protections and native ELBO semantics.
+No further algorithm changes until this cross-family regression is
+verified by CI.
+
+### Phase 5: stable ordinal likelihood and Gaussian marginalization
+
+Revision `1d48c6d` passed all 30 CI jobs and documentation links.
+Direct CDF subtraction and a tiny-probability floor made ordered-probit
+training lose rare-class gradients in the Gaussian tails. Evaluate
+interval log masses as logPhi(a) + log(-expm1(logPhi(b)-logPhi(a))),
+reflecting positive-tail intervals before evaluating the CDF. Reuse
+the same computation for analytic Gaussian marginal probabilities.
+Use log masses directly in expected-log-likelihood quadrature;
+retain public probability normalization and the fixed ordered thresholds.
+Label-noise ordinal models must keep their observation transition:
+compute the channel marginal in log space, retaining the previous
+finite training penalty for structurally impossible observed labels.
+Tests compare extreme log masses with SciPy, require useful finite
+gradients in float32/64, and check a zero-column confusion matrix.
+No arbitrary clipping of rare but possible class probabilities.
+Representability of nearly identical cutpoints at arbitrarily extreme
+latent magnitudes is not guaranteed.
+
+### Phase 5: robust observation fit safety
+
+Revision `fc8c840`, CI 49957847927: Python 3.12/3.13 and 27 other
+jobs succeeded, documentation links succeeded; Python 3.11 failed
+only import order. Apply the exact Ruff import order correction.
+
+Reuse the existing robust observation fit mixin for both ordinary
+and annealed contamination training steps. Check scalar loss and
+gradients before Adam.step, restore training mode on failure and
+retain the existing restoration of the original inlier scale.
+Require finite Student-t degrees of freedom, contamination scales
+and ELBO beta; require integral training counts and finite learning
+rates. Student-t and contamination likelihood objectives and native
+posterior behavior stay unchanged. Inject nonfinite losses/gradients
+into both model families and warmup, verify no update and mode/scale
+restoration. Earlier successful steps are not rolled back. The
+native Kronecker numerical defect remains tracked separately.
+
+### Phase 5: acquisition and robust objective arithmetic
+
+Revision `0bf6d76` passed CI and documentation links.
+Joint Gaussian entropy previously accepted negative-definite even-order
+covariances because positive determinant does not imply positive
+definiteness. Validate finite symmetry and use Cholesky log determinant
+with the existing caller-configured jitter, no automatic jitter change.
+Test invalid covariances and near-singular valid gradients.
+
+Finite particle Bayes updates remove common log prior and likelihood
+offsets before addition and use log_softmax for normalization. A huge
+common finite prior previously erased ordinary likelihood differences.
+Zero mass remains excluded; mask zero linear weights before logarithms
+to avoid inactive-component NaN gradients. Test float32/64 shift
+invariance and active-weight gradients.
+
+Taguchi S/N ratio computes log mean squared loss or log mean reciprocal
+squared loss without materializing squares. Preserve both original
+epsilon floors, target semantics and reduction axis; handle zero-only
+scenario batches without undefined backward. Test large finite inputs
+and zero gradients. Residual subtraction itself can still overflow
+when inputs and targets have extreme opposite signs. No risk-definition
+change, no clipping of acquisition scores or implicit optimizer fallback.
+
+### Phase 5: optimizer numerical boundaries
+
+Revision `76d851e` passed CI and documentation links.
+Sampling argmax previously accepted NaN and positive infinity. Reject
+them explicitly; negative infinity remains valid log zero utility,
+including deterministic tie selection when all scores are -inf.
+Validate finite candidate pools and fixed coordinates within bounds;
+preserve scalar and per-q fixed values on the continuous path.
+Reject unrepresentable bound widths before native or derivative-free
+search rather than allow overflowing affine coordinates.
+
+Shared constraint evaluation now rejects nonfinite candidate coordinates,
+linear residuals before relu/abs, and overflowing total violation.
+This prevents positive infinite inequality residuals from appearing
+feasible and NaN violations from leaking into strict penalty checks.
+No tolerance change, implicit candidate clipping, score substitution,
+or native backend algorithm change. Regression tests cover sampling
+methods, invalid scores, fixed coordinates, finite bound widths and
+intra/interpoint linear equality/inequality residual overflow.
+
+### Phase 5: cost-rate numerical stability and sampling format
+
+Revision `a2e3728`, CI 49969545398: Python 3.12/3.13 and all
+27 other jobs passed; Python 3.11 stopped only at Ruff formatting
+of the fixed-feature condition. Documentation links passed.
+Apply the formatter's exact conditional layout.
+
+TemporalCostAwareAcquisition previously computed linear utility times
+the discount divided by the raw sum of costs. Finite costs can sum
+to infinity, and the discount may underflow even when the final
+rate is representable. Share the log-rate expression with the
+existing log-utility mode. For positive utility exponentiate the
+complete log value; at zero retain the linear derivative through
+two half-rate factors, avoiding log(0) and 0 * inf. Test large
+finite costs, underflowing discounts, and zero-utility gradients.
+No change to cost, arrival-delay, or utility semantics; true
+unrepresentable output rates or derivatives are not guaranteed finite.
+
+### Phase 5: classification entropy boundary and exit preparation
+
+Revision `8a79969`, CI 49971908755: all 30 jobs and documentation
+links succeeded; Python 3.12 reported 5749 passes, 19 skips and one
+known conditional Kronecker xfail. The classification entropy audit
+found that xlogy(0, 0) has a finite forward value but can yield NaN
+gradients. Share one internal entropy calculation across the base
+classification mixin, standard binary, multiclass, ordinal models
+and classification acquisitions (including joint qBALD).
+Preserve exact Shannon entropy, use the ordinary derivative for
+positive probabilities and explicitly adopt zero backward at exact
+zero (the mathematical derivative is singular there). This does not
+recover gradients lost in saturated likelihoods or avoid all joint
+label product underflow. No new public API. Test exact zero/positive
+entropy gradients and saturated qBALD against reference values.
+Other direct entropy overrides remain a follow-up audit item.
+Require green CI and document the native Kronecker limitation
+before Phase 5 exit. Performance measurement belongs to Phase 6.
+
+### Phase 5: cross-family entropy completion and exit review
+
+Revision `072d55e` passed all 30 CI jobs and documentation links.
+The shared zero-probability entropy convention is now also used by
+binary/multiclass/ordinal DeepGP, binary and multiclass calibration,
+non-GP adapters, classification ensembles, forecast results and
+reliability fallback. No new model or acquisition classes. Ensemble
+weights are max-scaled before native normalization to preserve
+finite relative weights whose sum would overflow. Tests cover
+float32/64 saturated weighted ensemble moments and gradients,
+forecast mutual information and reliability at exact zero probabilities.
+
+Q07 acceptance review (pending CI on final head):
+- GP covariance/posterior: native exact-GP repeated-input and small
+  noise references, explicit exact Kronecker posterior with independent
+  conditioning and full-interval qLogEI; native Kronecker limitation
+  remains documented and separately tracked.
+- GP training: batched/multi-output and scalar-label variational fit,
+  strict learning settings and nonfinite loss/gradient checks; robust
+  Student-t and contamination warmup use their existing shared fit path.
+- Classification: stable ordered-probit log likelihood, label transition
+  channel, entropy boundary convention across core and extension paths.
+- Acquisition/objective: Gaussian entropy positive definiteness,
+  particle weight updates, context/ensemble weight scaling, Taguchi
+  S/N ratio and discounted cost rate; preserve existing definitions.
+- Optimizers: finite bound widths, sampled scores/fixed features and
+  constraint residuals; native BoTorch solvers unchanged.
+- Regression: representative independent formulas, float32/64 tests,
+  gradients, negative tests, full CI and notebook/benchmark checks.
+
+The remaining dependency-native Kronecker xfail is not a fixed bug;
+the explicit exact posterior is an alternative, not a silent fallback.
+The suspected root-decomposition mechanism is not a proven root cause.
+Zero-probability entropy uses a documented finite gradient convention,
+not the singular mathematical derivative at zero. Fail-fast training
+does not roll back prior optimizer steps; true unrepresentable
+quantities are not guaranteed finite. No universal stability claim
+across all model/acquisition combinations or dtype/device settings.
+Phase 6 owns performance and memory measurements, including native
+versus exact Kronecker tradeoffs. Require final green CI and no
+conflict before closing Phase 5 with this known upstream limitation.

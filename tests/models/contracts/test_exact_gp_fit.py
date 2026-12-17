@@ -3,6 +3,7 @@
 import pytest
 import torch
 from botorch.fit import fit_gpytorch_mll
+from botorch.sampling.normal import SobolQMCNormalSampler
 
 from robotorchan.models import MixedSingleTaskGP, SingleTaskGP, SingleTaskVariationalGP
 from robotorchan.models.base import FittableExactGPModelMixin, UnsupportedModelOperationError
@@ -103,3 +104,22 @@ def test_spectral_mixture_gp_fit_and_posterior() -> None:
         posterior = model.posterior(X[:2])
     assert posterior.mean.shape == (2, 1)
     assert torch.isfinite(posterior.mean).all()
+
+
+@pytest.mark.parametrize("dtype", [torch.float32, torch.float64])
+def test_exact_gp_fit_duplicate_observations_small_fixed_noise(dtype):
+    x = torch.tensor([[0.1], [0.1], [0.4], [0.7], [0.9], [0.9]], dtype=dtype)
+    y = torch.sin(x * 3)
+    yvar = torch.full_like(y, 1e-4)
+    model = SingleTaskGP(x, y, train_Yvar=yvar)
+    model.fit(optimizer_kwargs={"options": {"maxiter": 3}})
+    query = x[[0, 2, 5]].clone().requires_grad_(True)
+    posterior = model.posterior(query)
+    assert torch.isfinite(posterior.mean).all()
+    assert torch.isfinite(posterior.variance).all()
+    assert (posterior.variance >= 0).all()
+    samples = SobolQMCNormalSampler(torch.Size([16]), seed=7)(posterior)
+    assert torch.isfinite(samples).all()
+    gradient = torch.autograd.grad(samples.mean(), query)[0]
+    assert torch.isfinite(gradient).all()
+    assert torch.equal(model.raw_train_Yvar, yvar)

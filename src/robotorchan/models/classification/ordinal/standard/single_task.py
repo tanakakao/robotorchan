@@ -17,8 +17,12 @@ from robotorchan.models.classification.base import (
     ClassificationLikelihoodFamily,
     ClassificationModelMixin,
     LatentOutputStructure,
+    _class_entropy,
 )
-from robotorchan.models.classification.ordinal.likelihood import OrderedProbitLikelihood
+from robotorchan.models.classification.ordinal.likelihood import (
+    OrderedProbitLikelihood,
+    _ordered_probit_log_probabilities,
+)
 from robotorchan.models.classification.posterior.probability import (
     ClassificationProbabilityPosterior,
 )
@@ -85,12 +89,8 @@ class OrdinalSingleTaskGPClassifier(ClassificationModelMixin, SingleTaskVariatio
         variance = posterior.variance.squeeze(-1)
         thresholds = self.likelihood.thresholds
         scale = torch.sqrt(1.0 + variance.clamp_min(0.0)).unsqueeze(-1)
-        cdf = torch.special.ndtr((thresholds - mean.unsqueeze(-1)) / scale)
-        probabilities = torch.cat(
-            (cdf[..., :1], cdf[..., 1:] - cdf[..., :-1], 1.0 - cdf[..., -1:]),
-            dim=-1,
-        ).clamp_min(0.0)
-        return probabilities / probabilities.sum(dim=-1, keepdim=True)
+        z = (thresholds - mean.unsqueeze(-1)) / scale
+        return _ordered_probit_log_probabilities(z).softmax(dim=-1)
 
     def probability_posterior(
         self,
@@ -136,7 +136,7 @@ class OrdinalSingleTaskGPClassifier(ClassificationModelMixin, SingleTaskVariatio
 
     def predictive_entropy(self, X: Tensor, **kwargs: object) -> Tensor:
         probabilities = self.predict_proba(X, **kwargs)
-        return -torch.special.xlogy(probabilities, probabilities).sum(dim=-1)
+        return _class_entropy(probabilities)
 
     def predict_class(self, X: Tensor, **kwargs: object) -> Tensor:
         return self.predict_proba(X, **kwargs).argmax(dim=-1)

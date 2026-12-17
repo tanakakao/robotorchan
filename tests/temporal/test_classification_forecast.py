@@ -98,3 +98,15 @@ def test_rolling_classification_availability():
     assert seen[1][2] == 2
     assert result.targets.tolist() == [[1, 2], [0, 1]]
     assert result.metrics.count.tolist() == [2, 2]
+
+
+def test_forecast_entropy_and_information_at_zero_class_probability():
+    samples = torch.tensor(
+        [[[1.0, 0.0, 0.0]], [[0.0, 1.0, 0.0]]], dtype=torch.double, requires_grad=True
+    )
+    forecast = ClassificationForecastResult(samples.mean(dim=0), probability_samples=samples)
+    expected = samples.new_tensor([0.6931471805599453])
+    torch.testing.assert_close(forecast.predictive_entropy, expected)
+    torch.testing.assert_close(forecast.mutual_information, expected)
+    gradient = torch.autograd.grad(forecast.mutual_information.sum(), samples)[0]
+    assert torch.isfinite(gradient).all()

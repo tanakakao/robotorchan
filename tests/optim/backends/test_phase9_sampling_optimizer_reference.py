@@ -6,7 +6,10 @@ from botorch.acquisition.acquisition import AcquisitionFunction
 from torch import Tensor
 
 from robotorchan.optim import optimize_acqf
-from robotorchan.optim.backends.sampling import sample_candidate_batches
+from robotorchan.optim.backends.sampling import (
+    sample_candidate_batches,
+    select_best_sampled_batch,
+)
 
 
 class NegativeQuadratic(AcquisitionFunction):
@@ -50,3 +53,51 @@ def test_sampling_optimizer_selects_independent_reference_argmax(method: str) ->
     torch.testing.assert_close(actual_candidate, expected_candidate, atol=0, rtol=0)
     torch.testing.assert_close(actual_score, expected_score, atol=1e-12, rtol=1e-12)
     assert actual_score <= 0
+
+
+class FixedScores(AcquisitionFunction):
+    def __init__(self, scores: Tensor) -> None:
+        super().__init__(model=None)
+        self.scores = scores
+
+    def forward(self, X: Tensor) -> Tensor:
+        return self.scores.to(X)
+
+
+@pytest.mark.parametrize("invalid", [float("nan"), float("inf")])
+def test_sampling_rejects_invalid_acquisition_scores(invalid):
+    samples = torch.tensor([[[0.2]], [[0.8]]], dtype=torch.double)
+    with pytest.raises(FloatingPointError, match="acquisition values"):
+        select_best_sampled_batch(FixedScores(samples.new_tensor([0.0, invalid])), samples)
+
+
+def test_sampling_preserves_negative_infinite_log_utility():
+    samples = torch.tensor([[[0.2]], [[0.8]]], dtype=torch.double)
+    candidate, score = select_best_sampled_batch(
+        FixedScores(samples.new_tensor([-torch.inf, -3.0])), samples
+    )
+    torch.testing.assert_close(candidate, samples[1])
+    torch.testing.assert_close(score, samples.new_tensor(-3.0))
+
+
+@pytest.mark.parametrize("method", ["random", "sobol"])
+@pytest.mark.parametrize("fixed", [float("nan"), float("inf"), -0.1, 1.1])
+def test_sampling_rejects_invalid_fixed_coordinates(method, fixed):
+    bounds = torch.tensor([[0.0], [1.0]], dtype=torch.double)
+    with pytest.raises(ValueError, match="finite and within bounds"):
+        optimize_acqf(
+            NegativeQuadratic(bounds[:1]),
+            bounds,
+            q=1,
+            optimizer=method,
+            raw_samples=8,
+            fixed_features={0: fixed},
+        )
+
+
+@pytest.mark.parametrize("method", ["random", "sobol"])
+def test_sampling_rejects_unrepresentable_bounds_width(method):
+    limit = torch.finfo(torch.float32).max
+    bounds = torch.tensor([[-limit], [limit]], dtype=torch.float32)
+    with pytest.raises(ValueError, match="widths must be finite"):
+        sample_candidate_batches(bounds, 8, q=1, method=method)

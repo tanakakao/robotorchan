@@ -65,7 +65,10 @@ def gaussian_mixture_information_gain(
             or not (weights > 0).any()
         ):
             raise ValueError("Expected finite nonnegative hypothesis weights (h,).")
-        log_weights = weights.log() - torch.logsumexp(weights.log(), dim=0)
+        positive = weights > 0
+        safe_weights = torch.where(positive, weights, 1.0)
+        log_weights = safe_weights.log().masked_fill(~positive, -torch.inf)
+        log_weights = torch.log_softmax(log_weights, dim=0)
     if groups is not None and (
         groups.shape != (h,)
         or groups.dtype != torch.long
@@ -257,11 +260,16 @@ def update_gaussian_hypothesis_log_weights(
         means[active], scale_tril=torch.linalg.cholesky(covariances[active])
     ).log_prob(observed)
     updated = torch.full_like(log_weights, -torch.inf)
-    updated[active] = log_weights[active] + likelihood
-    normalizer = torch.logsumexp(updated, dim=0)
-    if not torch.isfinite(normalizer):
+    # Remove arbitrary common offsets before adding evidence. Otherwise a
+    # large finite log prior can round away differences in the likelihood.
+    prior = log_weights[active] - log_weights[active].amax()
+    if not torch.isfinite(likelihood).any():
         raise ValueError("Observation has no finite predictive likelihood.")
-    return updated - normalizer
+    likelihood = likelihood - likelihood.amax()
+    updated[active] = prior + likelihood
+    if not torch.isfinite(updated).any():
+        raise ValueError("Observation has no finite predictive likelihood.")
+    return torch.log_softmax(updated, dim=0)
 
 
 def make_model_discrimination_information_gain(

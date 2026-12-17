@@ -18,7 +18,10 @@ from robotorchan.models.classification import (
         MultiTaskBinaryGPClassifier,
     ],
 )
-def test_binary_variational_fit_preserves_probability_contract(model_type: type) -> None:
+@pytest.mark.parametrize("batch_size", [6, 11])
+def test_binary_variational_fit_preserves_probability_contract(
+    model_type: type, batch_size: int
+) -> None:
     torch.manual_seed(0)
     X = torch.rand(12, 2, dtype=torch.double)
     Y = (X[:, 0] > 0.5).to(dtype=torch.double)
@@ -31,7 +34,7 @@ def test_binary_variational_fit_preserves_probability_contract(model_type: type)
         kwargs["task_feature"] = 1
     model = model_type(X, Y, **kwargs)
     assert model.supports_fit
-    assert model.fit(epochs=2, lr=0.01, batch_size=6) is None
+    assert model.fit(epochs=2, lr=0.01, batch_size=batch_size) is None
     assert not model.training
     assert not model.likelihood.training
     probabilities = model.predict_proba(X[:3])

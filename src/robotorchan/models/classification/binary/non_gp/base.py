@@ -8,6 +8,7 @@ from typing import ClassVar
 import torch
 from torch import Tensor
 
+from robotorchan.models.classification.base import _class_entropy
 from robotorchan.models.classification.binary.base import BinaryClassificationMixin
 
 
@@ -95,9 +96,7 @@ class NonGPBinaryClassificationMixin(BinaryClassificationMixin):
     def predictive_entropy(self, X: Tensor, **kwargs: object) -> Tensor:
         """Return entropy of the fitted predictive class distribution."""
         probabilities = self.predict_proba(X, **kwargs)
-        tiny = torch.finfo(probabilities.dtype).tiny
-        probabilities = probabilities.clamp_min(tiny)
-        return -torch.special.xlogy(probabilities, probabilities).sum(dim=-1)
+        return _class_entropy(probabilities)
 
     def predictive_distribution(self, X: Tensor, **kwargs: object):
         """Return a categorical predictive distribution."""

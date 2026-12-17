@@ -2,8 +2,13 @@
 
 import pytest
 import torch
+from gpytorch.distributions import MultivariateNormal
+from scipy.special import log_ndtr
 
 from robotorchan.models.classification import OrdinalSingleTaskGPClassifier
+from robotorchan.models.classification.multiclass.robust.label_noise import (
+    LabelNoiseOrderedProbitLikelihood,
+)
 from robotorchan.models.classification.ordinal.likelihood import OrderedProbitLikelihood
 from robotorchan.models.classification.registry import get_classification_model_class
 
@@ -99,3 +104,50 @@ def test_ordinal_rejects_invalid_class_labels() -> None:
         OrdinalSingleTaskGPClassifier(X, good + 2, num_classes=3)
     with pytest.raises(ValueError, match="shape"):
         OrdinalSingleTaskGPClassifier(X, good[:-1], num_classes=3)
+
+
+@pytest.mark.parametrize("dtype", [torch.float32, torch.float64])
+def test_ordered_probit_extreme_log_likelihood_and_gradient(dtype):
+    likelihood = OrderedProbitLikelihood(3).to(dtype=dtype)
+    latent = torch.tensor([-40.0, 40.0], dtype=dtype, requires_grad=True)
+    log_probabilities = likelihood._class_log_probabilities(latent)
+    assert torch.isfinite(log_probabilities).all()
+    threshold = likelihood.thresholds[1].item()
+    reference = latent.new_tensor([log_ndtr(-40.0 - threshold), log_ndtr(-40.0)])
+    selected = torch.stack((log_probabilities[0, 2], log_probabilities[1, 0]))
+    torch.testing.assert_close(selected, reference, rtol=1e-5, atol=1e-5)
+    # Include an interior class in both tails, where direct CDF subtraction fails.
+    middle = log_probabilities[:, 1]
+    assert (middle < -700).all()
+    gradient = torch.autograd.grad(selected.sum() + middle.sum(), latent)[0]
+    assert torch.isfinite(gradient).all()
+    assert gradient[0] > 60 and gradient[1] < -60
+    assert torch.isfinite(likelihood.class_probabilities(latent)).all()
+
+
+@pytest.mark.parametrize("dtype", [torch.float32, torch.float64])
+def test_ordered_probit_quadrature_preserves_tail_learning(dtype):
+    likelihood = OrderedProbitLikelihood(3).to(dtype=dtype)
+    mean = torch.tensor([-40.0, 40.0], dtype=dtype, requires_grad=True)
+    distribution = MultivariateNormal(mean, torch.eye(2, dtype=dtype) * 0.01)
+    loss = -likelihood.expected_log_prob(torch.tensor([2, 0]), distribution).sum()
+    assert torch.isfinite(loss)
+    assert loss > 1500
+    gradient = torch.autograd.grad(loss, mean)[0]
+    assert torch.isfinite(gradient).all()
+    assert gradient[0] < -30 and gradient[1] > 30
+
+
+def test_label_noise_ordinal_log_likelihood_retains_transition_channel():
+    transition = torch.tensor(
+        [[0.9, 0.1, 0.0], [0.2, 0.8, 0.0], [0.1, 0.9, 0.0]], dtype=torch.double
+    )
+    likelihood = LabelNoiseOrderedProbitLikelihood(3, transition).double()
+    latent = torch.tensor([-40.0, 0.0, 40.0], dtype=torch.double, requires_grad=True)
+    log_probabilities = likelihood._class_log_probabilities(latent)
+    probabilities = likelihood.class_probabilities(latent)
+    torch.testing.assert_close(log_probabilities[..., :2].exp(), probabilities[..., :2])
+    assert (probabilities[..., 2] == 0).all()
+    assert torch.isfinite(log_probabilities).all()
+    gradient = torch.autograd.grad(log_probabilities.sum(), latent)[0]
+    assert torch.isfinite(gradient).all()

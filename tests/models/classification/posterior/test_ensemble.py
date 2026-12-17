@@ -213,3 +213,22 @@ def test_ensemble_flat_class_probabilities_gain_explicit_q_axis() -> None:
     lower, upper = posterior.credible_interval()
     assert lower.shape == (1, 2)
     assert upper.shape == (1, 2)
+
+
+@pytest.mark.parametrize("dtype", [torch.float32, torch.float64])
+def test_ensemble_large_weights_preserve_moments_and_entropy(dtype):
+    probabilities = torch.tensor(
+        [[[1.0, 0.0]], [[0.0, 1.0]], [[0.5, 0.5]]], dtype=dtype, requires_grad=True
+    )
+    limit = torch.finfo(dtype).max
+    weights = probabilities.new_tensor([limit, limit / 2, 0.0])
+    assert torch.isposinf(weights.sum())
+    posterior = ClassificationEnsemblePosterior(probabilities, weights=weights)
+    expected_weights = probabilities.new_tensor([2 / 3, 1 / 3, 0.0])
+    torch.testing.assert_close(posterior.weights, expected_weights)
+    torch.testing.assert_close(posterior.mean, expected_weights[:2].reshape(1, 2))
+    torch.testing.assert_close(posterior.expected_class_entropy, probabilities.new_zeros(1))
+    reference = -(expected_weights[:2] * expected_weights[:2].log()).sum()
+    torch.testing.assert_close(posterior.mutual_information, reference.reshape(1))
+    gradient = torch.autograd.grad(posterior.mutual_information.sum(), probabilities)[0]
+    assert torch.isfinite(gradient).all()

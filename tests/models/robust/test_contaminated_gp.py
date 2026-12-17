@@ -1,5 +1,6 @@
 """Tests for the contamination-mixture observation GP."""
 
+import pytest
 import torch
 from botorch.acquisition.monte_carlo import qUpperConfidenceBound
 
@@ -138,3 +139,18 @@ def test_annealed_fit_recovers_clean_signal() -> None:
     assert rmse < initial_rmse
     assert rmse < 0.35
     assert diagnostic[7] > diagnostic.median()
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"inlier_scale": float("nan")},
+        {"outlier_scale": float("inf")},
+        {"beta": float("nan")},
+        {"beta": float("inf")},
+    ],
+)
+def test_contamination_rejects_nonfinite_parameters(kwargs):
+    x, y = _data()
+    with pytest.raises(ValueError):
+        ContaminatedSingleTaskGP(x, y, **kwargs)

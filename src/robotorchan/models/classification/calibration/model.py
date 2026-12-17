@@ -6,6 +6,7 @@ import torch
 from torch import Tensor, nn
 from torch.distributions import Categorical
 
+from robotorchan.models.classification.base import _class_entropy
 from robotorchan.models.classification.binary.base import BinaryClassificationMixin
 from robotorchan.models.classification.calibration.base import ProbabilityCalibrator
 
@@ -79,8 +80,7 @@ class CalibratedBinaryClassifier(BinaryClassificationMixin, nn.Module):
     def predictive_entropy(self, X: Tensor, **kwargs: object) -> Tensor:
         """Return entropy of calibrated predictive probabilities."""
         probabilities = self.predict_proba(X, **kwargs)
-        safe = probabilities.clamp_min(torch.finfo(probabilities.dtype).tiny)
-        return -torch.special.xlogy(safe, safe).sum(dim=-1)
+        return _class_entropy(probabilities)
 
     def probability_variance(
         self,
@@ -110,8 +110,7 @@ class CalibratedBinaryClassifier(BinaryClassificationMixin, nn.Module):
             sample_shape=torch.Size([num_samples]),
             **kwargs,
         )
-        safe = samples.clamp_min(torch.finfo(samples.dtype).tiny)
-        entropy = -torch.special.xlogy(safe, safe).sum(dim=-1)
+        entropy = _class_entropy(samples)
         return entropy.mean(dim=0)
 
     def mutual_information(
@@ -129,12 +128,7 @@ class CalibratedBinaryClassifier(BinaryClassificationMixin, nn.Module):
             sample_shape=torch.Size([num_samples]),
             **kwargs,
         )
-        tiny = torch.finfo(probabilities.dtype).tiny
-        safe = probabilities.clamp_min(tiny)
         mean_probabilities = probabilities.mean(dim=0)
-        predictive = -torch.special.xlogy(
-            mean_probabilities,
-            mean_probabilities,
-        ).sum(dim=-1)
-        conditional = -torch.special.xlogy(safe, safe).sum(dim=-1)
+        predictive = _class_entropy(mean_probabilities)
+        conditional = _class_entropy(probabilities)
         return (predictive - conditional.mean(dim=0)).clamp_min(0.0)

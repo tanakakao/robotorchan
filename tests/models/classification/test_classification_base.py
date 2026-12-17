@@ -10,6 +10,7 @@ from robotorchan.models.classification.base import (
     ClassificationLikelihoodFamily,
     ClassificationModelMixin,
     LatentOutputStructure,
+    _class_entropy,
 )
 from robotorchan.models.classification.binary.base import BinaryClassificationMixin
 
@@ -205,3 +206,15 @@ def test_mutual_information_uses_one_shared_probability_sample_set() -> None:
 
     assert model.probability_sample_calls == 1
     torch.testing.assert_close(mutual_information, torch.zeros(3))
+
+
+@pytest.mark.parametrize("dtype", [torch.float32, torch.float64])
+def test_class_entropy_preserves_exact_zero_and_positive_gradients(dtype):
+    probabilities = torch.tensor([[1.0, 0.0], [0.25, 0.75]], dtype=dtype, requires_grad=True)
+    entropy = _class_entropy(probabilities)
+    reference = -torch.special.xlogy(probabilities, probabilities).sum(dim=-1)
+    torch.testing.assert_close(entropy, reference)
+    gradient = torch.autograd.grad(entropy.sum(), probabilities)[0]
+    assert torch.isfinite(gradient).all()
+    assert gradient[0, 1] == 0
+    torch.testing.assert_close(gradient[1], -1 - probabilities[1].log())

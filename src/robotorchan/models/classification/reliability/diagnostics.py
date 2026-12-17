@@ -5,6 +5,8 @@ from __future__ import annotations
 import torch
 from torch import Tensor, nn
 
+from robotorchan.models.classification.base import _class_entropy
+
 
 class ClassificationReliabilityEvaluator(nn.Module):
     """Evaluate distinct predictive, epistemic, and input-space reliability signals."""
@@ -56,8 +58,7 @@ class ClassificationReliabilityEvaluator(nn.Module):
         if callable(method):
             return method(X, **kwargs)
         probabilities = self.model.predict_proba(X, **kwargs)
-        safe = probabilities.clamp_min(torch.finfo(probabilities.dtype).tiny)
-        return -torch.special.xlogy(safe, safe).sum(dim=-1)
+        return _class_entropy(probabilities)
 
     def epistemic_disagreement(
         self,

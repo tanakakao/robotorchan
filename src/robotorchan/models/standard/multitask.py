@@ -2,17 +2,20 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 import torch
+from botorch.acquisition.objective import PosteriorTransform
 from botorch.models import (
     KroneckerMultiTaskGP as BoTorchKroneckerMultiTaskGP,
 )
 from botorch.models import (
     MultiTaskGP as BoTorchMultiTaskGP,
 )
+from botorch.models.gpytorch import GPyTorchModel
 from botorch.models.transforms.input import InputTransform
 from botorch.models.transforms.outcome import OutcomeTransform
+from botorch.posteriors import Posterior
 from botorch.utils.types import DEFAULT, _DefaultType
 from gpytorch.likelihoods import Likelihood, MultitaskGaussianLikelihood
 from gpytorch.module import Module
@@ -163,6 +166,11 @@ class KroneckerMultiTaskGP(FittableExactGPModelMixin, BoTorchKroneckerMultiTaskG
     observed at every row of ``train_X`` and ``train_Y`` has shape ``n x m``.
     ``raw_train_Yvar`` is retained as ``None`` because the upstream constructor
     does not accept per-observation ``train_Yvar``.
+
+    ``posterior_mode='exact'`` uses the public generic GPyTorch posterior
+    path instead of Matheron joint-prior sampling. This avoids the singular
+    train/test prior root at coincident points but can cost more memory.
+    The native structured path remains the default.
     """
 
     supports_fit = True
@@ -177,9 +185,13 @@ class KroneckerMultiTaskGP(FittableExactGPModelMixin, BoTorchKroneckerMultiTaskG
         rank: int | None = None,
         outcome_transform: OutcomeTransform | None = None,
         input_transform: InputTransform | None = None,
+        *,
+        posterior_mode: Literal["native", "exact"] = "native",
         **kwargs: Any,
     ) -> None:
         """Initialize the model while retaining caller-supplied raw tensors."""
+        if posterior_mode not in ("native", "exact"):
+            raise ValueError("posterior_mode must be 'native' or 'exact'.")
         raw_train_X = train_X.detach().clone()
         raw_train_Y = train_Y.detach().clone()
 
@@ -194,10 +206,37 @@ class KroneckerMultiTaskGP(FittableExactGPModelMixin, BoTorchKroneckerMultiTaskG
             input_transform=input_transform,
             **kwargs,
         )
+        self.posterior_mode = posterior_mode
         self._store_supervised_training_data(
             train_X=raw_train_X,
             train_Y=raw_train_Y,
             train_Yvar=None,
+        )
+
+    def posterior(
+        self,
+        X: Tensor,
+        output_indices: list[int] | None = None,
+        observation_noise: bool | Tensor = False,
+        posterior_transform: PosteriorTransform | None = None,
+    ) -> Posterior:
+        """Select one posterior representation consistently for an entire model."""
+        if self.posterior_mode == "native":
+            return super().posterior(
+                X,
+                output_indices=output_indices,
+                observation_noise=observation_noise,
+                posterior_transform=posterior_transform,
+            )
+        if output_indices is not None and output_indices != list(range(self.num_outputs)):
+            raise NotImplementedError("Exact Kronecker posterior requires all output tasks.")
+        if isinstance(observation_noise, Tensor):
+            raise NotImplementedError("Use boolean observation_noise for the exact posterior.")
+        return GPyTorchModel.posterior(
+            self,
+            X,
+            observation_noise=observation_noise,
+            posterior_transform=posterior_transform,
         )
 
 
@@ -223,6 +262,8 @@ class MixedKroneckerMultiTaskGP(KroneckerMultiTaskGP):
         rank: int | None = None,
         outcome_transform: OutcomeTransform | None = None,
         input_transform: InputTransform | None = None,
+        *,
+        posterior_mode: Literal["native", "exact"] = "native",
         **kwargs: Any,
     ) -> None:
         """Initialize a mixed-input Kronecker multi-task GP."""
@@ -244,6 +285,7 @@ class MixedKroneckerMultiTaskGP(KroneckerMultiTaskGP):
             rank=rank,
             outcome_transform=outcome_transform,
             input_transform=input_transform,
+            posterior_mode=posterior_mode,
             **kwargs,
         )
         self.cat_dims = tuple(normalized_cat_dims)
