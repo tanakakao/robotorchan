@@ -1337,3 +1337,32 @@ shape, finite values and joint candidate shape/domain. Use explicit
 dtype instead of changing the process-wide default; isolate RNG in
 the test. The two notebook JSON documents retain their cells and
 metadata; execution and the new integration test await CI.
+
+### Phase 7: validation and mixed-domain documentation follow-up
+
+Revision `abdfc2a`: CI 50015241360 succeeded; the first page of
+30 jobs all reported success. Documentation links 50015241335 and
+Notebook schema validation 50015241408 also succeeded.
+Python 3.11, 3.12 and 3.13 each reported 5801 passed, 21 skipped,
+and one existing xfail. Ruff format reported 2105 formatted files.
+Notebook 92 execution completion is individually confirmed.
+Notebook 65 is in the default notebook list; its individual log
+was not in the returned first page of jobs. The overall workflow
+succeeded, but do not claim an individually inspected Notebook 65 log.
+
+Correct the inconsistent integer-domain declaration between the
+direct and reusable examples in the mixed-variable-space guide.
+Replace the incomplete fragments with a self-contained mixed GP,
+native qLogEI and the same continuous/integer/categorical domain
+expressed in both forms. Execute both published blocks in the
+existing integration test; verify finite scores and legal candidates,
+not equality of independently optimized locations.
+Align the unified workflow and optimizer API guides with the
+actual dispatcher (including mixed GA, direct constraint arguments
+and bounds-free variable_space calls).
+
+The changes are documentation and integration tests only.
+No new public names, wrappers or optimizer algorithms.
+Phase 7 final acceptance requires the new test and final CI to pass.
+The namespace classification is for navigation, not a universal
+stability or experimental-status guarantee for every public symbol.
