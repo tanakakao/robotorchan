@@ -713,3 +713,27 @@ posterior behavior stay unchanged. Inject nonfinite losses/gradients
 into both model families and warmup, verify no update and mode/scale
 restoration. Earlier successful steps are not rolled back. The
 native Kronecker numerical defect remains tracked separately.
+
+### Phase 5: acquisition and robust objective arithmetic
+
+Revision `0bf6d76` passed CI and documentation links.
+Joint Gaussian entropy previously accepted negative-definite even-order
+covariances because positive determinant does not imply positive
+definiteness. Validate finite symmetry and use Cholesky log determinant
+with the existing caller-configured jitter, no automatic jitter change.
+Test invalid covariances and near-singular valid gradients.
+
+Finite particle Bayes updates remove common log prior and likelihood
+offsets before addition and use log_softmax for normalization. A huge
+common finite prior previously erased ordinary likelihood differences.
+Zero mass remains excluded; mask zero linear weights before logarithms
+to avoid inactive-component NaN gradients. Test float32/64 shift
+invariance and active-weight gradients.
+
+Taguchi S/N ratio computes log mean squared loss or log mean reciprocal
+squared loss without materializing squares. Preserve both original
+epsilon floors, target semantics and reduction axis; handle zero-only
+scenario batches without undefined backward. Test large finite inputs
+and zero gradients. Residual subtraction itself can still overflow
+when inputs and targets have extreme opposite signs. No risk-definition
+change, no clipping of acquisition scores or implicit optimizer fallback.

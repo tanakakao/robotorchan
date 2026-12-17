@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from typing import Literal, Protocol
 
 import torch
@@ -29,8 +30,8 @@ class MeanVariance:
     """Mean response penalized by scenario variance."""
 
     def __init__(self, risk_weight: float = 1.0) -> None:
-        if risk_weight < 0:
-            raise ValueError("risk_weight must be non-negative.")
+        if not math.isfinite(risk_weight) or risk_weight < 0:
+            raise ValueError("risk_weight must be non-negative and finite.")
         self.risk_weight = risk_weight
 
     def __call__(self, values: Tensor) -> Tensor:
@@ -77,8 +78,8 @@ class SNRatio:
         target: float | Tensor | None = None,
         eps: float = 1e-12,
     ) -> None:
-        if eps <= 0:
-            raise ValueError("eps must be positive.")
+        if not math.isfinite(eps) or eps <= 0:
+            raise ValueError("eps must be positive and finite.")
         if sn_type == "nominal_is_best" and target is None:
             raise ValueError("target is required for nominal_is_best.")
         if sn_type != "nominal_is_best" and target is not None:
@@ -88,16 +89,26 @@ class SNRatio:
         self.eps = eps
 
     def __call__(self, values: Tensor) -> Tensor:
-        if self.sn_type == "larger_is_better":
-            loss = values.square().clamp_min(self.eps).reciprocal().mean(dim=-1)
-        elif self.sn_type == "smaller_is_better":
-            loss = values.square().mean(dim=-1)
-        elif self.sn_type == "nominal_is_best":
+        if self.sn_type == "nominal_is_best":
             target = torch.as_tensor(self.target, dtype=values.dtype, device=values.device)
-            loss = (values - target).square().mean(dim=-1)
-        else:
+            values = values - target
+        elif self.sn_type not in ("larger_is_better", "smaller_is_better"):
             raise ValueError(f"Unsupported sn_type: {self.sn_type}")
-        return -10.0 * torch.log10(loss.clamp_min(self.eps))
+
+        log_eps = math.log(self.eps)
+        magnitude = values.abs()
+        if self.sn_type == "larger_is_better":
+            # Preserve the original per-scenario floor on squared outcomes.
+            log_terms = -2.0 * magnitude.clamp_min(math.sqrt(self.eps)).log()
+        else:
+            # Avoid log(0) in backward, including all-zero scenario sets.
+            nonzero = magnitude > 0
+            safe = torch.where(nonzero, magnitude, 1.0)
+            log_terms = (2.0 * safe.log()).masked_fill(~nonzero, -torch.inf)
+            all_zero = ~nonzero.any(dim=-1, keepdim=True)
+            log_terms = torch.where(all_zero, log_eps, log_terms)
+        log_loss = torch.logsumexp(log_terms, dim=-1) - math.log(values.shape[-1])
+        return (-10.0 / math.log(10.0)) * log_loss.clamp_min(log_eps)
 
 
 def make_risk_measure(

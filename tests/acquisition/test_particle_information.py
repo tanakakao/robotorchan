@@ -264,3 +264,30 @@ def test_grouped_acquisition_selects_structure_not_internal_parameters():
     )
     assert candidate.item() > 0.1
     assert value > scores[0]
+
+
+@pytest.mark.parametrize("dtype", [torch.float32, torch.float64])
+def test_hypothesis_update_ignores_large_common_log_prior_offset(dtype):
+    means = torch.tensor([[0.0], [2.0], [5.0]], dtype=dtype)
+    covariances = means.new_ones(3, 1, 1)
+    observed = means.new_tensor([1.7])
+    prior = means.new_tensor([0.0, 0.0, -torch.inf])
+    offset = 1e20
+    expected = update_gaussian_hypothesis_log_weights(prior, observed, means, covariances)
+    for shift in (offset, -offset):
+        actual = update_gaussian_hypothesis_log_weights(prior + shift, observed, means, covariances)
+        torch.testing.assert_close(actual, expected)
+        torch.testing.assert_close(actual.exp().sum(), means.new_tensor(1.0))
+        assert torch.isneginf(actual[2])
+
+
+def test_particle_zero_weight_has_finite_active_weight_gradients():
+    means = torch.tensor([[-2.0], [2.0], [0.0]], dtype=torch.double)
+    covariance = means.new_ones(3, 1, 1)
+    samples = means.new_tensor([[-1.0], [0.0], [1.0]])
+    weights = means.new_tensor([0.3, 0.7, 0.0]).requires_grad_()
+    value = gaussian_mixture_information_gain(means, covariance, samples, weights=weights)
+    gradient = torch.autograd.grad(value, weights)[0]
+    assert torch.isfinite(gradient).all()
+    # Zero-mass components are excluded by contract, not optimized across zero.
+    assert gradient[-1] == 0
