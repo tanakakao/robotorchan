@@ -83,6 +83,10 @@ model.make_mll()
 
 特殊なモデルでは、無理に supervised API に合わせず、そのモデル固有の raw-data interface を示します。例えば `PairwiseGP` は pairwise comparison を扱い、Fully Bayesian SAAS は exact-MML の `make_mll()` を意図的に提供しません。
 
+一般的なモデル・獲得関数は直接生成し、Factoryは動的な手法選択や比較に使います。
+混合変数の直接指定・探索空間の再利用は [Notebook 02](notebooks/02_mixed_single_task_gp.ipynb)、
+制約の直接指定・再利用は [Notebook 39](notebooks/39_acquisition_optimization.ipynb) を参照してください。
+
 ## データ
 
 実データがモデル理解に不可欠でない限り、小さな合成データを使用します。これにより再現性、実行速度、ネットワーク非依存性、理解しやすさ、将来の CI 実行可能性を保ちます。

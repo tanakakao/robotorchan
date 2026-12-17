@@ -1477,3 +1477,211 @@ or version change. Final CI for these archive checks is pending.
 MacOS, CUDA, every dependency combination and external Trusted
 Publishing configuration are not certified. Actual publication
 requires a separate decision and external configuration.
+
+## Phase 9: notebook usability and consistency
+
+Phase 8 was merged in #2165; starting revision `b333ca3`.
+Phases 1–8 remain complete within their original scope. The notebook
+follow-up applies to the whole library, including real-data and benchmark
+examples, rather than a temporal/physics-only cleanup.
+
+- 9.1: inventory all manifest notebooks, API review signals and intentional
+  factory/native paths; prioritize user-facing examples.
+- 9.2: basic model, acquisition, optimizer and typed Study examples.
+- 9.3: specialist models, AL/BO, mixed, constrained, transfer, preference,
+  causal, contextual, temporal and physics workflows.
+- 9.4: real-data, research and benchmark notebooks and shared helpers.
+- 9.5: navigation, review decisions and execution evidence; retain explicit
+  manual/slow distinctions and document unverified examples.
+
+First changes: Notebook 02 uses direct categorical metadata for its first
+candidate and a reusable domain without duplicate bounds for its loop;
+Notebook 21 shares a domain between MixedPCA/PLS; Notebook 39 demonstrates
+direct linear constraints and preserves the grouped joint constraint.
+Notebook 46 already uses typed Study definitions; it is manual in the
+manifest, so its execution needs separate evidence. Preserve factory
+Notebook 62 and the native routes where teaching or actual workflow
+semantics justify them. Do not add new public API or alter algorithms.
+
+Extend the existing audit script with optional `--api-review` to inventory
+literal/dynamic factory calls, native and dispatcher mixed calls, and
+repeated bounds across examples and benchmarks. These are review candidates,
+not automatic violations or runtime results; aliasing and indirect calls
+can escape static inspection. The normal audit output is preserved.
+Initial notebook edits require CI execution confirmation.
+
+### Phase 9: ordinary optimizer paths
+
+Initial revision `219eb31`: CI 50035057091, Notebook schema validation
+50035057047 and Documentation links 50035057149 all succeeded.
+
+Review native optimizer imports as well as factory usage. Prefer the public
+robotorchan dispatcher in ordinary examples when its contract covers the
+arguments; default BoTorch delegation preserves the original optimization
+algorithm. Keep intentional native examples and unsupported upstream-specific
+contracts. Do not replace native initializers or acquisition functions.
+
+Updated notebooks 04, 05, 06, 32, 33, 34, 35, 36 and 37. Notebook 04
+reuses a mixed domain instead of hand-written fixed-category loops; 06
+uses direct categorical metadata. Notebook 35 imports the public optimizer
+once rather than switching import paths in a later cell. The standard
+acquisition notebook still uses native acquisition classes including qKG.
+Notebook 03 has fixed fidelity bounds and two optimizer routes; review its
+specialized fidelity contract separately rather than mechanically changing
+imports. Extend API review inventory to distinguish native and robotorchan
+optimizer imports. Search evidence is not an exhaustive inventory; all
+remaining notebooks and new execution evidence remain to be reviewed.
+
+### Phase 9: specialist model and classification optimizer paths
+
+Revision `023ac77`: CI 50037586860, Notebook schema validation
+50037586672 and Documentation links 50037586850 succeeded.
+
+Reviewed and updated 07 (SAAS), 08 (MAP-SAAS/additive), 13 (robust),
+16 (uncertain input), 17 (nonstationary), 18 (reduced), 19 (neural
+reduction), 20 (reduced multitask), 22 (expressive), 24 (preference),
+26 (binary AL), and 27 (binary extensions). All ordinary acquisition
+optimization uses the public dispatcher with its default BoTorch backend.
+Use shared mixed domains in 07/08/22 and direct categorical metadata
+for individual mixed calls. For 13, a task column previously had equal
+lower/upper bounds; use its valid task range and explicitly fix task
+0 instead, retaining exactly the feasible fixed-task domain. Assert the
+returned task coordinate. Do not treat task IDs as design categories.
+Mixed q>1 BoTorch enumeration selects sequentially, not joint q search;
+Notebook 27 explains this distinction.
+
+Reviewed 30/31: retain native optimize_acqf_discrete for genuine finite
+candidate pools, rather than replace with sampled continuous search.
+Existing Sobol strategies are valid. Notebook 27 is manual in the
+manifest and needs targeted execution evidence; 07/22 have specialist
+CI. New head execution remains pending. The overall inventory, fidelity
+and other specialist workflows, temporal/physics and application/benchmark
+review remain open. No runtime API changes.
+
+### Phase 9: fidelity, transfer, safe and decoupled workflows
+
+Revision `b5247a3`: CI 50041519775, Notebook schema validation
+50041519588 and Documentation links 50041519571 succeeded.
+
+Updated 03/49 to use the public optimizer consistently. Use nondegenerate
+fidelity bounds and fixed_features for the target-fidelity incumbent;
+the actual MFKG observation remains free to select fidelity. In 03,
+replace the manual category loop for mixed MF with categorical_values
+plus a fixed fidelity. Preserve native BoTorch MFKG and cost utility.
+
+Updated 43/51 to use public optimizer exports; preserve the safe workflow,
+candidate-space and constraint semantics. In 52, TAF/RGPE accept direct
+categorical_values and derive both model categorical columns and fixed
+assignments. Assert batch shape and legal category values; explain the
+mixed BoTorch enumeration's sequential candidate generation even for
+a joint acquisition. Retain the specialized preference-pair optimizer
+in 25 because the two points are optimized as a pair; its API requires
+explicit cat_dims and fixed_features_list. Retain the dedicated
+safe, combinatorial, contextual and decoupled workflows where needed.
+
+Updated 66/67 to instantiate known local acquisitions and native
+MFHVKG directly, retaining optimize_acqf_decoupled and its required
+bounds/masks. No forced generic optimizer or new runtime APIs.
+
+CI now generates the existing audit script's optional API-review
+inventory CSV covering example and benchmark notebooks. A PR-only
+matrix runs selected changed manual notebooks (27, 46, 49, 51, 52)
+in independent jobs, using the existing runner; untouched manual
+notebooks and main pushes do not acquire extra execution jobs.
+This targets the gap between schema validation and actual execution.
+Final execution, inventory and remaining notebook review are pending.
+
+### Phase 9: temporal and physics workflow review
+
+Revision `6c4ef4f`: CI 50044554286, Notebook schema validation
+50044554204, and Documentation links 50044554236 succeeded.
+Changed-manual jobs for 27, 49, 51 and 52 succeeded individually.
+The API inventory job reported 139 notebooks, zero notebooks with invalid
+Python code cells, 71 literal and 64 dynamic factory call sites,
+19 native and 50 robotorchan optimizer import occurrences, four native
+mixed call sites, eight direct mixed calls, nine reusable space calls,
+and zero bounds-with-variable-space occurrences in the ordinary dispatcher.
+Artifact 17108994334 contains the CSV; counts were verified in job
+154275187295 logs, not the ZIP contents.
+
+Reviewed temporal notebooks 70–91 and physics notebooks 92–100.
+Updated 70–78, 80, 82, 83, 85, 87–89, 93, 95, 97–99:
+21 notebooks. Keep same-category joint batches in 70/73; replacing
+those loops by BoTorch mixed sequential enumeration would change the
+feasible batch set and optimization semantics. Assert shared category
+and fixed time/state where appropriate. For 75–78 use direct category
+metadata and explicit fixed time when relevant; 78 replaces degenerate
+time bounds with valid ranges and retains exact time via fixed_features.
+80 uses the public Sobol dispatcher with shared variable space; do not
+duplicate its bounds. Time-specific helpers keep their required bounds
+and separate fixed-context/time contracts. Preserve the deliberate
+factory comparison in 91 and specialist workflow methods in 79,
+81, 84, 86, 90 and physics notebooks without applicable ordinary
+optimizer calls. In 93 use direct PiBO/ColaBO builders, 95 directly
+use the optimizer with native FixedFeatureAcquisitionFunction,
+97–99 use public dispatcher. No model or algorithm changes.
+
+Remaining: audit real-data/benchmark notebooks and shared helpers,
+remaining basic/specialist paths and factory call sites, and obtain
+new-head CI evidence. The static inventory is not an exhaustive
+semantic review. Total changed notebooks so far: 52.
+
+### Phase 9: real-data and benchmark notebook review
+
+Revision `7df1c6b`: CI 50047673467, Notebook schema validation
+50047673413 and Documentation links 50047673509 succeeded.
+All four default notebook shards succeeded. API inventory in job
+154288881665: 139 notebooks, zero invalid Python-code notebooks,
+68 literal and 64 dynamic factory call sites, three native and 63
+robotorchan optimizer import occurrences, zero native mixed calls,
+12 direct mixed calls and 10 reusable-domain calls; zero duplicate
+bounds in ordinary dispatcher calls.
+
+Reviewed all 37 real-data case-study notebooks (including the 13
+network-dependent temporal examples), the dielectric ceramic research
+workflow and the eight benchmark notebooks listed in their respective
+README files. Updated 11 case studies, the research workflow, and two
+benchmark notebooks (14 additional notebooks; cumulative 66).
+Use direct known model and acquisition constructors, retaining
+FiniteReplay, eligible candidate IDs, score ranking, seed/budget,
+measurement masks and stored benchmark results. Do not replace finite
+catalog searches with continuous optimization. The concrete strength
+case deliberately compares factory and direct constructors; keep it.
+Benchmark unified_study deliberately compares factory and Study
+workflows; keep the comparison while simplifying its mixed integer
+domain via typed SearchSpace. Causal benchmark uses the public
+dispatcher import and correctly describes Sobol as the backend.
+Reviewed shared replay, partial_measurements, slump, engineering and
+label_data helpers for optimizer/factory migration; no changes needed.
+No saved results or runtime algorithms modified.
+
+Target changed manual causal notebook for execution through existing
+PR-only matrix, with the causal extra. API inventory also logs paths
+for remaining literal factory and native optimizer imports to support
+final review. Network-dependent temporal case study runtime verification
+remains separate from static inspection. Pending final review of
+remaining numbered and factory-oriented notebooks and new-head CI.
+
+### Phase 9: lint recovery and remaining standard examples
+
+Revision `a7c357f`: CI 50051847303 failed in test (3.11) job
+154300185288 at Ruff lint: six I001 import-order findings and one
+E501 (103 characters). Schema validation 50051847278 and documentation
+links 50051847316 succeeded; Python 3.12/3.13 test jobs, all three
+case-study shards and the specialist jobs listed in the first page
+succeeded. Corrected all six notebook imports using the logged Ruff
+diffs; split the long dielectric research import. No test expectations
+or lint settings changed.
+
+Reviewed remaining numbered examples 09–12, 14–15, 23, 28–29,
+35, 40, 44, 46–48, 53, 58, 60–63, 65 and 68.
+Use public optimizer imports in 40, 46, 58, 65; retain native BoTorch
+acquisitions and explicit Sobol/specialized search semantics. In 35,
+construct qGaussianParameterInformationGain directly. Notebook 46
+already uses typed integer/categorical Study domains and now qualifies
+for targeted manual execution. Keep factory demonstrations in 62,
+63, 91, the concrete strength case and unified_study benchmark;
+method-name-driven comparisons and recommendation builders are intentional.
+The two finite-pool discrete optimizer imports in 30/31 are intentional.
+Updated notebook count: 70 unique files (35 previously counted).
+Final new-head lint, format, runtime and inventory evidence pending.
