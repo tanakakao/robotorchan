@@ -1278,3 +1278,91 @@ native posterior, model training algorithms or default sampling
 evaluation. Keep follow-up research distinct from Phase 7
 usability/documentation work. This conclusion is documentation-only
 and requires the final revision documentation checks before merge.
+
+### Phase 7: Q09 usability and public documentation
+
+Start from merged Phase 6 (#2163). Keep performance follow-up separate.
+The scope is all public packages, not only temporal or physics features.
+
+- 7.1: map common task paths and public API roles using existing exports,
+  registry metadata and coverage inventories; distinguish public helpers,
+  constructors, meaningful builders, name resolution and stateful workflows.
+- 7.2: document basic direct model, acquisition and optimization paths and
+  the alternatives for mixed domains and scalar Study.
+- 7.3: review specialist BO/AL paths, including high-dimensional,
+  classification, constraints, fidelity/decoupled, preference, transfer,
+  contextual, causal, temporal and physics workflows.
+- 7.4: review representative executable examples and notebook entry points
+  against these paths, fix demonstrated usability inconsistencies without
+  gratuitous wrappers or API renaming.
+- 7.5: check documentation navigation, example execution and existing
+  API compatibility; record remaining gaps and final CI evidence.
+
+Initial changes cover README navigation, the scalar joint-q BO quickstart
+and existing mixed-domain alternatives. Basic/specialist/experimental
+classification must not imply scientific maturity or a stability promise
+without explicit evidence. No public exports removed and no runtime API
+changed. The quickstart snippet is source-reviewed, not yet executed;
+documentation link checks alone do not establish executable coverage.
+
+### Phase 7: public namespace roles and executable documentation
+
+Revision `69a35fe`, CI 50012208820: all 30 jobs succeeded;
+Documentation links 50012208576 succeeded. The preceding failure
+was one Ruff comment-spacing difference in the Markdown quickstart,
+not a runtime error.
+
+Re-read all 14 top-level initializers. Literal export counts in
+package order (root, acquisition, benchmarks, causal, models,
+objectives, optim, physics, reduction, semantics, study, temporal,
+uncertainty, workflow): 1, 87, 128, 13, 161, 7, 81, 104, 14, 21,
+9, 85, 4, 21 (736 entries; re-exports included). Document their
+roles in the existing capability guide, distinguishing standard
+entry points, specialist components, composition builders, named
+resolution and support utilities. Do not label algorithms experimental
+or promise stability solely from name or package membership.
+This is a package-level navigation classification, not a stability
+audit of every nested public symbol.
+
+Review representative notebooks for mixed Study, multiclass AL,
+decoupled BO, dynamic BO and physics. Replace redundant fixed-name
+resolution in Notebook 65 and 92 with the original direct constructors;
+retain the dedicated Factory/recommendation teaching notebooks.
+No new wrappers, methods, acquisition aliases or algorithm changes.
+Align the physics guide with the revised notebook.
+
+Extend the existing documented-example integration test to run the
+first two Python blocks from Quickstart itself and verify prediction
+shape, finite values and joint candidate shape/domain. Use explicit
+dtype instead of changing the process-wide default; isolate RNG in
+the test. The two notebook JSON documents retain their cells and
+metadata; execution and the new integration test await CI.
+
+### Phase 7: validation and mixed-domain documentation follow-up
+
+Revision `abdfc2a`: CI 50015241360 succeeded; the first page of
+30 jobs all reported success. Documentation links 50015241335 and
+Notebook schema validation 50015241408 also succeeded.
+Python 3.11, 3.12 and 3.13 each reported 5801 passed, 21 skipped,
+and one existing xfail. Ruff format reported 2105 formatted files.
+Notebook 92 execution completion is individually confirmed.
+Notebook 65 is in the default notebook list; its individual log
+was not in the returned first page of jobs. The overall workflow
+succeeded, but do not claim an individually inspected Notebook 65 log.
+
+Correct the inconsistent integer-domain declaration between the
+direct and reusable examples in the mixed-variable-space guide.
+Replace the incomplete fragments with a self-contained mixed GP,
+native qLogEI and the same continuous/integer/categorical domain
+expressed in both forms. Execute both published blocks in the
+existing integration test; verify finite scores and legal candidates,
+not equality of independently optimized locations.
+Align the unified workflow and optimizer API guides with the
+actual dispatcher (including mixed GA, direct constraint arguments
+and bounds-free variable_space calls).
+
+The changes are documentation and integration tests only.
+No new public names, wrappers or optimizer algorithms.
+Phase 7 final acceptance requires the new test and final CI to pass.
+The namespace classification is for navigation, not a universal
+stability or experimental-status guarantee for every public symbol.

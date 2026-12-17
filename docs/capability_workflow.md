@@ -2,6 +2,50 @@
 
 robotorchan は、モデル数を増やすだけでなく、問題要件と実装能力を明示的に対応付けるための capability-aware layer を提供します。
 
+## 公開APIの利用経路と役割
+
+公開されているすべてのクラスや関数を一度に覚える必要はありません。
+基本経路、専門経路、構成・検証の補助APIを区別します。
+この分類は利用目的であり、安定性の保証や experimental 指定ではありません。
+
+| 名前空間 | 主な役割・入口 |
+| --- | --- |
+| robotorchan | パッケージ情報。モデルなどは各名前空間から import |
+| models | GP・非GP・分類モデルの直接生成、学習、posterior |
+| acquisition | 独自AL・制約・情報量などの獲得関数、構成 builder |
+| optim | 通常の optimize_acqf、専用 optimizer、状態付き SearchStrategy |
+| study | 型付き探索空間とスカラー目的の反復試行管理 |
+| objectives | リスク尺度・目的値集約 |
+| uncertainty | 入力不確実性・摂動分布の定義 |
+| semantics | 観測、目的、制約、分類確率の意味付け |
+| reduction | 入出力次元削減の部品 |
+| causal | 因果グラフ、構造方程式、介入探索 |
+| temporal | 時間カーネル、予測、逐次更新、動的意思決定の部品 |
+| physics | 平均関数、カーネル、物理制約、校正、同化などの部品 |
+| workflow | 問題要件、適合判定、構成推薦、予算 |
+| benchmarks | 実験プロトコル、性能評価、比較、レポート |
+
+通常のGP・BOでは [Quickstart](getting_started/quickstart.md) を、
+個別の探索契約は [Optimization guides](optimization/README.md) を参照してください。
+専門的な問題でも、既存モデル・獲得関数・optimizerを組み合わせられる場合は
+専用のフレームワークを作る必要はありません。
+
+### 直接生成と Factory の使い分け
+
+- 手法が既知の場合はモデル・獲得関数のクラスを直接生成する。
+  BoTorch 標準獲得関数は BoTorch から import する。
+- 物理座標変換や校正情報量など、複数部品の実際の構成処理を行う
+  make_* 関数は直接利用する。関数というだけで省略可能とは限らない。
+- 設定ファイルや比較実験では create_model / create_acquisition の名前解決を利用する。
+  これらは元のコンストラクタを呼ぶもので、学習や必要引数を暗黙に補わない。
+- optimizer の名前切替は optimize_acqf が担う。状態を持つ探索には
+  SearchStrategy、評価マスクなど別契約を持つ探索には専用APIを使う。
+- Study や ProblemSpec は反復管理・適合判定を必要とする場合の入口であり、
+  通常のモデル生成や候補最適化の必須前処理ではない。
+
+名前空間の公開 export、モデル coverage、既存 registry を正本とし、
+利用経路の表からサポート状況や理論の成熟度を一律に推定しないでください。
+
 ## 流れ
 
 ProblemSpec → Component selection → Workflow compatibility → Recommendation → Explicit factory construction / Study
