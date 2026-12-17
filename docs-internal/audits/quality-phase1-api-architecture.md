@@ -836,3 +836,47 @@ across all model/acquisition combinations or dtype/device settings.
 Phase 6 owns performance and memory measurements, including native
 versus exact Kronecker tradeoffs. Require final green CI and no
 conflict before closing Phase 5 with this known upstream limitation.
+
+## Phase 6 — performance and memory (Q08)
+
+Phase 5 merged as `2a5f37e`; final CI 49976388872 passed 30/30,
+5756 tests per Python version, 19 skips and one known Kronecker xfail.
+
+Scope: (6.1) measurement inventory and paired baselines; (6.2) fit,
+posterior and cache; (6.3) acquisition and MC batch evaluation;
+(6.4) optimizer and constraint cost; (6.5) memory and dtype;
+(6.6) import, factory and Study overhead; (6.7) final evidence and
+regression review. Work on measured bottlenecks in any order; reuse
+existing profiler, optimization/acquisition benchmark and isolated
+temporal RSS measurement where appropriate. Python tracemalloc peak
+does not measure native tensor allocation; do not treat it as RSS.
+Record device, dtype, versions, thread count, seed, warmup, repetitions,
+problem size, numerical agreement and timing distribution. No fixed
+wall-clock CI threshold or broad cache/approximation changes without
+evidence. Compare native versus exact Kronecker on noncoincident
+inputs; keep the known coincident native defect separate from speed.
+
+First measured hotspot: inter-point linear residual coordinate gather.
+Replace Python per-term indexing, device-to-host list and stack by
+flattened coordinate index_select, validating both index axes first.
+Preserve duplicates, dtype, arbitrary leading batches, noncontiguous
+inputs and gradients. The flatten may copy noncontiguous inputs;
+speedup is not guaranteed for every layout or device.
+
+Local tensor-only paired microbenchmark, Linux x86_64, PyTorch
+2.10.0+cpu, float64, one thread, q=8, d=32, seed 17,
+4 warmups, 25 alternating repetitions, numerical parity:
+
+| Population | Terms | Reference median ms | New median ms |
+|---:|---:|---:|---:|
+| 4096 | 128 | 3.197 | 1.557 |
+| 4096 | 16 | 0.317 | 0.229 |
+| 128 | 128 | 0.322 | 0.077 |
+| 4096 | 512 | 24.859 | 14.088 |
+
+These timings measure the arithmetic/gather kernel (including new
+index checks), not end-to-end optimization, memory savings or package
+runtime. BoTorch and GPyTorch are unavailable locally. Add a standalone
+paired benchmark using the actual package residual implementation
+and correctness tests; run package CI before accepting the change.
+Reproduce with `python benchmarks/ci_validation/quality_constraint_performance.py`.
