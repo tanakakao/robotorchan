@@ -5,15 +5,19 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 
 import torch
+from botorch.acquisition.acquisition import AcquisitionFunction
 from botorch.fit import fit_gpytorch_mll
 from botorch.models import MixedSingleTaskGP, SingleTaskGP
 from botorch.models.model import Model
-from botorch.optim import optimize_acqf, optimize_acqf_mixed
 from gpytorch.mlls import ExactMarginalLogLikelihood
 from torch import Tensor
 
 from robotorchan.optim.domains.variable_space import resolve_categorical_assignments
-from robotorchan.optim.transfer._proposal import validate_target_proposal
+from robotorchan.optim.transfer._proposal import (
+    greedy_transfer_candidates,
+    optimize_transfer_acquisition,
+    validate_target_proposal,
+)
 from robotorchan.optim.transfer.taf import TransferAcquisitionFunction
 from robotorchan.optim.transfer.taf_joint import qTransferAcquisitionFunction
 
@@ -87,58 +91,30 @@ def propose_taf_candidate(
         )
         with torch.random.fork_rng(devices=[]):
             torch.manual_seed(seed)
-            if fixed_features_list is None:
-                candidate, _ = optimize_acqf(
-                    acquisition,
-                    bounds=bounds,
-                    q=q,
-                    num_restarts=num_restarts,
-                    raw_samples=raw_samples,
-                )
-            else:
-                candidate, _ = optimize_acqf_mixed(
-                    acquisition,
-                    bounds=bounds,
-                    q=q,
-                    num_restarts=num_restarts,
-                    raw_samples=raw_samples,
-                    fixed_features_list=fixed_features_list,
-                )
-        return candidate.detach()
-    candidates = []
-    with torch.random.fork_rng(devices=[]):
-        torch.manual_seed(seed)
-        for _ in range(q):
-            acquisition = TransferAcquisitionFunction(
-                source_models,
-                target_model,
-                weights,
-                best_f=incumbent,
-                maximize=maximize,
+            candidate = optimize_transfer_acquisition(
+                acquisition,
+                bounds,
+                q=q,
+                num_restarts=num_restarts,
+                raw_samples=raw_samples,
+                fixed_features_list=fixed_features_list,
             )
-            if fixed_features_list is None:
-                candidate, _ = optimize_acqf(
-                    acquisition,
-                    bounds=bounds,
-                    q=1,
-                    num_restarts=num_restarts,
-                    raw_samples=raw_samples,
-                )
-            else:
-                candidate, _ = optimize_acqf_mixed(
-                    acquisition,
-                    bounds=bounds,
-                    q=1,
-                    num_restarts=num_restarts,
-                    raw_samples=raw_samples,
-                    fixed_features_list=fixed_features_list,
-                )
-            candidates.append(candidate.detach())
-            if len(candidates) == q:
-                break
-            with torch.no_grad():
-                fantasy = target_model.posterior(candidate).mean.detach()
-            target_model = target_model.condition_on_observations(X=candidate, Y=fantasy)
-            fantasy_value = fantasy.item()
-            incumbent = max(incumbent, fantasy_value) if maximize else min(incumbent, fantasy_value)
-    return torch.cat(candidates, dim=0)
+        return candidate.detach()
+    def make_acquisition(model: Model, best_f: float) -> AcquisitionFunction:
+        return TransferAcquisitionFunction(
+            source_models, model, weights, best_f=best_f, maximize=maximize
+        )
+
+    candidates = greedy_transfer_candidates(
+        target_model,
+        incumbent,
+        make_acquisition,
+        bounds,
+        maximize=maximize,
+        q=q,
+        raw_samples=raw_samples,
+        num_restarts=num_restarts,
+        seed=seed,
+        fixed_features_list=fixed_features_list,
+    )
+    return candidates

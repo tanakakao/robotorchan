@@ -5,19 +5,23 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 
 import torch
+from botorch.acquisition.acquisition import AcquisitionFunction
 from botorch.acquisition.analytic import ExpectedImprovement
 from botorch.acquisition.monte_carlo import qExpectedImprovement
 from botorch.acquisition.objective import GenericMCObjective
 from botorch.fit import fit_gpytorch_mll
 from botorch.models import MixedSingleTaskGP, SingleTaskGP
 from botorch.models.model import Model
-from botorch.optim import optimize_acqf, optimize_acqf_mixed
 from botorch.sampling.normal import SobolQMCNormalSampler
 from gpytorch.mlls import ExactMarginalLogLikelihood
 from torch import Tensor
 
 from robotorchan.optim.domains.variable_space import resolve_categorical_assignments
-from robotorchan.optim.transfer._proposal import validate_target_proposal
+from robotorchan.optim.transfer._proposal import (
+    greedy_transfer_candidates,
+    optimize_transfer_acquisition,
+    validate_target_proposal,
+)
 from robotorchan.optim.transfer.loo import target_loo_predictions
 from robotorchan.optim.transfer.rgpe import rgpe_weights
 from robotorchan.optim.transfer.rgpe_model import RGPEModel
@@ -107,54 +111,30 @@ def propose_rgpe_candidate(
         )
         with torch.random.fork_rng(devices=[]):
             torch.manual_seed(seed)
-            if fixed_features_list is None:
-                candidate, _ = optimize_acqf(
-                    acquisition,
-                    bounds=bounds,
-                    q=q,
-                    num_restarts=num_restarts,
-                    raw_samples=raw_samples,
-                )
-            else:
-                candidate, _ = optimize_acqf_mixed(
-                    acquisition,
-                    bounds=bounds,
-                    q=q,
-                    num_restarts=num_restarts,
-                    raw_samples=raw_samples,
-                    fixed_features_list=fixed_features_list,
-                )
+            candidate = optimize_transfer_acquisition(
+                acquisition,
+                bounds,
+                q=q,
+                num_restarts=num_restarts,
+                raw_samples=raw_samples,
+                fixed_features_list=fixed_features_list,
+            )
         return candidate.detach(), weights.detach()
 
-    candidates = []
-    with torch.random.fork_rng(devices=[]):
-        torch.manual_seed(seed)
-        for _ in range(q):
-            ensemble = RGPEModel(source_models, target_model, weights)
-            acquisition = ExpectedImprovement(ensemble, best_f=best_f, maximize=maximize)
-            if fixed_features_list is None:
-                candidate, _ = optimize_acqf(
-                    acquisition,
-                    bounds=bounds,
-                    q=1,
-                    num_restarts=num_restarts,
-                    raw_samples=raw_samples,
-                )
-            else:
-                candidate, _ = optimize_acqf_mixed(
-                    acquisition,
-                    bounds=bounds,
-                    q=1,
-                    num_restarts=num_restarts,
-                    raw_samples=raw_samples,
-                    fixed_features_list=fixed_features_list,
-                )
-            candidates.append(candidate.detach())
-            if len(candidates) == q:
-                break
-            with torch.no_grad():
-                fantasy = target_model.posterior(candidate).mean.detach()
-            target_model = target_model.condition_on_observations(X=candidate, Y=fantasy)
-            fantasy_value = fantasy.item()
-            best_f = max(best_f, fantasy_value) if maximize else min(best_f, fantasy_value)
-    return torch.cat(candidates, dim=0), weights.detach()
+    def make_acquisition(model: Model, incumbent: float) -> AcquisitionFunction:
+        ensemble = RGPEModel(source_models, model, weights)
+        return ExpectedImprovement(ensemble, best_f=incumbent, maximize=maximize)
+
+    candidates = greedy_transfer_candidates(
+        target_model,
+        best_f,
+        make_acquisition,
+        bounds,
+        maximize=maximize,
+        q=q,
+        raw_samples=raw_samples,
+        num_restarts=num_restarts,
+        seed=seed,
+        fixed_features_list=fixed_features_list,
+    )
+    return candidates, weights.detach()
