@@ -123,6 +123,11 @@ The implementation-module graph must remain acyclic. Cross-component dependencie
 toward narrow contracts such as capability metadata, base classes, or concrete utility modules;
 they must not be resolved by moving imports inside functions solely to hide a cycle.
 
+Safety-specific candidate selection, expansion, sequential workflow and fixed-time screening
+live under `optim.safety`. Shared constraint semantics remain in `semantics` and shared candidate
+constraint handling remains in `optim.constraints`. Canonical optimizer exports and factory names
+are unchanged.
+
 ## API rules
 
 1. Prefer subclassing or composing BoTorch abstractions over introducing parallel abstractions.

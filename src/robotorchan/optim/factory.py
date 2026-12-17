@@ -28,7 +28,7 @@ from robotorchan.optim.contextual import ContextualOptimizer
 from robotorchan.optim.decoupled import optimize_acqf_decoupled
 from robotorchan.optim.dispatch import optimize_acqf
 from robotorchan.optim.one_shot.mixed import optimize_mixed_one_shot_acqf
-from robotorchan.optim.safe import optimize_safe_acqf
+from robotorchan.optim.safety.selection import optimize_safe_acqf
 
 # Dedicated APIs retain their actual names and signatures. They are not
 # additional scalar dispatcher names or duplicate capability descriptors.
@@ -152,7 +152,7 @@ _TEMPORAL_OPTIMIZERS = {
         ),
         TemporalOptimizerRegistryEntry(
             "optimize_temporal_safe_acqf",
-            "robotorchan.optim.temporal_safe",
+            "robotorchan.optim.safety.temporal",
             "acquisition, safety model, bounds and continuous safety constraints",
             "candidate batch and acquisition value",
             None,

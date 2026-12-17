@@ -10,8 +10,8 @@ from botorch.acquisition.acquisition import AcquisitionFunction
 from torch import Tensor
 
 from robotorchan.optim.domains.variable_space import MixedVariableSpace
-from robotorchan.optim.safe import optimize_safe_acqf
-from robotorchan.optim.safe_expansion import propose_safe_expansion
+from robotorchan.optim.safety.expansion import propose_safe_expansion
+from robotorchan.optim.safety.selection import optimize_safe_acqf
 from robotorchan.semantics.safety import SafetySpecification
 
 SafeSelectionMode = Literal["objective", "expansion"]

@@ -3,7 +3,7 @@
 import pytest
 import torch
 
-from robotorchan.optim.safe_expansion import propose_safe_expansion
+from robotorchan.optim.safety.expansion import propose_safe_expansion
 from robotorchan.semantics import ContinuousConstraint
 
 
