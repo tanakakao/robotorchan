@@ -46,7 +46,7 @@ def main() -> None:
         for dim in dims:
             x[:, dim] = torch.randint(4, (n,), generator=generator).to(x)
         transform = CategoricalOneHotInputTransform(
-            x, dims, categorical_values=dict.fromkeys(dims, [0, 1, 2, 3])
+            x, dims, categorical_values=dict.fromkeys(dims, (0, 1, 2, 3))
         )
         torch.testing.assert_close(reference(transform, x), current(transform, x), rtol=0, atol=0)
         functions = (reference, current)

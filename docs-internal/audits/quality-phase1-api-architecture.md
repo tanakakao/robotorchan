@@ -1069,3 +1069,34 @@ extra benchmark modules inside the timed worker. One process per
 module is screening only, not a repeatable speed ranking; repeat
 relevant strata before optimizing package imports. Add to existing
 CI evidence step; no new workflow job or runtime dependency.
+
+### Phase 6: scalar Gaussian density and lint follow-up
+
+Revision `647fc97`, CI 49993508123: 29/30 jobs passed; Python 3.11
+stopped at two RUF024 lint diagnostics for mutable list values in
+dict.fromkeys. Replace both by immutable tuples, retaining the same
+categorical vocabulary. Documentation links passed. The new CI
+one-hot and cold import measurements were not reached.
+
+For particle information gain at q=1, evaluate the normal log
+density directly using the existing Cholesky factor and draws.
+Keep positive-definiteness validation, hypothesis masks, weights,
+group handling, conditional entropy and sampling unchanged.
+The multivariate path remains unchanged for q>1. This is the same
+Gaussian density, not a change to the Monte Carlo estimator.
+Local CPU tensor-only measurement of the density operation with
+PyTorch 2.10.0+cpu, float64, one thread, seed 17, four warmups,
+15 alternating repetitions, torch.testing.assert_close parity:
+
+| Batch | Hypotheses | Draws | MVN median ms | Scalar median ms |
+|---:|---:|---:|---:|---:|
+|16|8|32|0.40055|0.08449|
+|16|32|64|25.27449|13.55666|
+|4|64|64|22.57792|14.34972|
+|1|4|16|0.17225|0.02967|
+
+Speedup measures log-density evaluation only, not acquisition or
+GP prediction. Pairwise hypothesis complexity remains quadratic.
+Add float32/64 and multiple leading batch gradient/value parity
+tests and actual-package paired benchmark in existing CI step.
+No change to public API, no peak memory claim.

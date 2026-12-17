@@ -12,6 +12,14 @@ from torch.distributions import MultivariateNormal
 from robotorchan.physics.calibration import GaussianCalibration
 
 
+def _scalar_gaussian_log_density(means: Tensor, factor: Tensor, draws: Tensor) -> Tensor:
+    """Evaluate univariate densities without batched triangular solves."""
+    scale = factor[..., 0, 0][..., None, None, :]
+    location = means[..., 0][..., None, None, :]
+    residual = (draws.squeeze(-1).unsqueeze(-1) - location) / scale
+    return -0.5 * (residual.square() + math.log(2 * math.pi)) - scale.log()
+
+
 def gaussian_mixture_information_gain(
     means: Tensor,
     covariances: Tensor,
@@ -83,12 +91,15 @@ def gaussian_mixture_information_gain(
     log_weights = log_weights[active]
     factor = torch.linalg.cholesky(covariances)
     draws = means.unsqueeze(-2) + base_samples @ factor.mT
-    distribution = MultivariateNormal(
-        means.unsqueeze(-3).unsqueeze(-3),
-        scale_tril=factor.unsqueeze(-4).unsqueeze(-4),
-    )
     # (..., generating hypothesis, draw, evaluated hypothesis)
-    log_density = distribution.log_prob(draws.unsqueeze(-2))
+    if q == 1:
+        log_density = _scalar_gaussian_log_density(means, factor, draws)
+    else:
+        distribution = MultivariateNormal(
+            means.unsqueeze(-3).unsqueeze(-3),
+            scale_tril=factor.unsqueeze(-4).unsqueeze(-4),
+        )
+        log_density = distribution.log_prob(draws.unsqueeze(-2))
     log_mixture = torch.logsumexp(log_density + log_weights, dim=-1)
     if groups is None:
         log_conditional = -0.5 * (

@@ -168,7 +168,7 @@ def test_one_hot_contiguous_slices_preserve_encoding_and_gradients(dtype, cat_di
         x[..., dim] = torch.randint(0, 2, x.shape[:-1], generator=generator).to(dtype)
     x.requires_grad_()
     transform = CategoricalOneHotInputTransform(
-        x.detach(), cat_dims, categorical_values=dict.fromkeys(cat_dims, [0, 1, 3])
+        x.detach(), cat_dims, categorical_values=dict.fromkeys(cat_dims, (0, 1, 3))
     )
     expected_parts = []
     for dim in range(7):
