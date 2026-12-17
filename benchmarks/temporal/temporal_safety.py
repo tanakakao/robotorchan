@@ -9,7 +9,7 @@ import torch
 from robotorchan.acquisition.dynamic import make_dynamic_acquisition
 from robotorchan.models.temporal.dynamic import make_dynamic_gp
 from robotorchan.optim.dynamic import optimize_acqf_at_time
-from robotorchan.optim.temporal_safe import optimize_temporal_safe_acqf
+from robotorchan.optim.safety.temporal import optimize_temporal_safe_acqf
 from robotorchan.semantics.constraints import ContinuousConstraint
 
 METHODS = ("ucb", "screen_beta1", "screen_beta4")

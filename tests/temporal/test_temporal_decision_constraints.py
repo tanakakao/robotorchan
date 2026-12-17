@@ -17,7 +17,7 @@ from robotorchan.models.classification.ordinal.standard.single_task import (
 from robotorchan.models.temporal.dynamic import make_dynamic_gp
 from robotorchan.objectives.risk import Expectation, WorstCase
 from robotorchan.optim.dynamic import optimize_acqf_at_time
-from robotorchan.optim.temporal_safe import optimize_temporal_safe_acqf
+from robotorchan.optim.safety.temporal import optimize_temporal_safe_acqf
 from robotorchan.semantics.constraints import ContinuousConstraint
 from robotorchan.semantics.safety_bounds import safety_confidence_bounds
 

@@ -39,7 +39,7 @@ q 点の確率積は独立性を仮定した近似であり、最小確率によ
 
 ## 安全性スクリーニング
 
-[optimize_temporal_safe_acqf](../../src/robotorchan/optim/temporal_safe.py)
+[optimize_temporal_safe_acqf](../../src/robotorchan/optim/safety/temporal.py)
 は時間固定 Sobol 探索と既存の連続安全制約の信頼限界を組み合わせる。
 上限制約では予測平均に標準偏差の sqrt(beta) 倍を加えた値が閾値以下であることを要求する。
 下限制約は下側信頼限界を使う。q 点すべてが基準を満たす必要があり、

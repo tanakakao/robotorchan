@@ -3,7 +3,10 @@
 import pytest
 import torch
 
-from robotorchan.optim.safe import optimize_safe_acqf
+import robotorchan.optim as optim
+from robotorchan.optim.safety.expansion import propose_safe_expansion
+from robotorchan.optim.safety.selection import optimize_safe_acqf
+from robotorchan.optim.safety.workflow import SafeBOWorkflow
 from robotorchan.semantics import ContinuousConstraint
 
 
@@ -47,3 +50,9 @@ def test_empty_safe_pool_raises() -> None:
             num_samples=16,
             seed=7,
         )
+
+
+def test_safe_optimizer_exports_are_canonical() -> None:
+    assert optim.optimize_safe_acqf is optimize_safe_acqf
+    assert optim.propose_safe_expansion is propose_safe_expansion
+    assert optim.SafeBOWorkflow is SafeBOWorkflow
