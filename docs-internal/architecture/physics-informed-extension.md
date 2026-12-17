@@ -31,6 +31,12 @@ BoTorch dependency is >=0.18.1,<0.19; Python >=3.11. Keep the existing core depe
 - Existing fit/posterior contracts take precedence. Test condition_on_observations and fantasize where supported, and reject unsupported lookahead. Register capabilities only after executable evidence.
 - Keep components in physics/ as needed, specialized models in models/physics/ only when composition fails, acquisitions in acquisition/. No physics-specific Factory, Study or optimizer. Do not create empty package trees.
 
+Current implementation ownership: equation identification, coefficient calibration,
+trajectory identification and external equation import live under `physics/equation_learning/`.
+Data assimilation implementations live under `physics/data_assimilation/`. General symbolic
+expressions, calibration, local differential operators and state-space primitives retain their
+existing owners. The canonical user imports remain available from `robotorchan.physics`.
+
 ## Roadmap and acceptance
 
 | Phase | Scope | Acceptance evidence |

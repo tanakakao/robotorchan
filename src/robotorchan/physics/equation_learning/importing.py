@@ -5,7 +5,7 @@ from collections.abc import Sequence
 import torch
 from torch import Tensor
 
-from robotorchan.physics.equation_discovery import EquationLibrary
+from robotorchan.physics.equation_learning.discovery import EquationLibrary
 from robotorchan.physics.parameters import PhysicalParameter
 from robotorchan.physics.symbolic import SymbolicPhysicalLaw
 

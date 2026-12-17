@@ -6,9 +6,9 @@ from time import perf_counter
 import torch
 from torch import Tensor
 
-from robotorchan.physics.assimilation import extended_kalman_filter
-from robotorchan.physics.ensemble_assimilation import ensemble_assimilation
-from robotorchan.physics.variational_assimilation import variational_assimilation
+from robotorchan.physics.data_assimilation.ensemble import ensemble_assimilation
+from robotorchan.physics.data_assimilation.extended_kalman import extended_kalman_filter
+from robotorchan.physics.data_assimilation.variational import variational_assimilation
 from robotorchan.temporal.particle_filter import bootstrap_particle_filter
 
 METHODS = ("ekf", "cubature", "ukf", "enkf", "particle", "weak_4dvar")

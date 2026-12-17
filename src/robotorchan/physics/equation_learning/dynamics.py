@@ -7,7 +7,7 @@ from dataclasses import dataclass
 import torch
 from torch import Tensor
 
-from robotorchan.physics.equation_discovery import (
+from robotorchan.physics.equation_learning.discovery import (
     EquationLibrary,
     SparseEquationResult,
     fit_sparse_equations,
