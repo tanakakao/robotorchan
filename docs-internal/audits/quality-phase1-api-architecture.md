@@ -1278,3 +1278,29 @@ native posterior, model training algorithms or default sampling
 evaluation. Keep follow-up research distinct from Phase 7
 usability/documentation work. This conclusion is documentation-only
 and requires the final revision documentation checks before merge.
+
+### Phase 7: Q09 usability and public documentation
+
+Start from merged Phase 6 (#2163). Keep performance follow-up separate.
+The scope is all public packages, not only temporal or physics features.
+
+- 7.1: map common task paths and public API roles using existing exports,
+  registry metadata and coverage inventories; distinguish public helpers,
+  constructors, meaningful builders, name resolution and stateful workflows.
+- 7.2: document basic direct model, acquisition and optimization paths and
+  the alternatives for mixed domains and scalar Study.
+- 7.3: review specialist BO/AL paths, including high-dimensional,
+  classification, constraints, fidelity/decoupled, preference, transfer,
+  contextual, causal, temporal and physics workflows.
+- 7.4: review representative executable examples and notebook entry points
+  against these paths, fix demonstrated usability inconsistencies without
+  gratuitous wrappers or API renaming.
+- 7.5: check documentation navigation, example execution and existing
+  API compatibility; record remaining gaps and final CI evidence.
+
+Initial changes cover README navigation, the scalar joint-q BO quickstart
+and existing mixed-domain alternatives. Basic/specialist/experimental
+classification must not imply scientific maturity or a stability promise
+without explicit evidence. No public exports removed and no runtime API
+changed. The quickstart snippet is source-reviewed, not yet executed;
+documentation link checks alone do not establish executable coverage.
