@@ -896,15 +896,15 @@ jobs:
       - name: Verify installed public API and native BO
         run: >-
           /tmp/robotorchan-smoke/bin/python -I scripts/smoke_installed_package.py pyproject.toml
-      - name: Install declared tree extra from built wheel
+      - name: Install declared runtime extras from built wheel
         run: |
           wheel=$(find dist -name '*.whl' -print -quit)
-          /tmp/robotorchan-smoke/bin/python -m pip install "${wheel}[tree]"
+          /tmp/robotorchan-smoke/bin/python -m pip install "${wheel}[tree,causal,dataframe,ngboost,cmaes,fully-bayesian]"
           /tmp/robotorchan-smoke/bin/python -m pip check
-      - name: Smoke test installed tree surrogate
+      - name: Smoke test installed optional runtime features
         run: >-
           /tmp/robotorchan-smoke/bin/python -I scripts/smoke_installed_package.py
-          pyproject.toml --tree
+          pyproject.toml --runtime-extras
       - name: Upload distributions
         uses: actions/upload-artifact@v7
         with:
@@ -948,9 +948,15 @@ jobs:
           wheels = list(Path('dist').glob('*.whl')); assert len(wheels) == 1;
           subprocess.check_call([sys.executable, '-m', 'pip', 'install', str(wheels[0])])"
       - name: Verify installed public API and native BO
-        run: python -I scripts/smoke_installed_package.py pyproject.toml
+        run: python -I scripts/smoke_installed_package.py pyproject.toml --report platform-smoke.json
       - name: Check installed dependencies
         run: python -m pip check
+      - name: Upload platform smoke evidence
+        uses: actions/upload-artifact@v7
+        with:
+          name: package-smoke-${{ matrix.os }}-py${{ matrix.python-version }}
+          path: platform-smoke.json
+          if-no-files-found: error
 
   notebook-shards:
     needs: changes
