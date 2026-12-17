@@ -1366,3 +1366,114 @@ No new public names, wrappers or optimizer algorithms.
 Phase 7 final acceptance requires the new test and final CI to pass.
 The namespace classification is for navigation, not a universal
 stability or experimental-status guarantee for every public symbol.
+
+### Phase 8: Q10 packaging and release readiness
+
+Phase 7 was merged in #2164, main `353f257`. Phase 8 starts
+from the merged revision and does not publish a release or change
+the version. Scope and exit gates:
+
+- 8.1: inspect pyproject, installed distributions, release workflow,
+  optional dependency contracts and documented compatibility.
+- 8.2: reconcile extras and dependency error messages; validate
+  metadata and installed-wheel public APIs outside the source tree.
+- 8.3: exercise the same wheel on supported Python versions and
+  Windows/Linux; record actual dependency versions and runtime results.
+- 8.4: verify representative optional features with declared extras,
+  sdist/wheel metadata and release validation consistency.
+- 8.5: reconcile installation/release docs, changelog and final CI
+  evidence; separate external Trusted Publishing configuration from
+  repository readiness. No tag or release publication in this phase.
+
+Initial source findings: RandomForestSurrogate, ExtraTreesSurrogate,
+GradientBoostingSurrogate and HistGradientBoostingSurrogate recommend
+a tree extra that did not exist. Define tree with scikit-learn;
+do not make this an unconditional direct dependency. Causal extra
+exists but was omitted from the installation table and package CI
+extra checks. Existing package CI builds sdist/wheel on Ubuntu 3.11,
+installs a wheel in an isolated venv, checks metadata, typed marker
+and causal smoke. Core editable tests cover Python 3.11–3.13 on Linux.
+There is no equivalent installed-wheel platform matrix in this CI.
+The release workflow currently checks tag, ancestry, citation version,
+build, metadata and limited wheel smoke. Preserve publishing controls.
+Package metadata allows Python >=3.11; advertise tested versions
+separately from the install resolver. Do not assume all allowed
+dependency combinations or OSes have been tested.
+
+Initial implementation extends the existing package job with a shared
+installed-wheel smoke script: verify site-packages provenance, exact
+version/Python/extras metadata, typed marker, all 13 public subpackages
+and their declared exports, and a small fitted GP/native qLogEI/Sobol
+workflow. Run it under isolated Python (-I), then install the built
+wheel's tree extra and exercise RandomForestSurrogate. This verifies
+the base resolver environment, not artificial absence of all optional
+modules; transitive dependencies may already be installed.
+
+Add a bounded platform matrix consuming the same wheel artifact from
+the existing Ubuntu 3.11 package job: Ubuntu 3.12/3.13 and Windows
+3.11/3.12/3.13. These jobs install CPU PyTorch and the wheel without an
+editable install, run the shared smoke and pip check, and report actual
+versions and platform. Skip this additional matrix for docs-only PRs.
+The existing package job name and full core-test coverage are retained.
+No successful platform execution is claimed before CI. This adds five
+lightweight jobs, not five full-suite executions. Further optional
+feature checks, release workflow reuse, and final acceptance remain.
+
+### Phase 8: verified baseline and optional-feature/release follow-up
+
+Revision `d3914f9`: CI 50025068493 and Documentation links
+50025068476 succeeded. The first page of 30 jobs all succeeded;
+the overall workflow conclusion is success. Package job
+154208046817 individually confirmed base and tree smoke with
+Linux x86_64, Python 3.11.18, torch 2.15.0+cpu and BoTorch 0.18.1,
+installed in an isolated site-packages location. Both pip checks
+passed. The five platform jobs are beyond the returned job page;
+do not claim their individual runtime versions were inspected.
+Record per-platform JSON artifacts in the existing matrix so
+future validation can retrieve the individual evidence.
+
+Extend the installed-wheel optional test to install the six runtime
+extras together (tree, causal, dataframe, ngboost, cmaes,
+fully-bayesian). Exercise RandomForest and NGBoost fits/posteriors,
+NetworkX DAG roundtrip, Study ask/tell/DataFrame, real CMA-ES with
+two generations and a SAAS constructor. Fully Bayesian NUTS is not
+executed by this wheel smoke; retain the existing specialist CI
+for that test. Combined-extra success does not certify every
+independent dependency combination or every feature.
+
+Reuse the shared base smoke in publish.yml after installing CPU
+PyTorch and the wheel and running pip check. Keep tag, version,
+citation, main ancestry, release event and protected publish
+job/OIDC controls intact. No release event was triggered and the
+publish workflow itself has not been executed. Documentation
+describes the extra and platform boundaries. Final CI, individual
+platform evidence and release readiness review are still required.
+
+### Phase 8: platform and optional-feature acceptance evidence
+
+Revision `0566da9`: CI 50027462049 and Documentation links 50027462092
+succeeded. Core Python 3.11/3.12/3.13 each reported 5802 passed,
+21 skipped and one existing xfail. The package job 154216440375
+confirmed the combined runtime-extra smoke and pip check on Linux
+Python 3.11.18, torch 2.15.0+cpu, BoTorch 0.18.1, GPyTorch 1.15.2.
+Resolved extras: scikit-learn 1.9.1, NetworkX 3.6.1, pandas 2.3.3,
+NGBoost 0.5.11, CMA-ES 0.13.1, NumPyro 0.22.0.
+
+The five successful platform smoke reports are evidenced by artifacts:
+Ubuntu 3.12 (17101774070), 3.13 (17103885699); Windows 3.11
+(17103330866), 3.12 (17102864182), 3.13 (17102393721).
+Artifact names and successful overall workflow were checked, not
+the individual ZIP contents. These are CPU wheel smoke tests rather
+than full Windows test suites.
+
+Final packaging follow-up: compare wheel and sdist metadata with
+pyproject, normalize dependency names/extras, verify pure Python
+wheel tag and matching packaged Python sources and typing marker
+bytes, and print archive sizes and SHA256. Use the same check in CI
+and publish.yml. Existing build, license, installation and release
+guards remain. Update the unreleased changelog for the existing
+decoupled, temporal, physics and workflow features; no release date
+or version change. Final CI for these archive checks is pending.
+MacOS, CUDA, every dependency combination and external Trusted
+Publishing configuration are not certified. Actual publication
+requires a separate decision and external configuration.

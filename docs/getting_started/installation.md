@@ -2,12 +2,17 @@
 
 ## Requirements
 
-robotorchan は Python 3.11 以上を対象とし、BoTorch / GPyTorch / PyTorch と組み合わせて利用します。
+robotorchan の検証対象 Python は 3.11 / 3.12 / 3.13 です。
+package metadata は 3.11 以上を許可しますが、より新しい Python の動作は未検証です。
+BoTorch / GPyTorch / PyTorch と組み合わせて利用します。
 BoTorch の対応範囲は `>=0.18.1,<0.19`、PyTorch は `>=2.4,<2.16` です。
 現行の linear_operator 0.6.1 は torch.jit.script に依存するため、PyTorch 2.16 は除外します。
 CI の直前の成功環境では PyTorch 2.15.0 を使用していました。
 上流ライブラリの対応後に互換性を再検証して上限を見直します。
 GPU は必須ではなく、CIではCPU版のPyTorchを使用します。
+CIはLinuxでの全体テストと、Linux / Windowsでのwheel動作確認を行います。
+実際の検証結果は対象revisionのCIを確認してください。macOSやCUDA、
+依存関係の許容範囲内の全バージョン組合せについては動作保証を意味しません。
 
 ## 開発環境の準備
 
@@ -75,8 +80,13 @@ python -m pip install -e ".[examples,dataframe,fully-bayesian]"
 | `examples` | JupyterLab、描画、Notebookの実行 |
 | `dataframe` | pandasによるStudy試行履歴のDataFrame出力 |
 | `fully-bayesian` | Fully Bayesian SAASのNUTS推論 |
+| `tree` | scikit-learn の回帰・分類 tree surrogate |
+| `causal` | NetworkX による因果グラフ変換 |
 | `ngboost` | NGBoost surrogate |
 | `cmaes` | CMA-ES候補最適化backend |
+
+tree surrogate を使用する場合は `python -m pip install "robotorchan[tree]"` を利用できます。
+Causal BO の基本グラフ・介入機能は NetworkX なしで利用できます。
 
 例えばNGBoostとCMA-ESも開発する場合は
 `python -m pip install -e ".[dev,examples,ngboost,cmaes]"` とします。

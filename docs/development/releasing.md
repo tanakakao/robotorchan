@@ -23,13 +23,21 @@ Semantic Versioningを基本とし、Git tag / GitHub Releaseは `v{version}` �
 3. `CITATION.cff` の `version` も同じversionへ更新します。
 4. `CHANGELOG.md` の対象versionとリリースノートを確認し、実際の公開日にリリース日を記録します。
 5. version変更をPull Request経由で `main` にマージします。
-6. 必要に応じてローカルでも配布物を確認します。
+6. CIのpackage jobとpackage-platform-smoke jobを確認します。必要に応じてローカルでも配布物を確認します。
 
 ```bash
 python -m pip install build twine
 python -m build
 python -m twine check dist/*
+python scripts/check_distributions.py dist pyproject.toml
 ```
+
+同じwheelをLinux / WindowsのPython 3.11–3.13で検証するCIを用意しています。
+Linux 3.11のpackage jobでは基本インストールに加え、tree、causal、dataframe、
+ngboost、cmaes、fully-bayesianの追加依存を導入した代表機能を確認します。
+SAASのwheel検証はコンストラクタまでで、NUTS推論は既存の専門CIで検証します。
+各プラットフォームの実行環境・依存バージョンはCIの package-smoke artifact を確認します。
+これらは軽量な動作検証であり、全OS・全依存バージョンの組合せを保証しません。
 
 7. 最終的なドキュメント修正PRをマージした後、最新 `main` の対象commitに `v{version}` tagを作成します。古いCI検証済みcommitにタグを固定しないでください。
 8. 同じtagからGitHub Releaseを公開します。
@@ -50,8 +58,11 @@ pip install robotorchan
 - `CITATION.cff` のversionが `project.version` と一致する
 - sdist / wheelのbuildが成功する
 - `twine check` が成功する
+- wheelとsdistのPythonソース・型マーカー、依存関係・extra・バージョンのmetadataが一致する
 - build済みwheelをinstallできる
 - installされたpackage versionがRelease versionと一致する
+- pip checkが成功し、インストール済みの公開名前空間、公開シンボル、型マーカー、
+  GPの学習・事後予測・BoTorch獲得関数による候補生成の共通smoke testが成功する
 
 `CHANGELOG.md` の内容やリリース日の妥当性は公開workflowでは自動検証しません。
 リリース前のレビューで確認してください。
