@@ -6,7 +6,13 @@ import pytest
 import torch
 
 from robotorchan import models
-from robotorchan.models import classification, create_model, get_model_class, list_models
+from robotorchan.models import (
+    _factory_constructors,
+    classification,
+    create_model,
+    get_model_class,
+    list_models,
+)
 from robotorchan.models.registry import MODEL_REGISTRY
 
 
@@ -91,3 +97,19 @@ def test_classification_construction(name: str, classes: int) -> None:
     assert type(model) is get_model_class(name)
     assert model.num_classes == classes
     assert model.predict_proba(X).shape == (6, classes)
+
+
+def test_builtin_constructor_inventory_is_reused():
+    _factory_constructors.cache_clear()
+    try:
+        assert get_model_class("SingleTaskGP") is models.SingleTaskGP
+        names = list_models()
+        assert "SingleTaskGP" in names
+        assert get_model_class("binary.standard") is classification.CLASSIFICATION_MODEL_REGISTRY[
+            "binary.standard"
+        ].model_class
+        info = _factory_constructors.cache_info()
+        assert info.misses == 1
+        assert info.hits == 2
+    finally:
+        _factory_constructors.cache_clear()

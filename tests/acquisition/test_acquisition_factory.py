@@ -15,6 +15,7 @@ from robotorchan.acquisition import (
     qPosteriorVariance,
     qPredictiveEntropy,
 )
+from robotorchan.acquisition.factory import _constructors
 from robotorchan.acquisition.registry import ACQUISITION_REGISTRY
 from robotorchan.models import SingleTaskGP
 from robotorchan.models.classification.binary.standard.single_task import (
@@ -78,3 +79,16 @@ def test_classification_acquisition() -> None:
     direct = create_acquisition(qPredictiveEntropy, model)
     batch = X[:4].reshape(2, 2, 1)
     torch.testing.assert_close(acq(batch), direct(batch))
+
+
+def test_builtin_constructor_inventory_is_reused():
+    _constructors.cache_clear()
+    try:
+        assert get_acquisition_class("qLogExpectedImprovement") is qLogExpectedImprovement
+        assert "qPosteriorVariance" in list_acquisitions()
+        assert get_acquisition_class("qPosteriorVariance") is qPosteriorVariance
+        info = _constructors.cache_info()
+        assert info.misses == 1
+        assert info.hits == 2
+    finally:
+        _constructors.cache_clear()

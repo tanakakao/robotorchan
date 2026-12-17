@@ -297,9 +297,8 @@ class CandidateGenerator:
             params = dict(zip(self.space.bounds, point, strict=True))
             self.space.validate(params)
             if self.variable_space is not None:
-                vector = torch.tensor(point, dtype=bounds.dtype)
                 for dim in self.variable_space.integer_dims:
-                    if vector[dim] != vector[dim].round():
+                    if not float(point[dim]).is_integer():
                         raise ValueError("Optimizer returned a non-integer candidate.")
                 for dim, values in self.variable_space.categorical_values.items():
                     if point[dim] not in values:

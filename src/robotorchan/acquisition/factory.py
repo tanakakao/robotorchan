@@ -5,6 +5,7 @@ from __future__ import annotations
 import inspect
 from collections.abc import Callable
 from dataclasses import dataclass
+from functools import cache
 from importlib import import_module
 from typing import Any, TypeVar, overload
 
@@ -193,6 +194,7 @@ def get_acquisition_builder(name: str, /) -> Callable[..., AcquisitionFunction]:
 T = TypeVar("T")
 
 
+@cache
 def _constructors() -> dict[str, type[AcquisitionFunction]]:
     constructors: dict[str, type[AcquisitionFunction]] = {}
     for prefix, modules in (

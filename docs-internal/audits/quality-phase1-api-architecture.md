@@ -1100,3 +1100,43 @@ GP prediction. Pairwise hypothesis complexity remains quadratic.
 Add float32/64 and multiple leading batch gradient/value parity
 tests and actual-package paired benchmark in existing CI step.
 No change to public API, no peak memory claim.
+
+### Phase 6: verified one-hot and scalar density results; factory overhead
+
+Revision `45f2441`, CI 49995762241: 30/30 jobs passed; 5788
+passed, 21 skipped, one known xfail on Python 3.11; docs passed.
+Actual-package one-hot medians (old/new ms): 1.2592/0.5459,
+1.8101/0.1562, 0.3778/0.3847, 0.8046/0.8156. High-dimensional
+benefits confirmed; small/all-category workloads roughly unchanged.
+Scalar Gaussian density medians (old/new ms): 0.4578/0.1040,
+36.4884/23.3006, 33.6854/23.3873, 0.2525/0.03959.
+These are component-level timings, not whole acquisition/model speed.
+
+Cold import screening (one fresh process per module):
+
+| Module | Seconds | Loaded modules | Process peak RSS bytes |
+|---|---:|---:|---:|
+|torch|1.0652|1145|300961792|
+|botorch|1.1877|1366|321019904|
+|robotorchan|0.0314|143|16764928|
+|robotorchan.models|2.3417|2899|459423744|
+|robotorchan.acquisition|2.3315|3055|463495168|
+|robotorchan.optim|2.3966|3155|466096128|
+|robotorchan.study|2.4888|3172|466563072|
+|robotorchan.workflow|2.3581|3164|466501632|
+
+Avoid broad lazy-import refactoring based on one measurement per
+module. Built-in constructor inventories were rebuilt on every
+name lookup, scanning public model exports and acquisition modules.
+Cache the existing private discovery result lazily for the process
+lifetime; retain original constructors, registry completeness
+validation at first discovery and separate builder resolution.
+No instance caching, no caching of fit results or arbitrary custom
+callables. Built-in registry/export mutation after discovery is
+not a supported registration interface; tests clear private caches
+when checking discovery. Add paired warm-import discovery/lookup
+benchmark and cache-hit regression tests. Study also avoids
+rebuilding a Tensor per returned candidate solely to check integer
+coordinates: the already converted Python float is checked directly.
+The existing domain and feasibility validations remain in place.
+No new public API or claimed end-to-end speedup before measurement.
