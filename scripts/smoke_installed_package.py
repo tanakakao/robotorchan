@@ -42,6 +42,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("pyproject", type=Path)
     parser.add_argument("--tree", action="store_true")
+    parser.add_argument("--runtime-extras", action="store_true")
     args = parser.parse_args()
     with args.pyproject.open("rb") as stream:
         project = tomllib.load(stream)["project"]
@@ -86,12 +87,55 @@ def main() -> None:
     assert ((candidate >= bounds[0]) & (candidate <= bounds[1])).all()
     assert torch.isfinite(score).all()
 
-    if args.tree:
+    if args.tree or args.runtime_extras:
         from robotorchan.models import RandomForestSurrogate
 
         forest = RandomForestSurrogate(train_X, train_Y, n_estimators=3, random_state=17)
         forest.fit()
         assert torch.isfinite(forest.posterior(train_X[:2]).mean).all()
+
+    if args.runtime_extras:
+        import networkx as nx
+
+        from robotorchan.causal import CausalGraph
+        from robotorchan.models import NGBoostSurrogate, SaasFullyBayesianSingleTaskGP
+        from robotorchan.optim.backends import optimize_acqf_cmaes
+        from robotorchan.study import create_study
+
+        graph = CausalGraph.from_networkx(nx.DiGraph([("X", "Y")]))
+        assert set(graph.to_networkx().edges) == {("X", "Y")}
+
+        study = create_study(search_space={"x": (0.0, 1.0)}, seed=17)
+        trial = study.ask()
+        study.tell(trial, 1.0)
+        frame = study.trials_dataframe()
+        assert len(frame) == 1 and frame["value"].iloc[0] == 1.0
+
+        ngboost = NGBoostSurrogate(
+            train_X, train_Y, n_estimators=20, random_state=17, verbose=False
+        )
+        ngboost.fit()
+        prediction = ngboost.posterior(train_X[:2])
+        assert prediction.mean.shape == (2, 1)
+        assert torch.isfinite(prediction.mean).all()
+        assert torch.isfinite(prediction.variance).all()
+
+        cma_candidate, cma_score = optimize_acqf_cmaes(
+            acquisition, bounds, q=2, population_size=4, max_generations=2, seed=17
+        )
+        assert cma_candidate.shape == (2, 1)
+        assert ((cma_candidate >= bounds[0]) & (cma_candidate <= bounds[1])).all()
+        assert torch.isfinite(cma_score).all()
+
+        # Constructor smoke only; NUTS execution remains covered by the specialist CI.
+        saas = SaasFullyBayesianSingleTaskGP(train_X, train_Y)
+        assert saas.supports_fit and not saas.supports_mll
+        assert torch.equal(saas.raw_train_X, train_X)
+
+    optional_versions = {}
+    if args.runtime_extras:
+        for name in ("scikit-learn", "networkx", "pandas", "ngboost", "cmaes", "numpyro"):
+            optional_versions[name] = version(name)
 
     print(
         json.dumps(
@@ -104,7 +148,9 @@ def main() -> None:
                 "botorch": version("botorch"),
                 "gpytorch": version("gpytorch"),
                 "extras": sorted(extras),
-                "tree_smoke": args.tree,
+                "tree_smoke": args.tree or args.runtime_extras,
+                "runtime_extras_smoke": args.runtime_extras,
+                "optional_versions": optional_versions,
                 "public_packages": list(PUBLIC_PACKAGES),
             },
             indent=2,
