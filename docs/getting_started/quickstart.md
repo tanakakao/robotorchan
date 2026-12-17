@@ -8,15 +8,13 @@
 import torch
 from robotorchan.models import SingleTaskGP
 
-torch.set_default_dtype(torch.double)
-
-train_X = torch.rand(20, 2)
+train_X = torch.rand(20, 2, dtype=torch.double)
 train_Y = torch.sin(2 * torch.pi * train_X[:, :1]) + 0.2 * train_X[:, 1:2]
 
 model = SingleTaskGP(train_X=train_X, train_Y=train_Y)
 model.fit()
 
-test_X = torch.rand(5, 2)
+test_X = torch.rand(5, 2, dtype=train_X.dtype)
 posterior = model.posterior(test_X)
 
 print(posterior.mean)
