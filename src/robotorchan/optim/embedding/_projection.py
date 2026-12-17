@@ -27,7 +27,9 @@ class _ProjectedAcquisition(AcquisitionFunction):
         self, acq_function: AcquisitionFunction, project: Callable[[Tensor], Tensor]
     ) -> None:
         if isinstance(acq_function, OneShotAcquisitionFunction):
-            raise NotImplementedError("One-shot acquisitions require a dedicated embedding strategy.")
+            raise NotImplementedError(
+                "One-shot acquisitions require a dedicated embedding strategy."
+            )
         super().__init__(model=acq_function.model)
         self.acq_function = acq_function
         self.project = project
