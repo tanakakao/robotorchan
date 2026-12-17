@@ -12,6 +12,7 @@ from robotorchan.models.classification.base import (
     ClassificationLikelihoodFamily,
     ClassificationModelMixin,
     LatentOutputStructure,
+    _class_entropy,
 )
 from robotorchan.models.classification.ordinal.likelihood import OrderedProbitLikelihood
 from robotorchan.models.classification.posterior.probability import (
@@ -136,4 +137,4 @@ class OrdinalSingleTaskDeepGPClassifier(ClassificationModelMixin, SingleTaskDeep
 
     def predictive_entropy(self, X: Tensor, **kwargs: object) -> Tensor:
         probabilities = self.predict_proba(X, **kwargs)
-        return -torch.special.xlogy(probabilities, probabilities).sum(dim=-1)
+        return _class_entropy(probabilities)

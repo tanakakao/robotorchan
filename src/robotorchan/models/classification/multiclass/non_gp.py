@@ -17,6 +17,7 @@ from robotorchan.models.classification.base import (
     ClassificationLikelihoodFamily,
     ClassificationModelMixin,
     LatentOutputStructure,
+    _class_entropy,
 )
 from robotorchan.models.classification.validation import validate_class_indices
 
@@ -151,7 +152,7 @@ class SklearnMulticlassClassifier(ClassificationModelMixin, nn.Module):
 
     def predictive_entropy(self, X: Tensor, **kwargs: object) -> Tensor:
         probabilities = self.predict_proba(X, **kwargs)
-        return -torch.special.xlogy(probabilities, probabilities).sum(dim=-1)
+        return _class_entropy(probabilities)
 
     def predict_class(self, X: Tensor, **kwargs: object) -> Tensor:
         return self.predict_proba(X, **kwargs).argmax(dim=-1)

@@ -10,6 +10,7 @@ from robotorchan.models.classification.base import (
     ClassificationLikelihoodFamily,
     ClassificationModelMixin,
     LatentOutputStructure,
+    _class_entropy,
 )
 from robotorchan.models.classification.calibration.base import ProbabilityCalibrator
 from robotorchan.models.classification.posterior.ensemble import (
@@ -116,7 +117,7 @@ class CalibratedMulticlassClassifier(ClassificationModelMixin, nn.Module):
         probabilities = self.sample_class_probabilities(
             X, sample_shape=torch.Size([num_samples]), **kwargs
         )
-        return -torch.special.xlogy(probabilities, probabilities).sum(dim=-1).mean(dim=0)
+        return _class_entropy(probabilities).mean(dim=0)
 
     def mutual_information(self, X: Tensor, *, num_samples: int = 128, **kwargs: object) -> Tensor:
         if num_samples < 2:
@@ -125,8 +126,8 @@ class CalibratedMulticlassClassifier(ClassificationModelMixin, nn.Module):
             X, sample_shape=torch.Size([num_samples]), **kwargs
         )
         predictive = probabilities.mean(dim=0)
-        total = -torch.special.xlogy(predictive, predictive).sum(dim=-1)
-        conditional = -torch.special.xlogy(probabilities, probabilities).sum(dim=-1)
+        total = _class_entropy(predictive)
+        conditional = _class_entropy(probabilities)
         return (total - conditional.mean(dim=0)).clamp_min(0.0)
 
     def predictive_distribution(self, X: Tensor, **kwargs: object) -> Categorical:
@@ -138,7 +139,7 @@ class CalibratedMulticlassClassifier(ClassificationModelMixin, nn.Module):
 
     def predictive_entropy(self, X: Tensor, **kwargs: object) -> Tensor:
         probabilities = self.predict_proba(X, **kwargs)
-        return -torch.special.xlogy(probabilities, probabilities).sum(dim=-1)
+        return _class_entropy(probabilities)
 
     def predict_class(self, X: Tensor, **kwargs: object) -> Tensor:
         return self.predict_proba(X, **kwargs).argmax(dim=-1)

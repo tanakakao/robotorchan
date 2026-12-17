@@ -6,6 +6,8 @@ import torch
 from botorch.posteriors.ensemble import EnsemblePosterior
 from torch import Tensor
 
+from robotorchan.models.classification.base import _class_entropy
+
 
 class ClassificationEnsemblePosterior(EnsemblePosterior):
     """Classification posterior represented by member probability vectors.
@@ -45,8 +47,11 @@ class ClassificationEnsemblePosterior(EnsemblePosterior):
             raise ValueError("weights must be finite.")
         if torch.any(weights < 0.0):
             raise ValueError("weights must be non-negative.")
-        if not bool(weights.sum() > 0.0):
+        scale = weights.max()
+        if not bool(scale > 0.0):
             raise ValueError("At least one ensemble weight must be positive.")
+        # BoTorch normalizes weights by their sum. Keep that sum representable.
+        weights = weights / scale
         self._probabilities = probabilities
         # BoTorch stores ensemble members in the -3 axis, not the first axis.
         if probabilities.ndim == 2:
@@ -85,17 +90,12 @@ class ClassificationEnsemblePosterior(EnsemblePosterior):
     @property
     def predictive_entropy(self) -> Tensor:
         """Return entropy of the ensemble-mean predictive distribution."""
-        probabilities = self.mean
-        tiny = torch.finfo(probabilities.dtype).tiny
-        safe = probabilities.clamp_min(tiny)
-        return -torch.special.xlogy(safe, safe).sum(dim=-1)
+        return _class_entropy(self.mean)
 
     @property
     def expected_class_entropy(self) -> Tensor:
         """Return mean entropy of member predictive distributions."""
-        tiny = torch.finfo(self.dtype).tiny
-        safe = self.values.clamp_min(tiny)
-        entropy = -torch.special.xlogy(safe, safe).sum(dim=-1)
+        entropy = _class_entropy(self.values)
         return (entropy * self.weights[..., None]).sum(dim=-2)
 
     @property

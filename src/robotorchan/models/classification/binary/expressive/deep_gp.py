@@ -9,6 +9,7 @@ from gpytorch.mlls import DeepApproximateMLL, VariationalELBO
 from torch import Tensor
 from torch.distributions import Bernoulli
 
+from robotorchan.models.classification.base import _class_entropy
 from robotorchan.models.classification.binary.base import BinaryClassificationMixin
 from robotorchan.models.classification.binary.validation import validate_binary_labels
 from robotorchan.models.expressive.deep_gp import SingleTaskDeepGP
@@ -108,8 +109,7 @@ class BinarySingleTaskDeepGPClassifier(BinaryClassificationMixin, SingleTaskDeep
     def predictive_entropy(self, X: Tensor, *, num_samples: int | None = None) -> Tensor:
         """Return predictive class entropy."""
         probabilities = self.predict_proba(X, num_samples=num_samples)
-        terms = torch.special.xlogy(probabilities, probabilities)
-        return -terms.sum(dim=-1)
+        return _class_entropy(probabilities)
 
     def training_loss(
         self,
