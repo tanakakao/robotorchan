@@ -39,6 +39,7 @@ jobs:
               "49_multifidelity_cost_aware.ipynb",
               "51_safe_bo_mixed_q_batch.ipynb",
               "52_transfer_bayesian_optimization.ipynb",
+              "causal_bo.ipynb",
           }
           manual_notebooks = []
           if os.environ["EVENT_NAME"] == "pull_request":
@@ -54,7 +55,10 @@ jobs:
                   paths = [PurePosixPath(os.fsdecode(p)) for p in changed.split(b"\0") if p]
                   manual_notebooks = sorted(
                       p.name for p in paths
-                      if p.parent == PurePosixPath("examples/notebooks")
+                      if p.parent in {
+                          PurePosixPath("examples/notebooks"),
+                          PurePosixPath("benchmarks/notebooks"),
+                      }
                       and p.name in targeted_manual
                   )
                   docs_only = bool(paths) and all(
@@ -1060,7 +1064,7 @@ jobs:
       - name: Install CPU PyTorch
         run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4,<2.16"
       - name: Install notebook dependencies
-        run: python -m pip install -e ".[examples,dataframe,tree]"
+        run: python -m pip install -e ".[examples,dataframe,tree,causal]"
       - name: Execute changed manual notebook
         env:
           MPLBACKEND: Agg
