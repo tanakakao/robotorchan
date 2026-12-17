@@ -32,7 +32,20 @@ def check_metadata(data: bytes, project: dict) -> None:
             base = str(requirement).split(";", 1)[0].strip()
             expected.add(Requirement(f"{base}; {marker}"))
     actual = {Requirement(value) for value in metadata.get_all("Requires-Dist", [])}
-    assert actual == expected, (actual - expected, expected - actual)
+
+    def normalized(requirements: set[Requirement]) -> set[tuple]:
+        return {
+            (
+                canonicalize_name(requirement.name),
+                frozenset(canonicalize_name(extra) for extra in requirement.extras),
+                requirement.specifier,
+                requirement.url,
+                str(requirement.marker),
+            )
+            for requirement in requirements
+        }
+
+    assert normalized(actual) == normalized(expected), (actual, expected)
     assert "LICENSE" in metadata.get_all("License-File", [])
 
 
@@ -55,7 +68,8 @@ def main() -> None:
     with zipfile.ZipFile(wheel_path) as wheel, tarfile.open(sdist_path, "r:gz") as sdist:
         wheel_names = wheel.namelist()
         source_names = [member.name for member in sdist.getmembers() if member.isfile()]
-        source_root = _single(source_names, "/pyproject.toml").removesuffix("/pyproject.toml")
+        root_names = [name for name in source_names if name.count("/") == 1]
+        source_root = _single(root_names, "/pyproject.toml").removesuffix("/pyproject.toml")
         prefix = f"{source_root}/src/"
 
         def source_bytes(name: str) -> bytes:
