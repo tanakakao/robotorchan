@@ -19,6 +19,40 @@ space = MixedVariableSpace(
 ```
 
 
+## 一度だけ混合最適化する場合
+
+モデルのカテゴリ列と、最適化時の合法な値の集合は別の情報です。
+例えば学習データの第3列が材料の種類を表す場合、モデルは
+`MixedSingleTaskGP(train_X, train_Y, cat_dims=[2])` を直接利用できます。
+獲得関数を構築済みであれば、探索側で MixedVariableSpace を作ることは必須ではありません。
+
+```python
+from robotorchan.optim import optimize_acqf
+
+candidates, score = optimize_acqf(
+    acquisition,
+    bounds,
+    q=1,
+    categorical_values={2: [0.0, 1.0, 2.0]},
+    optimizer="botorch",
+)
+```
+
+整数列があれば `integer_dims=[1]` も指定できます。整数はカテゴリとは異なります。
+bounds は各合法値を含み、モデルが学習する座標系と一致させます。
+繰り返し同じ探索空間を使うなら、上の MixedVariableSpace を再利用できます。
+
+```python
+candidates, score = optimize_acqf(acquisition, q=1, variable_space=space)
+```
+
+この場合 bounds の再指定は不要です。明示するなら両者が一致する必要があります。
+直接指定と variable_space は同時に渡せません。
+BoTorch の列挙経路には組合せ数上限（既定1024）があり、大規模な離散空間では
+問題構造と対応する backend を確認してください。
+Study の型付き探索空間では、既定モデルとカテゴリ列を自動選択するため、
+毎回これらを手動指定する必要はありません。
+
 ## q-batch の意味
 
 metadata は平坦化した q-batch 座標ではなく公開特徴次元ごとに定義します。q > 1 では各候補行に同じ変数の意味を適用します。点間の関係は `CandidateConstraints` が担います。
