@@ -1030,3 +1030,42 @@ wall time may be dominated by native fitting or transforms.
 Regression covers direct buffer identity, replacement, isolation
 from source mutation and transformed standard model provenance.
 Full package verification remains CI-dependent.
+
+### Phase 6: mixed input transform and cold import screening
+
+Revision `0eecc7b`, CI 49989516895: 30/30 jobs passed; Python 3.11
+5778 passed, 21 skipped, one known xfail. Documentation links passed.
+Raw constructor snapshot provenance and existing conditioning/fantasy
+contracts passed. The private owned-snapshot option does not change
+the default defensive copy behavior.
+
+Mixed-domain one-hot encoding previously sliced every continuous
+feature individually and concatenated all columns. Group adjacent
+continuous features in one slice while preserving raw-column order,
+declared category order, strict unknown-category checks and gradients.
+This benefits models using the common one-hot transform, not the
+native categorical-kernel path. No caches or new constructor options.
+Local screening of equivalent tensor operations, PyTorch 2.10.0+cpu,
+float64, one thread, seed 17, 3 warmups, 15 alternating repetitions:
+
+| n | d | categorical columns | Old ms | Grouped ms |
+|---:|---:|---:|---:|---:|
+|4096|64|3|0.9252|0.3790|
+|128|512|3|1.5896|0.0954|
+|4096|8|3|0.2522|0.2296|
+|128|32|32|0.4932|0.4586|
+
+Outputs were bitwise equal. This screening measures slicing,
+encoding, validation and concatenation, not end-to-end model
+latency. The actual-package benchmark retains vocabulary handling.
+Six regression cases cover unsorted, boundary/adjacent, all-category
+layouts, multiple leading dimensions, noncontiguous tensors,
+declared unobserved codes, unseen categories and input gradients.
+
+Start 6.6 with isolated cold import screening for torch, BoTorch,
+root robotorchan and five public subpackages. Record import wall
+time, module count and Linux/macOS process peak RSS without importing
+extra benchmark modules inside the timed worker. One process per
+module is screening only, not a repeatable speed ranking; repeat
+relevant strata before optimizing package imports. Add to existing
+CI evidence step; no new workflow job or runtime dependency.

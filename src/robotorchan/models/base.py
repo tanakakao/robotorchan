@@ -222,16 +222,19 @@ class CategoricalOneHotInputTransform(InputTransform):
             )
         value_by_dim = dict(zip(self.cat_dims, self.category_values, strict=True))
         parts: list[Tensor] = []
-        for dim in range(self.raw_input_dim):
-            if dim not in value_by_dim:
-                parts.append(X[..., dim : dim + 1])
-                continue
+        start = 0
+        for dim in sorted(value_by_dim):
+            if start < dim:
+                parts.append(X[..., start:dim])
             values = value_by_dim[dim].to(device=X.device, dtype=X.dtype)
             shape = (1,) * (X.ndim - 1) + (values.numel(),)
             encoded = X[..., dim : dim + 1] == values.reshape(shape)
             if not torch.all(encoded.sum(dim=-1) == 1):
                 raise ValueError(f"Input contains an unseen category in categorical feature {dim}.")
             parts.append(encoded.to(dtype=X.dtype))
+            start = dim + 1
+        if start < self.raw_input_dim:
+            parts.append(X[..., start:])
         return torch.cat(parts, dim=-1)
 
     def encoded_scalar_index(self, raw_dim: int) -> int:

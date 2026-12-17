@@ -112,6 +112,8 @@ jobs:
           python benchmarks/ci_validation/quality_constraint_performance.py
           python benchmarks/ci_validation/quality_kronecker_performance.py
           python benchmarks/ci_validation/quality_qbald_performance.py
+          python benchmarks/ci_validation/quality_one_hot_performance.py
+          python benchmarks/ci_validation/quality_import_performance.py
 
   physics-bo-benchmark:
     needs: changes
