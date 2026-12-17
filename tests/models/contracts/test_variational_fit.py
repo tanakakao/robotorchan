@@ -37,7 +37,7 @@ def test_variational_fit_requires_training_targets() -> None:
 
 
 @pytest.mark.parametrize("layout", ["batched", "multioutput"])
-def test_variational_fit_observation_axis_and_scalar_elbo(layout):
+def test_variational_fit_observation_axis_and_scalar_elbo(layout, monkeypatch):
     x = torch.linspace(0.1, 0.9, 8, dtype=torch.double).unsqueeze(-1)
     y = torch.sin(x * 3)
     if layout == "batched":
@@ -47,12 +47,22 @@ def test_variational_fit_observation_axis_and_scalar_elbo(layout):
         y = torch.cat((y, -y), dim=-1)
     model = SingleTaskVariationalGP(x, y, inducing_points=4)
     seen = []
-    handle = model.model.register_forward_pre_hook(lambda module, args: seen.append(args[0].shape))
-    try:
-        model.fit(epochs=2, batch_size=3, lr=0.01)
-    finally:
-        handle.remove()
-    assert seen
+    original_make_mll = model.make_mll
+
+    def make_mll(num_data=None):
+        assert num_data == 8
+        mll = original_make_mll(num_data=num_data)
+
+        def record(output, targets):
+            seen.append(targets.shape)
+            return mll(output, targets)
+
+        return record
+
+    monkeypatch.setattr(model, "make_mll", make_mll)
+    model.fit(epochs=2, batch_size=3, lr=0.01)
+    expected = [(2, 3), (2, 3), (2, 2)] if layout == "batched" else [(3, 2), (3, 2), (2, 2)]
+    assert seen == expected * 2
     posterior = model.posterior(x[..., :2, :])
     assert posterior.mean.shape == y[..., :2, :].shape
     assert torch.isfinite(posterior.mean).all()

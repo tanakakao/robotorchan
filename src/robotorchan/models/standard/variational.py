@@ -150,6 +150,12 @@ class SingleTaskVariationalGP(
             raise ValueError("epochs must be a positive integer.")
         if isinstance(lr, bool) or not math.isfinite(lr) or lr <= 0:
             raise ValueError("lr must be positive and finite.")
+        # Classifiers can supply scalar labels [..., n], while regression
+        # supplies [..., n, m]. Normalize only the missing output dimension.
+        if train_Y.shape == train_X.shape[:-1]:
+            train_Y = train_Y.unsqueeze(-1)
+        if train_Y.ndim != train_X.ndim or train_Y.shape[:-1] != train_X.shape[:-1]:
+            raise ValueError("Training inputs and targets must share batch and observation axes.")
         n = train_X.shape[-2]
         if batch_size is None:
             batch_size = n
@@ -205,7 +211,7 @@ class SingleTaskVariationalGP(
         if num_data is None:
             num_data = self.raw_train_X.shape[-2]
         if isinstance(num_data, bool) or not isinstance(num_data, Integral) or num_data < 1:
-            raise ValueError("num_data must be a positive integer.")
+            raise ValueError("num_data must be positive and integer-valued.")
         return VariationalELBO(
             likelihood=self.likelihood,
             model=self.model,

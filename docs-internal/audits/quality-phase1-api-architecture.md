@@ -652,3 +652,27 @@ earlier successful updates or a finite post-update guarantee. Cover
 batched and multi-output native SVGP, invalid settings, injected loss
 and gradient failures. No changes to the native exact MLL algorithm,
 variational inference objective, or inducing-point allocation.
+
+### Phase 5 variational fit regression correction
+
+Revision `e12ba84`, CI 49954524065: each Python suite reported
+153 failures, 12 setup errors, 5526 passes, 17 skips and the known
+Kronecker xfail. Seven additional notebook/case-study/benchmark jobs
+failed. Most failures came from indexing the observation axis of a
+one-dimensional classification label tensor. Binary, ordinal, reduced
+and block-design classifiers inherit the fit method but can supply
+scalar targets without an output axis. Normalize only that missing
+axis based on input/target shape, then index observations consistently
+and squeeze only the normalized singleton output dimension. This
+also preserves a singleton final minibatch as a vector of length one.
+
+Two tests expected the existing num_data validation message; retain its
+prefix while adding integer validation. The two newly added batched
+and multioutput tests completed fit but failed because GPyTorch's
+approximate GP call did not invoke the registered forward pre-hook.
+Record targets at the actual ELBO invocation instead and assert the
+full observation count and each minibatch shape. Extend binary
+regression tests to include singleton final minibatches. Keep all
+nonfinite loss/gradient protections and native ELBO semantics.
+No further algorithm changes until this cross-family regression is
+verified by CI.
