@@ -1477,3 +1477,35 @@ or version change. Final CI for these archive checks is pending.
 MacOS, CUDA, every dependency combination and external Trusted
 Publishing configuration are not certified. Actual publication
 requires a separate decision and external configuration.
+
+## Phase 9: notebook usability and consistency
+
+Phase 8 was merged in #2165; starting revision `b333ca3`.
+Phases 1–8 remain complete within their original scope. The notebook
+follow-up applies to the whole library, including real-data and benchmark
+examples, rather than a temporal/physics-only cleanup.
+
+- 9.1: inventory all manifest notebooks, API review signals and intentional
+  factory/native paths; prioritize user-facing examples.
+- 9.2: basic model, acquisition, optimizer and typed Study examples.
+- 9.3: specialist models, AL/BO, mixed, constrained, transfer, preference,
+  causal, contextual, temporal and physics workflows.
+- 9.4: real-data, research and benchmark notebooks and shared helpers.
+- 9.5: navigation, review decisions and execution evidence; retain explicit
+  manual/slow distinctions and document unverified examples.
+
+First changes: Notebook 02 uses direct categorical metadata for its first
+candidate and a reusable domain without duplicate bounds for its loop;
+Notebook 21 shares a domain between MixedPCA/PLS; Notebook 39 demonstrates
+direct linear constraints and preserves the grouped joint constraint.
+Notebook 46 already uses typed Study definitions; it is manual in the
+manifest, so its execution needs separate evidence. Preserve factory
+Notebook 62 and the native routes where teaching or actual workflow
+semantics justify them. Do not add new public API or alter algorithms.
+
+Extend the existing audit script with optional `--api-review` to inventory
+literal/dynamic factory calls, native and dispatcher mixed calls, and
+repeated bounds across examples and benchmarks. These are review candidates,
+not automatic violations or runtime results; aliasing and indirect calls
+can escape static inspection. The normal audit output is preserved.
+Initial notebook edits require CI execution confirmation.
