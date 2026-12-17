@@ -1304,3 +1304,36 @@ classification must not imply scientific maturity or a stability promise
 without explicit evidence. No public exports removed and no runtime API
 changed. The quickstart snippet is source-reviewed, not yet executed;
 documentation link checks alone do not establish executable coverage.
+
+### Phase 7: public namespace roles and executable documentation
+
+Revision `69a35fe`, CI 50012208820: all 30 jobs succeeded;
+Documentation links 50012208576 succeeded. The preceding failure
+was one Ruff comment-spacing difference in the Markdown quickstart,
+not a runtime error.
+
+Re-read all 14 top-level initializers. Literal export counts in
+package order (root, acquisition, benchmarks, causal, models,
+objectives, optim, physics, reduction, semantics, study, temporal,
+uncertainty, workflow): 1, 87, 128, 13, 161, 7, 81, 104, 14, 21,
+9, 85, 4, 21 (736 entries; re-exports included). Document their
+roles in the existing capability guide, distinguishing standard
+entry points, specialist components, composition builders, named
+resolution and support utilities. Do not label algorithms experimental
+or promise stability solely from name or package membership.
+This is a package-level navigation classification, not a stability
+audit of every nested public symbol.
+
+Review representative notebooks for mixed Study, multiclass AL,
+decoupled BO, dynamic BO and physics. Replace redundant fixed-name
+resolution in Notebook 65 and 92 with the original direct constructors;
+retain the dedicated Factory/recommendation teaching notebooks.
+No new wrappers, methods, acquisition aliases or algorithm changes.
+Align the physics guide with the revised notebook.
+
+Extend the existing documented-example integration test to run the
+first two Python blocks from Quickstart itself and verify prediction
+shape, finite values and joint candidate shape/domain. Use explicit
+dtype instead of changing the process-wide default; isolate RNG in
+the test. The two notebook JSON documents retain their cells and
+metadata; execution and the new integration test await CI.
