@@ -4,7 +4,9 @@ import math
 import statistics
 from pathlib import Path
 
-from robotorchan.benchmarks import temporal_al, temporal_classification_al, temporal_level_set
+from robotorchan.benchmarks.temporal import al as temporal_al
+from robotorchan.benchmarks.temporal import classification_al as temporal_classification_al
+from robotorchan.benchmarks.temporal import level_set as temporal_level_set
 from robotorchan.benchmarks.temporal.al_sweep import (
     METRICS,
     run_temporal_al_sweep,
