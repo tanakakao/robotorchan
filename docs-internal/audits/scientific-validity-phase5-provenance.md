@@ -19,7 +19,7 @@ The artifact listing confirms metadata and non-expired status **at the check tim
 
 Compared `5fe440a8318a6c9a97e401180379fe16bc13bab3...8b1b8121b5fdd6264e50c902f1facafbf54d4fd9` using GitHub's compare API. The later commit is four commits ahead, with exactly two changed paths:
 
-1. `src/robotorchan/benchmarks/empirical_report.py`: change `torch.tensor([0.025, 0.975])` to `bootstrap.new_tensor([0.025, 0.975])` for `torch.quantile` dtype compatibility. This is a **report-generation** change, not a candidate selection or experiment runner change.
+1. `src/robotorchan/benchmarks/empirical/report.py`: change `torch.tensor([0.025, 0.975])` to `bootstrap.new_tensor([0.025, 0.975])` for `torch.quantile` dtype compatibility. This is a **report-generation** change, not a candidate selection or experiment runner change.
 2. `.github/workflows/benchmark-empirical-report-recovery.yml`: add a workflow to regenerate the report from saved trajectories without rerunning BO.
 
 Thus the compare diff contains **no changes to benchmark optimization, problem definitions, or acquisition implementation** between these two SHAs. This narrows the source-code comparability concern, but does not independently prove runtime-environment identity or equal initial observations.

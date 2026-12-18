@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import math
+from numbers import Integral
+
 import torch
 from botorch.posteriors.gpytorch import GPyTorchPosterior
 from gpytorch.kernels import IndexKernel, Kernel, MaternKernel, ProductKernel
@@ -11,6 +14,7 @@ from torch import Tensor, nn
 from robotorchan.models.base import (
     ContinuousKernelFactory,
     RawDataMixin,
+    indexed_feature_count,
     make_mixed_covar_module,
     normalize_feature_dims,
 )
@@ -27,18 +31,39 @@ class _RobustObservationFitMixin:
 
     def fit(self, *, steps: int = 100, lr: float = 0.03) -> None:
         """Minimize the model's existing training_loss() for the requested steps."""
-        if steps < 1:
-            raise ValueError("steps must be at least 1.")
-        if not 0 < lr < float("inf"):
-            raise ValueError("lr must be positive and finite.")
+        self._validate_fit_settings(steps, lr)
+        was_training = self.training
         self.train()
-        optimizer = torch.optim.Adam(self.parameters(), lr=lr)
-        for _ in range(steps):
-            optimizer.zero_grad()
-            loss = self.training_loss()
-            loss.backward()
-            optimizer.step()
+        try:
+            optimizer = torch.optim.Adam(self.parameters(), lr=lr)
+            for _ in range(steps):
+                self._observation_fit_step(optimizer)
+        except Exception:
+            self.train(was_training)
+            raise
         self.eval()
+
+    @staticmethod
+    def _validate_fit_settings(steps: int, lr: float) -> None:
+        if isinstance(steps, bool) or not isinstance(steps, Integral) or steps < 1:
+            raise ValueError("steps must be at least 1 and integer-valued.")
+        if isinstance(lr, bool) or not math.isfinite(lr) or lr <= 0:
+            raise ValueError("lr must be positive and finite.")
+
+    def _observation_fit_step(self, optimizer: torch.optim.Optimizer) -> None:
+        """Reject nonfinite losses and gradients before an Adam update."""
+        optimizer.zero_grad()
+        loss = self.training_loss()
+        if not torch.isfinite(loss):
+            raise FloatingPointError("Nonfinite observation loss.")
+        loss.backward()
+        if any(
+            parameter.grad is not None and not torch.isfinite(parameter.grad).all()
+            for parameter in self.parameters()
+        ):
+            optimizer.zero_grad()
+            raise FloatingPointError("Nonfinite observation gradient.")
+        optimizer.step()
 
 
 class _StudentTGPBase(_RobustObservationFitMixin, RawDataMixin, nn.Module):
@@ -112,8 +137,8 @@ class StudentTSingleTaskGP(_StudentTGPBase):
             raise ValueError("train_Y must have a single output.")
         if num_inducing < 1:
             raise ValueError("num_inducing must be positive.")
-        if df <= 2:
-            raise ValueError("df must be greater than 2 for finite observation variance.")
+        if not math.isfinite(df) or df <= 2:
+            raise ValueError("df must be greater than 2 and finite for observation variance.")
 
         likelihood = StudentTLikelihood()
         likelihood.initialize(deg_free=df)
@@ -148,8 +173,8 @@ class MixedStudentTSingleTaskGP(_StudentTGPBase):
             raise ValueError("train_Y must have a single output.")
         if num_inducing < 1:
             raise ValueError("num_inducing must be positive.")
-        if df <= 2:
-            raise ValueError("df must be greater than 2 for finite observation variance.")
+        if not math.isfinite(df) or df <= 2:
+            raise ValueError("df must be greater than 2 and finite for observation variance.")
         likelihood = StudentTLikelihood()
         likelihood.initialize(deg_free=df)
         inducing = min(int(num_inducing), train_X.shape[-2])
@@ -189,8 +214,7 @@ def _multitask_covar_module(
             excluded_dims=[task_dim],
             batch_shape=train_X.shape[:-2],
         )
-    task_values = train_X[..., task_dim].long()
-    num_tasks = int(task_values.max().item()) + 1
+    num_tasks = indexed_feature_count(train_X[..., task_dim], name="task_feature")
     task_covar = IndexKernel(num_tasks=num_tasks, active_dims=[task_dim])
     return ProductKernel(data_covar, task_covar), task_dim
 
@@ -207,14 +231,15 @@ class StudentTMultiTaskGP(_StudentTGPBase):
         num_inducing: int = 32,
         df: float = 4.0,
         covar_module: Kernel | None = None,
+        learn_inducing_points: bool = False,
     ) -> None:
         super().__init__()
         if train_Y.shape[-1] != 1:
             raise ValueError("train_Y must have a single output.")
         if num_inducing < 1:
             raise ValueError("num_inducing must be positive.")
-        if df <= 2:
-            raise ValueError("df must be greater than 2 for finite observation variance.")
+        if not math.isfinite(df) or df <= 2:
+            raise ValueError("df must be greater than 2 and finite for observation variance.")
         default_covar, task_dim = _multitask_covar_module(train_X, task_feature)
         covar_module = default_covar if covar_module is None else covar_module
         likelihood = StudentTLikelihood()
@@ -225,6 +250,7 @@ class StudentTMultiTaskGP(_StudentTGPBase):
             likelihood=likelihood,
             covar_module=covar_module,
             inducing_points=min(int(num_inducing), train_X.shape[-2]),
+            learn_inducing_points=learn_inducing_points,
         )
         self.task_feature = task_dim
         self._store_raw_tensor("train_X", train_X.detach().clone())
@@ -245,14 +271,15 @@ class MixedStudentTMultiTaskGP(StudentTMultiTaskGP):
         num_inducing: int = 32,
         df: float = 4.0,
         covar_module: Kernel | None = None,
+        learn_inducing_points: bool = False,
     ) -> None:
         _StudentTGPBase.__init__(self)
         if train_Y.shape[-1] != 1:
             raise ValueError("train_Y must have a single output.")
         if num_inducing < 1:
             raise ValueError("num_inducing must be positive.")
-        if df <= 2:
-            raise ValueError("df must be greater than 2 for finite observation variance.")
+        if not math.isfinite(df) or df <= 2:
+            raise ValueError("df must be greater than 2 and finite for observation variance.")
         default_covar, task_dim = _multitask_covar_module(train_X, task_feature, cat_dims=cat_dims)
         covar_module = default_covar if covar_module is None else covar_module
         likelihood = StudentTLikelihood()
@@ -263,6 +290,7 @@ class MixedStudentTMultiTaskGP(StudentTMultiTaskGP):
             likelihood=likelihood,
             covar_module=covar_module,
             inducing_points=min(int(num_inducing), train_X.shape[-2]),
+            learn_inducing_points=learn_inducing_points,
         )
         self.task_feature = task_dim
         self.cat_dims = tuple(

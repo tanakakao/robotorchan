@@ -41,7 +41,7 @@ gate in the [Empirical eligibility matrix](../../verification/benchmarks/empiric
 To produce an artifact from a completed cohort:
 
 ```python
-from robotorchan.benchmarks.empirical_report import save_empirical_report
+from robotorchan.benchmarks.empirical.report import save_empirical_report
 
 save_empirical_report("results/branin_q1", "results/branin_q1_report.json")
 ```

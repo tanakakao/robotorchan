@@ -11,6 +11,8 @@ from botorch.models.model import Model
 from botorch.utils.transforms import concatenate_pending_points
 from torch import Tensor
 
+from robotorchan.models.classification.base import _class_entropy
+
 
 class ClassificationAcquisitionModel(Protocol):
     """Prediction surface required by classification acquisitions."""
@@ -67,8 +69,7 @@ def _require_q_one(X: Tensor, name: str) -> None:
 
 
 def _entropy(probabilities: Tensor) -> Tensor:
-    probabilities = probabilities.clamp_min(torch.finfo(probabilities.dtype).tiny)
-    return -torch.special.xlogy(probabilities, probabilities).sum(dim=-1)
+    return _class_entropy(probabilities)
 
 
 class PredictiveEntropy(AcquisitionFunction):
@@ -193,6 +194,18 @@ class BALD(AcquisitionFunction):
         return mutual_information.squeeze(-1)
 
 
+def _joint_label_probabilities(samples: Tensor) -> Tensor:
+    """Enumerate independent conditional labels in Cartesian-product order.
+
+    Each step extends the joint distribution by one candidate's class axis,
+    without gathering a full [..., C**q, q] intermediate tensor.
+    """
+    joint = samples[..., 0, :]
+    for point in samples.unbind(dim=-2)[1:]:
+        joint = (joint.unsqueeze(-1) * point.unsqueeze(-2)).flatten(-2)
+    return joint
+
+
 class qBALD(BALD):
     """Monte Carlo estimate of joint label information gain for q candidates.
 
@@ -214,22 +227,10 @@ class qBALD(BALD):
         )
         if samples.shape[-2:] != (q, num_classes):
             raise ValueError("sample_class_probabilities must preserve q and class dimensions.")
-        labels = torch.cartesian_prod(
-            *[torch.arange(num_classes, device=X.device) for _ in range(q)]
-        ).reshape(-1, q)
-        label_index = labels.reshape(*((1,) * (samples.ndim - 2)), labels.shape[0], q, 1)
-        selected = (
-            samples.unsqueeze(-3)
-            .expand(*samples.shape[:-2], labels.shape[0], q, num_classes)
-            .gather(-1, label_index.expand(*samples.shape[:-2], labels.shape[0], q, 1))
-            .squeeze(-1)
-        )
-        conditional_joint = selected.prod(dim=-1)
+        conditional_joint = _joint_label_probabilities(samples)
         predictive_joint = conditional_joint.mean(dim=0)
-        predictive_entropy = -torch.special.xlogy(predictive_joint, predictive_joint).sum(dim=-1)
-        conditional_entropy = (
-            -torch.special.xlogy(conditional_joint, conditional_joint).sum(dim=-1).mean(dim=0)
-        )
+        predictive_entropy = _class_entropy(predictive_joint)
+        conditional_entropy = _class_entropy(conditional_joint).mean(dim=0)
         return (predictive_entropy - conditional_entropy).clamp_min(0.0)
 
 

@@ -2,10 +2,14 @@
 
 import pytest
 import torch
+from botorch.acquisition.acquisition import AcquisitionFunction
 from botorch.acquisition.analytic import PosteriorMean
+from botorch.acquisition.knowledge_gradient import qKnowledgeGradient
+from botorch.acquisition.logei import qLogExpectedImprovement
+from botorch.sampling.normal import SobolQMCNormalSampler
 
 from robotorchan.models import SingleTaskGP
-from robotorchan.optim import REMBOStrategy
+from robotorchan.optim import BAxUSState, BAxUSStrategy, HeSBOStrategy, REMBOStrategy
 
 
 def _problem(input_dim: int = 6):
@@ -113,3 +117,75 @@ def test_validates_arguments() -> None:
         strategy.project(torch.zeros(1, 3, dtype=torch.double))
     with pytest.raises(ValueError, match="q must be at least 1"):
         strategy.optimize(PosteriorMean(SingleTaskGP(*_problem()[:2])), q=0)
+
+
+def _embedded_strategy(name, bounds):
+    options = dict(seed=7, num_restarts=2, raw_samples=8, sequential=True)
+    if name == "baxus":
+        state = BAxUSState(dim=bounds.shape[-1], eval_budget=20, target_dim=2)
+        return BAxUSStrategy(bounds, state=state, **options)
+    strategy = REMBOStrategy if name == "rembo" else HeSBOStrategy
+    return strategy(bounds, embedding_dim=2, **options)
+
+
+class _PendingAcquisition(AcquisitionFunction):
+    def __init__(self, pending):
+        super().__init__(model=None)
+        self.set_X_pending(pending)
+
+    def forward(self, X):
+        return -X.square().sum(dim=(-1, -2))
+
+
+@pytest.mark.parametrize("name", ["rembo", "hesbo", "baxus"])
+@pytest.mark.parametrize("fail", [False, True])
+def test_projected_pending_uses_public_space_and_restores(name, fail, monkeypatch):
+    bounds = torch.tensor([[0.0, 10.0, 20.0], [1.0, 30.0, 40.0]], dtype=torch.double)
+    strategy = _embedded_strategy(name, bounds)
+    original = bounds.new_tensor([[0.3, 17.0, 23.0]])
+    acquisition = _PendingAcquisition(original)
+    Z = bounds.new_tensor([[0.1, -0.2]])
+
+    def fake_optimize(*, acq_function, **kwargs):
+        assert acq_function.X_pending is None
+        torch.testing.assert_close(acquisition.X_pending, original)
+        acq_function.set_X_pending(Z)
+        expected = torch.cat((original, strategy.project(Z)), dim=0)
+        torch.testing.assert_close(acquisition.X_pending, expected)
+        if fail:
+            raise RuntimeError("optimizer failed")
+        acq_function.set_X_pending(None)
+        return torch.cat((Z, -Z)), bounds.new_zeros(2)
+
+    monkeypatch.setattr(f"robotorchan.optim.embedding.{name}.optimize_acqf", fake_optimize)
+    if fail:
+        with pytest.raises(RuntimeError, match="optimizer failed"):
+            strategy.optimize(acquisition, q=2)
+    else:
+        result = strategy.optimize(acquisition, q=2)
+        assert result.candidates.shape == (2, 3)
+        torch.testing.assert_close(result.acquisition_value, acquisition(result.candidates))
+    torch.testing.assert_close(acquisition.X_pending, original)
+
+
+@pytest.mark.parametrize("name", ["rembo", "hesbo", "baxus"])
+def test_embedded_native_mc_sequential_and_one_shot_boundary(name):
+    x, y, bounds = _problem(input_dim=3)
+    model = SingleTaskGP(x, y).eval()
+    strategy = _embedded_strategy(name, bounds)
+    pending = x[:1]
+    acquisition = qLogExpectedImprovement(
+        model,
+        best_f=y.max(),
+        sampler=SobolQMCNormalSampler(torch.Size([8]), seed=5),
+        X_pending=pending,
+    )
+    result = strategy.optimize(acquisition, q=2)
+    assert result.candidates.shape == (2, 3)
+    assert (result.candidates >= bounds[0]).all()
+    assert (result.candidates <= bounds[1]).all()
+    assert torch.isfinite(result.acquisition_value)
+    torch.testing.assert_close(acquisition.X_pending, pending)
+    one_shot = qKnowledgeGradient(model, num_fantasies=4)
+    with pytest.raises(NotImplementedError, match="One-shot acquisitions"):
+        strategy.optimize(one_shot)

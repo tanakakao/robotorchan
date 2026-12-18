@@ -77,3 +77,23 @@ def test_study_initial_candidates_from_typed_space(direct: bool) -> None:
 
 def test_typed_continuous_keeps_continuous_domain() -> None:
     assert SearchSpace({"x": Continuous(0, 1)}).resolve_variable_space() is None
+
+
+def test_study_rejects_near_equal_distinct_bounds_before_generation() -> None:
+    space = SearchSpace({"x": (0.0, 1.0), "cat": (0, 3)})
+    bounds = torch.tensor([[0.0, 0.0], [1.000001, 3.0]], dtype=torch.double)
+    domain = MixedVariableSpace(bounds, categorical_values={1: (0, 3)})
+    with pytest.raises(ValueError, match="bounds must match"):
+        space.resolve_variable_space(domain)
+
+
+def test_study_normalizes_explicit_float32_space_to_study_coordinates() -> None:
+    space = SearchSpace({"x": (0.1, 0.9), "cat": Categorical([0, 3])})
+    bounds = torch.tensor([[0.1, 0], [0.9, 3]], dtype=torch.float32)
+    domain = MixedVariableSpace(bounds, categorical_values={1: (0, 3)})
+    resolved = space.resolve_variable_space(domain)
+    assert resolved is not None
+    assert resolved.bounds.dtype == torch.double
+    assert torch.equal(resolved.bounds, torch.tensor([[0.1, 0], [0.9, 3]], dtype=torch.double))
+    assert resolved.categorical_values == domain.categorical_values
+    assert domain.bounds.dtype == torch.float32

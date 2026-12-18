@@ -5,6 +5,15 @@ Baseline: 3b0ed048a6dcf5801f91586c034ed3e273c31ec9. This is a Phase 1 design rec
 ## Architecture
 Use existing models/standard, structured, robust, expressive, classification, acquisition/active_learning, optim/strategies, optim/trust_region, study and workflow. Introduce temporal/ for tensor time-axis, lag, splitting, forecast and update utilities, and models/temporal/ only for genuinely new model/inference implementations. Separate files by responsibility as implementations grow; no empty packages, duplicate optimizer or registry, speculative abstractions, monkey patches or new compatibility aliases. Keep low-level temporal data utilities independent of models, acquisition and workflow; model-specific forecast/update adapters may depend on model interfaces but models must not import those adapters. Workflow and study consume lower layers, never the reverse. Domain-specific alarms, RUL, controllers and materials workflows remain downstream. No new mandatory dependency without demonstrated need; CPU and optional-dependency-free imports must work.
 
+Current implementation ownership: classification forecast, calibration, online evaluation,
+and validation helpers live under `temporal/classification/`. The public exports remain
+in `robotorchan.temporal`; classification model implementations remain in `models/classification/`.
+
+Shared continuous-valued forecast results and direct/joint/scenario primitives remain in
+`temporal/forecast.py`, a widely used owner module. Recursive forecasting, scenario
+rollouts, metrics and rolling-origin validation live in `temporal/forecasting/`.
+Canonical `robotorchan.temporal` exports remain unchanged.
+
 ## Evidence from baseline source
 - models/standard/multitask.py: MultiTaskGP accepts covar_module; KroneckerMultiTaskGP accepts data_covar_module. Mixed variants construct their own covariance.
 - models/structured/latent_kronecker.py: separate covar_module_X/T, posterior(X,T), fit; do not assume arbitrary asynchronous observations or generic acquisition compatibility.
@@ -399,3 +408,7 @@ Benchmark diagnostics live in temporal/scalable_benchmark.py; the notebook
 uses those functions rather than duplicating evaluation code. RSS is a
 whole-process peak, and matrix-factor storage is a separate theoretical metric.
 No online updating or arbitrary nonstationary SKI support is implied.
+
+Reusable temporal benchmark runners, including the scalability benchmark, live in
+`robotorchan.benchmarks.temporal`. Runtime temporal utilities do not depend on
+benchmark profiling or experiment orchestration.

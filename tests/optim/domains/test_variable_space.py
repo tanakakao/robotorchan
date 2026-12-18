@@ -67,3 +67,14 @@ def test_variable_space_clones_bounds() -> None:
     bounds[0, 0] = -1.0
 
     assert space.bounds[0, 0] == 0.0
+
+
+def test_variable_space_matches_bounds_without_implicit_conversion() -> None:
+    bounds = torch.tensor([[0.0], [1.0]], dtype=torch.double)
+    space = MixedVariableSpace(bounds)
+    assert space.matches_bounds(bounds.clone())
+    assert not space.matches_bounds(bounds.float())
+    assert not space.matches_bounds(bounds.to("meta"))
+    changed = bounds.clone()
+    changed[1, 0] += 1e-10
+    assert not space.matches_bounds(changed)

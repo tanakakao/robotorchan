@@ -502,17 +502,20 @@ CLASSIFICATION_MODEL_REGISTRY = _make_registry()
 
 
 def get_classification_model_entry(model_id: str) -> ClassificationModelRegistryEntry:
-    """Return metadata and constructor for a stable classification model ID."""
-    try:
-        return CLASSIFICATION_MODEL_REGISTRY[model_id]
-    except KeyError as error:
-        available = ", ".join(CLASSIFICATION_MODEL_REGISTRY)
-        message = f"Unknown classification model {model_id!r}. Available: {available}"
-        raise KeyError(message) from error
+    """Return metadata by stable classification model ID or public class name."""
+    entry = CLASSIFICATION_MODEL_REGISTRY.get(model_id)
+    if entry is not None:
+        return entry
+    for entry in CLASSIFICATION_MODEL_REGISTRY.values():
+        if entry.model_class.__name__ == model_id:
+            return entry
+    available = ", ".join(CLASSIFICATION_MODEL_REGISTRY)
+    message = f"Unknown classification model {model_id!r}. Available: {available}"
+    raise KeyError(message)
 
 
 def get_classification_model_class(model_id: str) -> ClassificationModelType:
-    """Return the constructor class associated with a stable model ID."""
+    """Return the constructor class associated with a stable ID or public class name."""
     return get_classification_model_entry(model_id).model_class
 
 

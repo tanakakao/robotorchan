@@ -154,3 +154,45 @@ def test_output_fidelity_mixed_context_and_reservation_lifecycle(q):
             masks,
             **{**kwargs, "variable_space": MixedVariableSpace(bounds, integer_dims=(0,))},
         )
+
+
+@pytest.mark.parametrize(
+    "optimizer", [optimize_temporal_mixed_fidelity, optimize_temporal_output_fidelity]
+)
+@pytest.mark.parametrize("fail", [False, True])
+def test_signed_cost_and_mask_restoration(optimizer, fail):
+    X = torch.tensor([[0.1, 0.2, 0.5], [0.3, 0.8, 1.0]], dtype=torch.double)
+    model = SingleTaskGP(X, X[:, 1:2]).eval()
+
+    class NegativeUtility(MaskedUtility):
+        def forward(self, X):
+            if fail:
+                raise RuntimeError("utility failed")
+            return X.new_full(X.shape[:-2], -2.0)
+
+    acq = NegativeUtility(model)
+    original = acq.X_evaluation_mask
+    budget = CostBudget(10)
+    masks = torch.tensor([[True]])
+    kwargs = dict(
+        decision_time=0.5,
+        evaluation_time=0.6,
+        fidelity_dim=2,
+        fidelity_levels=X.new_tensor([0.5, 1.0]),
+        output_costs=X.new_tensor([[1.0], [3.0]]),
+        budget=budget,
+        q=2,
+        num_samples=4,
+        seed=13,
+    )
+    bounds = X.new_tensor([[0, 0, 0.5], [1, 1, 1]])
+    if fail:
+        with pytest.raises(RuntimeError, match="utility failed"):
+            optimizer(acq, bounds, masks, **kwargs)
+    else:
+        result = optimizer(acq, bounds, masks, **kwargs)
+        score, reservation = result[-2:]
+        torch.testing.assert_close(score, X.new_tensor(-4.0))
+        torch.testing.assert_close(reservation, X.new_tensor(2.0))
+    assert acq.X_evaluation_mask is original
+    assert budget.spent == budget.reserved == 0

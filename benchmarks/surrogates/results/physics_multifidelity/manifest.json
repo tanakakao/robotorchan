@@ -1,0 +1,21 @@
+{
+  "revision": "d7548a40c51327aa7bb8881b693736212e6c3a09",
+  "workflow_run": 49065943036,
+  "job_id": 150928168229,
+  "raw_records": 108,
+  "summary_rows": 252,
+  "paired_rows": 210,
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "budgets": [
+    3,
+    6
+  ],
+  "draws": 64,
+  "maxiter": 20,
+  "source": "Successful benchmark job log; full CI not yet complete at retrieval",
+  "artifact": "physics-multifidelity-pilot"
+}

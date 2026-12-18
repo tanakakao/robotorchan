@@ -2,6 +2,50 @@
 
 robotorchan は、モデル数を増やすだけでなく、問題要件と実装能力を明示的に対応付けるための capability-aware layer を提供します。
 
+## 公開APIの利用経路と役割
+
+公開されているすべてのクラスや関数を一度に覚える必要はありません。
+基本経路、専門経路、構成・検証の補助APIを区別します。
+この分類は利用目的であり、安定性の保証や experimental 指定ではありません。
+
+| 名前空間 | 主な役割・入口 |
+| --- | --- |
+| robotorchan | パッケージ情報。モデルなどは各名前空間から import |
+| models | GP・非GP・分類モデルの直接生成、学習、posterior |
+| acquisition | 独自AL・制約・情報量などの獲得関数、構成 builder |
+| optim | 通常の optimize_acqf、専用 optimizer、状態付き SearchStrategy |
+| study | 型付き探索空間とスカラー目的の反復試行管理 |
+| objectives | リスク尺度・目的値集約 |
+| uncertainty | 入力不確実性・摂動分布の定義 |
+| semantics | 観測、目的、制約、分類確率の意味付け |
+| reduction | 入出力次元削減の部品 |
+| causal | 因果グラフ、構造方程式、介入探索 |
+| temporal | 時間カーネル、予測、逐次更新、動的意思決定の部品 |
+| physics | 平均関数、カーネル、物理制約、校正、同化などの部品 |
+| workflow | 問題要件、適合判定、構成推薦、予算 |
+| benchmarks | 実験プロトコル、性能評価、比較、レポート |
+
+通常のGP・BOでは [Quickstart](getting_started/quickstart.md) を、
+個別の探索契約は [Optimization guides](optimization/README.md) を参照してください。
+専門的な問題でも、既存モデル・獲得関数・optimizerを組み合わせられる場合は
+専用のフレームワークを作る必要はありません。
+
+### 直接生成と Factory の使い分け
+
+- 手法が既知の場合はモデル・獲得関数のクラスを直接生成する。
+  BoTorch 標準獲得関数は BoTorch から import する。
+- 物理座標変換や校正情報量など、複数部品の実際の構成処理を行う
+  make_* 関数は直接利用する。関数というだけで省略可能とは限らない。
+- 設定ファイルや比較実験では create_model / create_acquisition の名前解決を利用する。
+  これらは元のコンストラクタを呼ぶもので、学習や必要引数を暗黙に補わない。
+- optimizer の名前切替は optimize_acqf が担う。状態を持つ探索には
+  SearchStrategy、評価マスクなど別契約を持つ探索には専用APIを使う。
+- Study や ProblemSpec は反復管理・適合判定を必要とする場合の入口であり、
+  通常のモデル生成や候補最適化の必須前処理ではない。
+
+名前空間の公開 export、モデル coverage、既存 registry を正本とし、
+利用経路の表からサポート状況や理論の成熟度を一律に推定しないでください。
+
 ## 流れ
 
 ProblemSpec → Component selection → Workflow compatibility → Recommendation → Explicit factory construction / Study
@@ -173,8 +217,10 @@ including special conditional components. Omitted names retain the registered
 default inventory. Class names and registry IDs may refer to the same class.
 `WorkflowRecommendation.required_arguments()` inspects the original
 constructor or optimizer signature on demand, without constructing a model.
-It lists required named parameters, not their values or conditional kwargs;
-None means signature inspection is unavailable. Runtime conditions still apply.
+It lists required named parameters for the canonical call, not their values
+or conditional kwargs. Scalar dispatch reports `acq_function`, `bounds`, and `q`;
+`variable_space` may supply the domain instead of `bounds`. None means
+signature inspection is unavailable. Runtime conditions still apply.
 
 
 Integration tests exercise recommendations through the original factories,
@@ -186,7 +232,7 @@ benchmarks or exhaustive validation of every conditional combination.
 
 ### Study integration
 
-型付き探索空間は `Continuous`、`Integer`、`Categorical` で定義できます。`SearchSpace.resolve_variable_space()` の結果を `ProblemSpec.from_variable_space(purpose=..., variable_space=...)` に渡すと、既存の continuous / mixed capability 区分を導出します。この区分は離散候補空間の有無を表す粗い分類で、整数のみの場合にも mixed となります。Study の既定 GP 選択はカテゴリの有無に基づきます。Recommendation は明示したモデル選択として扱い、特殊モデル固有の引数は引き続き必要です。[混合変数の探索空間](optimization/mixed-variable-space.md)も参照してください。
+型付き探索空間は `Continuous`、`Integer`、`Categorical` で定義できます。`SearchSpace.resolve_variable_space()` の結果を `ProblemSpec.from_variable_space(purpose=..., variable_space=...)` に渡すと、既存の continuous / mixed capability 区分を導出します。この区分は離散候補空間の有無を表す粗い分類で、整数のみの場合にも mixed となります。Study の既定 GP 選択はカテゴリの有無に基づきます。明示的に cat_dims を受け取るモデル・Builderには、探索空間のカテゴリ列を自動供給し、明示指定がある場合は一致を検証します。整数列は自動的にカテゴリ列へ変換しません。Recommendation は明示したモデル選択として扱い、特殊モデル固有の引数は引き続き必要です。[混合変数の探索空間](optimization/mixed-variable-space.md)も参照してください。
 
 
 The existing scalar-objective Study accepts exact model and acquisition factory
@@ -273,7 +319,11 @@ classification or causal Study loops are outside this integration boundary.
 
 ## 統一Factoryによる候補提案
 
-Factoryは既存クラスを生成する入口であり、学習や候補提案を暗黙に実行しません。
+Factoryは既存クラスまたはBuilderを生成入口として利用し、学習や候補提案を暗黙に実行しません。
+BoTorchとの親和性を重視しますが、APIの形式的一致ではなく手法の性質、数学的な正当性、
+使いやすさ、組み合わせやすさ、保守性を基準に選びます。モデルと獲得関数のBuilderは、
+主要手法の生成入口か、構成機能か、補助処理かを区別します。
+命名だけのために新規クラスや仲介関数を増やさず、既存の命名にも合理性があれば維持します。
 
 ```python
 import torch
@@ -347,6 +397,19 @@ Studyは単目的のスカラー観測を対象とし、すべてのFactory構�
 
 Factoryの識別子は位置引数で渡します。モデル固有の引数は元のコンストラクタへ渡されます。
 公開名一覧には登録IDとクラス名の両方が含まれる場合があります。
+`list_models(include_builders=True)` と `list_acquisitions(include_builders=True)` は
+Factoryで利用可能なBuilderの正式識別子も含めます。既定の一覧と `get_*_class` はクラス専用です。
+例: `DynamicGP`、`TemporalWeightedGP`、`ColaBO`、`PiBO`、`ForecastLogEI`。
+Builderの従来の make_* 名は互換指定および直接呼出し用として維持します。
+`list_model_builders(canonical=True)` / `list_acquisition_builders(canonical=True)` は正式識別子を返します。
+Builder metadata の public_name が正式識別子、name が実装関数名です。
+同じ実装を一覧に二重掲載せず、正式識別子と実装関数名は同じCallableに解決します。
+`get_model_constructor(name)` / `get_acquisition_constructor(name)` は元のクラスまたは
+Builderを返すため、引数シグネチャの確認や独自の実行フローで再利用できます。
+Factory、Study、Recommendationの引数検査はこの同じ解決処理を使用します。
+`evaluate_components` と `recommend(..., model="auto", acquisition="auto")` はBuilderも対象にします。
+Builderの適合性は引数依存であり、conditionalは実行保証を意味しません。
+Studyが自動的に供給する引数以外は利用者が明示し、専用の複合評価契約は専用APIを使います。
 `required_arguments()` は必要な引数名を調べるもので、値を自動決定しません。
 専用の因果・安全・多目的ベクトル探索などは固有APIの契約を維持します。
 
@@ -391,15 +454,15 @@ Builderの全構成に固定的に割り当てない。
 
 | Builder | 契約 |
 |---|---|
-| make_dynamic_gp | 判断時刻までの到着済み単一出力。cat_dimsによりMixed GP |
+| DynamicGP (make_dynamic_gp) | 判断時刻までの到着済み単一出力。cat_dimsによりMixed GP。既定で時間OU |
 | make_dynamic_model_list | 到着済み独立回帰出力 |
 | make_temporal_decoupled_model | 出力別に解決済みの回帰履歴、明示した忠実度・カテゴリ |
 | make_temporal_heterogeneous_model | 出力別に解決済みの回帰・二値・多クラス・順序観測 |
 | make_temporal_binary_graph_gp | 到着済み履歴、連続時刻と二値操作 |
 | make_temporal_ski_gp | 明示した時間格子。呼出側で観測を選別 |
-| make_temporal_svgp | 誘導点数、呼出側で観測を選別 |
-| make_temporal_multioutput_svgp | 独立出力の誘導点近似 |
-| make_temporal_local_gp | 中心時刻・近傍行数・cutoff |
+| TemporalSVGP (make_temporal_svgp) | 誘導点数、Mixedは既定で誘導行固定、呼出側で観測を選別 |
+| TemporalMultioutputSVGP (make_temporal_multioutput_svgp) | 独立出力の誘導点近似、Mixedは既定で誘導行固定 |
+| TemporalLocalGP (make_temporal_local_gp) | 中心時刻・近傍行数・cutoff、cat_dimsでMixed GP |
 | make_temporal_weighted_gp | 既知観測分散を用いた時間割引 |
 | make_multioutput_streaming_gp | 評価モードの学習済みSVGPからの変換 |
 
@@ -536,15 +599,16 @@ result = backtest_forecast(
 外部で学習済みのモデルや特徴量に未来情報が含まれるかまでは検査できません。
 
 
-### Factory と予測評価の実行例
+### 動的GPのBuilderと予測評価の実行例
 
 動的 GP の Builder と既存の fit を利用する場合、各起点で未到着・欠測行を除外します。
+使用する Builder が決まっているため、文字列でFactoryに渡さず直接呼び出します。
 次の例は時刻と既知の外生特徴量を入力とする回帰です。
 
 ```python
 import torch
 
-from robotorchan.models import create_model
+from robotorchan.models.temporal.dynamic import make_dynamic_gp
 from robotorchan.workflow import backtest_forecast, forecast
 
 times = torch.linspace(0, 1, 20, dtype=torch.double)
@@ -557,7 +621,7 @@ def predictor(past_times, past_values, future_times):
     valid = torch.isfinite(past_values).all(-1)
     t = past_times[valid]
     X = torch.stack((t, t.square()), dim=-1)
-    model = create_model("make_dynamic_gp", X, past_values[valid], decision_time=past_times[-1])
+    model = make_dynamic_gp(X, past_values[valid], decision_time=past_times[-1])
     model.fit()
     model.eval()
     query = torch.stack((future_times, future_times.square()), dim=-1)

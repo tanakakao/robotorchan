@@ -6,7 +6,7 @@
 ## APIと利用手順
 
 1. [`make_dynamic_model_list`](../../src/robotorchan/models/temporal/multiobjective.py) で利用可能な履歴から目的・制約の独立GPを構築し、各メンバーを学習する。
-2. [`make_temporal_logehvi`](../../src/robotorchan/acquisition/temporal_multiobjective.py) に目標時刻の参照入力、参照点、目的列・制約列を渡す。
+2. [`make_temporal_logehvi`](../../src/robotorchan/acquisition/temporal/multiobjective.py) に目標時刻の参照入力、参照点、目的列・制約列を渡す。
 3. [`optimize_acqf_at_time`](../../src/robotorchan/optim/dynamic.py) で評価時刻を固定して候補を提案する。
 
 実行可能なコードと可視化は [Notebook 83](../../examples/notebooks/83_dynamic_multiobjective.ipynb) を参照。
@@ -30,7 +30,7 @@
 
 ## 分類制約と対数獲得関数
 
-[TemporalLogFeasibility](../../src/robotorchan/acquisition/temporal_feasibility.py)
+[TemporalLogFeasibility](../../src/robotorchan/acquisition/temporal/feasibility.py)
 は LogEI や qLogEHVI の値に実行可能確率の対数を加える。
 許容クラス集合は二値・多クラス・順序分類で共通の確率列インデックスで指定する。
 q 点の確率積は独立性を仮定した近似であり、最小確率による集約はヒューリスティックである。
@@ -39,7 +39,7 @@ q 点の確率積は独立性を仮定した近似であり、最小確率によ
 
 ## 安全性スクリーニング
 
-[optimize_temporal_safe_acqf](../../src/robotorchan/optim/temporal_safe.py)
+[optimize_temporal_safe_acqf](../../src/robotorchan/optim/safety/temporal.py)
 は時間固定 Sobol 探索と既存の連続安全制約の信頼限界を組み合わせる。
 上限制約では予測平均に標準偏差の sqrt(beta) 倍を加えた値が閾値以下であることを要求する。
 下限制約は下側信頼限界を使う。q 点すべてが基準を満たす必要があり、
@@ -48,7 +48,7 @@ q 点の確率積は独立性を仮定した近似であり、最小確率によ
 
 ## ロバストな候補評価
 
-[TemporalRobustAcquisition](../../src/robotorchan/acquisition/temporal_robust.py)
+[TemporalRobustAcquisition](../../src/robotorchan/acquisition/temporal/robust.py)
 は同一時刻の操作や環境変数に指定したオフセットを加え、各シナリオの獲得効用を
 既存のリスク集約で評価する。時間列は摂動対象から除外する。
 期待値、最悪値、下側分位点等を選択できるが、これは獲得効用の集約であり、
@@ -105,7 +105,7 @@ KG の終端意思決定集合には将来時刻と目的の忠実度を指定�
 
 ## 期限付き情報価値と Pending
 
-[TemporalDecoupledInformationGain および TemporalDecoupledKnowledgeGradient](../../src/robotorchan/acquisition/temporal_decoupled.py)
+[TemporalDecoupledInformationGain および TemporalDecoupledKnowledgeGradient](../../src/robotorchan/acquisition/temporal/decoupled.py)
 は判断時刻と終端期限を指定し、期限内に到着する観測のみを情報価値に含める。
 既に開始された未解決の観測のうち、期限内に到着予定のものを Pending 集合とする。
 到着時刻の予測には判断時点で既知の計画値を使い、実際の将来到着時刻や未観測の値を

@@ -7,6 +7,21 @@ import torch
 from torch import Tensor
 
 
+def _van_loan_blocks(drift: Tensor, diffusion: Tensor, dt: Tensor) -> tuple[Tensor, Tensor]:
+    """Return the transition and upper-right block of the Van Loan exponential.
+
+    Callers own input validation, scaling, and covariance assembly. This
+    primitive has no stationarity assumption and preserves autograd.
+    """
+    zeros = torch.zeros_like(drift)
+    top = torch.cat((drift, diffusion), dim=-1)
+    bottom = torch.cat((zeros, -drift.T), dim=-1)
+    block = torch.cat((top, bottom), dim=-2)
+    d = drift.shape[0]
+    exponential = torch.matrix_exp(block * dt)
+    return exponential[:d, :d], exponential[:d, d:]
+
+
 @dataclass(frozen=True)
 class LinearStateSpace:
     """Stationary zero-mean continuous-time linear Gaussian state model.
@@ -30,13 +45,8 @@ class LinearStateSpace:
         # For small intervals the stationary subtraction can lose precision.
         # Van Loan's block exponential avoids cancellation in this regime.
         if self.diffusion is not None and torch.linalg.matrix_norm(self.F * dt) < 0.5:
-            zeros = torch.zeros_like(self.F)
-            top = torch.cat((self.F, self.diffusion), dim=-1)
-            bottom = torch.cat((zeros, -self.F.T), dim=-1)
-            block = torch.cat((top, bottom), dim=-2)
-            d = self.F.shape[0]
-            exponential = torch.matrix_exp(block * dt)
-            Q = exponential[:d, d:] @ A.T
+            _, cross = _van_loan_blocks(self.F, self.diffusion, dt)
+            Q = cross @ A.T
         else:
             Q = self.P_inf - A @ self.P_inf @ A.T
         return A, (Q + Q.T) * 0.5

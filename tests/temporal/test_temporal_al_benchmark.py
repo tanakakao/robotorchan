@@ -2,7 +2,7 @@ import math
 
 import pytest
 
-from robotorchan.benchmarks.temporal_al import (
+from robotorchan.benchmarks.temporal.al import (
     run_temporal_al_benchmark,
     summarize_temporal_al_benchmark,
 )

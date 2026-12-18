@@ -7,26 +7,37 @@ from robotorchan.acquisition.active_learning import (
     MarginUncertainty,
     PredictiveEntropy,
     ProbabilityVariance,
+    make_calibration_information_gain,
+    make_model_discrimination_information_gain,
+    make_particle_calibration_information_gain,
     qBALD,
     qBoundaryVariance,
     qConditionalExpectedPredictiveInformationGain,
     qExpectedPredictiveInformationGain,
+    qGaussianParameterInformationGain,
     qJointExpectedPredictiveInformationGain,
     qJointPosteriorEntropy,
     qLatentStraddle,
     qMarginUncertainty,
+    qParticleInformationGain,
     qPosteriorStd,
     qPosteriorVariance,
     qPredictiveEntropy,
     qProbabilityVariance,
     qRandomizedStraddle,
     qStraddle,
+    update_gaussian_hypothesis_log_weights,
 )
 from robotorchan.acquisition.capabilities import (
     AcquisitionCapabilities,
     AcquisitionPurpose,
     AcquisitionRegistryEntry,
     PosteriorRequirement,
+)
+from robotorchan.acquisition.colabo import (
+    ColaBOResult,
+    make_colabo_acquisition,
+    select_colabo_candidates,
 )
 from robotorchan.acquisition.composition import (
     AcquisitionCompositionPlan,
@@ -67,13 +78,22 @@ from robotorchan.acquisition.factory import (
     get_acquisition_builder,
     get_acquisition_builder_registry_entry,
     get_acquisition_class,
+    get_acquisition_constructor,
     list_acquisition_builders,
     list_acquisitions,
 )
 from robotorchan.acquisition.non_gp import make_non_gp_acquisition, validate_non_gp_acquisition
+from robotorchan.acquisition.prior_guided import make_pibo_acquisition
 from robotorchan.acquisition.registry import get_acquisition_registry_entry
 from robotorchan.acquisition.sampling import select_thompson_candidates
-from robotorchan.acquisition.temporal_active import (
+from robotorchan.acquisition.temporal.classification import TemporalClassificationInformationGain
+from robotorchan.acquisition.temporal.decoupled import (
+    TemporalDecoupledInformationGain,
+    TemporalDecoupledKnowledgeGradient,
+    TemporalDecoupledParticleKnowledgeGradient,
+    TemporalHeterogeneousInformationGain,
+)
+from robotorchan.acquisition.temporal.information import (
     TemporalConditionalInformationGain,
     TemporalConditionalLevelSetReduction,
     TemporalConditionalVarianceReduction,
@@ -81,13 +101,6 @@ from robotorchan.acquisition.temporal_active import (
     TemporalIntegratedVarianceReduction,
     TemporalLevelSetReduction,
     TemporalUncertainty,
-)
-from robotorchan.acquisition.temporal_classification import TemporalClassificationInformationGain
-from robotorchan.acquisition.temporal_decoupled import (
-    TemporalDecoupledInformationGain,
-    TemporalDecoupledKnowledgeGradient,
-    TemporalDecoupledParticleKnowledgeGradient,
-    TemporalHeterogeneousInformationGain,
 )
 
 __all__ = [
@@ -98,6 +111,7 @@ __all__ = [
     "AcquisitionRegistryEntry",
     "BoTorchMultiObjectiveBridge",
     "BoTorchObjectiveBridge",
+    "ColaBOResult",
     "ExpectedPredictiveInformationGain",
     "FeasibilityBinding",
     "LatentStraddle",
@@ -124,21 +138,27 @@ __all__ = [
     "get_acquisition_builder",
     "get_acquisition_builder_registry_entry",
     "get_acquisition_class",
+    "get_acquisition_constructor",
     "get_acquisition_registry_entry",
     "list_acquisition_builders",
     "list_acquisitions",
     "make_botorch_multiobjective_bridge",
     "make_botorch_objective_bridge",
+    "make_calibration_information_gain",
     "make_classification_constrained_qei_acquisition",
     "make_classification_feasibility_bridge",
+    "make_colabo_acquisition",
     "make_constrained_qehvi_acquisition",
     "make_continuous_constrained_qei_acquisition",
     "make_continuous_constrained_qnei_acquisition",
     "make_continuous_constraint_bridge",
     "make_deterministic_pof_acquisition",
     "make_mixed_constrained_qei_acquisition",
+    "make_model_discrimination_information_gain",
     "make_multiple_learned_constrained_qnei_acquisition",
     "make_non_gp_acquisition",
+    "make_particle_calibration_information_gain",
+    "make_pibo_acquisition",
     "make_probability_objective_bridge",
     "make_qehvi_acquisition",
     "make_qei_acquisition",
@@ -154,10 +174,12 @@ __all__ = [
     "qDecoupledKnowledgeGradient",
     "qDecoupledParticleKnowledgeGradient",
     "qExpectedPredictiveInformationGain",
+    "qGaussianParameterInformationGain",
     "qJointExpectedPredictiveInformationGain",
     "qJointPosteriorEntropy",
     "qLatentStraddle",
     "qMarginUncertainty",
+    "qParticleInformationGain",
     "qPosteriorStd",
     "qPosteriorVariance",
     "qPredictiveEntropy",
@@ -165,6 +187,8 @@ __all__ = [
     "qRandomizedStraddle",
     "qStraddle",
     "resolve_acquisition_composition",
+    "select_colabo_candidates",
     "select_thompson_candidates",
+    "update_gaussian_hypothesis_log_weights",
     "validate_non_gp_acquisition",
 ]

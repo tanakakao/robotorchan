@@ -157,3 +157,237 @@ CI の physics-kernel-benchmark は48レコードを検証し、生データ・�
 8点の正しい対称性では反射側RMSEが0.6301から0.0443へ低下しました。
 誤った対称性ではRMSEが1.1612から0.7520へ低下する一方、95%被覆率は40%から2.5%へ
 悪化しました。制約充足と予測精度、不確実性の校正は別々に評価する必要があります。
+
+### Physics derivative pilot
+
+Run `python benchmarks/surrogates/physics_derivatives.py --output physics-derivative-output`.
+The default design uses three seeds, 4 and 8 base value observations, three
+sensitivity-noise/bias scenarios, seven methods, and two evaluation regions
+(252 records). All methods share the initial values. The first- and second-
+derivative methods use 2n and 3n scalar observations; value-only controls at
+the same row counts use additional independently sampled locations. This is
+a row-count comparison, not an equal-cost comparison. All nonphysics methods
+use zero mean; the physical mean is the known trend x. Exact models receive
+known random-noise variances, but not the additive systematic derivative
+bias. The variational comparison uses fixed value inducing points and a
+learned common Gaussian noise, so it is not an isolated approximation
+comparison. Fit time includes construction and training, excludes prediction,
+and depends on runner hardware. Latent RMSE, MAE, NLPD, 95% coverage and
+interval width use noise-free truth, not future noisy measurements.
+The CI artifact retains raw records, summaries, paired differences, revision
+and installed dependencies. This is a small synthetic pilot, not evidence
+of universal superiority or production-scale speedup.
+
+### Physics operator pilot
+
+Run `python benchmarks/surrogates/physics_operators.py --output physics-operator-output`.
+Three seeds, two base value budgets (4, 8), three scenarios and five methods
+produce 90 records. All methods use the same operator kernel and initial
+noisy value observations. Controls use n or 2n value rows; equation methods
+add n finite curvature observations with noise standard deviation 0.15.
+Shape methods apply n soft derivative sign observations by ADF (slack
+standard deviation 1.0) after Gaussian training. Correct physics, biased
+curvature and a genuinely nonmonotone truth are separate conditions.
+The latter retains the correct curvature but supplies a false monotone prior.
+Report latent RMSE, NLPD, 95% coverage and width, true-equation residual RMSE
+and fraction of grid locations with negative posterior mean derivative.
+That fraction is not posterior joint feasibility or a violation of the true
+physics in the nonmonotone scenario. Fit time excludes ADF and prediction.
+Additional physical information is not equivalent to additional experimental
+cost. The pilot is a one-dimensional synthetic problem, not a general PDE
+benchmark. CI saves raw, summary, paired comparisons, revision and environment.
+
+For the operator pilot, dense posterior covariance is checked and repaired
+only within an explicit spectral tolerance of 1e-8 times the maximum prior
+marginal variance (scale floor 1). Negative eigenvalues within that budget
+are clipped to zero; larger defects raise. All methods use the same rule.
+Raw records include psd_atol and psd_correction; summaries include the
+spectral norm of the correction. This is a numerical safeguard, not an
+additional observation-noise term or relaxation of an exact constraint.
+
+The verified first result is archived in
+[summary.csv](surrogates/results/physics_operators/summary.csv) and
+[manifest.json](surrogates/results/physics_operators/manifest.json).
+[CI run 48914898656](https://github.com/tanakakao/robotorchan/actions/runs/48914898656)
+validated 90 raw records and 240 summary rows. Raw and paired records remain
+in the original artifact, not in this commit. With eight base observations
+and correct physics, equation-plus-shape RMSE was 0.018724 versus 0.070917
+for the 16-value control; coverage was 100% versus 75.6%.
+Wrong curvature reduced equation-plus-shape coverage to 20.3%, despite zero
+negative mean-derivative rate. This illustrates the need to evaluate
+misspecified physics and calibration separately from constraint satisfaction.
+
+
+### Bayesian calibration pilot
+
+Run `python benchmarks/surrogates/physics_calibration.py --output physics-calibration-output`.
+Three seeds, two observation budgets (8, 16), two truth scenarios (with and
+without GP discrepancy), two assumed covariance models and four inference
+methods produce 96 paired records. All methods share observations and test
+truth within each seed and budget. Budgets are not nested. The Gaussian
+linear model has a known analytic posterior for each assumed covariance;
+the covariance hyperparameters and measurement variance are fixed, not inferred.
+MCMC uses analytic curvature whitening, so runtime and mixing do not represent
+a general nonlinear inverse problem. VI uses the default diagonal Gaussian
+in original coordinates. MAP reports point errors only.
+
+Metrics include parameter recovery RMSE, error relative to the analytic
+posterior mean and covariance, extrapolation latent prediction RMSE,
+moment-based Gaussian NLPD, pointwise 95% coverage and width, and inference
+time. MCMC reports acceptance and classical split R-hat. Prediction metrics
+for MCMC use estimated moments, not the exact empirical mixture density.
+The held-out latent truth excludes new measurement noise. The CI job retains
+raw JSONL, seed summaries, paired differences against noise-only calibration,
+revision and dependency versions. This small synthetic pilot tests numerical
+behavior and confounding; it does not establish universal inference rankings.
+See [calibration guide](../docs/guide/physics_calibration.md).
+
+
+The verified run [49000438427](https://github.com/tanakakao/robotorchan/actions/runs/49000438427)
+completed all 96 records. The 224 aggregate rows are retained in
+[summary.csv](surrogates/results/physics_calibration/summary.csv), with
+[provenance](surrogates/results/physics_calibration/manifest.json).
+The raw records, paired differences, revision and dependency files remain in
+the Actions artifact; they are not included in the repository snapshot.
+For the GP-discrepancy truth, 16 observations and Laplace inference, modeling
+the discrepancy reduced mean parameter RMSE from 0.3851 to 0.2907 and
+extrapolation RMSE from 0.1656 to 0.0818. Pointwise latent 95% coverage changed
+from 52.8% to 100%. Laplace covariance error was approximately 1.25e-17
+under the correctly specified covariance. Diagonal VI covariance error was
+0.0636, versus 0.0123 for the curvature-whitened MCMC. These are three-seed
+pilot averages, not evidence of general superiority or calibrated coverage.
+
+
+### Physics-informed multi-fidelity pilot
+
+Run `python benchmarks/surrogates/physics_multifidelity.py --output physics-multifidelity-output`.
+Three seeds, two allocation sizes (3, 6), three scenarios (linear, nonlinear,
+wrong physical prior), and six methods yield 108 records. The high-only GP
+uses 2n high observations; mixed methods use n high and 4n low observations.
+High and low evaluation costs are 4 and 1 respectively, so total cost is 8n
+for every method. Mixed methods share data exactly; high-only includes the
+same n high observations plus n additional high observations. Budgets need
+not be nested. Low data include paired noisy observations at upper training
+sites. The nonlinear stage uses these observed low responses as features,
+without integrating training-input measurement uncertainty.
+
+Methods are high-only GP, native multi-fidelity GP, physics-mean native GP,
+linear autoregressive residual GP with trainable scalar transfer, input-dependent
+autoregressive GP with fixed transfer 0.5+x, and independent nonlinear stages
+with 64 predictive paths. The physical mean is deliberately misspecified in
+the wrong-physics scenario; other methods do not receive that mean.
+The prior is supplied at no extra evaluation cost, so the budget comparison
+does not account for prior acquisition or simulator development.
+
+Report latent RMSE, pointwise 95% coverage and width, moment-based Gaussian
+NLPD (not exact nonlinear mixture log density), recommendation regret on the
+same 41-point target grid, fit and prediction times. Nonlinear intervals use
+empirical quantiles; Gaussian intervals use normal quantiles. Regret is the
+difference between the best grid truth and truth at the posterior-mean
+maximizer, not cumulative BO regret or continuous global regret.
+The pilot compares fixed allocations, not adaptive fidelity selection;
+closed-loop cost-aware acquisition is tested separately. Fit and prediction
+times are runner-dependent and nonlinear prediction uses finite Monte Carlo.
+CI validates full record coverage, equal cost and finite metrics; artifacts
+and bounded log sections retain raw JSONL, summary CSV, paired differences
+against high-only, revision and dependency versions.
+See [guide](../docs/guide/physics_multifidelity.md).
+
+
+The first verified archive contains [108 raw records](surrogates/results/physics_multifidelity/raw.jsonl),
+[252 aggregate rows](surrogates/results/physics_multifidelity/summary.csv),
+[210 paired differences](surrogates/results/physics_multifidelity/paired.csv)
+and [provenance](surrogates/results/physics_multifidelity/manifest.json).
+The aggregates and paired sample standard deviations were independently
+recomputed from the saved raw rows and agreed within 1e-9.
+The archive comes from successful benchmark job 150928168229
+([run 49065943036](https://github.com/tanakakao/robotorchan/actions/runs/49065943036)).
+Full CI at the subsequent archive revision passed all 27 jobs
+([run 49066193172](https://github.com/tanakakao/robotorchan/actions/runs/49066193172)).
+
+At equal cost 48 (n=6), mean latent RMSE is:
+
+| Method | Linear | Nonlinear | Wrong physics |
+| --- | ---: | ---: | ---: |
+| High-only | 0.10495 | 0.07483 | 0.10495 |
+| Native MF | 0.09649 | 0.53914 | 0.09649 |
+| Physics MF | 0.12064 | 0.03465 | 0.36128 |
+| AR | 0.06265 | 0.51682 | 0.06265 |
+| Input-dependent AR | 0.20116 | 0.38899 | 0.20116 |
+| Nonlinear AR | 0.23698 | 0.29647 | 0.23698 |
+
+Linear AR reduces RMSE by 40.3% relative to high-only, but its pointwise
+95% coverage is 72.4% versus 81.3% and recommendation regret is 0.00732
+versus 0.00196. Correct nonlinear physics reduces RMSE by 53.7% relative
+to high-only (93.6% relative to native MF), with zero grid recommendation
+regret for both physics MF and high-only. Its coverage is 78.9% versus
+97.6% for high-only; moment NLPD is -1.223 versus -1.933.
+Wrong physics raises RMSE to 3.74 times native MF and recommendation regret
+to 0.35829 versus 0.03236. The linear and wrong-physics truth and data are
+identical by design; only the physical mean changes, so the unaffected
+methods are not independent replications of a third data-generating process.
+
+The nonlinear stage predictor is not superior to the high-only control
+under this allocation and limited upper-level sample size. Its input
+measurement uncertainty is not integrated at training time. A larger
+nested-data study, learned input-dependent transfer, and adaptive allocation
+comparisons are useful future work, not established improvements.
+No statistically general superiority, calibrated coverage, or full Bayesian
+nonlinear hierarchy is claimed from these three-seed results.
+
+
+## Physics-informed 統合ベンチマーク
+
+[統合インベントリ](physics_integration/manifest.json) は既存の10件の
+サロゲート評価アーカイブと、CIで再実行した6件の比較キャンペーンを結び付ける。
+計16キャンペーン、1,191レコードである。領域別評価と共通基準の繰り返しを含むため、
+独立な実験数や学習回数とは解釈しない。各実験内の対応のある比較のみを行い、
+異なる真値・予算・評価指標をプールした順位付けは行わない。
+
+### Phase 11–13 の追加保存結果
+
+[CI run 49760042201](https://github.com/tanakakao/robotorchan/actions/runs/49760042201)
+の成功ログから以下を取得した。元の実行条件・依存環境・決定系の個別試行は
+同runのartifactを参照する。時刻に依存する実行時間は固定性能ではない。
+
+| 評価 | レコード | 保存結果 |
+| --- | ---: | --- |
+| データ同化・ドメイン適応 | 72 | [個別](physics_integration/assimilation_raw.jsonl)・[集計](physics_integration/assimilation_summary.csv)・[対応差分](physics_integration/assimilation_paired.csv) |
+| Physics BO | 75 | [集計](physics_integration/bo_summary.json) |
+| Dynamic Physics BO | 60 | [集計](physics_integration/dynamic_bo_summary.json) |
+| Physics MFBO | 20 | [集計](physics_integration/mfbo_summary.json) |
+| Physics AL | 60 | [集計](physics_integration/al_summary.json) |
+| Decoupled Physics AL | 10 | [集計](physics_integration/decoupled_al_summary.json) |
+
+データ同化では線形系のEKF・UKF・cubatureのRMSEは0.18825で一致する。
+弱拘束4D-Varは0.15039だが、同化窓全体を使う解析であり、逐次フィルタと
+同一の情報条件ではない。ドメイン適応のprequential RMSEは整合条件で
+target-only 0.36187、pooled 0.08032、shared/local 0.22991。
+逆方向条件ではそれぞれ0.38614、1.14899、0.54179であり、負の転移を確認する。
+
+静的BOは5 seed・8ラウンド・41候補で比較した。整合条件の累積regretは
+通常BO 0.83306、物理平均0.75189、piBO 0.78784、ColaBO 0.80401。
+逆方向のColaBOは1.16731へ悪化する。最終simple regretは多くの条件でゼロであり、
+この有限候補パイロットの識別力には限界がある。
+動的BOは5 seed・8ラウンド・21候補、遅延0と0.3を比較した。
+遅延なしの累積regretは通常1.60060、整合物理0.14517、偏り0.22079、
+逆方向1.05868。逆方向の最終動的regretは0.40261と通常0.20274より悪い。
+MFBOは予算上限10、9点格子、4 fantasiesで、整合条件の推奨regretは
+通常MFKG 0.00750、物理MFKG 0.00125。ただし平均消費費用は9.4と10で異なる。
+
+ALは5 seed・6ラウンド・21候補で比較した。線形パラメータ推定のtarget errorは
+情報量法0.08154、ランダム0.11239、分散法0.08154。
+物理場では情報量法のRMSE0.04207に対しランダム0.04895、分散法0.04661。
+制約境界では情報量法のtarget error 0.02857がランダム・分散法の0.01905より大きい。
+等費用decoupled ALのRMSEはcoupled 0.06714、decoupled 0.07524であり、
+部分測定の一般的な優位性は確認されていない。
+
+### 統合評価の解釈
+
+正しい構造知識は外挿・データ効率・動的意思決定の改善に寄与する場合があるが、
+誤指定した知識や不十分な不確実性は負の転移、予測区間の過信、regret増加を招く。
+精度、被覆率、制約充足、計算費用、実験費用は別々に評価する。
+固定サンプル外部物理モデルの45レコードは
+[Phase 14のGuide](../docs/guide/physics_informed_foundation.md)に整理した。
+本集約は既存合成パイロットの証拠を保存するものであり、新規の大規模実測材料データ、
+実際のCAE、完全ベイズPINNまたは一般的な性能優越を立証するものではない。

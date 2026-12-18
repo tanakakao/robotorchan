@@ -3,8 +3,8 @@
 import argparse
 import json
 
-from robotorchan.benchmarks.temporal_classification import KINDS, SCENARIOS
-from robotorchan.benchmarks.temporal_classification_adaptation import (
+from robotorchan.benchmarks.temporal.classification import KINDS, SCENARIOS
+from robotorchan.benchmarks.temporal.classification_adaptation import (
     run_classification_adaptation_benchmark,
 )
 

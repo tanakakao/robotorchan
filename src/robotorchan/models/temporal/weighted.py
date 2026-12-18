@@ -1,11 +1,18 @@
 """Temporal Gaussian power-likelihood conditioning through effective noise."""
 
+from collections.abc import Callable
+
 import torch
 from gpytorch.kernels import Kernel
+from gpytorch.means import Mean
 from torch import Tensor
 
 from robotorchan.models.standard.single_task import MixedSingleTaskGP, SingleTaskGP
-from robotorchan.temporal.online import temporal_forgetting_weights, temporal_window_indices
+from robotorchan.temporal.online import (
+    temporal_forgetting_weights,
+    temporal_window_indices,
+    weighted_observation_variance,
+)
 
 
 def make_temporal_weighted_gp(
@@ -21,6 +28,8 @@ def make_temporal_weighted_gp(
     min_weight: float = 1e-6,
     covar_module: Kernel | None = None,
     cat_dims: list[int] | None = None,
+    mean_module: Mean | None = None,
+    cont_kernel_factory: Callable[[torch.Size, int, list[int]], Kernel] | None = None,
 ) -> SingleTaskGP | MixedSingleTaskGP:
     """Construct a GP with Gaussian likelihood factors raised to time weights.
 
@@ -50,17 +59,28 @@ def make_temporal_weighted_gp(
     X, Y, Yvar = train_X[indices], train_Y[indices], train_Yvar[indices]
     if not all(torch.isfinite(t).all() for t in (X, Y, Yvar)) or (Yvar <= 0).any():
         raise ValueError("Retained observations and positive variances must be finite")
-    effective_noise = Yvar / weights[indices, None]
-    if not torch.isfinite(effective_noise).all():
-        raise ValueError("Effective noise overflow; check variance and minimum weight")
+    effective_noise = weighted_observation_variance(Yvar, weights[indices])
     if cat_dims:
         if covar_module is not None:
-            raise ValueError("Mixed inputs use the native mixed covariance")
+            raise ValueError("Mixed inputs require cont_kernel_factory, not covar_module")
         if time_dim in [dim % train_X.shape[-1] for dim in cat_dims]:
             raise ValueError("Time dimension must not be categorical")
         return MixedSingleTaskGP(
-            X, Y, cat_dims=cat_dims, train_Yvar=effective_noise, outcome_transform=None
+            X,
+            Y,
+            cat_dims=cat_dims,
+            cont_kernel_factory=cont_kernel_factory,
+            train_Yvar=effective_noise,
+            outcome_transform=None,
+            mean_module=mean_module,
         )
+    if cont_kernel_factory is not None:
+        raise ValueError("cont_kernel_factory requires categorical dimensions")
     return SingleTaskGP(
-        X, Y, train_Yvar=effective_noise, covar_module=covar_module, outcome_transform=None
+        X,
+        Y,
+        train_Yvar=effective_noise,
+        covar_module=covar_module,
+        outcome_transform=None,
+        mean_module=mean_module,
     )

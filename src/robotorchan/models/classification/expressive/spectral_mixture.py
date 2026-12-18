@@ -117,7 +117,7 @@ class MixedSpectralMixtureMulticlassGPClassifier(MulticlassSingleTaskGPClassifie
         cat_dims: list[int],
         num_mixtures: int = 4,
         inducing_points: Tensor | int | None = None,
-        learn_inducing_points: bool = True,
+        learn_inducing_points: bool = False,
     ) -> None:
         kernel, categories = _mixed_spectral_kernel(train_X, train_Y, cat_dims, num_mixtures)
         super().__init__(
@@ -144,7 +144,7 @@ class MixedSpectralMixtureOrdinalGPClassifier(OrdinalSingleTaskGPClassifier):
         cat_dims: list[int],
         num_mixtures: int = 4,
         inducing_points: Tensor | int | None = None,
-        learn_inducing_points: bool = True,
+        learn_inducing_points: bool = False,
     ) -> None:
         kernel, categories = _mixed_spectral_kernel(train_X, train_Y, cat_dims, num_mixtures)
         super().__init__(

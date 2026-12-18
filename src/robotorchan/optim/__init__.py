@@ -59,9 +59,9 @@ from robotorchan.optim.one_shot import (
     gen_augmented_one_shot_initial_conditions,
     optimize_mixed_one_shot_acqf,
 )
-from robotorchan.optim.safe import optimize_safe_acqf
-from robotorchan.optim.safe_expansion import propose_safe_expansion
-from robotorchan.optim.safe_workflow import SafeBOWorkflow
+from robotorchan.optim.safety.expansion import propose_safe_expansion
+from robotorchan.optim.safety.selection import optimize_safe_acqf
+from robotorchan.optim.safety.workflow import SafeBOWorkflow
 from robotorchan.optim.search_factory import create_search_strategy, list_search_strategies
 from robotorchan.optim.strategies import (
     HammingLocalSearchStrategy,

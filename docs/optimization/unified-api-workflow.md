@@ -81,9 +81,11 @@ candidates, score = optimize_acqf(
 
 実験結果で定義される **Outcome Constraint** は
 獲得関数・目的関数側で扱います。一方、
-設計変数Xの既知制約はOptimizerの `CandidateConstraints` を使います。
-カテゴリ変数を含むBoTorch mixed最適化は、
-カテゴリ割当てを明示する `optimize_acqf_mixed` の利用も可能です。
+設計変数Xの既知制約はOptimizerの制約引数または `CandidateConstraints` を使います。
+カテゴリ変数を含む場合も、通常は同じ `optimize_acqf` に
+`categorical_values` や `variable_space` を渡します。
+BoTorch の `optimize_acqf_mixed` を直接利用してカテゴリ割当てを明示することもできます。
+具体的な違いは [混合変数の実行例](mixed-variable-space.md) を参照してください。
 
 ## 5. 回帰と分類が混在する問題
 

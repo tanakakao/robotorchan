@@ -15,6 +15,34 @@ train_X: [n, d]
 train_Y: [n, m]
 ```
 
+### 数値安定性と事後分布の選択
+
+通常は BoTorch native の Kronecker 構造を利用する Matheron sampling を維持します。
+BoTorch 0.18.1 / linear_operator 0.6.1 では、学習点と予測点の一致時に
+native posterior の獲得関数値・勾配が NaN になるケースを確認しています。
+joint prior root の計算が原因候補ですが、依存ライブラリ内の根本原因は未確定です。
+
+小〜中規模の問題では、同じ GP・kernel・likelihood のまま標準の厳密 GP
+事後分布を選択する経路を使用できます。
+
+```python
+model = KroneckerMultiTaskGP(train_X, train_Y, posterior_mode="exact")
+```
+
+MixedKroneckerMultiTaskGP でも同じ指定を利用できます。既存のデフォルト
+`posterior_mode="native"` は変えていません。exact は自動フォールバックではなく、
+モデル構築時に明示する選択肢です。構造化サンプリングに比べて計算・メモリ負荷が
+増える可能性があり、native 経路そのものの不具合修正ではありません。
+exact 経路は全出力の同時事後分布を対象とし、出力の部分選択や Tensor による
+観測ノイズの指定には対応していません。
+
+Phase 6 の CPU ベンチマークでは、学習16点・2タスクおよび64点・4タスクの
+条件で exact の反復予測とサンプリングが高速でした。ただし、同一条件の
+native と exact の予測平均はほぼ一致する一方、周辺分散の最大絶対差は
+それぞれ約0.00246と0.000229でした。exact の独立した条件付き分布参照テストは
+成功していますが、native 側との差の原因は未確定です。大規模問題や GPU での
+優劣はこの測定からは判断できません。既定の native 経路は維持します。
+
 ## Kronecker extensions
 
 Kronecker 系は long-format MultiTask の別名ではありません。block design を前提として、task covariance と入力側の構造を組み合わせます。

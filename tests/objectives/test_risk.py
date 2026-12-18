@@ -1,5 +1,7 @@
 """Tests for robust risk and quality aggregations."""
 
+import math
+
 import pytest
 import torch
 
@@ -60,3 +62,25 @@ def test_factory_builds_requested_measure() -> None:
 def test_tail_measures_validate_alpha(measure: type[VaR] | type[CVaR]) -> None:
     with pytest.raises(ValueError, match="strictly between"):
         measure(alpha=1.0)
+
+
+@pytest.mark.parametrize("dtype", [torch.float32, torch.float64])
+@pytest.mark.parametrize("sn_type", ["smaller_is_better", "nominal_is_best", "larger_is_better"])
+def test_sn_ratio_avoids_intermediate_square_overflow(dtype, sn_type):
+    magnitude = 1e20 if dtype == torch.float32 else 1e160
+    values = torch.tensor([[magnitude, 2 * magnitude]], dtype=dtype, requires_grad=True)
+    kwargs = {"target": 0.0} if sn_type == "nominal_is_best" else {}
+    actual = SNRatio(sn_type, **kwargs)(values)
+    if sn_type == "larger_is_better":
+        expected = 120.0  # The original aggregate epsilon floor is retained.
+    else:
+        expected = -20 * math.log10(magnitude) - 10 * math.log10(2.5)
+    torch.testing.assert_close(actual, values.new_tensor([expected]))
+    assert torch.isfinite(torch.autograd.grad(actual.sum(), values)[0]).all()
+
+
+def test_sn_ratio_zero_scenarios_have_finite_gradient():
+    values = torch.zeros(2, 3, dtype=torch.double, requires_grad=True)
+    result = SNRatio("smaller_is_better")(values)
+    torch.testing.assert_close(result, values.new_full((2,), 120.0))
+    torch.testing.assert_close(torch.autograd.grad(result.sum(), values)[0], values.detach())

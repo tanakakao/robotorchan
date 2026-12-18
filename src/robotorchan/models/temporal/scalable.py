@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 import gpytorch
 import torch
 from botorch.models.model import ModelList
 from gpytorch.kernels import GridInterpolationKernel, Kernel, RBFKernel, ScaleKernel
 from torch import Tensor
 
-from robotorchan.models.standard.single_task import SingleTaskGP
+from robotorchan.models.standard.single_task import MixedSingleTaskGP, SingleTaskGP
 from robotorchan.models.standard.variational import (
     MixedSingleTaskVariationalGP,
     SingleTaskVariationalGP,
@@ -129,21 +131,25 @@ def make_temporal_svgp(
     num_inducing: int,
     time_dim: int = 0,
     covar_module: Kernel | None = None,
-    learn_inducing_points: bool = True,
+    cont_kernel_factory: Callable[[torch.Size, int, list[int]], Kernel] | None = None,
+    learn_inducing_points: bool | None = None,
     cat_dims: list[int] | None = None,
 ) -> SingleTaskVariationalGP:
     """Construct a scalar variational GP with chronological inducing rows.
 
     All input dimensions remain available to the covariance module.
     Use the inherited fit(batch_size=...) for minibatch ELBO training.
-    Mixed inputs require fixed inducing rows to preserve categorical codes.
+    By default, continuous inducing points are trainable and mixed inducing
+    rows are fixed to preserve categorical codes.
     """
     indices = temporal_inducing_indices(train_X, num_inducing=num_inducing, time_dim=time_dim)
     if train_Y.shape != (train_X.shape[0], 1):
         raise ValueError("Expected scalar outcomes of shape (n, 1)")
+    if learn_inducing_points is None:
+        learn_inducing_points = not bool(cat_dims)
     if cat_dims:
         if covar_module is not None:
-            raise ValueError("Mixed inputs use the native mixed covariance")
+            raise ValueError("Mixed inputs require cont_kernel_factory, not covar_module")
         if learn_inducing_points:
             raise ValueError(
                 "Mixed inducing rows must remain fixed; set learn_inducing_points=False"
@@ -154,9 +160,12 @@ def make_temporal_svgp(
             train_X,
             train_Y,
             cat_dims=cat_dims,
+            cont_kernel_factory=cont_kernel_factory,
             inducing_points=train_X[indices].detach().clone(),
             learn_inducing_points=False,
         )
+    if cont_kernel_factory is not None:
+        raise ValueError("cont_kernel_factory requires categorical dimensions")
     return SingleTaskVariationalGP(
         train_X,
         train_Y,
@@ -173,7 +182,8 @@ def make_temporal_multioutput_svgp(
     num_inducing: int,
     time_dim: int = 0,
     cat_dims: list[int] | None = None,
-    learn_inducing_points: bool = True,
+    learn_inducing_points: bool | None = None,
+    cont_kernel_factory: Callable[[torch.Size, int, list[int]], Kernel] | None = None,
 ) -> ModelList:
     """Build independent scalar SVGPs with a native BoTorch joint interface.
 
@@ -190,6 +200,7 @@ def make_temporal_multioutput_svgp(
                 time_dim=time_dim,
                 cat_dims=cat_dims,
                 learn_inducing_points=learn_inducing_points,
+                cont_kernel_factory=cont_kernel_factory,
             )
             for i in range(train_Y.shape[1])
         )
@@ -206,8 +217,10 @@ def make_temporal_local_gp(
     cutoff: float | None = None,
     train_Yvar: Tensor | None = None,
     covar_module: Kernel | None = None,
-) -> SingleTaskGP:
-    """Build a GP on a fixed temporal neighborhood with aligned observations."""
+    cat_dims: list[int] | None = None,
+    cont_kernel_factory: Callable[[torch.Size, int, list[int]], Kernel] | None = None,
+) -> SingleTaskGP | MixedSingleTaskGP:
+    """Build a native GP on a fixed temporal neighborhood of aligned observations."""
     indices = temporal_local_indices(
         train_X, center=center, size=size, time_dim=time_dim, cutoff=cutoff
     )
@@ -215,6 +228,20 @@ def make_temporal_local_gp(
         raise ValueError("Expected aligned outcomes of shape (n, m)")
     if train_Yvar is not None and train_Yvar.shape != train_Y.shape:
         raise ValueError("Observation variances must match outcomes")
+    if cat_dims:
+        if covar_module is not None:
+            raise ValueError("Mixed inputs require cont_kernel_factory, not covar_module")
+        if time_dim in [dim % train_X.shape[-1] for dim in cat_dims]:
+            raise ValueError("Time dimension must not be categorical")
+        return MixedSingleTaskGP(
+            train_X[indices],
+            train_Y[indices],
+            cat_dims=cat_dims,
+            train_Yvar=None if train_Yvar is None else train_Yvar[indices],
+            cont_kernel_factory=cont_kernel_factory,
+        )
+    if cont_kernel_factory is not None:
+        raise ValueError("cont_kernel_factory requires categorical dimensions")
     return SingleTaskGP(
         train_X[indices],
         train_Y[indices],

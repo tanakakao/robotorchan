@@ -1,6 +1,6 @@
 """Regression-protection tests for classification metadata additions."""
 
-from robotorchan.acquisition.capabilities import AcquisitionPurpose
+from robotorchan.acquisition.capabilities import AcquisitionPurpose, PosteriorRequirement
 from robotorchan.acquisition.compatibility import (
     CompatibilityStatus,
     check_model_acquisition_compatibility,
@@ -38,6 +38,8 @@ def test_existing_active_learning_acquisitions_remain_regression_compatible() ->
         and ObservationType.REGRESSION in entry.capabilities.observation_types
         and not entry.capabilities.requires_preference
         and not entry.capabilities.requires_heterogeneous_model
+        and entry.capabilities.posterior_requirement
+        is not PosteriorRequirement.EXTERNAL_PARAMETER_POSTERIOR
         and name != "TemporalDecoupledInformationGain"
     )
 
@@ -92,3 +94,17 @@ def test_preference_acquisitions_require_preference_models() -> None:
         assert "acquisition requires preference model support" in result.reasons
         result = check_model_acquisition_compatibility("PairwiseGP", name)
         assert result.status is CompatibilityStatus.COMPATIBLE, (name, result.reasons)
+
+
+def test_external_parameter_design_does_not_imply_gp_compatibility() -> None:
+    names = {
+        name
+        for name, entry in ACQUISITION_REGISTRY.items()
+        if entry.capabilities.posterior_requirement
+        is PosteriorRequirement.EXTERNAL_PARAMETER_POSTERIOR
+    }
+    assert "qGaussianParameterInformationGain" in names
+    for name in names:
+        for model in ("SingleTaskGP", "MixedSingleTaskGP", "binary.standard"):
+            result = check_model_acquisition_compatibility(model, name)
+            assert result.status is CompatibilityStatus.INCOMPATIBLE, (model, name)

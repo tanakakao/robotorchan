@@ -106,7 +106,7 @@ def propose_dynamic_multi_region(
     structured = ()
     if variable_space is not None:
         if (
-            not torch.equal(variable_space.bounds, bounds)
+            not variable_space.matches_bounds(bounds)
             or time_dim not in variable_space.continuous_dims
         ):
             raise ValueError("Invalid variable space or time coordinate")

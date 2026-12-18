@@ -7298,6 +7298,11 @@
       "reason": "Phase 7 scientific-validity audit closure: merged defect fixes, regression evidence, CI outcomes, and residual scope limits."
     },
     {
+      "path": "docs-internal/audits/quality-phase1-api-architecture.md",
+      "category": "Verification",
+      "reason": "Phase 1 quality audit: public API inventory, observed design inconsistencies, dependency review and prioritized improvement backlog."
+    },
+    {
       "path": "docs-internal/audits/scientific-validity-phase8-final.md",
       "category": "Verification",
       "reason": "Phase 8 final scientific-validity audit: scoped evidence, conditional release-quality decision, limitations and closure."
@@ -7348,7 +7353,7 @@
       "reason": "責務別の入口または理論と実装を接続する学習文書。"
     },
     {
-      "path": "docs-internal/q-batch-phase1-inventory.md",
+      "path": "docs-internal/audits/q-batch-phase1-inventory.md",
       "category": "Engineering",
       "reason": "Static q-batch acquisition and optimizer inventory with explicit verification limits."
     },
@@ -7578,12 +7583,12 @@
       "reason": "Mathematical foundations of online Gaussian processes, weighted likelihoods, streaming variational inference and drift adaptation."
     },
     {
-      "path": "docs/unified-search-space-design.md",
+      "path": "docs-internal/contracts/unified-search-space-design.md",
       "category": "Design",
       "reason": "Unified typed search space, mixed Study defaults, BoTorch enumeration and compatibility contracts."
     },
     {
-      "path": "docs/unified_factory_design.md",
+      "path": "docs-internal/contracts/unified_factory_design.md",
       "category": "Design",
       "reason": "Unified Factory and Capability-based Workflow API design contract and phased implementation gates."
     },
@@ -7666,6 +7671,91 @@
       "path": "docs/guide/physics_kernels.md",
       "category": "Guide",
       "reason": "Physical covariance composition and symmetry contracts."
+    },
+    {
+      "path": "docs/theory/physics_derivatives.md",
+      "category": "Theory",
+      "reason": "Joint value and derivative covariance and physical chain rule."
+    },
+    {
+      "path": "docs/guide/physics_derivatives.md",
+      "category": "Guide",
+      "reason": "Partial derivative observation encoding and native GP composition."
+    },
+    {
+      "path": "docs/theory/physics_operators.md",
+      "category": "Theory",
+      "reason": "Finite linear observation operators and differential equation conditioning."
+    },
+    {
+      "path": "docs/guide/physics_operators.md",
+      "category": "Guide",
+      "reason": "Linear operator composition, packed observation rows and boundary conditions."
+    },
+    {
+      "path": "docs/theory/physics_calibration.md",
+      "category": "Theory",
+      "reason": "Bayesian inverse problems, discrepancy marginalization and posterior uncertainty."
+    },
+    {
+      "path": "docs/guide/physics_calibration.md",
+      "category": "Guide",
+      "reason": "Calibration inference contracts, diagnostics and integration boundaries."
+    },
+    {
+      "path": "docs/theory/physics_multifidelity.md",
+      "category": "Theory",
+      "reason": "Physical fidelity bias, autoregressive covariance, nonlinear prediction and information per cost."
+    },
+    {
+      "path": "docs/guide/physics_multifidelity.md",
+      "category": "Guide",
+      "reason": "Physics-informed fidelity model selection, input contracts and acquisition compatibility."
+    },
+    {
+      "path": "docs/theory/physics_symbolic.md",
+      "category": "Theory",
+      "reason": "Sparse equation identification, trajectory validation and coefficient uncertainty."
+    },
+    {
+      "path": "docs/guide/physics_symbolic.md",
+      "category": "Guide",
+      "reason": "Symbolic equation workflow and external data interchange contracts."
+    },
+    {
+      "path": "benchmarks/surrogates/results/physics_symbolic/README.md",
+      "category": "Benchmark Results",
+      "reason": "Symbolic discovery pilot provenance, paired results and limitations."
+    },
+    {
+      "path": "docs/theory/physics_temporal.md",
+      "category": "Theory",
+      "reason": "Physical temporal dynamics, state transitions and uncertainty propagation."
+    },
+    {
+      "path": "docs/guide/physics_temporal.md",
+      "category": "Guide",
+      "reason": "Physical temporal API contracts and workflow selection."
+    },
+    {
+      "path": "benchmarks/surrogates/results/physics_temporal/README.md",
+      "category": "Benchmark Results",
+      "reason": "Physical temporal forecast pilot provenance, paired results and limitations."
+    },
+    {
+      "path": "docs/theory/physics_data_assimilation.md",
+      "category": "Theory",
+      "reason": "Physical state and parameter assimilation, Gaussian filtering assumptions and limitations."
+    },
+    {
+      "path": "docs/development/ci-optimization-baseline.md",
+      "category": "Guide",
+      "reason": "CI timing baseline and development workflow optimization plan."
+    },
+    {
+      "path": "docs-internal/audits/repository-structure-phase1.md",
+      "category": "Engineering audit",
+      "reason": "Repository structural baseline, ownership decisions, and bounded consolidation gates."
     }
   ],
   "status": "Documentation restructuring complete; local validation passed. Remote CI has not been run.",

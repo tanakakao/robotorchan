@@ -7,8 +7,8 @@ import time
 import torch
 from botorch.utils.multi_objective.hypervolume import Hypervolume
 
-from robotorchan.acquisition.temporal_multiobjective import make_temporal_logehvi
-from robotorchan.benchmarks.temporal_al import RandomUtility
+from robotorchan.acquisition.temporal.multiobjective import make_temporal_logehvi
+from robotorchan.benchmarks.temporal.al import RandomUtility
 from robotorchan.models.temporal.multiobjective import make_dynamic_model_list
 from robotorchan.optim.temporal_active import run_temporal_al
 

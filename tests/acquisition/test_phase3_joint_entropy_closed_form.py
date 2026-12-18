@@ -3,6 +3,7 @@
 import math
 from types import SimpleNamespace
 
+import pytest
 import torch
 from botorch.models.model import Model
 
@@ -47,3 +48,32 @@ def test_joint_entropy_matches_closed_form_bivariate_gaussian() -> None:
     torch.testing.assert_close(actual, expected, atol=1e-12, rtol=1e-12)
     assert actual[0] > actual[1]
     torch.testing.assert_close(actual[1], actual[2], atol=1e-12, rtol=1e-12)
+
+
+@pytest.mark.parametrize(
+    "matrix",
+    [
+        [[-1.0, 0.0], [0.0, -2.0]],
+        [[1.0, 2.0], [2.0, 1.0]],
+        [[1.0, 0.2], [0.1, 1.0]],
+        [[1.0, float("nan")], [float("nan"), 1.0]],
+    ],
+)
+def test_joint_entropy_rejects_invalid_covariance(matrix):
+    covariance = torch.tensor(matrix, dtype=torch.double)
+    x = torch.zeros(2, 1, dtype=torch.double)
+    with pytest.raises(ValueError, match="posterior covariance"):
+        qJointPosteriorEntropy(FixedCovarianceModel(covariance), jitter=0)(x)
+
+
+def test_joint_entropy_near_singular_covariance_gradient():
+    correlation = torch.tensor(1.0 - 1e-7, dtype=torch.double, requires_grad=True)
+    one = torch.ones_like(correlation)
+    covariance = torch.stack((one, correlation, correlation, one)).reshape(2, 2)
+    x = torch.zeros(2, 1, dtype=torch.double)
+    value = qJointPosteriorEntropy(FixedCovarianceModel(covariance), jitter=0)(x)
+    expected = math.log(2 * math.pi * math.e) + 0.5 * torch.log1p(-correlation.square())
+    torch.testing.assert_close(value, expected)
+    gradient = torch.autograd.grad(value, correlation)[0]
+    assert torch.isfinite(gradient)
+    torch.testing.assert_close(gradient, -correlation / (1 - correlation.square()))

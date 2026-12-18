@@ -80,6 +80,17 @@ class LabelNoiseOrderedProbitLikelihood(OrderedProbitLikelihood):
     def class_probabilities(self, latent: Tensor) -> Tensor:
         return self.clean_class_probabilities(latent) @ self.transition_matrix
 
+    def _class_log_probabilities(self, latent: Tensor) -> Tensor:
+        """Marginalize the fixed confusion channel in log space."""
+        clean = super()._class_log_probabilities(latent)
+        possible = self.transition_matrix.gt(0).any(dim=0)
+        # Keep the historical finite penalty for structurally impossible labels.
+        # Avoid logsumexp of an all-negative-infinity column in backward.
+        transition = torch.where(possible, self.transition_matrix, 1.0)
+        observed = torch.logsumexp(clean.unsqueeze(-1) + transition.log(), dim=-2)
+        floor = math.log(torch.finfo(observed.dtype).tiny)
+        return torch.where(possible, observed, floor)
+
 
 class LabelNoiseOrdinalGPClassifier(OrdinalSingleTaskGPClassifier):
     """Ordinal GP trained on noisy labels with distinct clean/observed predictions."""

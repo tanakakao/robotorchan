@@ -3,7 +3,7 @@
 import argparse
 import json
 
-from robotorchan.benchmarks.decoupled_heterogeneous import run_heterogeneous_decoupled_benchmark
+from robotorchan.benchmarks.decoupled.heterogeneous import run_heterogeneous_decoupled_benchmark
 
 
 def main():

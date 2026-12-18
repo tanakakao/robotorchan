@@ -3,7 +3,7 @@
 import pytest
 import torch
 
-from robotorchan.optim.transfer import rgpe_sequential
+from robotorchan.optim.transfer import _proposal, rgpe_sequential
 
 
 def test_sequential_rgpe_proposes_one_candidate(monkeypatch):
@@ -24,7 +24,7 @@ def test_sequential_rgpe_proposes_one_candidate(monkeypatch):
         assert torch.isfinite(acq_function(query)).all()
         return torch.tensor([[0.25]], dtype=torch.double), torch.tensor(0.0)
 
-    monkeypatch.setattr(rgpe_sequential, "optimize_acqf", fake_optimize)
+    monkeypatch.setattr(_proposal, "optimize_acqf", fake_optimize)
     candidate, weights = rgpe_sequential.propose_rgpe_candidate([], x, y, bounds, n_bootstrap=8)
     assert candidate.shape == (1, 1)
     assert torch.equal(candidate, torch.tensor([[0.25]], dtype=torch.double))
@@ -39,7 +39,8 @@ def test_sequential_rgpe_rejects_out_of_bounds_observations():
         rgpe_sequential.propose_rgpe_candidate([], x, y, bounds)
 
 
-def test_sequential_rgpe_mixed_uses_discrete_optimizer(monkeypatch):
+@pytest.mark.parametrize("shortcut", [False, True])
+def test_sequential_rgpe_mixed_uses_discrete_optimizer(monkeypatch, shortcut):
     x = torch.tensor(
         [[0.0, 0.0], [0.5, 1.0], [1.0, 0.0], [0.2, 1.0]],
         dtype=torch.double,
@@ -47,6 +48,11 @@ def test_sequential_rgpe_mixed_uses_discrete_optimizer(monkeypatch):
     y = torch.tensor([[0.0], [1.0], [0.2], [0.7]], dtype=torch.double)
     bounds = torch.tensor([[0.0, 0.0], [1.0, 1.0]], dtype=torch.double)
     assignments = [{1: 0.0}, {1: 1.0}]
+    mixed = (
+        {"categorical_values": {1: [0.0, 1.0]}}
+        if shortcut
+        else {"cat_dims": [1], "fixed_features_list": assignments}
+    )
     monkeypatch.setattr(rgpe_sequential, "fit_gpytorch_mll", lambda *_: None)
     monkeypatch.setattr(
         rgpe_sequential,
@@ -60,9 +66,9 @@ def test_sequential_rgpe_mixed_uses_discrete_optimizer(monkeypatch):
         assert torch.isfinite(acq_function(x[:1].unsqueeze(0))).all()
         return x[1:2], torch.tensor(0.0)
 
-    monkeypatch.setattr(rgpe_sequential, "optimize_acqf_mixed", fake_optimize)
+    monkeypatch.setattr(_proposal, "optimize_acqf_mixed", fake_optimize)
     candidate, weights = rgpe_sequential.propose_rgpe_candidate(
-        [], x, y, bounds, cat_dims=[1], fixed_features_list=assignments, n_bootstrap=8
+        [], x, y, bounds, n_bootstrap=8, **mixed
     )
     assert torch.equal(candidate, x[1:2])
     assert torch.equal(weights, torch.ones(1, dtype=torch.double))
@@ -101,7 +107,7 @@ def test_rgpe_sequential_greedy_q_two(monkeypatch):
         calls.append(value)
         return torch.tensor([[value]], dtype=torch.double), torch.tensor(0.0)
 
-    monkeypatch.setattr(rgpe_sequential, "optimize_acqf", fake_optimize)
+    monkeypatch.setattr(_proposal, "optimize_acqf", fake_optimize)
     candidate, weights = rgpe_sequential.propose_rgpe_candidate(
         [], x, y, bounds, q=2, n_bootstrap=8
     )
@@ -127,7 +133,7 @@ def test_rgpe_joint_q_two_uses_joint_optimizer(monkeypatch):
         assert torch.isfinite(acq_function(candidate.unsqueeze(0))).all()
         return candidate, torch.tensor(0.0)
 
-    monkeypatch.setattr(rgpe_sequential, "optimize_acqf", fake_optimize)
+    monkeypatch.setattr(_proposal, "optimize_acqf", fake_optimize)
     result = rgpe_sequential.propose_rgpe_candidate(
         [],
         x,
@@ -170,7 +176,7 @@ def test_rgpe_mixed_q_two_integration(monkeypatch, batch_strategy):
         calls.append(q)
         return candidate, torch.tensor(0.0)
 
-    monkeypatch.setattr(rgpe_sequential, "optimize_acqf_mixed", fake_optimize)
+    monkeypatch.setattr(_proposal, "optimize_acqf_mixed", fake_optimize)
     result = rgpe_sequential.propose_rgpe_candidate(
         [],
         x,

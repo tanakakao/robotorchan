@@ -1,6 +1,6 @@
 import math
 
-from robotorchan.benchmarks.temporal_level_set import run_temporal_level_set_benchmark
+from robotorchan.benchmarks.temporal.level_set import run_temporal_level_set_benchmark
 
 
 def test_temporal_level_set_benchmark():

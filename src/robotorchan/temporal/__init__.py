@@ -6,29 +6,29 @@ from robotorchan.temporal.autoregression import (
     autoregressive_rows,
 )
 from robotorchan.temporal.axis import TimeAxis, datetime_seconds
-from robotorchan.temporal.classification_calibration import (
+from robotorchan.temporal.classification.calibration import (
     TemporalCalibrationResult,
     rolling_temperature_calibration,
 )
-from robotorchan.temporal.classification_forecast import (
+from robotorchan.temporal.classification.forecast import (
     ClassificationForecastResult,
     classification_forecast,
 )
-from robotorchan.temporal.classification_metrics import (
+from robotorchan.temporal.classification.metrics import (
     TemporalClassificationMetrics,
     evaluate_classification_forecast,
 )
-from robotorchan.temporal.classification_multitask import multitask_classification_forecast
-from robotorchan.temporal.classification_online import (
+from robotorchan.temporal.classification.multitask import multitask_classification_forecast
+from robotorchan.temporal.classification.online import (
     OnlineClassificationResult,
     prequential_classification,
 )
-from robotorchan.temporal.classification_recursive import recursive_classification_forecast
-from robotorchan.temporal.classification_scenarios import (
+from robotorchan.temporal.classification.recursive import recursive_classification_forecast
+from robotorchan.temporal.classification.scenarios import (
     recursive_scenario_classification_forecast,
     scenario_classification_forecast,
 )
-from robotorchan.temporal.classification_validation import (
+from robotorchan.temporal.classification.validation import (
     RollingClassificationResult,
     rolling_classification_backtest,
 )
@@ -53,9 +53,10 @@ from robotorchan.temporal.forecast import (
     joint_forecast,
     scenario_forecast,
 )
-from robotorchan.temporal.forecast_metrics import ForecastMetrics, evaluate_forecast
-from robotorchan.temporal.forecast_scenarios import recursive_scenario_forecast
-from robotorchan.temporal.forecast_validation import (
+from robotorchan.temporal.forecasting.metrics import ForecastMetrics, evaluate_forecast
+from robotorchan.temporal.forecasting.recursive import recursive_forecast
+from robotorchan.temporal.forecasting.scenarios import recursive_scenario_forecast
+from robotorchan.temporal.forecasting.validation import (
     RollingForecastResult,
     rolling_forecast_backtest,
 )
@@ -86,7 +87,6 @@ from robotorchan.temporal.observation_noise import (
 )
 from robotorchan.temporal.online import temporal_forgetting_weights, temporal_window_indices
 from robotorchan.temporal.particle_filter import ParticleFilterResult, bootstrap_particle_filter
-from robotorchan.temporal.recursive_forecast import recursive_forecast
 from robotorchan.temporal.regimes import ChangePointKernel, ChangeWindowKernel, MultiRegimeKernel
 from robotorchan.temporal.replicates import TemporalReplicateData, temporal_replicates
 from robotorchan.temporal.robust_filter import RobustKalmanResult, robust_kalman_filter

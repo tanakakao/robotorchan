@@ -14,6 +14,27 @@ make_dynamic_gp に初期観測と decision_time、time_lengthscale を渡し、
 
 候補は全入力座標を含む。第0列は0.5に固定され、第1列のみ探索される。EI を使う場合は同時刻の reference_X または明示した best_f を指定する。q>1 では共同獲得関数を用いる。TS は select_dynamic_thompson_candidates で有限候補集合から選択する。
 
+### GPの構成とFactoryの公開名
+
+Factoryの正式識別子は `DynamicGP` と `DynamicAcquisition`。
+既存の make_dynamic_gp / make_dynamic_acquisition も互換指定として使用できる。
+直接利用する構築関数は新規GPクラスではなく、到着済み履歴から
+SingleTaskGP / MixedSingleTaskGP を構築する入口である。
+
+連続・混合のどちらも既定では時間にOUカーネルを使用する。
+混合入力は cat_dims だけでよく、独自カーネルの指定は不要。
+連続入力の covar_module と混合入力の cont_kernel_factory は
+高度なカスタマイズのための任意引数である。
+time_lengthscale は既定のOU成分の初期値であり、学習で更新される。
+混合共分散には時間に依存しないカテゴリ主効果も残る。
+
+構築関数を介さず既存GPを構成するには、select_dynamic_history で到着済み履歴を選び、
+既知分散と正の重みから weighted_observation_variance で有効学習分散を求める。
+重みが小さすぎる行は除外し、未到着観測は available_times で除外する。
+得られた分散を既存GPの train_Yvar に渡し、outcome_transform=None とする。
+標準GPの共分散はDynamic GPの既定共分散と異なるため、必要なら共分散を明示する。
+有効学習分散と将来の物理観測分散は区別する。
+
 ## 3. 逐次ループと遅延
 
 run_dynamic_bo に初期観測、bounds、意思決定・評価時刻、目的関数コールバックを渡す。例えば available_times を評価時刻+0.15、method=ei、retention=window、window_size=12、q=2 とすると、遅延付きバッチ最適化になる。実行例は Notebook 81 の第3節を参照する。
@@ -262,7 +283,8 @@ MixedVariableSpace の bounds は時刻・外生条件・忠実度を含む全�
 integer_dims と categorical_values は元の入力座標を使う。
 時間は連続次元に限定し、context_indices と重複させない。
 make_dynamic_gp の cat_dims を指定すると既存のMixed GPを利用する。
-この場合は時間も連続共分散の入力であり、time_lengthscale による分離型OU共分散を構築しない。
+既定では混合カーネルの連続成分に空間Matérn×時間OUを使用する。
+時間に依存しないカテゴリ主効果は残る。独自カーネルの指定は不要。
 整数の距離はモデル内で連続的に扱われるが、候補の整数性は探索側で保証する。
 到着時刻・履歴保持・fit は通常のDynamic GPと同じ契約である。
 
@@ -287,6 +309,7 @@ max_steps は各初期点の最大反復数である。整数の1刻み近傍と
 
 make_temporal_decoupled_model の cat_dims と fidelity_dims を併用すると
 各出力の到着済み履歴に基づくMixed Multi-Fidelity GPを構築する。
+この忠実度付き経路は別の共分散契約であり、時間は連続入力として扱う。
 時間・カテゴリ・忠実度の座標は互いに重複させない。
 忠実度は正規化された0から1の数値を用いる。
 optimize_temporal_mixed_fidelity に variable_space、fidelity_levels、masks、

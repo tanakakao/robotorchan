@@ -1,0 +1,27 @@
+name: Prepare benchmark environment
+description: Install the CPU PyTorch and benchmark dependencies from the checked-out revision.
+inputs:
+  profile:
+    description: Dependency profile (base, examples, or sklearn).
+    required: false
+    default: base
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v7
+      with:
+        python-version: "3.11"
+    - name: Install CPU PyTorch
+      shell: bash
+      run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4,<2.16"
+    - name: Install benchmark dependencies
+      shell: bash
+      env:
+        BENCHMARK_PROFILE: ${{ inputs.profile }}
+      run: |
+        case "$BENCHMARK_PROFILE" in
+          base) python -m pip install -e . ;;
+          examples) python -m pip install -e ".[examples]" ;;
+          sklearn) python -m pip install -e . scikit-learn ;;
+          *) echo "Unknown benchmark profile: $BENCHMARK_PROFILE" >&2; exit 1 ;;
+        esac

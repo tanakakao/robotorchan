@@ -3,7 +3,7 @@
 import pytest
 import torch
 
-from robotorchan.optim.safe_workflow import SafeBOWorkflow
+from robotorchan.optim.safety.workflow import SafeBOWorkflow
 from robotorchan.semantics import ContinuousConstraint, SafetySpecification
 
 

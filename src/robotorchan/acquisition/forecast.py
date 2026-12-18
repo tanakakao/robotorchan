@@ -10,7 +10,7 @@ from botorch.sampling.normal import SobolQMCNormalSampler
 from torch import Tensor, nn
 
 from robotorchan.acquisition.dynamic import make_dynamic_acquisition
-from robotorchan.acquisition.temporal_multiobjective import make_temporal_logehvi
+from robotorchan.acquisition.temporal.multiobjective import make_temporal_logehvi
 
 
 class ForecastAwareAcquisition(AcquisitionFunction):

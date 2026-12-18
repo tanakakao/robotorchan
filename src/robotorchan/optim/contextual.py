@@ -44,7 +44,7 @@ class ContextualOptimizer:
             raise ValueError("Decision and context indices must be nonempty integer sequences.")
         if len(set(dims)) != len(dims) or set(dims) != set(range(bounds.shape[1])):
             raise ValueError("Decision and context indices must partition all input dimensions.")
-        if variable_space is not None and not torch.equal(variable_space.bounds, bounds):
+        if variable_space is not None and not variable_space.matches_bounds(bounds):
             raise ValueError("variable_space bounds must match bounds.")
         self.decision_indices = decision
         self.context_indices = context

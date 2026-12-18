@@ -1,10 +1,12 @@
 """Tests for lightweight performance profiling utilities."""
 
+import sys
 import tracemalloc
 
 import pytest
 
 from robotorchan.benchmarks import profile_callable
+from robotorchan.benchmarks.profiling import _peak_rss_bytes
 
 
 def test_profile_callable_returns_value_and_nonnegative_metrics() -> None:
@@ -30,3 +32,12 @@ def test_profile_callable_rejects_nested_tracemalloc_session() -> None:
             profile_callable(lambda: None)
     finally:
         tracemalloc.stop()
+
+
+def test_process_peak_rss_uses_supported_platform_contract():
+    peak = _peak_rss_bytes()
+    if sys.platform in ("linux", "darwin", "win32"):
+        assert isinstance(peak, int)
+        assert peak > 0
+    else:
+        assert peak is None

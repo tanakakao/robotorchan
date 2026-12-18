@@ -60,6 +60,11 @@ Joint Neural GPでは固有の `training_loss()` を最適化する `fit()` を�
 
 より詳しいモデル選択と実行例は [モデルガイド](docs/models.md) と [examples](examples/README.md) を参照してください。
 
+単目的BOの候補生成まで進める場合や、Study・Factory・専門APIの使い分けを確認する場合は
+[Quickstartの利用経路](docs/getting_started/quickstart.md)を参照してください。
+混合変数では [探索空間ガイド](docs/optimization/mixed-variable-space.md) に
+直接指定と再利用する探索空間の両方を掲載しています。
+
 ## ベイズ最適化の実行フローと拡張
 
 robotorchan では、**surrogate model** で目的関数や制約の事後分布を学習し、
@@ -85,7 +90,9 @@ robotorchan では、**surrogate model** で目的関数や制約の事後分布
 
 問題要件を `ProblemSpec` で宣言し、model registry、selector、model-acquisition compatibility、recommendation、capability benchmark を一貫した metadata で接続します。モデル名から能力を推測せず、互換候補と不適合理由を明示的に扱います。
 
-既存のクラスを直接構築する方法に加え、公開名から同じ実装を生成できます。
+手法が決まっている通常の分析では、クラスや実質的な構築処理を持つ
+`make_*` 関数の直接呼び出しを基本とします。Factoryは設定ファイル、
+動的な手法選択や比較実験で公開名から同じ実装を生成するための任意の入口です。
 
 ```python
 from robotorchan.models import create_model

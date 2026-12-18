@@ -39,6 +39,27 @@
 
 - [理論第33章](../theory/33_decoupled_bayesian_optimization.md) / [実装ガイド](33_decoupled_bayesian_optimization.md) / [Notebook 65](../../examples/notebooks/65_decoupled_bo_basics.ipynb)
 
+
+## Physics-informed GP・最適化の学習経路
+
+物理知識の利用箇所に応じて、以下の理論・実装・実行例を選択します。
+すべてを一つの専用モデルに統合する必要はありません。
+
+| 目的 | Theory | Guide | Notebook |
+| --- | --- | --- | --- |
+| 物理平均・座標・外部確率モデル | [基礎](../theory/physics_informed_foundation.md) | [基礎](physics_informed_foundation.md) | [92](../../examples/notebooks/92_physics_informed_foundation.ipynb) |
+| 物理モデル誤差の補正 | [残差](../theory/physics_discrepancy.md) | [残差](physics_discrepancy.md) | [93](../../examples/notebooks/93_physics_discrepancy.ipynb) |
+| 対称性・共分散 | [カーネル](../theory/physics_kernels.md) | [カーネル](physics_kernels.md) | [94](../../examples/notebooks/94_physics_kernels.ipynb) |
+| 微分観測 | [微分](../theory/physics_derivatives.md) | [微分](physics_derivatives.md) | [95](../../examples/notebooks/95_physics_derivatives.ipynb) |
+| 方程式・境界・形状 | [演算子](../theory/physics_operators.md) | [演算子](physics_operators.md) | [96](../../examples/notebooks/96_physics_operators.ipynb) |
+| パラメータ校正 | [校正](../theory/physics_calibration.md) | [校正](physics_calibration.md) | [97](../../examples/notebooks/97_physics_calibration.ipynb) |
+| シミュレーションと実測 | [多忠実度](../theory/physics_multifidelity.md) | [多忠実度](physics_multifidelity.md) | [98](../../examples/notebooks/98_physics_multifidelity.ipynb) |
+| 支配方程式発見 | [数式発見](../theory/physics_symbolic.md) | [数式発見](physics_symbolic.md) | [99](../../examples/notebooks/99_physics_symbolic.ipynb) |
+| 時系列・データ同化 | [動力学](../theory/physics_temporal.md)・[同化](../theory/physics_data_assimilation.md) | [時系列](physics_temporal.md) | [100](../../examples/notebooks/100_physics_temporal.ipynb) |
+| 意思決定・実験計画 | [BO](../theory/01_bayesian_optimization.md)・[AL](../theory/acquisition/09_active_learning.md) | [BO](01_bayesian_optimization.md)・[AL](acquisition/09_active_learning.md)・[Dynamic BO](dynamic_bo.md) | [35](../../examples/notebooks/35_regression_active_learning.ipynb)・[81](../../examples/notebooks/81_dynamic_bo.ipynb) |
+
+比較実験の設計と解釈は [Benchmark](../../benchmarks/README.md) を参照してください。
+
 ## このガイドの目的
 
 [Theory](../theory/README.md)の数式・アルゴリズムが、robotorchanのどのクラス・

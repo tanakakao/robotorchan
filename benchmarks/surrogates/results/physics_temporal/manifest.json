@@ -1,0 +1,19 @@
+{
+  "revision": "4e72daa406d116c3426f4484be88f70a8cd5db55",
+  "workflow_run": 49115971588,
+  "job": 151086257340,
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "budgets": [
+    8,
+    16
+  ],
+  "maxiter": 20,
+  "records": 48,
+  "summary_rows": 84,
+  "paired_rows": 60,
+  "source": "Successful benchmark job log; independently recomputed summary and paired statistics."
+}

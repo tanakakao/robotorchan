@@ -7,14 +7,14 @@ import torch
 from botorch.acquisition.acquisition import AcquisitionFunction, OneShotAcquisitionFunction
 from torch import Tensor
 
-from robotorchan.optim.backends.sampling import (
-    sample_candidate_batches,
-    sample_mixed_candidate_batches,
-)
 from robotorchan.optim.constraints.contracts import CandidateConstraints
 from robotorchan.optim.constraints.evaluation import candidate_is_feasible
 from robotorchan.optim.constraints.validation import validate_candidate_constraints
 from robotorchan.optim.domains.variable_space import MixedVariableSpace
+from robotorchan.optim.temporal_mixed_fidelity import (
+    _best_affordable_batch,
+    _sample_fidelity_pool,
+)
 from robotorchan.temporal.cost import TemporalScenarioCost
 from robotorchan.workflow.cost_budget import CostBudget
 
@@ -143,21 +143,19 @@ def optimize_temporal_output_fidelity(
             fidelity[outputs] = fidelity_levels[list(levels)]
             cost = output_costs[list(levels), outputs].sum()
             actions.append((mask, fidelity, cost))
-    if variable_space is None:
-        pool = sample_candidate_batches(bounds, num_samples, q, seed=seed)
-    else:
-        if not torch.equal(variable_space.bounds, bounds):
-            raise ValueError("Variable space must match bounds")
-        if time_dim not in variable_space.continuous_dims:
-            raise ValueError("Time must be continuous")
-        fixed = dict(zip(context_indices, context.tolist(), strict=True))
-        for level in fidelity_levels.tolist():
-            variable_space.validate_fixed_features(
-                {**fixed, time_dim: evaluation_time, fidelity_dim: level}
-            )
-        pool = sample_mixed_candidate_batches(variable_space, num_samples, q=q, seed=seed)
-    pool[..., time_dim] = evaluation_time
-    pool[..., dims] = context
+    pool = _sample_fidelity_pool(
+        bounds,
+        variable_space=variable_space,
+        time_dim=time_dim,
+        evaluation_time=evaluation_time,
+        fidelity_dim=fidelity_dim,
+        fidelity_levels=fidelity_levels,
+        context_indices=context_indices,
+        context=context,
+        num_samples=num_samples,
+        q=q,
+        seed=seed,
+    )
     pool[..., fidelity_dim] = fidelity_levels[0]
     original = acquisition.X_evaluation_mask
     best = None
@@ -178,25 +176,14 @@ def optimize_temporal_output_fidelity(
                     continue
                 candidates = expanded[valid]
                 designs = pool[valid]
-                expected = reservation = cost.expand(len(candidates))
-                if scenario_cost is not None:
-                    estimate = scenario_cost(candidates, expanded_mask)
-                    expected, reservation = estimate.expected, estimate.reservation
-                affordable = reservation <= budget.remaining
-                if not affordable.any():
+                selected = _best_affordable_batch(
+                    acquisition, candidates, expanded_mask, cost, scenario_cost, budget
+                )
+                if selected is None:
                     continue
-                candidates = candidates[affordable]
-                designs = designs[affordable]
-                expected, reservation = expected[affordable], reservation[affordable]
-                acquisition.X_evaluation_mask = expanded_mask
-                utility = acquisition(candidates)
-                if utility.shape != (len(candidates),) or not torch.isfinite(utility).all():
-                    raise ValueError("Expected finite scalar utility per design batch")
-                scores = torch.where(utility >= 0, utility / expected, utility * expected)
-                index = scores.argmax()
-                score = scores[index]
+                index, score, reservation = selected
                 if best is None or score.item() > best[3].item():
-                    best = designs[index], mask.clone(), fidelity, score, reservation[index]
+                    best = designs[index], mask.clone(), fidelity, score, reservation
     finally:
         acquisition.X_evaluation_mask = original
     if best is None:

@@ -25,7 +25,7 @@ class MixedSpectralMixtureBinaryGPClassifier(BinarySingleTaskGPClassifier):
         *,
         cat_dims: list[int],
         num_mixtures: int = 4,
-        learn_inducing_points: bool = True,
+        learn_inducing_points: bool = False,
         mean_module: Mean | None = None,
         variational_distribution: _VariationalDistribution | None = None,
         variational_strategy: type[_VariationalStrategy] = VariationalStrategy,

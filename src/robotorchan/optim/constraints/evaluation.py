@@ -21,6 +21,8 @@ def candidate_constraint_violation(
         raise ValueError("equality_tolerance must be finite and non-negative.")
     if candidates.ndim < 2:
         raise ValueError("candidates must end in [q, d].")
+    if not candidates.is_floating_point() or not torch.isfinite(candidates).all():
+        raise ValueError("candidates must contain finite floating-point values.")
     batch_shape = candidates.shape[:-2]
     violation = torch.zeros(batch_shape, dtype=candidates.dtype, device=candidates.device)
     if constraints is None:
@@ -32,9 +34,11 @@ def candidate_constraint_violation(
             residual = (candidates[..., indices.to(candidates.device)] * coefficients).sum(
                 dim=-1
             ) - rhs
+            _validate_linear_residual(residual)
             violation = violation + torch.relu(-residual).sum(dim=-1)
         else:
             residual = _linear_residual(candidates, constraint)
+            _validate_linear_residual(residual)
             violation = violation + torch.relu(-residual)
     for constraint in constraints.equality_constraints:
         indices, coefficients, rhs = constraint
@@ -43,9 +47,11 @@ def candidate_constraint_violation(
             residual = (candidates[..., indices.to(candidates.device)] * coefficients).sum(
                 dim=-1
             ) - rhs
+            _validate_linear_residual(residual)
             violation = violation + torch.relu(residual.abs() - equality_tolerance).sum(dim=-1)
         else:
             residual = _linear_residual(candidates, constraint)
+            _validate_linear_residual(residual)
             violation = violation + torch.relu(residual.abs() - equality_tolerance)
     for callable_, is_intrapoint in constraints.nonlinear_inequality_constraints:
         if is_intrapoint:
@@ -54,7 +60,14 @@ def candidate_constraint_violation(
         else:
             values = _evaluate_interpoint_callable(callable_, candidates)
             violation = violation + torch.relu(-values)
+    if not torch.isfinite(violation).all():
+        raise FloatingPointError("Total constraint violation is not finite.")
     return violation
+
+
+def _validate_linear_residual(residual: Tensor) -> None:
+    if not torch.isfinite(residual).all():
+        raise FloatingPointError("Linear constraint residual is not finite.")
 
 
 def feasibility_first_ranks(values: Tensor, violation: Tensor) -> Tensor:
@@ -129,10 +142,14 @@ def _linear_residual(candidates: Tensor, constraint: LinearConstraint) -> Tensor
         selected = candidates[..., indices]
         return (selected * coefficients).sum(dim=-1).amin(dim=-1) - rhs
     if indices.ndim == 2 and indices.shape[-1] == 2:
-        values = torch.stack(
-            [candidates[..., int(q_idx), int(d_idx)] for q_idx, d_idx in indices.tolist()],
-            dim=-1,
-        )
+        q_indices, d_indices = indices.long().unbind(dim=-1)
+        q, d = candidates.shape[-2:]
+        # Validate both axes before flattening so an invalid coordinate cannot
+        # accidentally alias a different valid point or feature.
+        if ((q_indices < 0) | (q_indices >= q) | (d_indices < 0) | (d_indices >= d)).any():
+            raise IndexError("Inter-point linear constraint index is out of range.")
+        flat_indices = q_indices * d + d_indices
+        values = candidates.flatten(-2).index_select(-1, flat_indices)
         return (values * coefficients).sum(dim=-1) - rhs
     raise ValueError("Linear constraint indices must be one- or two-dimensional.")
 

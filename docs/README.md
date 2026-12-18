@@ -28,6 +28,10 @@
 ### 物理知識を利用したGPを構成したい
 
 [Physics-informed GPの基礎](guide/physics_informed_foundation.md) で物理平均関数、物理パラメータ、座標変換を確認できます。
+[Bayesian calibration](guide/physics_calibration.md) では未知物理パラメータの推論と予測不確実性を扱います。
+[Physics-informed Multi-Fidelity](guide/physics_multifidelity.md) では物理平均、階層残差、非線形予測と費用考慮型探索を扱います。
+[シンボリック方程式と残差GP](guide/physics_symbolic.md) では候補項同定、軌道検証、係数校正とBO・ALへの接続を扱います。
+[物理ダイナミクスと時系列GP](guide/physics_temporal.md) では物理軌道、微分残差と不確実性伝播を扱います。
 
 ### 理論を学びたい
 
@@ -77,6 +81,8 @@ Preference BO のモデル入口は [モデルガイド](models/README.md)、
 - [Architecture](../docs-internal/architecture/architecture.md)
 - [Acquisition architecture](../docs-internal/architecture/acquisition-architecture.md)
 - [Model design guidelines](../docs-internal/contracts/model_design_guidelines.md)
+- [Unified search space design](../docs-internal/contracts/unified-search-space-design.md)
+- [Unified Factory design](../docs-internal/contracts/unified_factory_design.md)
 - [Training API](development/training_api.md)
 - [Executable Notebook Documentation](../docs-internal/maintenance/notebook-executable-documentation.md)
 - [Notebook executable-documentation architecture](../docs-internal/architecture/notebook-executable-documentation-architecture.md)

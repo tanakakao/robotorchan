@@ -228,3 +228,28 @@ def test_alebo_initialization_preserves_dtype_device_and_gradient_path() -> None
     assert initial_conditions.device == bounds.device
     assert gradient.shape == initial_conditions.shape
     assert torch.isfinite(gradient).all()
+
+
+@pytest.mark.parametrize("overshoot", [5e-7, 1e-2])
+def test_optimizer_boundary_residual_is_repaired_only_within_tolerance(monkeypatch, overshoot):
+    strategy = ALEBOStrategy(_bounds(2), embedding_dim=2, seed=0, num_restarts=2)
+    strategy.embedding = torch.eye(2, dtype=torch.double)
+    strategy.embedding_pinv = torch.eye(2, dtype=torch.double)
+    raw = strategy.bounds.new_tensor([[1 + overshoot, -0.5]])
+
+    def fake_optimize(**kwargs):
+        return raw, raw.new_tensor(123.0)
+
+    monkeypatch.setattr("robotorchan.optim.embedding.alebo.optimize_acqf", fake_optimize)
+    acquisition = _QuadraticAcquisition()
+    if overshoot > 1e-6:
+        with pytest.raises(ValueError, match="outside the ALEBO polytope"):
+            strategy.optimize(acquisition)
+        return
+    result = strategy.optimize(acquisition)
+    embedded = result.metadata["embedded_candidates"]
+    assert strategy.is_feasible(embedded).all()
+    torch.testing.assert_close(result.candidates, strategy.project(embedded))
+    torch.testing.assert_close(result.acquisition_value, acquisition(embedded).reshape(()))
+    assert (result.candidates >= strategy.bounds[0]).all()
+    assert (result.candidates <= strategy.bounds[1]).all()

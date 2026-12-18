@@ -9,8 +9,8 @@ from pathlib import Path
 
 
 def test_gp_al_multiseed_archive_excludes_incomplete_pairs(tmp_path, monkeypatch):
-    examples = Path(__file__).resolve().parents[2] / "examples" / "benchmarks"
-    monkeypatch.syspath_prepend(str(examples))
+    benchmark_dir = Path(__file__).resolve().parents[2] / "benchmarks" / "classification"
+    monkeypatch.syspath_prepend(str(benchmark_dir))
     runner = importlib.import_module("binary_gp_active_learning_multiseed")
 
     def fake_run(*, seed, budget, epochs):

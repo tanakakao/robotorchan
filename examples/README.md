@@ -83,6 +83,10 @@ model.make_mll()
 
 特殊なモデルでは、無理に supervised API に合わせず、そのモデル固有の raw-data interface を示します。例えば `PairwiseGP` は pairwise comparison を扱い、Fully Bayesian SAAS は exact-MML の `make_mll()` を意図的に提供しません。
 
+一般的なモデル・獲得関数は直接生成し、Factoryは動的な手法選択や比較に使います。
+混合変数の直接指定・探索空間の再利用は [Notebook 02](notebooks/02_mixed_single_task_gp.ipynb)、
+制約の直接指定・再利用は [Notebook 39](notebooks/39_acquisition_optimization.ipynb) を参照してください。
+
 ## データ
 
 実データがモデル理解に不可欠でない限り、小さな合成データを使用します。これにより再現性、実行速度、ネットワーク非依存性、理解しやすさ、将来の CI 実行可能性を保ちます。
@@ -99,7 +103,7 @@ Notebook は標準 GP から Robust / Noise / Input uncertainty / Nonstationary�
 
 ## Notebook 一覧
 
-理論の基礎からモデル構築、獲得関数、最適化、応用へ進める順に01〜64を採番しています。CIの実行順・実行区分は `run_notebooks.py` で管理します。
+番号付きNotebookは理論の基礎からモデル構築、獲得関数、最適化、時系列・物理知識の応用へ進む学習経路です。既存番号は参照の安定性のため維持し、ベンチマークへ移動した番号は再利用しません。CIの実行順・実行区分は `run_notebooks.py` で管理します。
 
 ### GPの基礎
 
@@ -203,7 +207,14 @@ Notebook は標準 GP から Robust / Noise / Input uncertainty / Nonstationary�
 
 | Notebook | 主な機能 | 状態 |
 |---|---|---|
-| [`58_causal_bayesian_optimization.ipynb`](notebooks/58_causal_bayesian_optimization.ipynb) | 既知DAG、do介入、GP、LogEI、Ask-and-Tell | 利用可能 / 手動実行 |
+| [`58_causal_bayesian_optimization.ipynb`](notebooks/58_causal_bayesian_optimization.ipynb) | 既知DAG、do介入、GP、LogEI、Ask-and-Tell | 利用可能 |
+
+### 文脈付きBO・異種出力制約
+
+| Notebook | 主な機能 | 状態 |
+|---|---|---|
+| [`60_contextual_bayesian_optimization.ipynb`](notebooks/60_contextual_bayesian_optimization.ipynb) | 操作変数と観測Context、Ask-and-Tell、方策評価 | 利用可能 / 通常CI対象外 |
+| [`61_heterogeneous_classification_constraints.ipynb`](notebooks/61_heterogeneous_classification_constraints.ipynb) | 単目的・多目的回帰と多クラス・順序分類制約 | 利用可能 |
 
 ### ベンチマーク
 
@@ -331,7 +342,7 @@ Accuracy・NLL・Brier score・ordinal MAEをCSVへ記録します。
 
 [68. Decoupled BO：Study・非同期評価](notebooks/68_decoupled_study_async.ipynb)：推薦、部分tell、pending、retry、予算、履歴再開。
 
-[69. Decoupled BO：共通評価予算によるベンチマーク](../benchmarks/notebooks/decoupled_bo.ipynb)：多目的、制約、Mixed、忠実度、異種出力、paired bootstrap。
+[Decoupled BO：共通評価予算によるベンチマーク](../benchmarks/notebooks/decoupled_bo.ipynb)：多目的、制約、Mixed、忠実度、異種出力、paired bootstrap。
 
 ### 時系列Gaussian Process
 
@@ -370,6 +381,14 @@ Accuracy・NLL・Brier score・ordinal MAEをCSVへ記録します。
 
 ### Physics-informed Gaussian Process
 
-- [92. 物理平均関数と物理モデル統合](notebooks/92_physics_informed_foundation.ipynb)：残差GP、物理座標、制約付き物理パラメータ、無次元特徴量、外部シミュレータ。
+- [92. 物理平均関数と物理モデル統合](notebooks/92_physics_informed_foundation.ipynb)：残差GP、物理座標、制約付き物理パラメータ、無次元特徴量、外部シミュレータ、外部関数アンサンブルと残差GP。
 - [93. Δ学習とGray-boxモデル](notebooks/93_physics_discrepancy.ipynb)：物理平均・乗法残差・アフィン補正の比較。
 - [94. 物理カーネルと対称性](notebooks/94_physics_kernels.ipynb)：無次元特徴、有限群不変性、局所長さ尺度。
+- [95. 微分観測GP](notebooks/95_physics_derivatives.ipynb)：関数値と部分的な偏微分観測の同時学習。
+- [96. 物理演算子と制約](notebooks/96_physics_operators.ipynb)：微分方程式、境界条件、積分観測、形状知識。
+- [97. Bayesian calibration](notebooks/97_physics_calibration.ipynb)：物理パラメータ推定、事後予測、校正済み物理平均によるBO・AL。
+- [98. Physics-informed Multi-Fidelity](notebooks/98_physics_multifidelity.ipynb)：連続・離散忠実度、非線形伝播、目標忠実度BOと費用考慮型AL。
+- [99. シンボリック方程式発見](notebooks/99_physics_symbolic.ipynb)：スパース同定、独立軌道検証、係数校正、残差GPとBO・AL。
+- [100. 物理ダイナミクスと時系列GP](notebooks/100_physics_temporal.ipynb)：物理軌道、微分残差、確率状態方程式、オンライン更新、データ同化。
+
+[Physics-informed学習経路](../docs/guide/README.md) に理論・実装・実行例の対応を示します。回帰ALは [Notebook 35](notebooks/35_regression_active_learning.ipynb)、動的BOは [Notebook 81](notebooks/81_dynamic_bo.ipynb) も参照してください。

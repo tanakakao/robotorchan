@@ -4,6 +4,8 @@
 [理論章](../theory/26_transfer_bayesian_optimization.md)で扱うWarm-start、
 RGPE、TAFの処理経路を説明する。使用コードと実験結果はNotebookに集約する。
 
+RGPE・TAFの逐次候補生成では、通常の混合最適化と同様に `categorical_values` だけでカテゴリ列と許容値を指定できます。既存の `cat_dims` と `fixed_features_list` の組合せも維持し、カテゴリ間の組合せ制限がある場合は明示的な割当を使います。両方式の同時指定は拒否します。自動列挙には既存の組合せ数上限を適用します。
+
 ## 実装の対応表
 
 | 理論上の役割 | robotorchan実装 | BoTorchとの関係 |
@@ -110,4 +112,3 @@ Joint RGPEのMC qEIはモーメント整合したGaussian posteriorを使う近�
 - 候補提案は目的関数を評価しない。評価・観測追加は利用者の責任。
 - Joint TAFのソース項は確率的qEIではなく平均値による近似。
 - バッチ内の候補重複回避を一般的に保証するAPIではない。
-

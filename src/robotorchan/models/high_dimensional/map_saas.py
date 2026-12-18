@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
+
 from botorch.models.map_saas import (
     AdditiveMapSaasSingleTaskGP as BoTorchAdditiveMapSaasSingleTaskGP,
 )
@@ -93,6 +95,7 @@ class MixedAdditiveMapSaasSingleTaskGP(AdditiveMapSaasSingleTaskGP):
         train_Y: Tensor,
         *,
         cat_dims: list[int],
+        categorical_values: Mapping[int, Sequence[float]] | None = None,
         train_Yvar: Tensor | None = None,
         outcome_transform: OutcomeTransform | _DefaultType | None = DEFAULT,
         input_transform: InputTransform | None = None,
@@ -102,7 +105,9 @@ class MixedAdditiveMapSaasSingleTaskGP(AdditiveMapSaasSingleTaskGP):
             raise ValueError(
                 "MixedAdditiveMapSaasSingleTaskGP owns its categorical input transform."
             )
-        mixed_transform = CategoricalOneHotInputTransform(train_X, cat_dims)
+        mixed_transform = CategoricalOneHotInputTransform(
+            train_X, cat_dims, categorical_values=categorical_values
+        )
         super().__init__(
             train_X=train_X,
             train_Y=train_Y,
@@ -117,7 +122,7 @@ class MixedAdditiveMapSaasSingleTaskGP(AdditiveMapSaasSingleTaskGP):
 
     @property
     def category_values(self) -> tuple[Tensor, ...]:
-        """Observed category values in cat_dims order."""
+        """Declared category vocabulary (observed by default) in cat_dims order."""
         return self.input_transform.category_values
 
 
@@ -132,6 +137,7 @@ class MixedEnsembleMapSaasSingleTaskGP(EnsembleMapSaasSingleTaskGP):
         train_Y: Tensor,
         *,
         cat_dims: list[int],
+        categorical_values: Mapping[int, Sequence[float]] | None = None,
         train_Yvar: Tensor | None = None,
         num_taus: int = 4,
         taus: Tensor | None = None,
@@ -142,7 +148,9 @@ class MixedEnsembleMapSaasSingleTaskGP(EnsembleMapSaasSingleTaskGP):
             raise ValueError(
                 "MixedEnsembleMapSaasSingleTaskGP owns its categorical input transform."
             )
-        mixed_transform = CategoricalOneHotInputTransform(train_X, cat_dims)
+        mixed_transform = CategoricalOneHotInputTransform(
+            train_X, cat_dims, categorical_values=categorical_values
+        )
         super().__init__(
             train_X=train_X,
             train_Y=train_Y,
@@ -158,5 +166,5 @@ class MixedEnsembleMapSaasSingleTaskGP(EnsembleMapSaasSingleTaskGP):
 
     @property
     def category_values(self) -> tuple[Tensor, ...]:
-        """Observed category values in cat_dims order."""
+        """Declared category vocabulary (observed by default) in cat_dims order."""
         return self.input_transform.category_values

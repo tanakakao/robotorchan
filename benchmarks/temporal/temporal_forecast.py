@@ -12,7 +12,7 @@ from pathlib import Path
 
 import torch
 
-from robotorchan.benchmarks.temporal_forecast import (
+from robotorchan.benchmarks.temporal.forecast import (
     METHODS,
     SCENARIOS,
     forecast_benchmark_summary,

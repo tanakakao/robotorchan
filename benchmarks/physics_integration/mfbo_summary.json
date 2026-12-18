@@ -1,0 +1,102 @@
+[
+  {
+    "scenario": "aligned",
+    "method": "mfkg",
+    "n_seeds": 5,
+    "metrics": {
+      "recommendation_regret": {
+        "mean": 0.007499999999999996,
+        "sd": 0.011608859763129201,
+        "paired_mean_delta": 0,
+        "paired_sd_delta": 0
+      },
+      "spent": {
+        "mean": 9.4,
+        "sd": 0.5477225575051661,
+        "paired_mean_delta": 0,
+        "paired_sd_delta": 0
+      },
+      "seconds": {
+        "mean": 0.13710963320000075,
+        "sd": 0.11267604413258878,
+        "paired_mean_delta": 0,
+        "paired_sd_delta": 0
+      }
+    }
+  },
+  {
+    "scenario": "aligned",
+    "method": "physical_mfkg",
+    "n_seeds": 5,
+    "metrics": {
+      "recommendation_regret": {
+        "mean": 0.0012499999999999957,
+        "sd": 0.0017116329922036383,
+        "paired_mean_delta": -0.00625,
+        "paired_sd_delta": 0.01230313730314346
+      },
+      "spent": {
+        "mean": 10,
+        "sd": 0,
+        "paired_mean_delta": 0.6,
+        "paired_sd_delta": 0.5477225575051661
+      },
+      "seconds": {
+        "mean": 0.10409282899999965,
+        "sd": 0.0029310595414209864,
+        "paired_mean_delta": -0.0330168042000011,
+        "paired_sd_delta": 0.11377694965764774
+      }
+    }
+  },
+  {
+    "scenario": "opposite",
+    "method": "mfkg",
+    "n_seeds": 5,
+    "metrics": {
+      "recommendation_regret": {
+        "mean": 0.007499999999999996,
+        "sd": 0.011608859763129201,
+        "paired_mean_delta": 0,
+        "paired_sd_delta": 0
+      },
+      "spent": {
+        "mean": 9.4,
+        "sd": 0.5477225575051661,
+        "paired_mean_delta": 0,
+        "paired_sd_delta": 0
+      },
+      "seconds": {
+        "mean": 0.11509678040000182,
+        "sd": 0.10370950449008474,
+        "paired_mean_delta": 0,
+        "paired_sd_delta": 0
+      }
+    }
+  },
+  {
+    "scenario": "opposite",
+    "method": "physical_mfkg",
+    "n_seeds": 5,
+    "metrics": {
+      "recommendation_regret": {
+        "mean": 0,
+        "sd": 0,
+        "paired_mean_delta": -0.007499999999999996,
+        "paired_sd_delta": 0.011608859763129201
+      },
+      "spent": {
+        "mean": 10,
+        "sd": 0,
+        "paired_mean_delta": 0.6,
+        "paired_sd_delta": 0.5477225575051661
+      },
+      "seconds": {
+        "mean": 0.10084655379999959,
+        "sd": 0.0008648116290064684,
+        "paired_mean_delta": -0.014250226600002237,
+        "paired_sd_delta": 0.1031434284957213
+      }
+    }
+  }
+]

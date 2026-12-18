@@ -31,7 +31,7 @@ from gpytorch.mlls import ExactMarginalLogLikelihood
 from threadpoolctl import threadpool_limits
 
 from robotorchan.benchmarks.causal import run_causal_benchmark
-from robotorchan.benchmarks.decoupled import run_decoupled_benchmark
+from robotorchan.benchmarks.decoupled.core import run_decoupled_benchmark
 from robotorchan.benchmarks.multiobjective_problems import branin_currin
 from robotorchan.benchmarks.standard_problems import branin
 from robotorchan.optim.one_shot.initialization import gen_augmented_one_shot_initial_conditions

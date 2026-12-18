@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from numbers import Integral
 
 import torch
 from botorch.posteriors.gpytorch import GPyTorchPosterior
@@ -44,12 +45,16 @@ class ContaminatedSingleTaskGP(_RobustObservationFitMixin, RawDataMixin, nn.Modu
             raise ValueError("train_Y must have a single output.")
         if not 0 < contamination_probability < 1:
             raise ValueError("contamination_probability must be strictly between 0 and 1.")
-        if inlier_scale <= 0 or outlier_scale <= inlier_scale:
+        if not (
+            math.isfinite(inlier_scale)
+            and math.isfinite(outlier_scale)
+            and 0 < inlier_scale < outlier_scale
+        ):
             raise ValueError("Scales must satisfy 0 < inlier_scale < outlier_scale.")
         if num_inducing < 1 or num_likelihood_samples < 1:
             raise ValueError("num_inducing and num_likelihood_samples must be positive.")
-        if beta <= 0:
-            raise ValueError("beta must be positive.")
+        if not math.isfinite(beta) or beta <= 0:
+            raise ValueError("beta must be positive and finite.")
 
         self.contamination_probability = float(contamination_probability)
         self.inlier_scale = float(inlier_scale)
@@ -160,25 +165,29 @@ class ContaminatedSingleTaskGP(_RobustObservationFitMixin, RawDataMixin, nn.Modu
         to the specified value. The final objective and all predictions use the
         original mixture parameters.
         """
-        if warmup_steps < 0 or warmup_steps >= steps:
-            raise ValueError("warmup_steps must be nonnegative and less than steps.")
-        if not 0 < lr < float("inf"):
-            raise ValueError("lr must be positive and finite.")
+        self._validate_fit_settings(steps, lr)
+        if (
+            isinstance(warmup_steps, bool)
+            or not isinstance(warmup_steps, Integral)
+            or not 0 <= warmup_steps < steps
+        ):
+            raise ValueError("warmup_steps must be a nonnegative integer less than steps.")
         if warmup_steps == 0:
             super().fit(steps=steps, lr=lr)
             return
+        was_training = self.training
         self.train()
-        optimizer = torch.optim.Adam(self.parameters(), lr=lr)
         target_scale = self.inlier_scale
         initial_scale = max(target_scale, min(self.outlier_scale * 0.5, 0.3))
         try:
+            optimizer = torch.optim.Adam(self.parameters(), lr=lr)
             for step in range(steps):
                 fraction = min(step / warmup_steps, 1.0)
                 self.inlier_scale = initial_scale * (target_scale / initial_scale) ** fraction
-                optimizer.zero_grad()
-                loss = self.training_loss()
-                loss.backward()
-                optimizer.step()
+                self._observation_fit_step(optimizer)
+        except Exception:
+            self.train(was_training)
+            raise
         finally:
             self.inlier_scale = target_scale
         self.eval()
@@ -218,12 +227,16 @@ class MixedContaminatedSingleTaskGP(ContaminatedSingleTaskGP):
             raise ValueError("train_Y must have a single output.")
         if not 0 < contamination_probability < 1:
             raise ValueError("contamination_probability must be strictly between 0 and 1.")
-        if inlier_scale <= 0 or outlier_scale <= inlier_scale:
+        if not (
+            math.isfinite(inlier_scale)
+            and math.isfinite(outlier_scale)
+            and 0 < inlier_scale < outlier_scale
+        ):
             raise ValueError("Scales must satisfy 0 < inlier_scale < outlier_scale.")
         if num_inducing < 1 or num_likelihood_samples < 1:
             raise ValueError("num_inducing and num_likelihood_samples must be positive.")
-        if beta <= 0:
-            raise ValueError("beta must be positive.")
+        if not math.isfinite(beta) or beta <= 0:
+            raise ValueError("beta must be positive and finite.")
         self.contamination_probability = float(contamination_probability)
         self.inlier_scale = float(inlier_scale)
         self.outlier_scale = float(outlier_scale)
@@ -259,6 +272,7 @@ class ContaminatedMultiTaskGP(ContaminatedSingleTaskGP):
         num_likelihood_samples: int = 16,
         beta: float = 1.0,
         covar_module: Kernel | None = None,
+        learn_inducing_points: bool = False,
     ) -> None:
         nn.Module.__init__(self)
         self._initialize_multitask(
@@ -273,6 +287,7 @@ class ContaminatedMultiTaskGP(ContaminatedSingleTaskGP):
             num_likelihood_samples=num_likelihood_samples,
             beta=beta,
             covar_module=covar_module,
+            learn_inducing_points=learn_inducing_points,
         )
 
     def _initialize_multitask(
@@ -289,17 +304,22 @@ class ContaminatedMultiTaskGP(ContaminatedSingleTaskGP):
         num_likelihood_samples: int,
         beta: float,
         covar_module: Kernel | None,
+        learn_inducing_points: bool,
     ) -> None:
         if train_Y.shape[-1] != 1:
             raise ValueError("train_Y must have a single output.")
         if not 0 < contamination_probability < 1:
             raise ValueError("contamination_probability must be strictly between 0 and 1.")
-        if inlier_scale <= 0 or outlier_scale <= inlier_scale:
+        if not (
+            math.isfinite(inlier_scale)
+            and math.isfinite(outlier_scale)
+            and 0 < inlier_scale < outlier_scale
+        ):
             raise ValueError("Scales must satisfy 0 < inlier_scale < outlier_scale.")
         if num_inducing < 1 or num_likelihood_samples < 1:
             raise ValueError("num_inducing and num_likelihood_samples must be positive.")
-        if beta <= 0:
-            raise ValueError("beta must be positive.")
+        if not math.isfinite(beta) or beta <= 0:
+            raise ValueError("beta must be positive and finite.")
         default_covar, task_dim = _multitask_covar_module(train_X, task_feature, cat_dims=cat_dims)
         covar_module = default_covar if covar_module is None else covar_module
         self.contamination_probability = float(contamination_probability)
@@ -313,6 +333,7 @@ class ContaminatedMultiTaskGP(ContaminatedSingleTaskGP):
             train_Y,
             covar_module=covar_module,
             inducing_points=min(int(num_inducing), train_X.shape[-2]),
+            learn_inducing_points=learn_inducing_points,
         )
         self._store_raw_tensor("train_X", train_X.detach().clone())
         self._store_raw_tensor("train_Y", train_Y.detach().clone())
@@ -336,6 +357,7 @@ class MixedContaminatedMultiTaskGP(ContaminatedMultiTaskGP):
         num_likelihood_samples: int = 16,
         beta: float = 1.0,
         covar_module: Kernel | None = None,
+        learn_inducing_points: bool = False,
     ) -> None:
         nn.Module.__init__(self)
         self._initialize_multitask(
@@ -350,6 +372,7 @@ class MixedContaminatedMultiTaskGP(ContaminatedMultiTaskGP):
             num_likelihood_samples=num_likelihood_samples,
             beta=beta,
             covar_module=covar_module,
+            learn_inducing_points=learn_inducing_points,
         )
         from robotorchan.models.base import normalize_feature_dims
 

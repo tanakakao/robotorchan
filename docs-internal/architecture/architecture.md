@@ -62,6 +62,23 @@ When an algorithm is derived from a paper, its implementation should document th
 - `robotorchan.workflow`: capability-aware problem declarations, model selection, and explainable model/acquisition recommendations.
 - `robotorchan.benchmarks`: reusable structural benchmark APIs; executable empirical benchmarks remain in the repository-level `benchmarks/` directory.
 
+Physics-informed benchmark implementations and paired reporting helpers live under
+`robotorchan.benchmarks.physics`. The package groups the existing reusable runners
+and their report commands; repository-level experiment orchestration and retained
+results remain outside the installable implementation package. The root benchmark
+public exports are unchanged.
+
+Temporal, decoupled, comparative and empirical benchmark families likewise own their
+specialist modules under the benchmark package. Shared problem, runner, metric,
+random-stream and persistence contracts remain at the benchmark root. Preserve
+separate persistence schemas when their semantics differ. Specialist tests follow
+these owners; cross-family contracts stay at the test benchmark root.
+
+Numbered learning notebooks retain stable identifiers rather than mirroring internal
+module layout. Multi-seed evidence orchestration belongs in repository benchmarks,
+not in learning examples. Distribution validation compares checkout, sdist and wheel
+Python/typing files and verifies imports from the installed package.
+
 Additional top-level namespaces should only be introduced when a stable group of functionality exists.
 
 Documentation follows the same separation of concerns. `docs/models.md` is the model-selection entry point, `docs/theory/` explains statistical and optimization theory, model-specific documents record specialized contracts, and `examples/` demonstrates executable usage. Audit or phase-closeout documents must not replace the permanent user-facing model-selection or theory guides.
@@ -122,6 +139,11 @@ those aggregators.
 The implementation-module graph must remain acyclic. Cross-component dependencies should point
 toward narrow contracts such as capability metadata, base classes, or concrete utility modules;
 they must not be resolved by moving imports inside functions solely to hide a cycle.
+
+Safety-specific candidate selection, expansion, sequential workflow and fixed-time screening
+live under `optim.safety`. Shared constraint semantics remain in `semantics` and shared candidate
+constraint handling remains in `optim.constraints`. Canonical optimizer exports and factory names
+are unchanged.
 
 ## API rules
 

@@ -47,7 +47,10 @@ class qJointPosteriorEntropy(AcquisitionFunction):
             raise ValueError("posterior covariance must have shape (..., q, q).")
         identity = torch.eye(q, dtype=covariance.dtype, device=covariance.device)
         stabilized = covariance + self.jitter * identity
-        sign, logdet = torch.linalg.slogdet(stabilized)
-        if not torch.all(sign > 0):
+        if not torch.isfinite(stabilized).all() or not torch.allclose(stabilized, stabilized.mT):
+            raise ValueError("posterior covariance must be finite and symmetric.")
+        factor, info = torch.linalg.cholesky_ex(stabilized)
+        if (info != 0).any():
             raise ValueError("posterior covariance must be positive definite.")
+        logdet = 2.0 * factor.diagonal(dim1=-2, dim2=-1).log().sum(dim=-1)
         return 0.5 * (q * math.log(2.0 * math.pi * math.e) + logdet)

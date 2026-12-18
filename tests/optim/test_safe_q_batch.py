@@ -3,9 +3,9 @@
 import pytest
 import torch
 
-from robotorchan.optim.safe import optimize_safe_acqf
-from robotorchan.optim.safe_expansion import propose_safe_expansion
-from robotorchan.optim.safe_workflow import SafeBOWorkflow
+from robotorchan.optim.safety.expansion import propose_safe_expansion
+from robotorchan.optim.safety.selection import optimize_safe_acqf
+from robotorchan.optim.safety.workflow import SafeBOWorkflow
 from robotorchan.semantics import ContinuousConstraint, SafetySpecification
 
 

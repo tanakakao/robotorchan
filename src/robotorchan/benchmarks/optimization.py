@@ -12,10 +12,7 @@ from botorch.acquisition.acquisition import AcquisitionFunction
 from torch import Tensor
 
 from robotorchan.optim.constraints.contracts import CandidateConstraints
-from robotorchan.optim.constraints.evaluation import (
-    candidate_constraint_violation,
-    candidate_is_feasible,
-)
+from robotorchan.optim.constraints.evaluation import candidate_constraint_violation
 
 Optimizer = Callable[..., tuple[Tensor, Tensor]]
 
@@ -94,8 +91,12 @@ def benchmark_optimizer(
         kwargs.setdefault("seed", seed)
 
     counted = CountingAcquisition(acq_function)
+    if bounds.is_cuda:
+        torch.cuda.synchronize(bounds.device)
     start = perf_counter()
     candidate, _ = optimizer(counted, bounds, q, **kwargs)
+    if bounds.is_cuda:
+        torch.cuda.synchronize(bounds.device)
     elapsed = perf_counter() - start
 
     with torch.no_grad():
@@ -104,13 +105,6 @@ def benchmark_optimizer(
     constraint_violation = None
     if constraints is not None:
         batched_candidate = candidate.unsqueeze(0)
-        feasible = bool(
-            candidate_is_feasible(
-                batched_candidate,
-                constraints,
-                equality_tolerance=equality_tolerance,
-            ).item()
-        )
         constraint_violation = float(
             candidate_constraint_violation(
                 batched_candidate,
@@ -118,6 +112,7 @@ def benchmark_optimizer(
                 equality_tolerance=equality_tolerance,
             ).item()
         )
+        feasible = constraint_violation <= 0.0
     return BenchmarkResult(
         name=name,
         candidate=candidate,

@@ -121,7 +121,7 @@ For each scheduled cell:
 Keep a machine-readable manifest of each cell's problem, method,
 tier, q, seed, configuration, eligibility decision, reason,
 commit SHA, execution status and artifact path. The `ComparativeExperimentCell` validator in
-`src/robotorchan/benchmarks/comparative_matrix.py` enforces tier,
+`src/robotorchan/benchmarks/comparative/matrix.py` enforces tier,
 seeds, budget, q, device, dtype and ineligible problem/method pairs.
 It does not certify strategy callback safety or runtime execution.
 

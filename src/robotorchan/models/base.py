@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
+from numbers import Integral
 from typing import Any, ClassVar
 
 import torch
@@ -25,7 +26,8 @@ def normalize_feature_dims(
 ) -> tuple[int, ...]:
     """Normalize raw-space feature indices with structural-dimension validation.
 
-    Negative indices follow normal Python indexing. Duplicate dimensions are
+    Python/NumPy integers and scalar integer tensors are accepted. Negative
+    indices follow normal Python indexing. Duplicate dimensions are
     rejected after normalization, including aliases such as -1 and d - 1.
     excluded_dims is for structural task, fidelity, context, or hierarchy
     columns that must not be ordinary categorical design variables.
@@ -34,6 +36,11 @@ def normalize_feature_dims(
         raise ValueError("input_dim must be positive.")
 
     def _normalize(dim: int) -> int:
+        # Iterating an integer tensor yields zero-dimensional integer tensors.
+        if isinstance(dim, Tensor) and dim.ndim == 0:
+            dim = dim.item()
+        if isinstance(dim, bool) or not isinstance(dim, Integral):
+            raise ValueError(f"{name} entries must be integer feature indices.")
         value = int(dim)
         if value < 0:
             value += input_dim
@@ -54,6 +61,22 @@ def normalize_feature_dims(
     if overlap:
         raise ValueError(f"{name} must not overlap structural dimensions {overlap}.")
     return normalized
+
+
+def indexed_feature_count(values: Tensor, *, name: str) -> int:
+    """Validate raw non-negative integer IDs and return the IndexKernel size.
+
+    IDs need not be consecutive; the kernel indexes up to the largest ID.
+    Never round a fractional identifier into a different structural level.
+    """
+    identifiers = "task identifiers" if name == "task_feature" else "identifiers"
+    if not values.numel() or not torch.isfinite(values).all():
+        raise ValueError(f"{name} must contain finite integer {identifiers}.")
+    if not torch.equal(values, values.round()):
+        raise ValueError(f"{name} values must be integer {identifiers}.")
+    if (values < 0).any():
+        raise ValueError(f"{name} values must be non-negative.")
+    return int(values.max().item()) + 1
 
 
 def continuous_feature_dims(
@@ -140,6 +163,7 @@ class CategoricalOneHotInputTransform(InputTransform):
         cat_dims: Sequence[int],
         *,
         excluded_dims: Sequence[int] = (),
+        categorical_values: Mapping[int, Sequence[float]] | None = None,
     ) -> None:
         super().__init__()
         self.transform_on_train = True
@@ -155,16 +179,39 @@ class CategoricalOneHotInputTransform(InputTransform):
         self._category_buffer_names = tuple(
             f"_category_values_{index}" for index in range(len(self.cat_dims))
         )
+        declared = {}
+        if categorical_values is not None:
+            dims = normalize_feature_dims(
+                tuple(categorical_values), self.raw_input_dim, name="categorical_values"
+            )
+            if set(dims) != set(self.cat_dims):
+                raise ValueError("categorical_values must specify exactly cat_dims.")
+            declared = dict(zip(dims, categorical_values.values(), strict=True))
         encoded_input_dim = self.raw_input_dim
         for name, dim in zip(self._category_buffer_names, self.cat_dims, strict=True):
-            values = torch.unique(train_X[..., dim]).sort().values.detach().clone()
+            observed = train_X[..., dim]
+            values = (
+                torch.as_tensor(declared[dim], dtype=train_X.dtype, device=train_X.device)
+                if dim in declared
+                else torch.unique(observed)
+            )
+            if (
+                values.ndim != 1
+                or not values.numel()
+                or not torch.isfinite(values).all()
+                or torch.unique(values).numel() != values.numel()
+            ):
+                raise ValueError("categorical_values must contain unique finite scalar codes.")
+            if not (observed.unsqueeze(-1) == values).any(dim=-1).all():
+                raise ValueError(f"Training data contains an undeclared category in feature {dim}.")
+            values = values.sort().values.detach().clone()
             self.register_buffer(name, values)
             encoded_input_dim += values.numel() - 1
         self.encoded_input_dim = encoded_input_dim
 
     @property
     def category_values(self) -> tuple[Tensor, ...]:
-        """Observed category values in normalized cat_dims order."""
+        """Declared category vocabulary (observed by default) in cat_dims order."""
         return tuple(getattr(self, name) for name in self._category_buffer_names)
 
     def transform(self, X: Tensor) -> Tensor:
@@ -175,16 +222,19 @@ class CategoricalOneHotInputTransform(InputTransform):
             )
         value_by_dim = dict(zip(self.cat_dims, self.category_values, strict=True))
         parts: list[Tensor] = []
-        for dim in range(self.raw_input_dim):
-            if dim not in value_by_dim:
-                parts.append(X[..., dim : dim + 1])
-                continue
+        start = 0
+        for dim in sorted(value_by_dim):
+            if start < dim:
+                parts.append(X[..., start:dim])
             values = value_by_dim[dim].to(device=X.device, dtype=X.dtype)
             shape = (1,) * (X.ndim - 1) + (values.numel(),)
             encoded = X[..., dim : dim + 1] == values.reshape(shape)
             if not torch.all(encoded.sum(dim=-1) == 1):
                 raise ValueError(f"Input contains an unseen category in categorical feature {dim}.")
             parts.append(encoded.to(dtype=X.dtype))
+            start = dim + 1
+        if start < self.raw_input_dim:
+            parts.append(X[..., start:])
         return torch.cat(parts, dim=-1)
 
     def encoded_scalar_index(self, raw_dim: int) -> int:
@@ -235,7 +285,9 @@ class RawDataMixin:
     _RAW_BUFFER_PREFIX: ClassVar[str] = "_raw_"
     _raw_data_names: tuple[str, ...]
 
-    def _store_raw_tensor(self, name: str, tensor: Tensor | None) -> None:
+    def _store_raw_tensor(
+        self, name: str, tensor: Tensor | None, *, owned_snapshot: bool = False
+    ) -> None:
         """Store one raw tensor under a stable robotorchan name.
 
         Args:
@@ -243,6 +295,9 @@ class RawDataMixin:
                 ``train_X`` or ``comparisons``.
             tensor: Tensor supplied by the caller, or ``None`` when the concept
                 applies but no tensor was supplied.
+            owned_snapshot: True only for a detached, independent constructor
+                snapshot already created by the wrapper. Transfer its ownership
+                to the buffer rather than copying it a second time.
 
         Raises:
             ValueError: If ``name`` is empty or cannot be used as a PyTorch
@@ -252,7 +307,9 @@ class RawDataMixin:
             raise ValueError("Raw-data names must be non-empty and cannot contain '.'.")
 
         buffer_name = f"{self._RAW_BUFFER_PREFIX}{name}"
-        value = None if tensor is None else tensor.detach().clone()
+        value = tensor
+        if tensor is not None and not owned_snapshot:
+            value = tensor.detach().clone()
 
         buffers = getattr(self, "_buffers", {})
         if buffer_name in buffers:
@@ -296,11 +353,13 @@ class SupervisedTrainingDataMixin(RawDataMixin):
         train_X: Tensor,
         train_Y: Tensor,
         train_Yvar: Tensor | None = None,
+        *,
+        owned_snapshot: bool = False,
     ) -> None:
-        """Store detached copies of standard supervised training tensors."""
-        self._store_raw_tensor("train_X", train_X)
-        self._store_raw_tensor("train_Y", train_Y)
-        self._store_raw_tensor("train_Yvar", train_Yvar)
+        """Store independent raw tensors, optionally transferring existing snapshots."""
+        self._store_raw_tensor("train_X", train_X, owned_snapshot=owned_snapshot)
+        self._store_raw_tensor("train_Y", train_Y, owned_snapshot=owned_snapshot)
+        self._store_raw_tensor("train_Yvar", train_Yvar, owned_snapshot=owned_snapshot)
 
     @property
     def raw_train_X(self) -> Tensor:

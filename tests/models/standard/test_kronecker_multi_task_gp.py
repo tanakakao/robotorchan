@@ -40,10 +40,20 @@ def test_kronecker_multi_task_gp_matches_upstream_constructor_surface() -> None:
     wrapper = inspect.signature(KroneckerMultiTaskGP.__init__)
     upstream = inspect.signature(BoTorchKroneckerMultiTaskGP.__init__)
 
-    assert tuple(wrapper.parameters) == tuple(upstream.parameters)
-    for name in wrapper.parameters:
+    # Keep the complete upstream constructor contract. Only the explicitly
+    # documented, keyword-only numerical option may extend this surface.
+    inherited = tuple(name for name in wrapper.parameters if name != "posterior_mode")
+    assert inherited == tuple(upstream.parameters)
+    for name in upstream.parameters:
         assert wrapper.parameters[name].kind == upstream.parameters[name].kind
         assert wrapper.parameters[name].default == upstream.parameters[name].default
+    mode = wrapper.parameters["posterior_mode"]
+    assert mode.kind == inspect.Parameter.KEYWORD_ONLY
+    assert mode.default == "native"
+
+    mixed = inspect.signature(MixedKroneckerMultiTaskGP.__init__)
+    assert mixed.parameters["posterior_mode"].kind == inspect.Parameter.KEYWORD_ONLY
+    assert mixed.parameters["posterior_mode"].default == "native"
 
 
 def test_kronecker_multi_task_gp_uses_common_wrapper_contract() -> None:

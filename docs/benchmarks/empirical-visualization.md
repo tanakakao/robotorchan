@@ -3,7 +3,7 @@
 完全な既存 artifact ディレクトリから描画します。
 
 ```python
-from robotorchan.benchmarks.empirical_visualization import render_empirical_charts
+from robotorchan.benchmarks.empirical.visualization import render_empirical_charts
 
 render_empirical_charts("results/branin_q1_artifacts", "results/branin_q1_charts")
 ```

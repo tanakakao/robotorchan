@@ -11,20 +11,14 @@ from gpytorch.means import Mean
 from gpytorch.variational import VariationalStrategy, _VariationalDistribution, _VariationalStrategy
 from torch import Tensor
 
-from robotorchan.models.base import normalize_feature_dims
+from robotorchan.models.base import indexed_feature_count, normalize_feature_dims
 from robotorchan.models.classification.binary.standard.single_task import (
     BinarySingleTaskGPClassifier,
 )
 
 
 def _index_kernel(train_X: Tensor, feature: int, rank: int | None) -> tuple[IndexKernel, int, int]:
-    values = torch.unique(train_X[..., feature])
-    if not torch.isfinite(values).all() or not torch.equal(values, values.round()):
-        raise ValueError("Structural feature values must be finite integer identifiers.")
-    ids = values.to(torch.long)
-    if ids.numel() == 0 or int(ids.min()) < 0:
-        raise ValueError("Structural feature identifiers must be non-negative.")
-    count = int(ids.max()) + 1
+    count = indexed_feature_count(train_X[..., feature], name="Structural feature")
     resolved_rank = 1 if rank is None else rank
     if not isinstance(resolved_rank, int) or not 1 <= resolved_rank <= count:
         raise ValueError("rank must be between 1 and the number of indexed levels.")
@@ -42,7 +36,7 @@ class ContextualBinaryGPClassifier(BinarySingleTaskGPClassifier):
         context_feature: int,
         *,
         rank: int | None = None,
-        learn_inducing_points: bool = True,
+        learn_inducing_points: bool = False,
         mean_module: Mean | None = None,
         variational_distribution: _VariationalDistribution | None = None,
         variational_strategy: type[_VariationalStrategy] = VariationalStrategy,
@@ -98,7 +92,7 @@ class HierarchicalBinaryGPClassifier(BinarySingleTaskGPClassifier):
         *,
         group_rank: int | None = None,
         subgroup_rank: int | None = None,
-        learn_inducing_points: bool = True,
+        learn_inducing_points: bool = False,
         mean_module: Mean | None = None,
         variational_distribution: _VariationalDistribution | None = None,
         variational_strategy: type[_VariationalStrategy] = VariationalStrategy,

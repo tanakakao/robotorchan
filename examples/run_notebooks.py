@@ -94,6 +94,12 @@ DEFAULT_NOTEBOOKS = [
     "92_physics_informed_foundation.ipynb",
     "93_physics_discrepancy.ipynb",
     "94_physics_kernels.ipynb",
+    "95_physics_derivatives.ipynb",
+    "96_physics_operators.ipynb",
+    "97_physics_calibration.ipynb",
+    "98_physics_multifidelity.ipynb",
+    "99_physics_symbolic.ipynb",
+    "100_physics_temporal.ipynb",
     "cross_library_comparison.ipynb",
     "concrete_strength_optimization.ipynb",
     "superconductor_composition.ipynb",
@@ -176,7 +182,7 @@ def validate_notebook_manifest() -> dict[str, Path]:
         for number in range(1, len(prefixes) + len(RETIRED_NOTEBOOK_NUMBERS) + 1)
         if number not in RETIRED_NOTEBOOK_NUMBERS
     ]
-    if sorted(prefixes) != expected:
+    if sorted(prefixes, key=int) != expected:
         raise ValueError("Notebook の番号は 01 から重複・欠番なく連続させてください。")
     groups = {
         "default": set(DEFAULT_NOTEBOOKS),
@@ -265,7 +271,11 @@ def main() -> None:
         choices=DEFAULT_NOTEBOOKS + SLOW_NOTEBOOKS + EXCLUDED_NOTEBOOKS,
         help="指定したNotebookのみ実行します。複数回指定できます。",
     )
+    parser.add_argument("--shard-index", type=int, default=0, help="Zero-based shard index.")
+    parser.add_argument("--shard-count", type=int, default=1, help="Total number of shards.")
     args = parser.parse_args()
+    if args.shard_count < 1 or not 0 <= args.shard_index < args.shard_count:
+        parser.error("Require 0 <= --shard-index < --shard-count.")
 
     paths = validate_notebook_manifest()
 
@@ -283,6 +293,9 @@ def main() -> None:
         if not notebook_names:
             parser.error("実データ応用事例の Notebook が見つかりません。")
 
+    notebook_names = notebook_names[args.shard_index :: args.shard_count]
+    if not notebook_names:
+        parser.error("The selected notebook shard is empty.")
     for name in notebook_names:
         execute_notebook(paths[name], timeout=args.timeout)
 

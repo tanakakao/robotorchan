@@ -35,6 +35,7 @@ def _training_data():
 def test_contextual_hierarchical_fit_and_registry(model_class, kwargs, registry_id):
     X, Y = _training_data()
     model = model_class(X, Y, inducing_points=8, **kwargs)
+    assert not model.model.variational_strategy.inducing_points.requires_grad
     assert isinstance(model.model.covar_module, AdditiveKernel)
     assert isinstance(model.make_mll(), VariationalELBO)
     assert get_classification_model_class(registry_id) is model_class

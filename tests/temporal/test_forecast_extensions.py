@@ -6,8 +6,8 @@ from botorch.models.model import ModelList
 
 from robotorchan.models.standard.single_task import MixedSingleTaskGP, SingleTaskGP
 from robotorchan.temporal.forecast import ForecastResult
-from robotorchan.temporal.forecast_metrics import evaluate_forecast
-from robotorchan.temporal.recursive_forecast import recursive_forecast
+from robotorchan.temporal.forecasting.metrics import evaluate_forecast
+from robotorchan.temporal.forecasting.recursive import recursive_forecast
 
 
 def test_multivariate_recursive_model_list():

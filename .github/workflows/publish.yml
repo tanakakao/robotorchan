@@ -83,8 +83,17 @@ jobs:
       - name: Validate distributions
         run: python -m twine check dist/*
 
+      - name: Validate wheel and sdist parity
+        run: python scripts/check_distributions.py dist pyproject.toml
+
+      - name: Install CPU PyTorch
+        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4,<2.16"
+
       - name: Install built wheel
         run: python -m pip install dist/*.whl
+
+      - name: Check installed dependencies
+        run: python -m pip check
 
       - name: Verify installed package version
         env:
@@ -104,10 +113,8 @@ jobs:
               )
           PY
 
-      - name: Smoke-test installed package
-        run: >-
-          python -c
-          "import robotorchan; from robotorchan.models import SingleTaskGP; print('robotorchan import OK')"
+      - name: Verify installed public API and native BO
+        run: python -I scripts/smoke_installed_package.py pyproject.toml
 
       - name: Smoke-test Causal BO public API
         run: |

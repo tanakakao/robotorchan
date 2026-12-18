@@ -59,6 +59,7 @@ class SingleTaskGP(FittableExactGPModelMixin, BoTorchSingleTaskGP):
             train_X=raw_train_X,
             train_Y=raw_train_Y,
             train_Yvar=raw_train_Yvar,
+            owned_snapshot=True,
         )
 
 
@@ -99,6 +100,7 @@ class MixedSingleTaskGP(FittableExactGPModelMixin, BoTorchMixedSingleTaskGP):
             train_X=raw_train_X,
             train_Y=raw_train_Y,
             train_Yvar=raw_train_Yvar,
+            owned_snapshot=True,
         )
         if mean_module is not None:
             self.mean_module = mean_module.to(train_X)

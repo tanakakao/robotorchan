@@ -1,0 +1,51 @@
+{
+  "benchmark": "physics_derivatives",
+  "revision": "32b7361fa3d405cdb506b41e03451d1d2d6b0914",
+  "workflow_run_id": 48717715852,
+  "job_id": 149756236549,
+  "artifact": {
+    "id": 16488203933,
+    "name": "physics-derivative-pilot",
+    "digest": "sha256:76778c74e031fe297d7db850c7420fb4211ccb5b9e28ce8cffb6b2a4aaefc984",
+    "expires_at": "2027-03-11T05:02:45Z"
+  },
+  "source": "Successful CI job stdout, exact summary.csv lines between BEGIN and END markers, LF line endings.",
+  "configuration": {
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "budgets": [
+      4,
+      8
+    ],
+    "maxiter": 30,
+    "epochs": 100,
+    "value_noise_std": 0.03,
+    "scenarios": [
+      "accurate",
+      "noisy",
+      "biased"
+    ],
+    "methods": [
+      "value_n",
+      "value_2n",
+      "value_3n",
+      "first",
+      "second",
+      "physics",
+      "svgp"
+    ],
+    "regions": [
+      "interpolation",
+      "extrapolation"
+    ]
+  },
+  "records": {
+    "summary.csv": 504,
+    "raw.jsonl_in_artifact": 252
+  },
+  "environment": "Original raw.jsonl, paired.csv, requirements.txt and revision.txt remain in the CI artifact; not archived in this directory.",
+  "limitations": "Synthetic scalar problem, three seeds, matched scalar row counts not matched experimental costs; fixed inducing points and common Gaussian noise for SVGP; no production-scale speedup or general superiority claim."
+}

@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import math
+from numbers import Integral
+
 import torch
 from botorch.models import SingleTaskVariationalGP as BoTorchSingleTaskVariationalGP
 from botorch.models.transforms.input import InputTransform
@@ -77,8 +80,8 @@ class SingleTaskVariationalGP(
             outcome_transform=outcome_transform,
             input_transform=input_transform,
         )
-        self._store_raw_tensor("train_X", raw_train_X)
-        self._store_raw_tensor("train_Y", raw_train_Y)
+        self._store_raw_tensor("train_X", raw_train_X, owned_snapshot=True)
+        self._store_raw_tensor("train_Y", raw_train_Y, owned_snapshot=True)
         self._store_raw_tensor("train_Yvar", None)
 
     @property
@@ -135,35 +138,61 @@ class SingleTaskVariationalGP(
         """Train the variational ELBO with Adam on stored observations.
 
         The full observation count is retained in the ELBO even when using
-        minibatches. This is distinct from exact-GP MLL optimization.
+        minibatches, which index the observation axis. Independent model-batch
+        ELBOs are summed. Nonfinite losses or gradients raise before the next
+        optimizer step; previously completed steps are not rolled back. This is
+        distinct from exact-GP MLL optimization.
         """
         train_X, train_Y = self._variational_training_data()
         if train_Y is None:
             raise ValueError("fit() requires train_Y at construction.")
-        if epochs <= 0 or lr <= 0:
-            raise ValueError("epochs and lr must be positive.")
+        if isinstance(epochs, bool) or not isinstance(epochs, Integral) or epochs < 1:
+            raise ValueError("epochs must be a positive integer.")
+        if isinstance(lr, bool) or not math.isfinite(lr) or lr <= 0:
+            raise ValueError("lr must be positive and finite.")
+        # Classifiers can supply scalar labels [..., n], while regression
+        # supplies [..., n, m]. Normalize only the missing output dimension.
+        if train_Y.shape == train_X.shape[:-1]:
+            train_Y = train_Y.unsqueeze(-1)
+        if train_Y.ndim != train_X.ndim or train_Y.shape[:-1] != train_X.shape[:-1]:
+            raise ValueError("Training inputs and targets must share batch and observation axes.")
         n = train_X.shape[-2]
         if batch_size is None:
             batch_size = n
-        if batch_size <= 0:
-            raise ValueError("batch_size must be positive.")
+        if isinstance(batch_size, bool) or not isinstance(batch_size, Integral) or batch_size < 1:
+            raise ValueError("batch_size must be a positive integer.")
+        if n < 1 or not torch.isfinite(train_X).all() or not torch.isfinite(train_Y).all():
+            raise ValueError("fit() requires nonempty, finite transformed training data.")
 
-        loader = torch.utils.data.DataLoader(
-            torch.utils.data.TensorDataset(train_X, train_Y),
-            batch_size=batch_size,
-            shuffle=True,
-        )
+        was_training = self.training
+        likelihood_was_training = self.likelihood.training
         self.train()
         self.likelihood.train()
-        optimizer = torch.optim.Adam(self.parameters(), lr=lr)
-        mll = self.make_mll(num_data=n)
-        for _ in range(epochs):
-            for batch_X, batch_Y in loader:
-                optimizer.zero_grad()
-                output = self.model(batch_X)
-                loss = -mll(output, batch_Y.squeeze(-1))
-                loss.backward()
-                optimizer.step()
+        try:
+            optimizer = torch.optim.Adam(self.parameters(), lr=lr)
+            mll = self.make_mll(num_data=n)
+            for _ in range(epochs):
+                # The observation axis is -2, including independent model batches.
+                for indices in torch.randperm(n, device=train_X.device).split(batch_size):
+                    batch_X = train_X.index_select(-2, indices)
+                    batch_Y = train_Y.index_select(-2, indices)
+                    optimizer.zero_grad()
+                    output = self.model(batch_X)
+                    loss = -mll(output, batch_Y.squeeze(-1)).sum()
+                    if not torch.isfinite(loss):
+                        raise FloatingPointError("Nonfinite variational ELBO loss.")
+                    loss.backward()
+                    if any(
+                        parameter.grad is not None and not torch.isfinite(parameter.grad).all()
+                        for parameter in self.parameters()
+                    ):
+                        optimizer.zero_grad()
+                        raise FloatingPointError("Nonfinite variational ELBO gradient.")
+                    optimizer.step()
+        except Exception:
+            self.train(was_training)
+            self.likelihood.train(likelihood_was_training)
+            raise
         self.eval()
         self.likelihood.eval()
 
@@ -181,8 +210,8 @@ class SingleTaskVariationalGP(
         """
         if num_data is None:
             num_data = self.raw_train_X.shape[-2]
-        if num_data <= 0:
-            raise ValueError("num_data must be positive.")
+        if isinstance(num_data, bool) or not isinstance(num_data, Integral) or num_data < 1:
+            raise ValueError("num_data must be positive and integer-valued.")
         return VariationalELBO(
             likelihood=self.likelihood,
             model=self.model,
@@ -201,7 +230,7 @@ class MixedSingleTaskVariationalGP(SingleTaskVariationalGP):
         cat_dims: list[int],
         likelihood: Likelihood | None = None,
         num_outputs: int = 1,
-        learn_inducing_points: bool = True,
+        learn_inducing_points: bool = False,
         cont_kernel_factory: ContinuousKernelFactory | None = None,
         mean_module: Mean | None = None,
         variational_distribution: _VariationalDistribution | None = None,

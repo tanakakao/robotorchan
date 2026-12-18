@@ -1,0 +1,377 @@
+[
+  {
+    "scenario": "aligned",
+    "method": "bo",
+    "n_seeds": 5,
+    "metrics": {
+      "simple_regret": {
+        "mean": 0,
+        "sd": 0,
+        "paired_mean_delta": 0,
+        "paired_sd_delta": 0
+      },
+      "cumulative_regret": {
+        "mean": 0.8330556625475691,
+        "sd": 0.38683598466723407,
+        "paired_mean_delta": 0,
+        "paired_sd_delta": 0
+      },
+      "seconds": {
+        "mean": 0.09469993179999961,
+        "sd": 0.1430043173978824,
+        "paired_mean_delta": 0,
+        "paired_sd_delta": 0
+      }
+    }
+  },
+  {
+    "scenario": "aligned",
+    "method": "colabo",
+    "n_seeds": 5,
+    "metrics": {
+      "simple_regret": {
+        "mean": 0,
+        "sd": 0,
+        "paired_mean_delta": 0,
+        "paired_sd_delta": 0
+      },
+      "cumulative_regret": {
+        "mean": 0.8040089237984117,
+        "sd": 0.15451333452001062,
+        "paired_mean_delta": -0.02904673874915742,
+        "paired_sd_delta": 0.3742097826855939
+      },
+      "seconds": {
+        "mean": 0.03826837919999946,
+        "sd": 0.0022120681009630038,
+        "paired_mean_delta": -0.05643155260000014,
+        "paired_sd_delta": 0.14238546682866793
+      }
+    }
+  },
+  {
+    "scenario": "aligned",
+    "method": "physical_mean",
+    "n_seeds": 5,
+    "metrics": {
+      "simple_regret": {
+        "mean": 0,
+        "sd": 0,
+        "paired_mean_delta": 0,
+        "paired_sd_delta": 0
+      },
+      "cumulative_regret": {
+        "mean": 0.7518872494391865,
+        "sd": 0.22000423456570453,
+        "paired_mean_delta": -0.0811684131083826,
+        "paired_sd_delta": 0.28032790642251093
+      },
+      "seconds": {
+        "mean": 0.03319528179999907,
+        "sd": 0.0008986386585099746,
+        "paired_mean_delta": -0.061504650000000535,
+        "paired_sd_delta": 0.14281599703186562
+      }
+    }
+  },
+  {
+    "scenario": "aligned",
+    "method": "pibo",
+    "n_seeds": 5,
+    "metrics": {
+      "simple_regret": {
+        "mean": 0,
+        "sd": 0,
+        "paired_mean_delta": 0,
+        "paired_sd_delta": 0
+      },
+      "cumulative_regret": {
+        "mean": 0.7878416941155929,
+        "sd": 0.257583347621109,
+        "paired_mean_delta": -0.045213968431976136,
+        "paired_sd_delta": 0.2768509169621077
+      },
+      "seconds": {
+        "mean": 0.03375636800000166,
+        "sd": 0.00478231919338335,
+        "paired_mean_delta": -0.06094356379999795,
+        "paired_sd_delta": 0.14357346485378625
+      }
+    }
+  },
+  {
+    "scenario": "aligned",
+    "method": "uncertain_physics",
+    "n_seeds": 5,
+    "metrics": {
+      "simple_regret": {
+        "mean": 0,
+        "sd": 0,
+        "paired_mean_delta": 0,
+        "paired_sd_delta": 0
+      },
+      "cumulative_regret": {
+        "mean": 0.7683327313274461,
+        "sd": 0.20719969176361352,
+        "paired_mean_delta": -0.06472293122012304,
+        "paired_sd_delta": 0.25234411159288594
+      },
+      "seconds": {
+        "mean": 0.04122932260000027,
+        "sd": 0.001811469758329735,
+        "paired_mean_delta": -0.05347060919999933,
+        "paired_sd_delta": 0.14317509000591885
+      }
+    }
+  },
+  {
+    "scenario": "biased",
+    "method": "bo",
+    "n_seeds": 5,
+    "metrics": {
+      "simple_regret": {
+        "mean": 0,
+        "sd": 0,
+        "paired_mean_delta": 0,
+        "paired_sd_delta": 0
+      },
+      "cumulative_regret": {
+        "mean": 0.8330556625475691,
+        "sd": 0.38683598466723407,
+        "paired_mean_delta": 0,
+        "paired_sd_delta": 0
+      },
+      "seconds": {
+        "mean": 0.030571986999999013,
+        "sd": 0.0001645916937421102,
+        "paired_mean_delta": 0,
+        "paired_sd_delta": 0
+      }
+    }
+  },
+  {
+    "scenario": "biased",
+    "method": "colabo",
+    "n_seeds": 5,
+    "metrics": {
+      "simple_regret": {
+        "mean": 0,
+        "sd": 0,
+        "paired_mean_delta": 0,
+        "paired_sd_delta": 0
+      },
+      "cumulative_regret": {
+        "mean": 0.849632745536363,
+        "sd": 0.09084798386936782,
+        "paired_mean_delta": 0.0165770829887939,
+        "paired_sd_delta": 0.35266036079156443
+      },
+      "seconds": {
+        "mean": 0.03733541520000187,
+        "sd": 0.0005126772091766738,
+        "paired_mean_delta": 0.006763428200002863,
+        "paired_sd_delta": 0.0004000533274585815
+      }
+    }
+  },
+  {
+    "scenario": "biased",
+    "method": "physical_mean",
+    "n_seeds": 5,
+    "metrics": {
+      "simple_regret": {
+        "mean": 0,
+        "sd": 0,
+        "paired_mean_delta": 0,
+        "paired_sd_delta": 0
+      },
+      "cumulative_regret": {
+        "mean": 0.7842293752146753,
+        "sd": 0.21237472842982064,
+        "paired_mean_delta": -0.04882628733289376,
+        "paired_sd_delta": 0.2917446821807342
+      },
+      "seconds": {
+        "mean": 0.03351726599999978,
+        "sd": 0.0020139159865960703,
+        "paired_mean_delta": 0.0029452790000007666,
+        "paired_sd_delta": 0.0019842197976937576
+      }
+    }
+  },
+  {
+    "scenario": "biased",
+    "method": "pibo",
+    "n_seeds": 5,
+    "metrics": {
+      "simple_regret": {
+        "mean": 0,
+        "sd": 0,
+        "paired_mean_delta": 0,
+        "paired_sd_delta": 0
+      },
+      "cumulative_regret": {
+        "mean": 0.8160698838049428,
+        "sd": 0.24479090689943447,
+        "paired_mean_delta": -0.016985778742626256,
+        "paired_sd_delta": 0.2572664245965977
+      },
+      "seconds": {
+        "mean": 0.03099058520000142,
+        "sd": 0.00033293953946305016,
+        "paired_mean_delta": 0.0004185982000024069,
+        "paired_sd_delta": 0.00040190316134773834
+      }
+    }
+  },
+  {
+    "scenario": "biased",
+    "method": "uncertain_physics",
+    "n_seeds": 5,
+    "metrics": {
+      "simple_regret": {
+        "mean": 0,
+        "sd": 0,
+        "paired_mean_delta": 0,
+        "paired_sd_delta": 0
+      },
+      "cumulative_regret": {
+        "mean": 0.7682541387841573,
+        "sd": 0.20711181932803716,
+        "paired_mean_delta": -0.06480152376341179,
+        "paired_sd_delta": 0.252394635153761
+      },
+      "seconds": {
+        "mean": 0.04100094759999991,
+        "sd": 0.0007218721284241461,
+        "paired_mean_delta": 0.010428960600000892,
+        "paired_sd_delta": 0.0007702114428362636
+      }
+    }
+  },
+  {
+    "scenario": "opposite",
+    "method": "bo",
+    "n_seeds": 5,
+    "metrics": {
+      "simple_regret": {
+        "mean": 0,
+        "sd": 0,
+        "paired_mean_delta": 0,
+        "paired_sd_delta": 0
+      },
+      "cumulative_regret": {
+        "mean": 0.8330556625475691,
+        "sd": 0.38683598466723407,
+        "paired_mean_delta": 0,
+        "paired_sd_delta": 0
+      },
+      "seconds": {
+        "mean": 0.03070358819999939,
+        "sd": 0.0008689228559184653,
+        "paired_mean_delta": 0,
+        "paired_sd_delta": 0
+      }
+    }
+  },
+  {
+    "scenario": "opposite",
+    "method": "colabo",
+    "n_seeds": 5,
+    "metrics": {
+      "simple_regret": {
+        "mean": 0,
+        "sd": 0,
+        "paired_mean_delta": 0,
+        "paired_sd_delta": 0
+      },
+      "cumulative_regret": {
+        "mean": 1.167309190700901,
+        "sd": 0.2444308857158415,
+        "paired_mean_delta": 0.3342535281533319,
+        "paired_sd_delta": 0.49742320364819875
+      },
+      "seconds": {
+        "mean": 0.03691488699999752,
+        "sd": 0.0004160580466049553,
+        "paired_mean_delta": 0.0062112987999981325,
+        "paired_sd_delta": 0.0006729733153299196
+      }
+    }
+  },
+  {
+    "scenario": "opposite",
+    "method": "physical_mean",
+    "n_seeds": 5,
+    "metrics": {
+      "simple_regret": {
+        "mean": 0,
+        "sd": 0,
+        "paired_mean_delta": 0,
+        "paired_sd_delta": 0
+      },
+      "cumulative_regret": {
+        "mean": 0.8885614951772876,
+        "sd": 0.19074430830176792,
+        "paired_mean_delta": 0.05550583262971844,
+        "paired_sd_delta": 0.21646989195448918
+      },
+      "seconds": {
+        "mean": 0.03347485960000114,
+        "sd": 0.0009798310168716196,
+        "paired_mean_delta": 0.0027712714000017514,
+        "paired_sd_delta": 0.0013305470964053302
+      }
+    }
+  },
+  {
+    "scenario": "opposite",
+    "method": "pibo",
+    "n_seeds": 5,
+    "metrics": {
+      "simple_regret": {
+        "mean": 0.000758490833081657,
+        "sd": 0.0016960370630810313,
+        "paired_mean_delta": 0.000758490833081657,
+        "paired_sd_delta": 0.0016960370630810313
+      },
+      "cumulative_regret": {
+        "mean": 0.8212333852384713,
+        "sd": 0.3900594869541585,
+        "paired_mean_delta": -0.011822277309097712,
+        "paired_sd_delta": 0.2833961995274876
+      },
+      "seconds": {
+        "mean": 0.031205848400000492,
+        "sd": 0.0007574954873268561,
+        "paired_mean_delta": 0.0005022602000011034,
+        "paired_sd_delta": 0.0010667249198631178
+      }
+    }
+  },
+  {
+    "scenario": "opposite",
+    "method": "uncertain_physics",
+    "n_seeds": 5,
+    "metrics": {
+      "simple_regret": {
+        "mean": 0,
+        "sd": 0,
+        "paired_mean_delta": 0,
+        "paired_sd_delta": 0
+      },
+      "cumulative_regret": {
+        "mean": 0.8310288675322536,
+        "sd": 0.20532709944095334,
+        "paired_mean_delta": -0.0020267950153155523,
+        "paired_sd_delta": 0.18658401452029727
+      },
+      "seconds": {
+        "mean": 0.04042796000000095,
+        "sd": 0.0004775159500125913,
+        "paired_mean_delta": 0.009724371800001564,
+        "paired_sd_delta": 0.0011396794136651262
+      }
+    }
+  }
+]

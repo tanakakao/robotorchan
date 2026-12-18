@@ -11,7 +11,7 @@ from botorch.models.utils.gpytorch_modules import get_covar_module_with_dim_scal
 from gpytorch.kernels import AdditiveKernel, IndexKernel, ProductKernel
 from torch import Tensor
 
-from robotorchan.models.base import normalize_feature_dims
+from robotorchan.models.base import indexed_feature_count, normalize_feature_dims
 from robotorchan.models.classification.multiclass.standard.single_task import (
     MulticlassSingleTaskGPClassifier,
 )
@@ -26,12 +26,7 @@ def _structural_kernel(
     rank: int | None,
 ) -> tuple[IndexKernel, int, int]:
     """Validate a structural ID column and make its GPyTorch index kernel."""
-    ids = train_X[:, feature]
-    if ids.numel() == 0 or not torch.isfinite(ids).all():
-        raise ValueError("Structural identifiers must be finite non-negative integers.")
-    if not torch.equal(ids, ids.round()) or torch.any(ids < 0):
-        raise ValueError("Structural identifiers must be finite non-negative integers.")
-    count = int(ids.max().item()) + 1
+    count = indexed_feature_count(train_X[:, feature], name="Structural feature")
     resolved_rank = 1 if rank is None else rank
     if not isinstance(resolved_rank, int) or not 1 <= resolved_rank <= count:
         raise ValueError("rank must be between 1 and the number of indexed levels.")
@@ -126,9 +121,16 @@ class ContextualMulticlassGPClassifier(MulticlassSingleTaskGPClassifier):
         *,
         num_classes: int,
         rank: int | None = None,
+        learn_inducing_points: bool = False,
     ) -> None:
         kernel, context, count, resolved_rank = _contextual_kernel(train_X, context_feature, rank)
-        super().__init__(train_X, train_Y, num_classes=num_classes, covar_module=kernel)
+        super().__init__(
+            train_X,
+            train_Y,
+            num_classes=num_classes,
+            covar_module=kernel,
+            learn_inducing_points=learn_inducing_points,
+        )
         self.context_feature = context
         self.num_contexts = count
         self.rank = resolved_rank
@@ -145,9 +147,16 @@ class ContextualOrdinalGPClassifier(OrdinalSingleTaskGPClassifier):
         *,
         num_classes: int,
         rank: int | None = None,
+        learn_inducing_points: bool = False,
     ) -> None:
         kernel, context, count, resolved_rank = _contextual_kernel(train_X, context_feature, rank)
-        super().__init__(train_X, train_Y, num_classes=num_classes, covar_module=kernel)
+        super().__init__(
+            train_X,
+            train_Y,
+            num_classes=num_classes,
+            covar_module=kernel,
+            learn_inducing_points=learn_inducing_points,
+        )
         self.context_feature = context
         self.num_contexts = count
         self.rank = resolved_rank
@@ -166,12 +175,19 @@ class HierarchicalMulticlassGPClassifier(MulticlassSingleTaskGPClassifier):
         num_classes: int,
         group_rank: int | None = None,
         subgroup_rank: int | None = None,
+        learn_inducing_points: bool = False,
     ) -> None:
         result = _hierarchical_kernel(
             train_X, group_feature, subgroup_feature, group_rank, subgroup_rank
         )
         kernel, group, subgroup, n_groups, n_subgroups, g_rank, s_rank = result
-        super().__init__(train_X, train_Y, num_classes=num_classes, covar_module=kernel)
+        super().__init__(
+            train_X,
+            train_Y,
+            num_classes=num_classes,
+            covar_module=kernel,
+            learn_inducing_points=learn_inducing_points,
+        )
         self.group_feature = group
         self.subgroup_feature = subgroup
         self.num_groups = n_groups
@@ -193,12 +209,19 @@ class HierarchicalOrdinalGPClassifier(OrdinalSingleTaskGPClassifier):
         num_classes: int,
         group_rank: int | None = None,
         subgroup_rank: int | None = None,
+        learn_inducing_points: bool = False,
     ) -> None:
         result = _hierarchical_kernel(
             train_X, group_feature, subgroup_feature, group_rank, subgroup_rank
         )
         kernel, group, subgroup, n_groups, n_subgroups, g_rank, s_rank = result
-        super().__init__(train_X, train_Y, num_classes=num_classes, covar_module=kernel)
+        super().__init__(
+            train_X,
+            train_Y,
+            num_classes=num_classes,
+            covar_module=kernel,
+            learn_inducing_points=learn_inducing_points,
+        )
         self.group_feature = group
         self.subgroup_feature = subgroup
         self.num_groups = n_groups

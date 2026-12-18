@@ -2,6 +2,7 @@
 
 from unittest.mock import patch
 
+import pytest
 import torch
 from botorch.acquisition.acquisition import AcquisitionFunction
 
@@ -251,3 +252,95 @@ def test_dispatch_rejects_ic_generator_for_non_botorch_backend() -> None:
         assert "ic_generator is only used by optimizer='botorch'" in str(exc)
     else:
         raise AssertionError("Non-BoTorch backend should reject ic_generator.")
+
+
+def test_dispatch_accepts_space_as_only_bounds_source() -> None:
+    bounds = torch.tensor([[0.0, 0.0], [1.0, 3.0]], dtype=torch.double)
+    space = MixedVariableSpace(bounds, categorical_values={1: (0, 3)})
+    acq = _SumAcquisition()
+    actual = optimize_acqf(acq, q=2, variable_space=space, optimizer="sobol", seed=17)
+    expected = optimize_acqf(acq, bounds, q=2, variable_space=space, optimizer="sobol", seed=17)
+    for result, reference in zip(actual, expected, strict=True):
+        torch.testing.assert_close(result, reference)
+    assert actual[0].shape == (2, 2)
+    assert torch.isin(actual[0][:, 1], bounds[:, 1]).all()
+
+
+def test_space_only_routes_to_native_mixed_backend() -> None:
+    bounds = torch.tensor([[0.0, 0.0], [1.0, 3.0]], dtype=torch.double)
+    space = MixedVariableSpace(bounds, categorical_values={1: (0, 3)})
+    expected = (torch.tensor([[0.5, 3.0]]), torch.tensor(3.5))
+    with patch(
+        "robotorchan.optim.dispatch.optimize_acqf_mixed_botorch", return_value=expected
+    ) as mocked:
+        result = optimize_acqf(_SumAcquisition(), q=1, variable_space=space)
+    assert result is expected
+    assert mocked.call_args.args[1] is space.bounds
+    assert mocked.call_args.args[4] == [{1: 0.0}, {1: 3.0}]
+
+
+def test_dispatch_requires_domain_and_explicit_batch_size() -> None:
+    acq = _SumAcquisition()
+    bounds = torch.tensor([[0.0], [1.0]])
+    with pytest.raises(TypeError, match="Provide bounds or variable_space"):
+        optimize_acqf(acq, q=1)
+    with pytest.raises(TypeError, match="q is required"):
+        optimize_acqf(acq, bounds)
+
+
+def test_dispatch_rejects_near_equal_but_distinct_domains() -> None:
+    bounds = torch.tensor([[0.0], [1.0]], dtype=torch.double)
+    space = MixedVariableSpace(bounds + 1e-7)
+    with pytest.raises(ValueError, match="bounds must match"):
+        optimize_acqf(_SumAcquisition(), bounds, q=1, variable_space=space)
+
+
+def test_discrete_shorthand_matches_reusable_space() -> None:
+    bounds = torch.tensor([[0.0, 1.0, -2.0], [1.0, 4.0, 7.0]], dtype=torch.double)
+    categories = {2: (-2, 3, 7)}
+    space = MixedVariableSpace(bounds, integer_dims=(1,), categorical_values=categories)
+    acq = _SumAcquisition()
+    actual = optimize_acqf(
+        acq,
+        bounds,
+        q=2,
+        optimizer="sobol",
+        seed=17,
+        integer_dims=(1,),
+        categorical_values=categories,
+    )
+    expected = optimize_acqf(acq, q=2, optimizer="sobol", seed=17, variable_space=space)
+    for result, reference in zip(actual, expected, strict=True):
+        torch.testing.assert_close(result, reference)
+    assert torch.equal(actual[0][:, 1], actual[0][:, 1].round())
+    assert torch.isin(actual[0][:, 2], bounds.new_tensor(categories[2])).all()
+
+
+def test_categorical_shorthand_routes_to_mixed_botorch() -> None:
+    bounds = torch.tensor([[0.0, 0.0], [1.0, 3.0]], dtype=torch.double)
+    with patch("robotorchan.optim.dispatch.optimize_acqf_mixed_botorch") as mocked:
+        optimize_acqf(_SumAcquisition(), bounds, q=1, categorical_values={1: [0, 3]})
+    mocked.assert_called_once()
+    assert mocked.call_args.args[4] == [{1: 0.0}, {1: 3.0}]
+
+
+def test_discrete_shorthand_rejects_duplicate_domain_metadata() -> None:
+    bounds = torch.tensor([[0.0, 0.0], [1.0, 3.0]])
+    space = MixedVariableSpace(bounds, integer_dims=(1,))
+    with pytest.raises(ValueError, match="not both"):
+        optimize_acqf(_SumAcquisition(), q=1, variable_space=space, integer_dims=(1,))
+
+
+def test_discrete_shorthand_rejects_overlapping_dimensions() -> None:
+    bounds = torch.tensor([[0.0, 0.0], [1.0, 3.0]])
+    with pytest.raises(ValueError, match="exactly one"):
+        optimize_acqf(
+            _SumAcquisition(), bounds, q=1, integer_dims=(1,), categorical_values={1: [0, 3]}
+        )
+
+
+def test_dispatch_rejects_mixed_domain_dtype_mismatch() -> None:
+    bounds = torch.tensor([[0.0, 0.0], [1.0, 2.0]], dtype=torch.double)
+    space = MixedVariableSpace(bounds.float(), integer_dims=(1,))
+    with pytest.raises(ValueError, match="variable_space bounds must match bounds"):
+        optimize_acqf(_SumAcquisition(), bounds, q=1, variable_space=space)

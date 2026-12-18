@@ -6,13 +6,13 @@ import pytest
 import torch
 
 from robotorchan.acquisition.forecast import make_forecast_logehvi
-from robotorchan.acquisition.temporal_robust import TemporalRobustAcquisition
+from robotorchan.acquisition.temporal.robust import TemporalRobustAcquisition
 from robotorchan.models.temporal.multiobjective import make_dynamic_model_list
 from robotorchan.optim import create_optimizer
 from robotorchan.optim.constraints.contracts import CandidateConstraints
 from robotorchan.optim.domains.variable_space import MixedVariableSpace
+from robotorchan.optim.safety.temporal import optimize_temporal_safe_acqf
 from robotorchan.optim.temporal_combinatorial import discrete_scenario_constraints
-from robotorchan.optim.temporal_safe import optimize_temporal_safe_acqf
 from robotorchan.semantics.constraints import ContinuousConstraint
 from robotorchan.semantics.safety_bounds import safety_confidence_bounds
 

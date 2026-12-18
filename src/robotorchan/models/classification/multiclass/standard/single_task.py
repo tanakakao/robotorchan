@@ -23,6 +23,7 @@ from robotorchan.models.classification.base import (
     ClassificationLikelihoodFamily,
     ClassificationModelMixin,
     LatentOutputStructure,
+    _class_entropy,
 )
 from robotorchan.models.classification.posterior.probability import (
     ClassificationProbabilityPosterior,
@@ -245,8 +246,8 @@ class MulticlassSingleTaskGPClassifier(ClassificationModelMixin, SingleTaskVaria
             X, sample_shape=torch.Size([num_samples]), **kwargs
         )
         predictive = samples.mean(dim=0)
-        predictive_entropy = -torch.special.xlogy(predictive, predictive).sum(dim=-1)
-        conditional_entropy = -torch.special.xlogy(samples, samples).sum(dim=-1).mean(dim=0)
+        predictive_entropy = _class_entropy(predictive)
+        conditional_entropy = _class_entropy(samples).mean(dim=0)
         return (predictive_entropy - conditional_entropy).clamp_min(0.0)
 
     def predictive_distribution(self, X: Tensor, **kwargs: object) -> Categorical:
@@ -258,7 +259,7 @@ class MulticlassSingleTaskGPClassifier(ClassificationModelMixin, SingleTaskVaria
 
     def predictive_entropy(self, X: Tensor, **kwargs: object) -> Tensor:
         probabilities = self.predict_proba(X, **kwargs)
-        return -torch.special.xlogy(probabilities, probabilities).sum(dim=-1)
+        return _class_entropy(probabilities)
 
     def predict_class(self, X: Tensor, **kwargs: object) -> Tensor:
         return self.predict_proba(X, **kwargs).argmax(dim=-1)
@@ -276,7 +277,7 @@ class MixedMulticlassSingleTaskGPClassifier(MulticlassSingleTaskGPClassifier):
         cat_dims: list[int],
         cont_kernel_factory: ContinuousKernelFactory | None = None,
         inducing_points: Tensor | int | None = None,
-        learn_inducing_points: bool = True,
+        learn_inducing_points: bool = False,
     ) -> None:
         """Construct independent class GPs sharing the mixed-kernel specification."""
         covar_module = make_mixed_covar_module(

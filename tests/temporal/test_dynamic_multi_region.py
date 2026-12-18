@@ -7,9 +7,9 @@ from botorch.acquisition.knowledge_gradient import qKnowledgeGradient
 from botorch.sampling.normal import SobolQMCNormalSampler
 
 from robotorchan.acquisition.dynamic import make_dynamic_acquisition
-from robotorchan.acquisition.temporal_active import TemporalConditionalVarianceReduction
-from robotorchan.acquisition.temporal_cost import TemporalCostAwareAcquisition
-from robotorchan.acquisition.temporal_robust import TemporalRobustAcquisition
+from robotorchan.acquisition.temporal.cost import TemporalCostAwareAcquisition
+from robotorchan.acquisition.temporal.information import TemporalConditionalVarianceReduction
+from robotorchan.acquisition.temporal.robust import TemporalRobustAcquisition
 from robotorchan.models.temporal.dynamic import make_dynamic_gp
 from robotorchan.optim import create_model_proposal
 from robotorchan.optim.constraints.contracts import CandidateConstraints

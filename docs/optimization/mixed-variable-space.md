@@ -10,14 +10,79 @@
 
 型の重複、範囲外の次元、合法整数のない bounds、空・重複カテゴリ、非有限値、bounds 外のカテゴリを拒否します。
 
+## 一度だけ混合最適化する場合
+
+例えば第1列が連続条件、第2列が整数条件、第3列が材料の種類を表す
+合成データを使います。モデルのカテゴリ列と、最適化時の合法値は別の情報です。
+整数条件はカテゴリカーネルに含めません。
+獲得関数を構築できれば、探索側で MixedVariableSpace を作ることは必須ではありません。
+
 ```python
+import torch
+from botorch.acquisition.logei import qLogExpectedImprovement
+from botorch.sampling.normal import SobolQMCNormalSampler
+
+from robotorchan.models import MixedSingleTaskGP
+from robotorchan.optim import optimize_acqf
+
+x = torch.linspace(0.1, 0.9, 3, dtype=torch.double)
+counts = x.new_tensor([0, 1])
+materials = x.new_tensor([0, 1, 2])
+train_X = torch.cartesian_prod(x, counts, materials)
+train_Y = (
+    -(train_X[:, :1] - 0.6).square() + 0.1 * train_X[:, 1:2] - 0.2 * (train_X[:, 2:3] - 1).square()
+)
+model = MixedSingleTaskGP(train_X, train_Y, cat_dims=[2])
+model.fit(optimizer_kwargs={"options": {"maxiter": 10}})
+acquisition = qLogExpectedImprovement(
+    model=model,
+    best_f=train_Y.max(),
+    sampler=SobolQMCNormalSampler(torch.Size([32]), seed=17),
+)
+bounds = train_X.new_tensor([[0, 0, 0], [1, 1, 2]])
+candidates, score = optimize_acqf(
+    acquisition,
+    bounds,
+    q=1,
+    integer_dims=[1],
+    categorical_values={2: [0.0, 1.0, 2.0]},
+    optimizer="botorch",
+    num_restarts=2,
+    raw_samples=16,
+)
+print(candidates, score)
+```
+
+bounds は各合法値を含み、モデルが学習する座標系と一致させます。
+整数列がない場合は integer_dims を省略できます。カテゴリの数値コードは
+材料の物理量や順序を表すものではありません。上の応答式は説明用の合成関数です。
+学習の反復上限と探索の設定は軽量な例のための値であり、実問題の推奨設定ではありません。
+
+## 同じ探索空間を再利用する場合
+
+上と同じ変数の定義を MixedVariableSpace として保存すると、複数の獲得関数や
+optimizer に渡せます。モデルと獲得関数はそのまま利用できます。
+
+```python
+from robotorchan.optim import MixedVariableSpace
+
 space = MixedVariableSpace(
     bounds,
     integer_dims=(1,),
     categorical_values={2: (0.0, 1.0, 2.0)},
 )
+reused_candidates, reused_score = optimize_acqf(
+    acquisition, q=1, variable_space=space, num_restarts=2, raw_samples=16
+)
 ```
 
+この場合 bounds の再指定は不要です。明示するなら両者が一致する必要があります。
+直接指定と variable_space は同時に渡せません。上の2経路は同じ合法領域を指定しますが、
+乱数を使う数値最適化なので同じ候補点になることまでは保証しません。
+BoTorch の列挙経路には組合せ数上限（既定1024）があり、大規模な離散空間では
+問題構造と対応する backend を確認してください。
+Study の型付き探索空間では、既定モデルとカテゴリ列を自動選択するため、
+毎回これらを手動指定する必要はありません。
 
 ## q-batch の意味
 

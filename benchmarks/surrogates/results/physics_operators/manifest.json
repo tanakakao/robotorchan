@@ -1,0 +1,27 @@
+{
+  "benchmark": "physics_operators",
+  "revision": "cde0484ce6be72bffd9244959e11413e10f4a470",
+  "workflow_run_id": 48914898656,
+  "job_id": 150439302974,
+  "artifact": {
+    "id": 16590392394,
+    "name": "physics-operator-pilot",
+    "digest": "sha256:8d7b9e107fe7fcd59e74cf4492685da635e4e975adddf3111261f70a5dee22a3",
+    "expires_at": "2027-03-12T01:45:38Z",
+    "url": "https://github.com/tanakakao/robotorchan/actions/runs/48914898656/artifacts/16590392394"
+  },
+  "command": "python benchmarks/surrogates/physics_operators.py --seeds 0,1,2 --budgets 4,8 --maxiter 30 --output physics-operator-output",
+  "raw_records": 90,
+  "summary_rows": 240,
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "budgets": [
+    4,
+    8
+  ],
+  "source": "Exact summary.csv lines from successful CI job log; raw.jsonl, paired.csv, revision.txt and requirements.txt retained in original artifact.",
+  "max_group_mean_psd_correction": 2.622612501940057e-12
+}

@@ -15,9 +15,11 @@ def _validate_distribution(weights: Tensor) -> Tensor:
         raise ValueError("weights must be a nonempty one-dimensional tensor.")
     if not weights.is_floating_point() or not torch.isfinite(weights).all():
         raise ValueError("weights must contain finite floating-point values.")
-    if (weights < 0).any() or weights.sum() <= 0:
+    scale = weights.max()
+    if (weights < 0).any() or scale <= 0:
         raise ValueError("weights must be nonnegative with positive total mass.")
-    return weights / weights.sum()
+    scaled = weights / scale
+    return scaled / scaled.sum()
 
 
 def expected_policy_value(outcomes: Tensor, weights: Tensor) -> Tensor:

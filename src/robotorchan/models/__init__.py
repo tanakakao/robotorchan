@@ -1,6 +1,7 @@
 """Surrogate-model extensions and BoTorch-compatible wrappers."""
 
 from collections.abc import Callable
+from functools import cache
 from importlib import import_module
 from typing import Any, TypeVar, overload
 
@@ -363,6 +364,7 @@ __all__ = [
     "create_model",
     "get_model_builder",
     "get_model_class",
+    "get_model_constructor",
     "get_model_registry_entry",
     "list_model_builders",
     "list_models",
@@ -372,6 +374,7 @@ __all__ = [
 T = TypeVar("T")
 
 
+@cache
 def _factory_constructors() -> dict[str, type]:
     # Discovery belongs at the public facade, not in implementation modules.
     return public_constructors(
@@ -380,14 +383,24 @@ def _factory_constructors() -> dict[str, type]:
     )
 
 
-def list_models() -> tuple[str, ...]:
-    """List public concrete model names and existing classification IDs."""
-    return list_model_names(_factory_constructors())
+def list_models(*, include_builders: bool = False) -> tuple[str, ...]:
+    """List concrete model names; optionally include registered builder names."""
+    names = list_model_names(_factory_constructors())
+    if include_builders:
+        return tuple(sorted(set(names) | set(list_model_builders(canonical=True))))
+    return names
 
 
 def get_model_class(name: str, /) -> type:
     """Resolve a public model constructor by exact name or registry ID."""
     return resolve_model_class(name, _factory_constructors())
+
+
+def get_model_constructor(name: str, /) -> Callable[..., Any]:
+    """Resolve the original class or builder, retaining its actual signature."""
+    if name in list_model_builders() or name in list_model_builders(canonical=True):
+        return get_model_builder(name)
+    return get_model_class(name)
 
 
 @overload
@@ -400,13 +413,7 @@ def create_model(model: str, /, *args: Any, **kwargs: Any) -> Any: ...
 
 def create_model(model: str | Callable[..., T], /, *args: Any, **kwargs: Any) -> T | Any:
     """Call the original class or builder without additional fitting or transformation."""
-    if isinstance(model, str):
-        if model in list_model_builders():
-            constructor = get_model_builder(model)
-        else:
-            constructor = get_model_class(model)
-    else:
-        constructor = model
+    constructor = get_model_constructor(model) if isinstance(model, str) else model
     if not callable(constructor):
         raise TypeError("model must be a registered name, class or callable")
     return constructor(*args, **kwargs)

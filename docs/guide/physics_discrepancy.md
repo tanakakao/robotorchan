@@ -64,3 +64,161 @@ Notebook 93 に全バッチの学習例があります。入力・出力は共�
 残差は無次元とし、観測ノイズ分散を既知とします。
 積観測後の真の事後依存性を平均場近似は再現しません。
 一般的な自動 fit、Fantasize、獲得関数への直接接続はこの目的関数の対応範囲外です。
+
+## 物理知識を利用したベイズ最適化
+
+物理平均を持つ既存 SingleTaskGP の posterior は通常の BO と同じ契約を持つ。
+単目的最大化では LogExpectedImprovement などをそのまま使い、
+best_f は物理予測ではなく観測された実験目的値から構成する。
+確定的な物理制約は optimize_acqf の nonlinear_inequality_constraints
+または線形制約に渡す。非線形不等式は実行可能側で非負とし、
+BoTorch backend では実行可能な初期点を用意する。
+制約に不確実性がある場合は確定的な候補制約と区別し、
+観測モデルの事後分布から実行可能性を評価する。
+物理モデルが不正確な場合には探索を誤誘導する可能性がある。
+
+実行例は冒頭のNotebook 93の第6節を参照する。
+
+この例では固定物理平均、単一出力、q=1、微分可能な確定制約を使用する。
+物理平均と候補制約は同じ物理座標で評価する。
+
+複数目的では目的ごとに物理平均と残差 GP を構成し、ModelListGP と
+qLogExpectedHypervolumeImprovement を組み合わせられる。目的間の事後相関は
+独立モデルでは表現しない。参照点は最大化方向に揃えた目的の単位で指定する。
+連続忠実度と費用考慮型 KG の接続は[物理 Multi-Fidelity ガイド](physics_multifidelity.md)を参照する。
+
+物理係数の不確実性がガウス過程として表現でき、残差と独立なら
+PhysicalCovarianceKernel と残差カーネルの和を通常の GP に渡せる。
+LogEI は合成応答の潜在事後分布を利用する。物理知識の誤指定に対する
+性能保証、入力摂動に対する最悪値最適化、係数の完全ベイズ推論とは区別する。
+
+時変物理モデルは make_dynamic_gp の mean_module に渡す。
+物理出力単位では outcome_transform=None とする。既定の標準化を使う場合は
+平均関数を対応するモデル出力単位に合わせる。half_life を指定する経路と
+make_temporal_weighted_gp は非標準化の既知観測分散を使用する。
+判断時刻までに到着した観測だけで学習し、物理モデルの校正も同じ情報制約に従う。
+make_dynamic_acquisition と optimize_acqf_at_time に接続し、
+EI の参照点は目標時刻に揃える。詳細は[Dynamic BO ガイド](dynamic_bo.md)を参照する。
+
+
+## 最適解に関する事前知識
+
+物理平均は応答関数の事前知識であり、最適解位置や最適値の信念とは異なる。
+make_pibo_acquisition は既存獲得関数と位置事前重みを合成し、
+正の反復番号 iteration に応じて指数 beta / iteration を設定する。
+log=True では LogEI 系と対数事前重みを組み合わせる。
+線形尺度では非負の獲得関数と正の有限重みを使用する。
+事前重みは候補ごとに (..., q) を返す Module とする。
+バッチ集約は BoTorch の PriorGuidedAcquisitionFunction の契約に従う。
+One-shot KG との合成は対象外である。
+
+ColaBO は同時事後関数サンプルごとの最適解位置と最大値に対し、
+location_log_prior と value_log_prior が返す対数重みを加算して正規化する。
+有限候補では select_colabo_candidates を利用する。
+候補集合全体が最適解の定義域であり、eligible は選択可能点のみを制限する。
+バッチは同一サンプル集合上の共同 EI を貪欲に増加させる近似である。
+
+連続領域では make_colabo_acquisition が Matheron 関数パスを生成し、
+各パスの最大値と最大化点を近似探索する。
+固定したパスと重みから共同 EI を計算し、既存 optimize_acqf に接続する。
+単一出力・非バッチ GP でネイティブの関数パス生成に対応するもの、
+連続ボックス領域が対象である。モデル更新後は獲得関数を再構築する。
+制約付きパス最大化や Pending fantasies は未対応である。
+
+両手法の Builder は create_acquisition に名前を指定して構築できる。
+ColaBO の effective_sample_size は正規化重みの二乗和の逆数であり、
+サンプル重みの集中を示す。低い値は近似の不安定性を示し得るが、
+事前知識の正誤を直接判定するものではない。
+全サンプルを排除する信念はエラーとする。
+正しい事前知識でも有限サンプルと局所パス最適化の誤差が残り、
+誤った事前知識に対する探索性能の優位性は保証しない。
+
+
+## Study と再現可能な閉ループ評価
+
+Notebook 93 の第7節では πBO と有限候補・連続空間 ColaBO を、第8節では
+物理平均を持つ GP の Study による逐次最適化を実行する。
+Study には既存のモデル Callable と獲得関数 Callable を渡せる。
+πBO の反復番号は実験履歴から更新し、ColaBO はモデル更新ごとにパスを再生成する。
+復元時は観測履歴を引き継ぐが乱数生成器の状態まで復元する契約ではない。
+時変物理平均は既存の時刻付き ask/tell と組み合わせ、到着済み観測だけをモデルに渡す。
+ColaBO の pending fantasies と制約付きパス最大化は未対応であり、
+一般の非同期・制約付き Study への直接適用を保証しない。
+
+### 物理知識を利用した閉ループ BO の比較結果
+
+以下は [CI run 49417317265](https://github.com/tanakakao/robotorchan/actions/runs/49417317265)
+で実行した合成問題の小規模な比較である。各条件は5シードの平均であり、
+同じ初期条件と評価予算を用いる。数値は丸めて表示する。
+静的 BO の評価済み最良点、高忠実度の推薦点、時変目的の各時刻の損失は
+異なる指標であり、表をまたいで大小を直接比較してはならない。
+
+#### 有限候補 BO：75試行
+
+平均累積リグレット（小さいほど良い）。
+
+| 物理知識 | 通常BO | 物理平均 | 不確実な物理共分散 | πBO | ColaBO |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Aligned | 0.83306 | 0.75189 | 0.76833 | 0.78784 | 0.80401 |
+| Biased | 0.83306 | 0.78423 | 0.76825 | 0.81607 | 0.84963 |
+| Opposite | 0.83306 | 0.88856 | 0.83103 | 0.82123 | 1.16731 |
+
+最終単純リグレットは Opposite の πBO（0.00075849）以外はすべて平均ゼロ。
+逆方向の知識で物理平均や ColaBO の累積損失が増えたことに注意する。
+不確実な物理共分散は独立共分散和による表現であり、最悪値最適化の保証ではない。
+
+#### 連続空間 ColaBO：30試行
+
+平均単純リグレット。
+
+| 位置事前信念 | 通常BO | 中立パス近似 | ColaBO |
+| --- | ---: | ---: | ---: |
+| Aligned | 0.00040524 | 0.00039573 | 0.00033397 |
+| Opposite | 0.00040524 | 0.00039573 | 0.00979593 |
+
+中立パス近似を対照にして事前信念の効果とパス近似の影響を区別する。
+3追加評価、16パスの初期検証である。誤った信念で単純リグレットが悪化した。
+
+#### 費用考慮型 MFBO：20試行
+
+平均高忠実度推薦リグレットと平均追加費用。
+
+| 物理知識 | 通常MF-KG | Physical MF-KG | 通常費用 | Physical費用 |
+| --- | ---: | ---: | ---: | ---: |
+| Aligned | 0.00750 | 0.00125 | 9.4 | 10.0 |
+| Opposite | 0.00750 | 0.00000 | 9.4 | 10.0 |
+
+費用上限は10、忠実度は0.25と1.0、個別費用は2と5。
+有限候補と4ファンタジーによる評価で、費用上限は共通でも実費は異なる。
+この結果だけで費用効率の優位性や物理知識の誤指定に対する頑健性は証明できない。
+
+#### Dynamic PIBO：60試行
+
+平均 Dynamic Regret（各時刻の損失の平均）。
+
+| 遅延 | 通常BO | Aligned | Biased | Opposite |
+| --- | ---: | ---: | ---: | ---: |
+| 0.0 | 0.20007 | 0.01815 | 0.02760 | 0.13233 |
+| 0.3 | 0.23719 | 0.00832 | 0.02866 | 0.13609 |
+
+8判断時刻の有限候補比較である。逆方向の物理知識では遅延なしの
+最終時刻リグレットが通常BOの0.20274に対して0.40261に悪化しており、
+平均指標だけで追従性能を判断しない。
+時変の目的関数では過去の最大値ではなく各判断時刻の最適値を基準とする。
+
+### 再現と適用範囲
+
+評価モジュールは以下の通り。各 report はコマンドライン実行に対応する。
+実行条件は CI ワークフローの対応するジョブを参照する。
+
+| 評価 | 実装 | 集計 |
+| --- | --- | --- |
+| 有限候補 BO | [physical_bo](../../src/robotorchan/benchmarks/physics/bo.py) | [report](../../src/robotorchan/benchmarks/physics/bo_report.py) |
+| 連続 ColaBO | [continuous_colabo](../../src/robotorchan/benchmarks/continuous_colabo.py) | [report](../../src/robotorchan/benchmarks/continuous_colabo_report.py) |
+| MFBO | [physical_mfbo](../../src/robotorchan/benchmarks/physics/mfbo.py) | [report](../../src/robotorchan/benchmarks/physics/mfbo_report.py) |
+| Dynamic BO | [physical_dynamic_bo](../../src/robotorchan/benchmarks/physics/dynamic_bo.py) | [report](../../src/robotorchan/benchmarks/physics/dynamic_bo_report.py) |
+
+[CI workflow](../../.github/workflows/ci.yml) は生データ、集計、実行コミット、
+依存ライブラリ情報を Artifact に保存する。上記4評価の合計185試行は
+機能の閉ループ検証と初期性能比較であり、実データ、大規模探索、
+ハイパーパラメータ学習の影響、統計的有意性、一般的な性能保証は別途検証する。

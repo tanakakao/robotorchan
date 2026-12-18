@@ -271,3 +271,57 @@ def test_repository_contains_no_obsolete_structure_references() -> None:
             continue
         for token in forbidden_tokens:
             assert token not in text, f"obsolete reference {token!r} remains in {path}"
+
+
+def test_temporal_classification_helpers_have_dedicated_ownership() -> None:
+    temporal_root = SOURCE_ROOT / "temporal"
+    names = {
+        "calibration",
+        "forecast",
+        "metrics",
+        "multitask",
+        "online",
+        "recursive",
+        "scenarios",
+        "validation",
+    }
+    assert all((temporal_root / "classification" / f"{name}.py").is_file() for name in names)
+    assert not any((temporal_root / f"classification_{name}.py").exists() for name in names)
+
+
+def test_benchmark_feature_groups_have_dedicated_ownership() -> None:
+    benchmark_root = SOURCE_ROOT / "benchmarks"
+    groups = {
+        "physics": ("physical_", "assimilation", "bo"),
+        "temporal": ("temporal_", "forecast", "scalability"),
+        "decoupled": ("decoupled_", "core", "reporting"),
+        "comparative": ("comparative_", "matrix", "qei"),
+        "empirical": ("empirical_", "report", "provenance"),
+    }
+    for group, (old_prefix, *representatives) in groups.items():
+        owner = benchmark_root / group
+        assert (owner / "__init__.py").is_file()
+        assert all((owner / f"{name}.py").is_file() for name in representatives)
+        assert not list(benchmark_root.glob(f"{old_prefix}*.py"))
+    assert not (benchmark_root / "decoupled.py").exists()
+    assert not (SOURCE_ROOT / "temporal" / "scalable_benchmark.py").exists()
+
+
+def test_specialist_benchmark_tests_follow_implementation_ownership() -> None:
+    root = REPOSITORY_ROOT / "tests" / "benchmarks"
+    for group, prefix in (
+        ("physics", "test_physical_"),
+        ("temporal", "test_temporal_"),
+        ("decoupled", "test_decoupled_"),
+        ("comparative", "test_comparative_"),
+    ):
+        assert list((root / group).glob(f"{prefix}*.py")), group
+        assert not list(root.glob(f"{prefix}*.py")), group
+    assert (root / "empirical" / "test_empirical_report.py").is_file()
+
+
+def test_binary_gp_evidence_has_repository_benchmark_ownership() -> None:
+    for suffix in ("smoke", "multiseed", "analyze", "epoch_sensitivity"):
+        name = f"binary_gp_active_learning_{suffix}.py"
+        assert (REPOSITORY_ROOT / "benchmarks" / "classification" / name).is_file()
+        assert not (REPOSITORY_ROOT / "examples" / "benchmarks" / name).exists()

@@ -31,6 +31,39 @@ surrogate model とは独立した candidate search / optimization の利用者�
 - [Initialization compatibility](../../docs-internal/verification/optimization/initialization-compatibility.md): Acquisition × Optimizer ×
   Initialization の最終互換表
 
+## 問題に応じた公開 API の選択
+
+通常の獲得関数最適化には `robotorchan.optim.optimize_acqf` を使用します。
+BoTorch の標準 optimizer を直接使うこともできます。
+次の表は入力や出力の契約が異なる場合に選ぶ専門的な入口であり、
+単一の dispatcher にすべてを登録するための一覧ではありません。
+
+| 問題・目的 | 入口 | 注意点・利用ガイド |
+| --- | --- | --- |
+| 標準 BO・回帰 AL | optimize_acqf | スカラー獲得関数を最大化。[Unified workflow](unified-api-workflow.md) |
+| 多目的 BO | BoTorch の多目的獲得関数と対応 optimizer | EHVI 系のスカラー utility とベクトル最適化を区別。[多目的](multiobjective.md) |
+| 混合変数 | optimize_acqf の離散指定、MixedVariableSpace | モデルのカテゴリ列とは別に合法値を定義。[混合変数](mixed-variable-space.md) |
+| 既知の入力制約 | CandidateConstraints と対応 optimizer | 未知の出力制約は acquisition 側。[制約](constraint-support-matrix.md) |
+| 高次元・局所探索 | REMBOStrategy、ALEBOStrategy、TuRBOStrategy など | 探索座標・状態の管理が必要。[高次元](high_dimensional_search.md) |
+| 混合 one-shot KG | optimize_mixed_one_shot_acqf | 補助 fantasy 点と実験候補を区別。[Mixed one-shot](mixed-one-shot-optimization.md) |
+| 費用・多忠実度 | 対応する cost-aware acquisition と optimizer | 評価費用・fidelity の指定が必要。[多忠実度](multifidelity-cost-aware.md) |
+| 部分観測 | optimize_acqf_decoupled | 候補に加えて評価マスクを返す。[Decoupled](../guide/33_decoupled_bayesian_optimization.md) |
+| 安全探索 | optimize_safe_acqf、SafeBOWorkflow | 安全集合の判定・状態管理。[Safe BO](safe_bayesian_optimization.md) |
+| 組合せ探索 | HammingLocalSearchStrategy、propose_bocs_candidate、propose_combo_candidate | 離散領域・モデル固有の契約を確認。[Combinatorial](../guide/27_combinatorial_bayesian_optimization.md) |
+| 選好・転移 | 対応するモデル・獲得関数を直接構成 | 比較観測や過去タスクを明示。[選好](../models/preference.md)・[転移](../guide/26_transfer_bayesian_optimization.md) |
+| 文脈付き探索 | ContextualOptimizer | 文脈と操作可能な変数を区別。[Contextual](../guide/29_contextual_bayesian_optimization.md) |
+| 因果探索 | 介入を扱う専用 workflow | 観測条件と介入を区別。[Causal](../guide/28_causal_bayesian_optimization.md) |
+| 時間依存探索 | optimize_acqf_at_time、run_dynamic_bo | 候補の評価時刻と学習時刻を区別。[Dynamic BO](../guide/dynamic_bo.md) |
+| 物理知識を使う探索 | 物理コンポーネントと対応モデル・獲得関数 | 通常の optimizer を再利用可能な場合はそのまま使う。[Physics-informed](../guide/physics_informed_foundation.md) |
+| 分類 AL | 分類モデルと対応する確率・情報量 acquisition | 潜在関数とラベル確率の契約を確認。[分類 AL](../guide/acquisition/13_classification_active_learning.md) |
+
+クラスや関数が分かっている場合、直接生成・実行する経路を優先します。
+設定や比較実験で名前による選択が必要な場合のみ、create_optimizer や
+create_search_strategy などの Factory を利用します。
+Strategy の状態型、制約型、capability metadata、補助関数は、
+通常の候補生成を行うためにすべて必要なわけではありません。
+各専門 API の対応範囲は個別のガイド・シグネチャ・検証を確認してください。
+
 ## 追加の探索ワークフロー
 
 最近追加された探索ワークフローは、通常の surrogate model・acquisition function・

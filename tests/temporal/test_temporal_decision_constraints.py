@@ -3,8 +3,8 @@ import torch
 from botorch.sampling.normal import SobolQMCNormalSampler
 
 from robotorchan.acquisition.dynamic import make_dynamic_acquisition
-from robotorchan.acquisition.temporal_feasibility import TemporalLogFeasibility
-from robotorchan.acquisition.temporal_robust import TemporalRobustAcquisition
+from robotorchan.acquisition.temporal.feasibility import TemporalLogFeasibility
+from robotorchan.acquisition.temporal.robust import TemporalRobustAcquisition
 from robotorchan.models.classification.binary.standard.single_task import (
     BinarySingleTaskGPClassifier,
 )
@@ -17,7 +17,7 @@ from robotorchan.models.classification.ordinal.standard.single_task import (
 from robotorchan.models.temporal.dynamic import make_dynamic_gp
 from robotorchan.objectives.risk import Expectation, WorstCase
 from robotorchan.optim.dynamic import optimize_acqf_at_time
-from robotorchan.optim.temporal_safe import optimize_temporal_safe_acqf
+from robotorchan.optim.safety.temporal import optimize_temporal_safe_acqf
 from robotorchan.semantics.constraints import ContinuousConstraint
 from robotorchan.semantics.safety_bounds import safety_confidence_bounds
 

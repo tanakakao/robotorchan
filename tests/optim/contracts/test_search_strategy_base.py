@@ -49,11 +49,19 @@ def test_search_strategy_stores_defensive_bounds_copy() -> None:
         torch.empty(2, 0),
         torch.tensor([[0.0, 1.0], [0.0, 2.0]]),
         torch.tensor([[1.0], [0.0]]),
+        torch.tensor([[0.0], [float("inf")]]),
+        torch.tensor([[float("-inf")], [1.0]]),
+        torch.tensor([[float("nan")], [1.0]]),
     ],
 )
 def test_search_strategy_rejects_invalid_bounds(bounds: torch.Tensor) -> None:
     with pytest.raises(ValueError):
         DummySearchStrategy(bounds)
+
+
+def test_search_strategy_rejects_integer_bounds() -> None:
+    with pytest.raises(TypeError, match="floating-point dtype"):
+        DummySearchStrategy(torch.tensor([[0], [1]]))
 
 
 def test_search_result_requires_candidate_matrix() -> None:
