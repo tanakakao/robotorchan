@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from robotorchan.benchmarks.empirical_runtime_evidence import runtime_breakdown
+from robotorchan.benchmarks.empirical.runtime_evidence import runtime_breakdown
 
 
 def test_runtime_breakdown_separates_candidate_and_evaluation():

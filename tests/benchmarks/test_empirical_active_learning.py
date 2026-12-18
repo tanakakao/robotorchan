@@ -6,7 +6,7 @@ from robotorchan.benchmarks.active_learning_problems import (
     brier_score,
     classification_accuracy,
 )
-from robotorchan.benchmarks.empirical_active_learning import kernel_label_probabilities
+from robotorchan.benchmarks.empirical.active_learning import kernel_label_probabilities
 
 
 def test_kernel_label_probabilities_are_valid_and_label_dependent():

@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from robotorchan.benchmarks.empirical_curves import export_empirical_curves
+from robotorchan.benchmarks.empirical.curves import export_empirical_curves
 
 
 def test_curve_export_rejects_missing_evidence(tmp_path):
@@ -32,7 +32,7 @@ def test_curve_export_rejects_summary_mismatch(tmp_path, monkeypatch):
 
     import torch
 
-    from robotorchan.benchmarks import empirical_curves
+    from robotorchan.benchmarks.empirical import curves as empirical_curves
 
     summary = {
         "problem": "branin",

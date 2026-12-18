@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from robotorchan.benchmarks.empirical_report import (
+from robotorchan.benchmarks.empirical.report import (
     save_empirical_report,
     summarize_empirical_directory,
 )

@@ -2,7 +2,7 @@
 
 import pytest
 
-from robotorchan.benchmarks.empirical_noiseless import run_noiseless_singleobjective
+from robotorchan.benchmarks.empirical.noiseless import run_noiseless_singleobjective
 
 
 @pytest.mark.parametrize(
@@ -68,7 +68,7 @@ def test_empirical_noiseless_rejects_invalid_strategy_cohorts(tmp_path, strategi
 
 
 def test_empirical_noiseless_extended_strategy_registry():
-    from robotorchan.benchmarks.empirical_noiseless import (
+    from robotorchan.benchmarks.empirical.noiseless import (
         EXTENDED_STRATEGIES,
         RUNNERS,
         STRATEGIES,

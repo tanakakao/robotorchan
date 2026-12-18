@@ -1,6 +1,6 @@
 """Tests for fail-closed empirical benchmark evidence acceptance."""
 
-from robotorchan.benchmarks.empirical_evidence_gate import audit_empirical_evidence
+from robotorchan.benchmarks.empirical.evidence_gate import audit_empirical_evidence
 
 _FAMILIES = (
     "single_objective",

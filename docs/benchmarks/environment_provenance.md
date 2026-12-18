@@ -6,7 +6,7 @@
 from pathlib import Path
 
 from robotorchan.benchmarks.config import BenchmarkExperimentConfig
-from robotorchan.benchmarks.empirical_environment import save_empirical_environment
+from robotorchan.benchmarks.empirical.environment import save_empirical_environment
 
 config = BenchmarkExperimentConfig(
     problem="branin",
@@ -26,8 +26,8 @@ save_empirical_environment(Path("benchmark_outputs") / "environment.json", confi
 
 ```bash
 pytest -q tests/benchmarks/test_empirical_phase2_reproducibility.py tests/benchmarks/test_empirical_environment.py
-ruff check src/robotorchan/benchmarks/empirical_environment.py tests/benchmarks/test_empirical_environment.py
-ruff format --check src/robotorchan/benchmarks/empirical_environment.py tests/benchmarks/test_empirical_environment.py
+ruff check src/robotorchan/benchmarks/empirical/environment.py tests/benchmarks/test_empirical_environment.py
+ruff format --check src/robotorchan/benchmarks/empirical/environment.py tests/benchmarks/test_empirical_environment.py
 ```
 
 

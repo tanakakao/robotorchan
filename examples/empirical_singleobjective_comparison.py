@@ -6,7 +6,7 @@ import argparse
 import subprocess
 from pathlib import Path
 
-from robotorchan.benchmarks.empirical_noiseless import (
+from robotorchan.benchmarks.empirical.noiseless import (
     EXTENDED_STRATEGIES,
     STRATEGIES,
     run_noiseless_singleobjective,

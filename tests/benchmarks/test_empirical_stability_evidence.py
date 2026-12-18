@@ -2,7 +2,7 @@
 
 import pytest
 
-from robotorchan.benchmarks.empirical_stability_evidence import summarize_seed_stability
+from robotorchan.benchmarks.empirical.stability_evidence import summarize_seed_stability
 
 
 def test_stability_preserves_failed_and_not_run_seeds():

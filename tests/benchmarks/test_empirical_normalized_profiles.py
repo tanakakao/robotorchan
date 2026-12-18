@@ -2,7 +2,7 @@
 
 import pytest
 
-from robotorchan.benchmarks.empirical_normalized_profiles import normalized_performance_profiles
+from robotorchan.benchmarks.empirical.normalized_profiles import normalized_performance_profiles
 
 
 def _records():

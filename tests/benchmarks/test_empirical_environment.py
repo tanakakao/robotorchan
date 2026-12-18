@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 
 from robotorchan.benchmarks.config import BenchmarkExperimentConfig
-from robotorchan.benchmarks.empirical_environment import (
+from robotorchan.benchmarks.empirical.environment import (
     capture_empirical_environment,
     save_empirical_environment,
 )

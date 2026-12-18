@@ -50,7 +50,7 @@ jobs:
           import os
           from pathlib import Path
 
-          from robotorchan.benchmarks.empirical_report import save_empirical_report
+          from robotorchan.benchmarks.empirical.report import save_empirical_report
 
           root = Path("empirical-cohort")
           manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))

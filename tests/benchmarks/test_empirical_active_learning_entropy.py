@@ -3,7 +3,7 @@
 import pytest
 import torch
 
-from robotorchan.benchmarks.empirical_active_learning_entropy import (
+from robotorchan.benchmarks.empirical.active_learning_entropy import (
     select_kernel_entropy_candidate,
 )
 

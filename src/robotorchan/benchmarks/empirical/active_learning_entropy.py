@@ -14,7 +14,7 @@ from robotorchan.benchmarks.active_learning_problems import (
     brier_score,
     classification_accuracy,
 )
-from robotorchan.benchmarks.empirical_active_learning import kernel_label_probabilities
+from robotorchan.benchmarks.empirical.active_learning import kernel_label_probabilities
 from robotorchan.benchmarks.random_streams import derive_stream_seed
 
 

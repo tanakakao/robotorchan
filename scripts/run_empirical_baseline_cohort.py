@@ -17,7 +17,7 @@ from robotorchan.benchmarks.comparative.baselines import (
 )
 from robotorchan.benchmarks.comparative.matrix import ComparativeExperimentCell
 from robotorchan.benchmarks.config import BenchmarkExperimentConfig
-from robotorchan.benchmarks.empirical_runtime_evidence import runtime_breakdown
+from robotorchan.benchmarks.empirical.runtime_evidence import runtime_breakdown
 from robotorchan.benchmarks.registry import BenchmarkProblemRegistry
 from robotorchan.benchmarks.runner import random_candidates, run_benchmark
 from robotorchan.benchmarks.standard_problems import register_standard_problems

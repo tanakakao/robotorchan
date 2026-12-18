@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from robotorchan.benchmarks.empirical_baseline_evidence import run_baseline_cohort
+from robotorchan.benchmarks.empirical.baseline_evidence import run_baseline_cohort
 
 
 @pytest.mark.parametrize("q, expected_batches", [(1, 50), (3, 17)])
