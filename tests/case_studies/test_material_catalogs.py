@@ -78,3 +78,24 @@ def test_two_outcomes_are_revealed_and_recorded_together():
         "strength": 850.0,
         "roughness": 9.0,
     }
+
+
+def test_jarvis_paired_catalog_has_complete_nontrivial_targets():
+    inputs, outcomes, _, spec = load_material_case(BENCH / "data", "jarvis_band_gap_fidelity")
+    assert inputs["material_id"].is_unique
+    assert len(inputs) == 384 and spec["paired_source_rows"] == 18165
+    assert outcomes.columns.tolist() == ["opt_gap_eV", "mbj_gap_eV"]
+    assert set(inputs.columns).isdisjoint(outcomes.columns)
+    assert outcomes["mbj_gap_eV"].between(1.2, 2.2).sum() == 34
+    assert outcomes["mbj_gap_eV"].eq(0).any()
+    assert (outcomes["opt_gap_eV"] != outcomes["mbj_gap_eV"]).any()
+
+
+def test_wbm_geometry_catalog_matches_original_crystals():
+    candidates, _, _, source = load_material_case(BENCH / "data", "wbm_oxide_screening")
+    geometry, outcomes, _, spec = load_material_case(BENCH / "data", "wbm_initial_geometry")
+    assert geometry["material_id"].tolist() == candidates["material_id"].tolist()
+    assert geometry["material_id"].is_unique and len(geometry) == 389
+    assert spec["candidate_csv_sha256"] == source["csv_sha256"]
+    assert outcomes.empty
+    assert geometry.filter(regex="^initial_").shape == (389, 5)
