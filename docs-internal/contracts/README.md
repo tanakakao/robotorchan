@@ -15,3 +15,5 @@ Engineering reference and historical evidence; follow the linked document for it
 - [theory guide](theory-guide/README.md)
 
 - [classification models](classification-models.md)
+- [Unified search space design](unified-search-space-design.md)
+- [Unified Factory design](unified_factory_design.md)
