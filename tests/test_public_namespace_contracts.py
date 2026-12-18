@@ -233,3 +233,14 @@ def test_all_top_level_models_are_owned_by_a_family_package() -> None:
     }
 
     assert top_level_model_names <= family_names
+
+
+def test_benchmark_feature_modules_import() -> None:
+    from pkgutil import iter_modules
+
+    for group in ("physics", "temporal", "decoupled", "comparative", "empirical"):
+        package = importlib.import_module(f"robotorchan.benchmarks.{group}")
+        modules = tuple(iter_modules(package.__path__, prefix=f"{package.__name__}."))
+        assert modules, f"empty benchmark feature group: {group}"
+        for module in modules:
+            assert importlib.import_module(module.name).__name__ == module.name

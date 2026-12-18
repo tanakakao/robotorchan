@@ -287,3 +287,21 @@ def test_temporal_classification_helpers_have_dedicated_ownership() -> None:
     }
     assert all((temporal_root / "classification" / f"{name}.py").is_file() for name in names)
     assert not any((temporal_root / f"classification_{name}.py").exists() for name in names)
+
+
+def test_benchmark_feature_groups_have_dedicated_ownership() -> None:
+    benchmark_root = SOURCE_ROOT / "benchmarks"
+    groups = {
+        "physics": ("physical_", "assimilation", "bo"),
+        "temporal": ("temporal_", "forecast", "scalability"),
+        "decoupled": ("decoupled_", "core", "reporting"),
+        "comparative": ("comparative_", "matrix", "qei"),
+        "empirical": ("empirical_", "report", "provenance"),
+    }
+    for group, (old_prefix, *representatives) in groups.items():
+        owner = benchmark_root / group
+        assert (owner / "__init__.py").is_file()
+        assert all((owner / f"{name}.py").is_file() for name in representatives)
+        assert not list(benchmark_root.glob(f"{old_prefix}*.py"))
+    assert not (benchmark_root / "decoupled.py").exists()
+    assert not (SOURCE_ROOT / "temporal" / "scalable_benchmark.py").exists()
