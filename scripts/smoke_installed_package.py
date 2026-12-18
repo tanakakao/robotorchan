@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import importlib
 import json
+import pkgutil
 import platform
 import sys
 import sysconfig
@@ -64,6 +65,17 @@ def main() -> None:
         assert Path(module.__file__).resolve().is_relative_to(root)
         for symbol in module.__all__:
             assert hasattr(module, symbol), (name, symbol)
+
+    benchmark_groups = ("physics", "temporal", "decoupled", "comparative", "empirical")
+    benchmark_modules = []
+    for group in benchmark_groups:
+        package = importlib.import_module(f"robotorchan.benchmarks.{group}")
+        modules = tuple(pkgutil.iter_modules(package.__path__, prefix=f"{package.__name__}."))
+        assert modules, group
+        for entry in modules:
+            module = importlib.import_module(entry.name)
+            assert Path(module.__file__).resolve().is_relative_to(root), entry.name
+            benchmark_modules.append(entry.name)
 
     torch.set_num_threads(1)
     torch.manual_seed(17)
@@ -152,6 +164,7 @@ def main() -> None:
             "runtime_extras_smoke": args.runtime_extras,
             "optional_versions": optional_versions,
             "public_packages": list(PUBLIC_PACKAGES),
+            "benchmark_modules": sorted(benchmark_modules),
         },
         indent=2,
     )

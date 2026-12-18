@@ -99,13 +99,21 @@ def main() -> None:
             if name.startswith("robotorchan/")
             and (name.endswith(".py") or name.endswith("/py.typed"))
         }
+        checkout = args.pyproject.resolve().parent / "src"
+        expected = {
+            file.relative_to(checkout).as_posix()
+            for file in (checkout / "robotorchan").rglob("*")
+            if file.is_file() and (file.suffix == ".py" or file.name == "py.typed")
+        }
+        assert expected == packaged, (expected - packaged, packaged - expected)
         assert packaged == installed, (packaged - installed, installed - packaged)
         assert {"robotorchan/__init__.py", "robotorchan/py.typed"} <= installed
         for name in sorted(packaged):
             assert wheel.read(name) == source_bytes(prefix + name), name
+            assert wheel.read(name) == (checkout / name).read_bytes(), name
         for name in ("README.md", "LICENSE", "pyproject.toml"):
             assert f"{source_root}/{name}" in source_names
-        print(f"Verified {len(packaged)} matching Python/typing files in both archives.")
+        print(f"Verified {len(packaged)} matching Python/typing files in checkout and both archives.")
 
     for path in (wheel_path, sdist_path):
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
