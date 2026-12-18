@@ -2,7 +2,7 @@ import math
 
 import pytest
 
-from robotorchan.benchmarks.physical_dynamic_bo import METHODS, run_physical_dynamic_bo
+from robotorchan.benchmarks.physics.dynamic_bo import METHODS, run_physical_dynamic_bo
 
 
 @pytest.mark.parametrize("scenario", ["aligned", "biased", "opposite"])

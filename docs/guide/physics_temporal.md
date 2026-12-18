@@ -132,8 +132,8 @@ Notebook 100 の第5〜7節では、合成データによるフィルタ比較�
 一次反応の濃度と速度定数の同時推定、設備間の残差転移を実行する。
 定量比較には次の実装を利用する。
 
-- src/robotorchan/benchmarks/physical_assimilation.py
-- src/robotorchan/benchmarks/physical_domain_adaptation.py
+- src/robotorchan/benchmarks/physics/assimilation.py
+- src/robotorchan/benchmarks/physics/domain_adaptation.py
 
 同一シナリオ・シードで各手法を比較し、逐次分析と観測窓全体の推定を
 別集計にする。ドメイン適応では対象設備の初期観測数を揃え、観測前の

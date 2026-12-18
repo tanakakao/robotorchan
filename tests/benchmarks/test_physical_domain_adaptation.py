@@ -2,7 +2,7 @@ import math
 
 import pytest
 
-from robotorchan.benchmarks.physical_domain_adaptation import (
+from robotorchan.benchmarks.physics.domain_adaptation import (
     METHODS,
     SCENARIOS,
     run_domain_adaptation_benchmark,

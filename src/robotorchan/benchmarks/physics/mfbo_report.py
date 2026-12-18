@@ -6,8 +6,8 @@ import math
 from itertools import product
 from pathlib import Path
 
-from robotorchan.benchmarks.physical_bo_report import summarize_physical_bo
-from robotorchan.benchmarks.physical_mfbo import METHODS, SCENARIOS, run_physical_mfbo
+from robotorchan.benchmarks.physics.bo_report import summarize_physical_bo
+from robotorchan.benchmarks.physics.mfbo import METHODS, SCENARIOS, run_physical_mfbo
 
 
 def summarize_physical_mfbo(rows: list[dict]) -> list[dict]:

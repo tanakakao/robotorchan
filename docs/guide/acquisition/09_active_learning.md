@@ -296,7 +296,7 @@ candidate, score = optimize_acqf(
 部分観測では測定回数ではなく実際の総費用を一致させます。
 
 ```bash
-python -m robotorchan.benchmarks.physical_al_report --seeds 0 1 2 3 4 --rounds 6 --num-candidates 21 --decoupled-budget 12 --output physics-al-output
+python -m robotorchan.benchmarks.physics.al_report --seeds 0 1 2 3 4 --rounds 6 --num-candidates 21 --decoupled-budget 12 --output physics-al-output
 ```
 
 基本4シナリオの60試行と部分観測の10試行について、個別記録と集計を保存します。

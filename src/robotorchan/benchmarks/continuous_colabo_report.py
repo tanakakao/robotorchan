@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 from robotorchan.benchmarks.continuous_colabo import SCENARIOS, run_continuous_colabo
-from robotorchan.benchmarks.physical_bo_report import summarize_physical_bo
+from robotorchan.benchmarks.physics.bo_report import summarize_physical_bo
 
 
 def summarize_continuous_colabo(rows: list[dict]) -> list[dict]:

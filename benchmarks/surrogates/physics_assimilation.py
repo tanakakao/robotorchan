@@ -8,8 +8,7 @@ import statistics
 from collections import defaultdict
 from pathlib import Path
 
-from robotorchan.benchmarks import physical_assimilation as assimilation
-from robotorchan.benchmarks import physical_domain_adaptation as adaptation
+from robotorchan.benchmarks.physics import assimilation, domain_adaptation as adaptation
 
 
 def main():
