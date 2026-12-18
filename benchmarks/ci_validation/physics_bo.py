@@ -3,8 +3,8 @@ import json
 import math
 from pathlib import Path
 
-from robotorchan.benchmarks.physical_bo import METHODS, SCENARIOS
-from robotorchan.benchmarks.physical_bo_report import summarize_physical_bo
+from robotorchan.benchmarks.physics.bo import METHODS, SCENARIOS
+from robotorchan.benchmarks.physics.bo_report import summarize_physical_bo
 
 root = Path("physics-bo-output")
 rows = [json.loads(line) for line in (root / "trials.jsonl").read_text().splitlines()]

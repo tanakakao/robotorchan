@@ -2,7 +2,7 @@ import math
 
 import pytest
 
-from robotorchan.benchmarks.physical_assimilation import METHODS, run_assimilation_benchmark
+from robotorchan.benchmarks.physics.assimilation import METHODS, run_assimilation_benchmark
 
 
 @pytest.mark.parametrize("method", METHODS)

@@ -3,7 +3,7 @@ from itertools import pairwise
 
 import pytest
 
-from robotorchan.benchmarks.physical_bo import METHODS, run_physical_bo_benchmark
+from robotorchan.benchmarks.physics.bo import METHODS, run_physical_bo_benchmark
 
 
 @pytest.mark.parametrize("scenario", ["aligned", "biased", "opposite"])

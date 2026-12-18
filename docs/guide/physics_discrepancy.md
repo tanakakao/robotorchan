@@ -213,10 +213,10 @@ ColaBO の pending fantasies と制約付きパス最大化は未対応であり
 
 | 評価 | 実装 | 集計 |
 | --- | --- | --- |
-| 有限候補 BO | [physical_bo](../../src/robotorchan/benchmarks/physical_bo.py) | [report](../../src/robotorchan/benchmarks/physical_bo_report.py) |
+| 有限候補 BO | [physical_bo](../../src/robotorchan/benchmarks/physics/bo.py) | [report](../../src/robotorchan/benchmarks/physics/bo_report.py) |
 | 連続 ColaBO | [continuous_colabo](../../src/robotorchan/benchmarks/continuous_colabo.py) | [report](../../src/robotorchan/benchmarks/continuous_colabo_report.py) |
-| MFBO | [physical_mfbo](../../src/robotorchan/benchmarks/physical_mfbo.py) | [report](../../src/robotorchan/benchmarks/physical_mfbo_report.py) |
-| Dynamic BO | [physical_dynamic_bo](../../src/robotorchan/benchmarks/physical_dynamic_bo.py) | [report](../../src/robotorchan/benchmarks/physical_dynamic_bo_report.py) |
+| MFBO | [physical_mfbo](../../src/robotorchan/benchmarks/physics/mfbo.py) | [report](../../src/robotorchan/benchmarks/physics/mfbo_report.py) |
+| Dynamic BO | [physical_dynamic_bo](../../src/robotorchan/benchmarks/physics/dynamic_bo.py) | [report](../../src/robotorchan/benchmarks/physics/dynamic_bo_report.py) |
 
 [CI workflow](../../.github/workflows/ci.yml) は生データ、集計、実行コミット、
 依存ライブラリ情報を Artifact に保存する。上記4評価の合計185試行は

@@ -62,6 +62,12 @@ When an algorithm is derived from a paper, its implementation should document th
 - `robotorchan.workflow`: capability-aware problem declarations, model selection, and explainable model/acquisition recommendations.
 - `robotorchan.benchmarks`: reusable structural benchmark APIs; executable empirical benchmarks remain in the repository-level `benchmarks/` directory.
 
+Physics-informed benchmark implementations and paired reporting helpers live under
+`robotorchan.benchmarks.physics`. The package groups the existing reusable runners
+and their report commands; repository-level experiment orchestration and retained
+results remain outside the installable implementation package. The root benchmark
+public exports are unchanged.
+
 Additional top-level namespaces should only be introduced when a stable group of functionality exists.
 
 Documentation follows the same separation of concerns. `docs/models.md` is the model-selection entry point, `docs/theory/` explains statistical and optimization theory, model-specific documents record specialized contracts, and `examples/` demonstrates executable usage. Audit or phase-closeout documents must not replace the permanent user-facing model-selection or theory guides.

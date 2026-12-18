@@ -1,6 +1,6 @@
 import pytest
 
-from robotorchan.benchmarks.physical_bo_report import summarize_physical_bo
+from robotorchan.benchmarks.physics.bo_report import summarize_physical_bo
 
 
 def _row(method, seed, regret):

@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 from statistics import mean, stdev
 
-from robotorchan.benchmarks.physical_bo import METHODS, SCENARIOS, run_physical_bo_benchmark
+from robotorchan.benchmarks.physics.bo import METHODS, SCENARIOS, run_physical_bo_benchmark
 
 METRICS = ("simple_regret", "cumulative_regret", "seconds")
 

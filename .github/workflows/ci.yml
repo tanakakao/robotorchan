@@ -168,7 +168,7 @@ jobs:
           mkdir -p physics-bo-output
           git rev-parse HEAD > physics-bo-output/revision.txt
           python -m pip freeze > physics-bo-output/requirements.txt
-          python -m robotorchan.benchmarks.physical_bo_report --output physics-bo-output --seeds 0 1 2 3 4 --rounds 8 --num-candidates 41 --num-samples 128
+          python -m robotorchan.benchmarks.physics.bo_report --output physics-bo-output --seeds 0 1 2 3 4 --rounds 8 --num-candidates 41 --num-samples 128
       - name: Validate and display paired results
         run: |
           python benchmarks/ci_validation/physics_bo.py
@@ -179,7 +179,7 @@ jobs:
           OPENBLAS_NUM_THREADS: "1"
         run: |
           mkdir -p physics-bo-output/active-learning
-          python -m robotorchan.benchmarks.physical_al_report --output physics-bo-output/active-learning --seeds 0 1 2 3 4 --rounds 6 --num-candidates 21
+          python -m robotorchan.benchmarks.physics.al_report --output physics-bo-output/active-learning --seeds 0 1 2 3 4 --rounds 6 --num-candidates 21
           cat physics-bo-output/active-learning/summary.json
       - uses: actions/upload-artifact@v7
         if: always()
@@ -207,7 +207,7 @@ jobs:
           mkdir -p physics-dynamic-bo-output
           git rev-parse HEAD > physics-dynamic-bo-output/revision.txt
           python -m pip freeze > physics-dynamic-bo-output/requirements.txt
-          python -m robotorchan.benchmarks.physical_dynamic_bo_report --output physics-dynamic-bo-output --seeds 0 1 2 3 4 --delays 0 0.3 --rounds 8 --num-candidates 21
+          python -m robotorchan.benchmarks.physics.dynamic_bo_report --output physics-dynamic-bo-output --seeds 0 1 2 3 4 --delays 0 0.3 --rounds 8 --num-candidates 21
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -234,7 +234,7 @@ jobs:
           mkdir -p physics-mfbo-output
           git rev-parse HEAD > physics-mfbo-output/revision.txt
           python -m pip freeze > physics-mfbo-output/requirements.txt
-          python -m robotorchan.benchmarks.physical_mfbo_report --output physics-mfbo-output --seeds 0 1 2 3 4 --budget 10 --grid-size 9 --fantasies 4
+          python -m robotorchan.benchmarks.physics.mfbo_report --output physics-mfbo-output --seeds 0 1 2 3 4 --budget 10 --grid-size 9 --fantasies 4
       - uses: actions/upload-artifact@v7
         if: always()
         with:

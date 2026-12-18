@@ -6,13 +6,13 @@ import json
 import math
 from pathlib import Path
 
-from robotorchan.benchmarks.physical_al import (
+from robotorchan.benchmarks.physics.al import (
     METHODS,
     SCENARIOS,
     run_decoupled_physical_al_benchmark,
     run_physical_al_benchmark,
 )
-from robotorchan.benchmarks.physical_bo_report import summarize_physical_bo
+from robotorchan.benchmarks.physics.bo_report import summarize_physical_bo
 
 METRICS = ("target_error", "uncertainty", "prediction_rmse", "seconds")
 PAIRED_FIELDS = ("initial_indices", "rounds", "num_candidates", "noise_std")
