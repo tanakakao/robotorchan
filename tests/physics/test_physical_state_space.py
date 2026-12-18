@@ -59,3 +59,42 @@ def test_multichannel_initial_uncertainty_and_gradients():
         system.joint_moments(times, times.new_ones(2), -eye)
     with pytest.raises(ValueError, match="increasing"):
         system.joint_moments(times.flip(0), times.new_ones(2), eye)
+
+
+@pytest.mark.parametrize("dtype", [torch.float32, torch.float64])
+@pytest.mark.parametrize("duration", [0.0, 1e-7, 0.1, 1.0, 100.0])
+def test_stationary_and_physical_discretization_against_ou(dtype, duration):
+    ell = torch.tensor(0.7, dtype=dtype, requires_grad=True)
+    variance = ell.new_tensor(1.2, requires_grad=True)
+    dt = ell.new_tensor(duration)
+    stationary = matern_state_space(ell, variance, nu=0.5)
+    physical = PhysicalLinearDynamics(stationary.F, stationary.diffusion, stationary.H)
+    expected_a = (-dt / ell).exp().reshape(1, 1)
+    expected_q = (-variance * torch.expm1(-2 * dt / ell)).reshape(1, 1)
+    for system in (stationary, physical):
+        a, q = system.discretize(dt)
+        torch.testing.assert_close(a, expected_a, rtol=2e-5, atol=1e-7)
+        torch.testing.assert_close(q, expected_q, rtol=2e-5, atol=1e-12)
+        assert torch.equal(q, q.T)
+        assert q.item() >= 0
+        gradients = torch.autograd.grad(a.sum() + q.sum(), (ell, variance), retain_graph=True)
+        reference = torch.autograd.grad(
+            expected_a.sum() + expected_q.sum(), (ell, variance), retain_graph=True
+        )
+        for actual, expected in zip(gradients, reference, strict=True):
+            torch.testing.assert_close(actual, expected, rtol=2e-4, atol=2e-6)
+
+
+def test_physical_discretization_preserves_nonstationary_growth():
+    dt = torch.tensor(2.0, dtype=torch.double)
+    rate = dt.new_tensor(0.4, requires_grad=True)
+    diffusion = dt.new_tensor([[0.3]])
+    system = PhysicalLinearDynamics(rate.reshape(1, 1), diffusion, dt.new_ones((1, 1)))
+    a, q = system.discretize(dt)
+    expected_a = (rate * dt).exp().reshape(1, 1)
+    expected_q = diffusion * torch.expm1(2 * rate * dt) / (2 * rate)
+    torch.testing.assert_close(a, expected_a)
+    torch.testing.assert_close(q, expected_q)
+    actual = torch.autograd.grad(a.sum() + q.sum(), rate)[0]
+    expected = torch.autograd.grad(expected_a.sum() + expected_q.sum(), rate)[0]
+    torch.testing.assert_close(actual, expected)
