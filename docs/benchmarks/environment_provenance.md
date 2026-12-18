@@ -25,9 +25,9 @@ save_empirical_environment(Path("benchmark_outputs") / "environment.json", confi
 `verify_random_baseline_reproducibility` は CPU Random の反復軌跡と JSON 往復を確認します。基準法を検証済みとする前に、次の回帰・manifest テストを実行してください。
 
 ```bash
-pytest -q tests/benchmarks/test_empirical_phase2_reproducibility.py tests/benchmarks/test_empirical_environment.py
-ruff check src/robotorchan/benchmarks/empirical/environment.py tests/benchmarks/test_empirical_environment.py
-ruff format --check src/robotorchan/benchmarks/empirical/environment.py tests/benchmarks/test_empirical_environment.py
+pytest -q tests/benchmarks/comparative/test_empirical_phase2_reproducibility.py tests/benchmarks/empirical/test_empirical_environment.py
+ruff check src/robotorchan/benchmarks/empirical/environment.py tests/benchmarks/empirical/test_empirical_environment.py
+ruff format --check src/robotorchan/benchmarks/empirical/environment.py tests/benchmarks/empirical/test_empirical_environment.py
 ```
 
 
