@@ -81,6 +81,8 @@ Preference BO のモデル入口は [モデルガイド](models/README.md)、
 - [Architecture](../docs-internal/architecture/architecture.md)
 - [Acquisition architecture](../docs-internal/architecture/acquisition-architecture.md)
 - [Model design guidelines](../docs-internal/contracts/model_design_guidelines.md)
+- [Unified search space design](../docs-internal/contracts/unified-search-space-design.md)
+- [Unified Factory design](../docs-internal/contracts/unified_factory_design.md)
 - [Training API](development/training_api.md)
 - [Executable Notebook Documentation](../docs-internal/maintenance/notebook-executable-documentation.md)
 - [Notebook executable-documentation architecture](../docs-internal/architecture/notebook-executable-documentation-architecture.md)
