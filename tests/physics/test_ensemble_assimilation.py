@@ -59,3 +59,32 @@ def test_unscented_quadratic_prediction_moments():
     )
     torch.testing.assert_close(result.filtered_mean[-1], times.new_ones(1))
     torch.testing.assert_close(result.filtered_covariance[-1], times.new_full((1, 1), 2.0))
+
+
+@pytest.mark.parametrize("method", [extended_kalman_filter, ensemble_assimilation])
+@pytest.mark.parametrize(
+    "invalid", ["initial_dtype", "initial_nan", "process_shape", "process_inf"]
+)
+def test_assimilation_rejects_misaligned_or_nonfinite_tensors(method, invalid):
+    times = torch.tensor([0.0, 1.0], dtype=torch.double)
+    mean = times.new_zeros(1)
+    process = times.new_zeros((1, 1))
+    if invalid == "initial_dtype":
+        mean = mean.float()
+    elif invalid == "initial_nan":
+        mean = times.new_full((1,), float("nan"))
+    elif invalid == "process_shape":
+        process = times.new_zeros((2, 2))
+    else:
+        process = times.new_full((1, 1), float("inf"))
+    with pytest.raises(ValueError, match="Expected finite aligned tensor"):
+        method(
+            times,
+            times.new_zeros((2, 1)),
+            mean,
+            times.new_ones((1, 1)),
+            transition=lambda x, t0, t1: x,
+            observation=lambda x, t: x,
+            process_covariance=lambda x, t0, t1: process,
+            observation_covariance=times.new_ones((1, 1)),
+        )

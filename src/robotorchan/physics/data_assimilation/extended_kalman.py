@@ -5,6 +5,7 @@ from collections.abc import Callable
 import torch
 from torch import Tensor
 
+from robotorchan.physics.data_assimilation._validation import check_aligned_tensor
 from robotorchan.temporal.kalman import KalmanResult
 
 
@@ -44,17 +45,8 @@ def extended_kalman_filter(
         raise ValueError("Expected increasing times, vector states and observation rows.")
     d, m = initial_mean.numel(), observations.shape[1]
 
-    def aligned(value: Tensor, shape: tuple[int, ...]) -> None:
-        if (
-            value.shape != shape
-            or value.dtype != times.dtype
-            or value.device != times.device
-            or not torch.isfinite(value).all()
-        ):
-            raise ValueError("Expected finite aligned tensor.")
-
     def covariance(value: Tensor, dim: int, *, positive: bool = False) -> None:
-        aligned(value, (dim, dim))
+        check_aligned_tensor(value, (dim, dim), times)
         if not torch.allclose(value, value.T):
             raise ValueError("Covariance must be symmetric.")
         if positive:
@@ -64,7 +56,7 @@ def extended_kalman_filter(
             if (torch.linalg.eigvalsh(value) < -100 * torch.finfo(value.dtype).eps * scale).any():
                 raise ValueError("Covariance must be positive semidefinite.")
 
-    aligned(initial_mean, (d,))
+    check_aligned_tensor(initial_mean, (d,), times)
     covariance(initial_covariance, d)
     covariance(observation_covariance, m, positive=True)
     if (
@@ -85,8 +77,8 @@ def extended_kalman_filter(
             Q = process_covariance(mean, previous, time)
             covariance(Q, d)
             mean = transition(mean, previous, time)
-            aligned(mean, (d,))
-            aligned(A, (d, d))
+            check_aligned_tensor(mean, (d,), times)
+            check_aligned_tensor(A, (d, d), times)
             cov = A @ cov @ A.T + Q
             cov = (cov + cov.T) / 2
         pm.append(mean)
@@ -96,8 +88,8 @@ def extended_kalman_filter(
         if mask.any():
             prediction = observation(mean, time)
             H = torch.func.jacrev(observation, argnums=0)(mean, time)
-            aligned(prediction, (m,))
-            aligned(H, (m, d))
+            check_aligned_tensor(prediction, (m,), times)
+            check_aligned_tensor(H, (m, d), times)
             H = H[mask]
             R = observation_covariance[mask][:, mask]
             residual = observations[i, mask] - prediction[mask]
