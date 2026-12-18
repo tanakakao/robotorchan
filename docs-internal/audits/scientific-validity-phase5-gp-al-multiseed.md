@@ -6,7 +6,7 @@ This runner extends the existing single-seed closed-loop smoke example. It
 Run a cheap manual check first:
 
 ```bash
-python examples/benchmarks/binary_gp_active_learning_multiseed.py \
+python benchmarks/classification/binary_gp_active_learning_multiseed.py \
   --output artifacts/gp-al-smoke --git-sha <exact-main-sha> \
   --seeds 1 --budget 1 --epochs 2
 ```

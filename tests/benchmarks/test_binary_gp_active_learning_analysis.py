@@ -11,8 +11,8 @@ import pytest
 
 
 def test_gp_al_paired_analysis(tmp_path, monkeypatch):
-    examples = Path(__file__).resolve().parents[2] / "examples" / "benchmarks"
-    monkeypatch.syspath_prepend(str(examples))
+    benchmark_dir = Path(__file__).resolve().parents[2] / "benchmarks" / "classification"
+    monkeypatch.syspath_prepend(str(benchmark_dir))
     analyzer = importlib.import_module("binary_gp_active_learning_analyze")
     manifest = {
         "status": "complete",
