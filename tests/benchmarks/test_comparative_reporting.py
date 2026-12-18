@@ -3,10 +3,10 @@
 import pytest
 import torch
 
-from robotorchan.benchmarks.comparative_reporting import (
+from robotorchan.benchmarks.comparative.reporting import (
     report_single_objective,
 )
-from robotorchan.benchmarks.comparative_single_objective import SingleObjectiveComparison
+from robotorchan.benchmarks.comparative.single_objective import SingleObjectiveComparison
 
 
 def _comparison(mean: torch.Tensor, error: torch.Tensor) -> SingleObjectiveComparison:

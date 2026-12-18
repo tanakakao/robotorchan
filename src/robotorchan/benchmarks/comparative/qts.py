@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from robotorchan.benchmarks.comparative_matrix import ComparativeExperimentCell
+from robotorchan.benchmarks.comparative.matrix import ComparativeExperimentCell
 from robotorchan.benchmarks.registry import BenchmarkProblemRegistry
 from robotorchan.benchmarks.runner import BenchmarkTrajectory, run_benchmark
 from robotorchan.benchmarks.standard_problems import register_standard_problems

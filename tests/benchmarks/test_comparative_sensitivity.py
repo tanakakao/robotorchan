@@ -3,7 +3,7 @@
 import pytest
 import torch
 
-from robotorchan.benchmarks.comparative_sensitivity import (
+from robotorchan.benchmarks.comparative.sensitivity import (
     sensitivity_configs,
     summarize_sensitivity,
 )

@@ -8,11 +8,11 @@ from dataclasses import dataclass
 import torch
 from torch import Tensor
 
-from robotorchan.benchmarks.comparative_continuous_constraints import ContinuousConstraintResult
-from robotorchan.benchmarks.comparative_strength_conductivity_pass import (
+from robotorchan.benchmarks.comparative.continuous_constraints import ContinuousConstraintResult
+from robotorchan.benchmarks.comparative.strength_conductivity_pass import (
     StrengthConductivityPassResult,
 )
-from robotorchan.benchmarks.comparative_strength_pass import StrengthPassResult
+from robotorchan.benchmarks.comparative.strength_pass import StrengthPassResult
 
 ConstrainedResult = ContinuousConstraintResult | StrengthPassResult | StrengthConductivityPassResult
 

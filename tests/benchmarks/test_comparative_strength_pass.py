@@ -3,8 +3,8 @@
 import pytest
 import torch
 
-from robotorchan.benchmarks.comparative_matrix import ComparativeExperimentCell
-from robotorchan.benchmarks.comparative_strength_pass import run_strength_pass
+from robotorchan.benchmarks.comparative.matrix import ComparativeExperimentCell
+from robotorchan.benchmarks.comparative.strength_pass import run_strength_pass
 from robotorchan.benchmarks.config import BenchmarkExperimentConfig
 from robotorchan.benchmarks.regression_binary_problems import strength_pass_labels
 from robotorchan.benchmarks.runner import random_candidates

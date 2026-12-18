@@ -3,7 +3,7 @@
 This is a static, conservative eligibility decision for the first measured
 empirical cycle. It is not a successful runtime test or performance result.
 Use the executable tier validator in
-`src/robotorchan/benchmarks/comparative_matrix.py` for configuration
+`src/robotorchan/benchmarks/comparative/matrix.py` for configuration
 eligibility and the execution checklist in
 `comparative-experiment-matrix.md` for runtime acceptance.
 

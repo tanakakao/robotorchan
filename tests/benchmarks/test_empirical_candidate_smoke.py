@@ -6,11 +6,11 @@ import pytest
 import torch
 
 from robotorchan.benchmarks.candidate_view import CandidateProblemView
-from robotorchan.benchmarks.comparative_matrix import ComparativeExperimentCell
-from robotorchan.benchmarks.comparative_qehvi import run_comparative_qehvi
-from robotorchan.benchmarks.comparative_qei import run_comparative_qei
-from robotorchan.benchmarks.comparative_qnehvi import run_comparative_qnehvi
-from robotorchan.benchmarks.comparative_qnei import run_comparative_qnei
+from robotorchan.benchmarks.comparative.matrix import ComparativeExperimentCell
+from robotorchan.benchmarks.comparative.qehvi import run_comparative_qehvi
+from robotorchan.benchmarks.comparative.qei import run_comparative_qei
+from robotorchan.benchmarks.comparative.qnehvi import run_comparative_qnehvi
+from robotorchan.benchmarks.comparative.qnei import run_comparative_qnei
 from robotorchan.benchmarks.config import BenchmarkExperimentConfig
 from robotorchan.benchmarks.multiobjective_problems import branin_currin
 from robotorchan.benchmarks.standard_problems import branin
@@ -19,10 +19,10 @@ from robotorchan.benchmarks.standard_problems import branin
 @pytest.mark.parametrize(
     ("problem", "strategy", "runner", "backend"),
     [
-        ("branin", "qEI", run_comparative_qei, "comparative_qei"),
-        ("branin", "qNEI", run_comparative_qnei, "comparative_qnei"),
-        ("branin_currin", "qEHVI", run_comparative_qehvi, "comparative_qehvi"),
-        ("branin_currin", "qNEHVI", run_comparative_qnehvi, "comparative_qnehvi"),
+        ("branin", "qEI", run_comparative_qei, "qei"),
+        ("branin", "qNEI", run_comparative_qnei, "qnei"),
+        ("branin_currin", "qEHVI", run_comparative_qehvi, "qehvi"),
+        ("branin_currin", "qNEHVI", run_comparative_qnehvi, "qnehvi"),
     ],
 )
 def test_comparative_callback_receives_only_public_problem_view(
@@ -53,7 +53,7 @@ def test_comparative_callback_receives_only_public_problem_view(
         return (view.bounds[0] + view.bounds[1]).to(X).expand(q, -1) / 2
 
     target = "botorch_gp_candidates" if strategy in ("qEI", "qNEI") else "botorch_qehvi_candidates"
-    with patch(f"robotorchan.benchmarks.{backend}.{target}", side_effect=candidate):
+    with patch(f"robotorchan.benchmarks.comparative.{backend}.{target}", side_effect=candidate):
         trajectories = runner(cell, num_restarts=1, raw_samples=4)
     assert calls == [1, 1, 1, 1]
     assert trajectories[0].evaluation_count == 4

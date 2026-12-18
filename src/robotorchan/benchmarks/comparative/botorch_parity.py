@@ -8,8 +8,8 @@ import torch
 from torch import Tensor
 
 from robotorchan.benchmarks.botorch_strategy import botorch_gp_candidates
-from robotorchan.benchmarks.comparative_qei import make_comparative_qei_strategy
-from robotorchan.benchmarks.comparative_qnei import make_comparative_qnei_strategy
+from robotorchan.benchmarks.comparative.qei import make_comparative_qei_strategy
+from robotorchan.benchmarks.comparative.qnei import make_comparative_qnei_strategy
 from robotorchan.benchmarks.problem import BenchmarkProblem
 
 

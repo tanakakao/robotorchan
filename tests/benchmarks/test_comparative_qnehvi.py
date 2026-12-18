@@ -4,8 +4,8 @@ import pytest
 import torch
 
 from robotorchan.benchmarks.botorch_multiobjective_strategy import botorch_qehvi_candidates
-from robotorchan.benchmarks.comparative_matrix import ComparativeExperimentCell
-from robotorchan.benchmarks.comparative_qnehvi import (
+from robotorchan.benchmarks.comparative.matrix import ComparativeExperimentCell
+from robotorchan.benchmarks.comparative.qnehvi import (
     make_comparative_qnehvi_strategy,
     run_comparative_qnehvi,
 )

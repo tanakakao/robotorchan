@@ -7,7 +7,7 @@ from dataclasses import dataclass
 import torch
 from torch import Tensor
 
-from robotorchan.benchmarks.comparative_baselines import sobol_candidates
+from robotorchan.benchmarks.comparative.baselines import sobol_candidates
 from robotorchan.benchmarks.config import BenchmarkExperimentConfig
 from robotorchan.benchmarks.constrained_problems import register_constrained_problems
 from robotorchan.benchmarks.metrics import cumulative_feasibility_rate, simple_regret_curve

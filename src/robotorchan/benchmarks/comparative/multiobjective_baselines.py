@@ -7,8 +7,8 @@ from dataclasses import dataclass
 import torch
 from torch import Tensor
 
-from robotorchan.benchmarks.comparative_baselines import run_comparative_baseline
-from robotorchan.benchmarks.comparative_matrix import ComparativeExperimentCell
+from robotorchan.benchmarks.comparative.baselines import run_comparative_baseline
+from robotorchan.benchmarks.comparative.matrix import ComparativeExperimentCell
 from robotorchan.benchmarks.metrics import hypervolume_curve
 from robotorchan.benchmarks.multiobjective_problems import branin_currin
 from robotorchan.benchmarks.runner import BenchmarkTrajectory

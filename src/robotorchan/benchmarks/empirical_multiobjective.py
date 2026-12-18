@@ -12,10 +12,10 @@ import botorch
 import gpytorch
 import torch
 
-from robotorchan.benchmarks.comparative_baselines import run_comparative_baseline
-from robotorchan.benchmarks.comparative_matrix import ComparativeExperimentCell
-from robotorchan.benchmarks.comparative_qehvi import run_comparative_qehvi
-from robotorchan.benchmarks.comparative_qnehvi import run_comparative_qnehvi
+from robotorchan.benchmarks.comparative.baselines import run_comparative_baseline
+from robotorchan.benchmarks.comparative.matrix import ComparativeExperimentCell
+from robotorchan.benchmarks.comparative.qehvi import run_comparative_qehvi
+from robotorchan.benchmarks.comparative.qnehvi import run_comparative_qnehvi
 from robotorchan.benchmarks.config import BenchmarkExperimentConfig
 from robotorchan.benchmarks.initial_pairing import validate_initial_pairing
 from robotorchan.benchmarks.multiobjective_problems import branin_currin

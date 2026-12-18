@@ -5,7 +5,7 @@ from dataclasses import replace
 import pytest
 import torch
 
-from robotorchan.benchmarks.comparative_efficiency import summarize_efficiency
+from robotorchan.benchmarks.comparative.efficiency import summarize_efficiency
 from robotorchan.benchmarks.config import BenchmarkExperimentConfig
 from robotorchan.benchmarks.registry import BenchmarkProblemRegistry
 from robotorchan.benchmarks.runner import random_candidates, run_benchmark

@@ -8,7 +8,7 @@ import torch
 from torch import Tensor
 
 from robotorchan.benchmarks.botorch_strategy import botorch_gp_candidates
-from robotorchan.benchmarks.comparative_matrix import ComparativeExperimentCell
+from robotorchan.benchmarks.comparative.matrix import ComparativeExperimentCell
 from robotorchan.benchmarks.problem import BenchmarkProblem
 from robotorchan.benchmarks.registry import BenchmarkProblemRegistry
 from robotorchan.benchmarks.runner import BenchmarkTrajectory, run_benchmark

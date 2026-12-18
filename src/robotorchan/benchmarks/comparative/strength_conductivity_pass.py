@@ -7,9 +7,9 @@ from dataclasses import dataclass
 import torch
 from torch import Tensor
 
-from robotorchan.benchmarks.comparative_baselines import sobol_candidates
-from robotorchan.benchmarks.comparative_matrix import ComparativeExperimentCell
-from robotorchan.benchmarks.comparative_strength_pass import (
+from robotorchan.benchmarks.comparative.baselines import sobol_candidates
+from robotorchan.benchmarks.comparative.matrix import ComparativeExperimentCell
+from robotorchan.benchmarks.comparative.strength_pass import (
     BinaryCandidateGenerator,
     CandidateProblemView,
 )

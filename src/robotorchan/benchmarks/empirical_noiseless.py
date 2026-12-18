@@ -12,14 +12,14 @@ import botorch
 import gpytorch
 import torch
 
-from robotorchan.benchmarks.comparative_baselines import run_comparative_baseline
-from robotorchan.benchmarks.comparative_matrix import ComparativeExperimentCell
-from robotorchan.benchmarks.comparative_qei import run_comparative_qei
-from robotorchan.benchmarks.comparative_qlogei import run_comparative_qlogei
-from robotorchan.benchmarks.comparative_qlognei import run_comparative_qlognei
-from robotorchan.benchmarks.comparative_qnei import run_comparative_qnei
-from robotorchan.benchmarks.comparative_qts import run_comparative_qts
-from robotorchan.benchmarks.comparative_qucb_qpi import run_comparative_qucb_qpi
+from robotorchan.benchmarks.comparative.baselines import run_comparative_baseline
+from robotorchan.benchmarks.comparative.matrix import ComparativeExperimentCell
+from robotorchan.benchmarks.comparative.qei import run_comparative_qei
+from robotorchan.benchmarks.comparative.qlogei import run_comparative_qlogei
+from robotorchan.benchmarks.comparative.qlognei import run_comparative_qlognei
+from robotorchan.benchmarks.comparative.qnei import run_comparative_qnei
+from robotorchan.benchmarks.comparative.qts import run_comparative_qts
+from robotorchan.benchmarks.comparative.qucb_qpi import run_comparative_qucb_qpi
 from robotorchan.benchmarks.config import BenchmarkExperimentConfig
 from robotorchan.benchmarks.initial_pairing import validate_initial_pairing
 from robotorchan.benchmarks.persistence import save_trajectory

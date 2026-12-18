@@ -11,10 +11,10 @@ import botorch
 import gpytorch
 import torch
 
-from robotorchan.benchmarks.comparative_baselines import sobol_candidates
-from robotorchan.benchmarks.comparative_matrix import ComparativeExperimentCell
-from robotorchan.benchmarks.comparative_qei import make_comparative_qei_strategy
-from robotorchan.benchmarks.comparative_qnei import make_comparative_qnei_strategy
+from robotorchan.benchmarks.comparative.baselines import sobol_candidates
+from robotorchan.benchmarks.comparative.matrix import ComparativeExperimentCell
+from robotorchan.benchmarks.comparative.qei import make_comparative_qei_strategy
+from robotorchan.benchmarks.comparative.qnei import make_comparative_qnei_strategy
 from robotorchan.benchmarks.config import BenchmarkExperimentConfig
 from robotorchan.benchmarks.initial_pairing import validate_initial_pairing
 from robotorchan.benchmarks.observation_noise import SeededObservationNoise

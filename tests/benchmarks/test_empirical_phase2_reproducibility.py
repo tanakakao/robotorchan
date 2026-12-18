@@ -5,7 +5,7 @@ from __future__ import annotations
 import torch
 
 from robotorchan.benchmarks import BenchmarkExperimentConfig
-from robotorchan.benchmarks.comparative_reproducibility import (
+from robotorchan.benchmarks.comparative.reproducibility import (
     verify_random_baseline_reproducibility,
 )
 

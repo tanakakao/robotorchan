@@ -3,7 +3,7 @@
 import pytest
 import torch
 
-from robotorchan.benchmarks.comparative_matrix import ComparativeExperimentCell
+from robotorchan.benchmarks.comparative.matrix import ComparativeExperimentCell
 from robotorchan.benchmarks.config import BenchmarkExperimentConfig
 from robotorchan.benchmarks.empirical_constrained_baselines import constrained_baseline_metrics
 from robotorchan.benchmarks.runner import BenchmarkTrajectory
