@@ -1,6 +1,11 @@
-"""Shared target-data validation for transfer proposal helpers."""
+"""Shared validation and native BoTorch search for transfer proposals."""
+
+from collections.abc import Callable
 
 import torch
+from botorch.acquisition.acquisition import AcquisitionFunction
+from botorch.models.model import Model
+from botorch.optim import optimize_acqf, optimize_acqf_mixed
 from torch import Tensor
 
 
@@ -39,3 +44,71 @@ def validate_target_proposal(
     if any(type(count) is not int or count < 1 for count in (raw_samples, num_restarts)):
         raise ValueError("raw_samples and num_restarts must be positive")
     return n
+
+
+def optimize_transfer_acquisition(
+    acquisition: AcquisitionFunction,
+    bounds: Tensor,
+    *,
+    q: int,
+    raw_samples: int,
+    num_restarts: int,
+    fixed_features_list: list[dict[int, float]] | None,
+) -> Tensor:
+    """Dispatch to native continuous or mixed BoTorch optimization."""
+    if fixed_features_list is None:
+        candidate, _ = optimize_acqf(
+            acquisition,
+            bounds=bounds,
+            q=q,
+            num_restarts=num_restarts,
+            raw_samples=raw_samples,
+        )
+    else:
+        candidate, _ = optimize_acqf_mixed(
+            acquisition,
+            bounds=bounds,
+            q=q,
+            num_restarts=num_restarts,
+            raw_samples=raw_samples,
+            fixed_features_list=fixed_features_list,
+        )
+    return candidate
+
+
+def greedy_transfer_candidates(
+    target_model: Model,
+    incumbent: float,
+    make_acquisition: Callable[[Model, float], AcquisitionFunction],
+    bounds: Tensor,
+    *,
+    maximize: bool,
+    q: int,
+    raw_samples: int,
+    num_restarts: int,
+    seed: int,
+    fixed_features_list: list[dict[int, float]] | None,
+) -> Tensor:
+    """Greedily propose points with fixed weights and posterior-mean fantasies."""
+    candidates = []
+    with torch.random.fork_rng(devices=[]):
+        torch.manual_seed(seed)
+        for _ in range(q):
+            acquisition = make_acquisition(target_model, incumbent)
+            candidate = optimize_transfer_acquisition(
+                acquisition,
+                bounds,
+                q=1,
+                raw_samples=raw_samples,
+                num_restarts=num_restarts,
+                fixed_features_list=fixed_features_list,
+            )
+            candidates.append(candidate.detach())
+            if len(candidates) == q:
+                break
+            with torch.no_grad():
+                fantasy = target_model.posterior(candidate).mean.detach()
+            target_model = target_model.condition_on_observations(X=candidate, Y=fantasy)
+            fantasy_value = fantasy.item()
+            incumbent = max(incumbent, fantasy_value) if maximize else min(incumbent, fantasy_value)
+    return torch.cat(candidates, dim=0)
