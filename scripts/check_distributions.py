@@ -113,7 +113,7 @@ def main() -> None:
             assert wheel.read(name) == (checkout / name).read_bytes(), name
         for name in ("README.md", "LICENSE", "pyproject.toml"):
             assert f"{source_root}/{name}" in source_names
-        print(f"Verified {len(packaged)} matching Python/typing files in checkout and both archives.")
+        print(f"Verified {len(packaged)} Python/typing files across checkout and both archives.")
 
     for path in (wheel_path, sdist_path):
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
