@@ -1,7 +1,7 @@
 # Comparative benchmark reference and metric validation
 
 The reference cases in
-`tests/benchmarks/test_comparative_reference_metrics.py` provide
+`tests/benchmarks/comparative/test_comparative_reference_metrics.py` provide
 independent arithmetic checks for minimization/maximization regret,
 truth-versus-observation separation, feasible regret, two-dimensional
 hypervolume, and evaluation-order metric curves.
@@ -55,6 +55,6 @@ metrics are recorded after each member of a completed batch.
 
 ## Verification
 
-Run `pytest -q tests/benchmarks/test_comparative_reference_metrics.py`.
+Run `pytest -q tests/benchmarks/comparative/test_comparative_reference_metrics.py`.
 The tests assert exact reference cases but do not constitute
 multi-seed optimization performance evidence.

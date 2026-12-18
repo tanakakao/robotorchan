@@ -9,7 +9,7 @@ The [all-strategy BO trajectory audit](scientific-validity-phase5-all-strategy-p
 - `src/robotorchan/benchmarks/active_learning_problems.py` defines deterministic `circle_boundary` and `wave_boundary`, canonical binary labels, classification accuracy, and Brier score. Their dummy BO objective is not an AL performance measure.
 - `src/robotorchan/benchmarks/empirical/active_learning.py` implements `run_active_learning_baselines(destination, boundary, git_sha)`. It records 10 paired seeds, 20 initial points, 50 additional labels, a 1024-point fixed Sobol reference set, and full accuracy/Brier learning curves for Random and Sobol.
 - Its predictor is `kernel_label_probabilities`, a **fixed-bandwidth kernel smoother, not a GP classifier**. Both candidate policies are pre-generated and **do not adapt to labels**.
-- `tests/benchmarks/test_empirical_active_learning.py` validates basic predictor/metric behavior; the existence of tests is not evidence of multi-seed model superiority.
+- `tests/benchmarks/empirical/test_empirical_active_learning.py` validates basic predictor/metric behavior; the existence of tests is not evidence of multi-seed model superiority.
 - `docs/benchmarks/active_learning.md` explicitly distinguishes the problem definitions and smoke baseline from a genuine acquisition-driven AL runner.
 
 ## Eligibility matrix
