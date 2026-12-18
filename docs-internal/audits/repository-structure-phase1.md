@@ -237,3 +237,57 @@ No new dependency, package, public class or API is introduced. Regression
 coverage compares both paths with analytic scalar Ornstein–Uhlenbeck
 moments, including zero, tiny and long intervals in float32 and float64,
 and checks gradients and unstable nonstationary dynamics. CI is pending.
+
+## Phase 3 scoped implementation checkpoint (2026-12-18 JST)
+
+At main `dcb57ef5d22eaa463656ee97ba7357cb515601e8`, the merged Phase 2
+classification, physics, safety and acquisition groups were confirmed in
+the tree. PR #2170 had been merged into its feature-branch base rather
+than main; [#2174](https://github.com/tanakakao/robotorchan/pull/2174)
+replays its previously validated forecasting changes onto main.
+
+The Phase 3 implementation scope is complete, subject to integration:
+
+| PR | Shared implementation | Retained distinct contracts |
+| --- | --- | --- |
+| [#2173](https://github.com/tanakakao/robotorchan/pull/2173) | Van Loan block exponential | Stationary GP versus general physical dynamics |
+| [#2175](https://github.com/tanakakao/robotorchan/pull/2175) | Assimilation tensor checks | EKF, ensemble and variational covariance contracts |
+| [#2176](https://github.com/tanakakao/robotorchan/pull/2176) | Robust utility aggregation and safe candidate pools | Scenario transforms, safety scoring, seeded draw precision |
+| [#2177](https://github.com/tanakakao/robotorchan/pull/2177) | Native transfer optimizer dispatch and greedy fantasies | TAF acquisition, RGPE ranking, joint acquisition construction |
+
+All five PRs (#2173–#2177) had individually passed CI and documentation
+checks before this documentation update. Their changed-file sets are
+pairwise disjoint (37 reported changed files, with renames counted once).
+All were open and individually mergeable at the checkpoint. This does
+not establish integrated runtime behavior.
+
+### Deliberately retained implementations
+
+- Physical state-space and extended Kalman validation share a short
+  symmetry/PSD predicate with the same scale-relative tolerance. Retain
+  it for now rather than create a new cross-component numerical layer
+  or couple the two algorithms solely for this predicate.
+- Ensemble covariance square roots, constrained Gaussian covariance repair,
+  Laplace precision checks, and joint posterior entropy have different
+  definiteness, tolerance, factorization or batch contracts. They are
+  not interchangeable merely because they use eigenvalues or Cholesky.
+- Actual-observation GP conditioning, physical residual predict-then-update,
+  replay SVGP training, raw-space reduced GP adapters and transfer
+  posterior-mean fantasies have different inputs, provenance or update
+  semantics. Preserve native BoTorch conditioning and the existing owners;
+  only the identical TAF/RGPE proposal loop was consolidated.
+- Do not add a parallel Factory, Study, optimizer backend, common numerical
+  package, or forwarding API merely to reduce the number of similar lines.
+
+### Integration gate and next phase
+
+Reuse the existing static import-boundary tests, public namespace contracts,
+repository layout contracts, numerical regressions, notebook checks,
+and packaging CI. The static graph excludes aggregator bodies and cannot
+prove runtime dynamic imports; retain runtime factory and import checks.
+No extra test framework is warranted. The five PRs must be merged into
+main and the resulting main CI must pass before Phase 2 and Phase 3
+are fully accepted. The documentation update also requires its own CI.
+No full-source semantic duplicate scan or local full-runtime suite is
+claimed. Phase 4 owns benchmark grouping and reusable-versus-experiment
+boundaries; it is not part of this closeout.
