@@ -33,7 +33,7 @@ jobs:
             gp-al-epochs-8 gp-al-epochs-32 | tee gp-al-epoch-comparison.jsonl
       - name: Upload raw cohorts and comparison even on failure
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: gp-al-epoch-sensitivity-${{ github.run_id }}
           path: |
