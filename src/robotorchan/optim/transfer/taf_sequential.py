@@ -100,6 +100,7 @@ def propose_taf_candidate(
                 fixed_features_list=fixed_features_list,
             )
         return candidate.detach()
+
     def make_acquisition(model: Model, best_f: float) -> AcquisitionFunction:
         return TransferAcquisitionFunction(
             source_models, model, weights, best_f=best_f, maximize=maximize
