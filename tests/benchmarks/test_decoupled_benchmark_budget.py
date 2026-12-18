@@ -2,7 +2,7 @@ import pytest
 import torch
 from botorch.utils.multi_objective.hypervolume import Hypervolume
 
-from robotorchan.benchmarks.decoupled import _finite_pair_hypervolume, run_decoupled_benchmark
+from robotorchan.benchmarks.decoupled.core import _finite_pair_hypervolume, run_decoupled_benchmark
 from robotorchan.benchmarks.multiobjective_problems import branin_currin
 
 

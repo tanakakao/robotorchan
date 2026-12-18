@@ -1,6 +1,6 @@
 import pytest
 
-from robotorchan.benchmarks.decoupled_materials import run_materials_decoupled_benchmark
+from robotorchan.benchmarks.decoupled.materials import run_materials_decoupled_benchmark
 
 
 @pytest.mark.parametrize("decoupled", [False, True])

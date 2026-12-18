@@ -1,7 +1,7 @@
 import pytest
 import torch
 
-from robotorchan.benchmarks.decoupled_reporting import align_cost_curves, summarize_cost_curves
+from robotorchan.benchmarks.decoupled.reporting import align_cost_curves, summarize_cost_curves
 
 
 def test_cost_alignment_and_paired_bootstrap():

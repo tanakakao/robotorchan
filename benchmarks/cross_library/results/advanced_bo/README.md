@@ -441,7 +441,7 @@ includes initialization, and near-optimal means regret at most 0.01.
 
 ## Decoupled BO with asymmetric output costs
 
-The [decoupled benchmark](../../../../src/robotorchan/benchmarks/decoupled.py)
+The [decoupled benchmark](../../../../src/robotorchan/benchmarks/decoupled/core.py)
 uses Branin–Currin with output costs 1 and 3. Four common fully observed
 Sobol points consume 16 of the common budget of 24. A coupled policy buys
 both outputs at each proposed point. A decoupled policy can also buy one
