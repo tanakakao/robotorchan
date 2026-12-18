@@ -7,6 +7,22 @@ from torch import Tensor
 from robotorchan.objectives.risk import RiskMeasure, WorstCase
 
 
+def _aggregate_scenario_utility(
+    acquisition: AcquisitionFunction,
+    scenarios: tuple[Tensor, ...],
+    risk: RiskMeasure,
+    log_worst_case: bool,
+) -> Tensor:
+    """Evaluate scenarios and aggregate their utilities on the final axis."""
+    utilities = torch.stack([acquisition(z) for z in scenarios], dim=-1)
+    if log_worst_case:
+        if torch.isnan(utilities).any() or torch.isposinf(utilities).any():
+            raise ValueError("Expected log utilities without NaN or positive infinity")
+    elif not torch.isfinite(utilities).all():
+        raise ValueError("Expected finite scenario utilities")
+    return risk(utilities)
+
+
 class TemporalRobustAcquisition(AcquisitionFunction):
     """Aggregate scenario utilities of a shared nominal decision.
 
@@ -65,13 +81,9 @@ class TemporalRobustAcquisition(AcquisitionFunction):
         return tuple(values)
 
     def forward(self, X: Tensor) -> Tensor:
-        utilities = torch.stack([self.acquisition(z) for z in self.scenario_inputs(X)], dim=-1)
-        if self.log_worst_case:
-            if torch.isnan(utilities).any() or torch.isposinf(utilities).any():
-                raise ValueError("Expected log utilities without NaN or positive infinity")
-        elif not torch.isfinite(utilities).all():
-            raise ValueError("Expected finite scenario utilities")
-        return self.risk(utilities)
+        return _aggregate_scenario_utility(
+            self.acquisition, self.scenario_inputs(X), self.risk, self.log_worst_case
+        )
 
 
 class TemporalBinaryRobustAcquisition(AcquisitionFunction):
@@ -132,13 +144,9 @@ class TemporalBinaryRobustAcquisition(AcquisitionFunction):
         return tuple(values)
 
     def forward(self, X: Tensor) -> Tensor:
-        utilities = torch.stack([self.acquisition(z) for z in self.scenario_inputs(X)], dim=-1)
-        if self.log_worst_case:
-            if torch.isnan(utilities).any() or torch.isposinf(utilities).any():
-                raise ValueError("Expected log utilities without NaN or positive infinity")
-        elif not torch.isfinite(utilities).all():
-            raise ValueError("Expected finite scenario utilities")
-        return self.risk(utilities)
+        return _aggregate_scenario_utility(
+            self.acquisition, self.scenario_inputs(X), self.risk, self.log_worst_case
+        )
 
 
 class TemporalCategoricalRobustAcquisition(AcquisitionFunction):
@@ -220,10 +228,6 @@ class TemporalCategoricalRobustAcquisition(AcquisitionFunction):
         return tuple(scenarios)
 
     def forward(self, X: Tensor) -> Tensor:
-        utilities = torch.stack([self.acquisition(z) for z in self.scenario_inputs(X)], dim=-1)
-        if self.log_worst_case:
-            if torch.isnan(utilities).any() or torch.isposinf(utilities).any():
-                raise ValueError("Expected log utilities without NaN or positive infinity")
-        elif not torch.isfinite(utilities).all():
-            raise ValueError("Expected finite scenario utilities")
-        return self.risk(utilities)
+        return _aggregate_scenario_utility(
+            self.acquisition, self.scenario_inputs(X), self.risk, self.log_worst_case
+        )

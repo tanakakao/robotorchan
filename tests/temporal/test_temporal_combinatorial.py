@@ -9,6 +9,7 @@ from robotorchan.acquisition.dynamic import make_dynamic_acquisition
 from robotorchan.acquisition.temporal.robust import (
     TemporalBinaryRobustAcquisition,
     TemporalCategoricalRobustAcquisition,
+    TemporalRobustAcquisition,
 )
 from robotorchan.models.temporal.combinatorial import (
     TemporalBinaryGraphGP,
@@ -380,3 +381,44 @@ def test_forecast_reservations_ignore_unobserved_realized_context(search):
     assert [len(p) for p in seen] == [0, 0, 2]
     assert result.training_counts.tolist() == [4, 4, 4]
     torch.testing.assert_close(seen[2][:, 2], x.new_tensor([1, 0]))
+
+
+@pytest.mark.parametrize("kind", ["continuous", "binary", "categorical"])
+@pytest.mark.parametrize(
+    "value,log_worst_case,valid",
+    [
+        (2.0, False, True),
+        (-float("inf"), True, True),
+        (-float("inf"), False, False),
+        (float("inf"), True, False),
+        (float("nan"), True, False),
+        (float("nan"), False, False),
+    ],
+)
+def test_robust_scenario_utility_contract(kind, value, log_worst_case, valid):
+    x, y = data()
+
+    class Utility(AcquisitionFunction):
+        def forward(self, X):
+            return X.new_full(X.shape[:-2], value)
+
+    base = Utility(TemporalBinaryGraphGP(x, y))
+    kwargs = {"log_worst_case": log_worst_case}
+    if kind == "continuous":
+        acq = TemporalRobustAcquisition(
+            base, x.new_tensor([[0.0], [0.1]]), dimensions=(1,), **kwargs
+        )
+    elif kind == "binary":
+        acq = TemporalBinaryRobustAcquisition(
+            base, torch.tensor([[False], [True]]), dimensions=(1,), **kwargs
+        )
+    else:
+        acq = TemporalCategoricalRobustAcquisition(
+            base, {1: x.new_tensor([0, 1])}, {1: x.new_tensor([[0, 1], [1, 0]])}, **kwargs
+        )
+    query = x[:2].unsqueeze(0)
+    if valid:
+        torch.testing.assert_close(acq(query), x.new_tensor([value]))
+    else:
+        with pytest.raises(ValueError, match=r"Expected .*utilit"):
+            acq(query)
