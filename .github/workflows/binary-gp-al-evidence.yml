@@ -38,11 +38,11 @@ jobs:
             BUDGET=1
             EPOCHS=2
           fi
-          python -u examples/benchmarks/binary_gp_active_learning_multiseed.py \
+          python -u benchmarks/classification/binary_gp_active_learning_multiseed.py \
             --output gp-al-evidence --git-sha "$BENCHMARK_SHA" \
             --seeds "$SEEDS" --budget "$BUDGET" --epochs "$EPOCHS" \
             2>&1 | tee gp-al-run.log
-          python examples/benchmarks/binary_gp_active_learning_analyze.py \
+          python benchmarks/classification/binary_gp_active_learning_analyze.py \
             gp-al-evidence | tee gp-al-analysis.jsonl
           python - <<'PY'
           import json

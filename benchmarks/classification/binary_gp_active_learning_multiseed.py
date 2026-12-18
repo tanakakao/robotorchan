@@ -1,7 +1,7 @@
 """Archive paired multi-seed binary GP active-learning evidence.
 
 Example:
-    python examples/benchmarks/binary_gp_active_learning_multiseed.py \\
+    python benchmarks/classification/binary_gp_active_learning_multiseed.py \\
         --output artifacts/binary-gp-al --git-sha YOUR_COMMIT_SHA
 
 The default full protocol is computationally expensive (10 seeds, 50 updates,

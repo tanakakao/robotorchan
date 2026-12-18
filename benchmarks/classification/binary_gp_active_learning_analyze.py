@@ -1,7 +1,7 @@
 """Summarize paired binary GP AL results without statistical superiority claims.
 
 Usage:
-    python examples/benchmarks/binary_gp_active_learning_analyze.py artifacts/gp-al-run
+    python benchmarks/classification/binary_gp_active_learning_analyze.py artifacts/gp-al-run
 """
 
 from __future__ import annotations

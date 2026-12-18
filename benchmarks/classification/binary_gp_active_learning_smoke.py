@@ -1,6 +1,6 @@
 """Minimal binary GP active-learning closed-loop smoke experiment.
 
-Run: python examples/benchmarks/binary_gp_active_learning_smoke.py
+Run: python benchmarks/classification/binary_gp_active_learning_smoke.py
 This single-seed smoke example is NOT multi-seed performance evidence.
 """
 

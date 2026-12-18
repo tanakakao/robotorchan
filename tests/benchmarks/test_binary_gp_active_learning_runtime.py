@@ -9,8 +9,8 @@ from pathlib import Path
 
 
 def test_binary_gp_active_learning_real_closed_loop(tmp_path, monkeypatch):
-    examples = Path(__file__).resolve().parents[2] / "examples" / "benchmarks"
-    monkeypatch.syspath_prepend(str(examples))
+    benchmark_dir = Path(__file__).resolve().parents[2] / "benchmarks" / "classification"
+    monkeypatch.syspath_prepend(str(benchmark_dir))
     multiseed = importlib.import_module("binary_gp_active_learning_multiseed")
 
     # No surrogate/acquisition stubs: fit all three real GP classifiers,

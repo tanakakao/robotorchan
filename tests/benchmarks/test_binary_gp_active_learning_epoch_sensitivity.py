@@ -11,8 +11,8 @@ import pytest
 
 
 def test_binary_gp_al_epoch_comparison(tmp_path, monkeypatch):
-    examples = Path(__file__).resolve().parents[2] / "examples" / "benchmarks"
-    monkeypatch.syspath_prepend(str(examples))
+    benchmark_dir = Path(__file__).resolve().parents[2] / "benchmarks" / "classification"
+    monkeypatch.syspath_prepend(str(benchmark_dir))
     analyzer = importlib.import_module("binary_gp_active_learning_epoch_sensitivity")
 
     def archive(name, epochs):
