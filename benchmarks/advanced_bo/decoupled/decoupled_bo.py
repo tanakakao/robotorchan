@@ -3,7 +3,7 @@
 import argparse
 import json
 
-from robotorchan.benchmarks.decoupled import run_decoupled_benchmark
+from robotorchan.benchmarks.decoupled.core import run_decoupled_benchmark
 from robotorchan.benchmarks.multiobjective_problems import branin_currin, dtlz2, zdt1
 
 

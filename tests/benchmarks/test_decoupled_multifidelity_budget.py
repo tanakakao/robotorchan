@@ -1,6 +1,6 @@
 import pytest
 
-from robotorchan.benchmarks.decoupled_multifidelity import run_multifidelity_decoupled_benchmark
+from robotorchan.benchmarks.decoupled.multifidelity import run_multifidelity_decoupled_benchmark
 
 
 @pytest.mark.parametrize("decoupled", [False, True])

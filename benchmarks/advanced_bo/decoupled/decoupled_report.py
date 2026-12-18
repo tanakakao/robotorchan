@@ -4,7 +4,7 @@ import argparse
 import json
 from pathlib import Path
 
-from robotorchan.benchmarks.decoupled_reporting import summarize_cost_curves
+from robotorchan.benchmarks.decoupled.reporting import summarize_cost_curves
 
 
 def main():

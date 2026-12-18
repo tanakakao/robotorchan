@@ -9,7 +9,7 @@ from robotorchan.benchmarks.constrained_problems import (
     constrained_narrow_band,
     constrained_quadratic,
 )
-from robotorchan.benchmarks.decoupled_constrained import run_constrained_decoupled_benchmark
+from robotorchan.benchmarks.decoupled.constrained import run_constrained_decoupled_benchmark
 from robotorchan.benchmarks.mixed_problems import mixed_process_yield
 
 

@@ -1,6 +1,6 @@
 import pytest
 
-from robotorchan.benchmarks.decoupled_heterogeneous import run_heterogeneous_decoupled_benchmark
+from robotorchan.benchmarks.decoupled.heterogeneous import run_heterogeneous_decoupled_benchmark
 
 
 @pytest.mark.parametrize("kind", ["binary", "multiclass", "ordinal"])
