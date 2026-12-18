@@ -115,7 +115,7 @@ python -m pip install -e ".[examples,dataframe]" scikit-learn
 ```
 
 JupyterLabで読む場合は同じ環境から `python -m jupyterlab` を起動し、先頭からセルを実行します。
-端末からは、次のコマンドで全39事例を実行できます。時系列事例は初回に原データ取得のためネットワーク接続が必要です。
+端末からは、次のコマンドで登録済みの全事例を実行できます。時系列事例は初回に原データ取得のためネットワーク接続が必要です。
 
 ```sh
 python examples/run_notebooks.py --case-studies
