@@ -103,7 +103,7 @@ Notebook は標準 GP から Robust / Noise / Input uncertainty / Nonstationary�
 
 ## Notebook 一覧
 
-理論の基礎からモデル構築、獲得関数、最適化、応用へ進める順に01〜64を採番しています。CIの実行順・実行区分は `run_notebooks.py` で管理します。
+番号付きNotebookは理論の基礎からモデル構築、獲得関数、最適化、時系列・物理知識の応用へ進む学習経路です。既存番号は参照の安定性のため維持し、ベンチマークへ移動した番号は再利用しません。CIの実行順・実行区分は `run_notebooks.py` で管理します。
 
 ### GPの基礎
 
@@ -207,7 +207,14 @@ Notebook は標準 GP から Robust / Noise / Input uncertainty / Nonstationary�
 
 | Notebook | 主な機能 | 状態 |
 |---|---|---|
-| [`58_causal_bayesian_optimization.ipynb`](notebooks/58_causal_bayesian_optimization.ipynb) | 既知DAG、do介入、GP、LogEI、Ask-and-Tell | 利用可能 / 手動実行 |
+| [`58_causal_bayesian_optimization.ipynb`](notebooks/58_causal_bayesian_optimization.ipynb) | 既知DAG、do介入、GP、LogEI、Ask-and-Tell | 利用可能 |
+
+### 文脈付きBO・異種出力制約
+
+| Notebook | 主な機能 | 状態 |
+|---|---|---|
+| [`60_contextual_bayesian_optimization.ipynb`](notebooks/60_contextual_bayesian_optimization.ipynb) | 操作変数と観測Context、Ask-and-Tell、方策評価 | 利用可能 / 通常CI対象外 |
+| [`61_heterogeneous_classification_constraints.ipynb`](notebooks/61_heterogeneous_classification_constraints.ipynb) | 単目的・多目的回帰と多クラス・順序分類制約 | 利用可能 |
 
 ### ベンチマーク
 
@@ -335,7 +342,7 @@ Accuracy・NLL・Brier score・ordinal MAEをCSVへ記録します。
 
 [68. Decoupled BO：Study・非同期評価](notebooks/68_decoupled_study_async.ipynb)：推薦、部分tell、pending、retry、予算、履歴再開。
 
-[69. Decoupled BO：共通評価予算によるベンチマーク](../benchmarks/notebooks/decoupled_bo.ipynb)：多目的、制約、Mixed、忠実度、異種出力、paired bootstrap。
+[Decoupled BO：共通評価予算によるベンチマーク](../benchmarks/notebooks/decoupled_bo.ipynb)：多目的、制約、Mixed、忠実度、異種出力、paired bootstrap。
 
 ### 時系列Gaussian Process
 
