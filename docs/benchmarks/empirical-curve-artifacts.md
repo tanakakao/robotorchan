@@ -3,7 +3,7 @@
 完全性を検証済みの実測報告から、再現可能な CSV を出力します。未実行の benchmark 結果を生成する機能ではありません。
 
 ```python
-from robotorchan.benchmarks.empirical_curves import export_empirical_curves
+from robotorchan.benchmarks.empirical.curves import export_empirical_curves
 
 export_empirical_curves("results/branin_q1", "results/branin_q1_artifacts")
 ```

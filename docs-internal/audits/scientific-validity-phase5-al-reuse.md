@@ -8,8 +8,8 @@ This follow-up clarifies the earlier [AL eligibility audit](scientific-validity-
 
 | Pathway | Existing file | Candidate policy | Predictor and limits |
 | --- | --- | --- | --- |
-| Passive binary baseline | `src/robotorchan/benchmarks/empirical_active_learning.py` | Pre-generated Random or Sobol | Fixed-bandwidth kernel label smoother; not GP; 10-seed full learning curves |
-| Adaptive binary heuristic | `src/robotorchan/benchmarks/empirical_active_learning_entropy.py` | Sequential entropy maximization over 256 Sobol candidates | Same fixed kernel smoother; label-adaptive, **not** GP predictive entropy or BALD; 10-seed protocol, but no new execution claimed here |
+| Passive binary baseline | `src/robotorchan/benchmarks/empirical/active_learning.py` | Pre-generated Random or Sobol | Fixed-bandwidth kernel label smoother; not GP; 10-seed full learning curves |
+| Adaptive binary heuristic | `src/robotorchan/benchmarks/empirical/active_learning_entropy.py` | Sequential entropy maximization over 256 Sobol candidates | Same fixed kernel smoother; label-adaptive, **not** GP predictive entropy or BALD; 10-seed protocol, but no new execution claimed here |
 | Adaptive multiclass GP example | `examples/benchmarks/multiclass_active_learning.py` | Random versus entropy of fitted GP class probabilities on a finite candidate pool | Existing `MulticlassSingleTaskGPClassifier.fit` and `predict_proba`; illustrative defaults 3 seeds, 5 acquired labels, 8 epochs; **not** a certified binary 10-seed benchmark |
 
 The previous audit's claim that *its particular passive runner* lacks GP-adaptive candidate selection remains correct. It must **not** be interpreted as saying the repository has no adaptive AL experiment or GP classification example.

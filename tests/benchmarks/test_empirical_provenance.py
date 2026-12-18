@@ -2,7 +2,7 @@
 
 import pytest
 
-from robotorchan.benchmarks.empirical_provenance import (
+from robotorchan.benchmarks.empirical.provenance import (
     create_evidence_manifest,
     verify_evidence_manifest,
 )

@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from robotorchan.benchmarks.empirical_visualization import render_empirical_charts
+from robotorchan.benchmarks.empirical.visualization import render_empirical_charts
 
 
 def test_visualization_rejects_missing_summary(tmp_path):

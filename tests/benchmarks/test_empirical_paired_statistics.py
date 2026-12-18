@@ -2,7 +2,7 @@
 
 import pytest
 
-from robotorchan.benchmarks.empirical_paired_statistics import paired_bootstrap_comparison
+from robotorchan.benchmarks.empirical.paired_statistics import paired_bootstrap_comparison
 
 
 def _records(offset=0.0, failed=()):

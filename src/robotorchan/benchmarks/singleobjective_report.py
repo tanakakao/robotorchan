@@ -9,7 +9,7 @@ from pathlib import Path
 
 import torch
 
-from robotorchan.benchmarks.empirical_noiseless import PROBLEMS
+from robotorchan.benchmarks.empirical.noiseless import PROBLEMS
 from robotorchan.benchmarks.metrics import simple_regret_curve
 from robotorchan.benchmarks.persistence import load_trajectory
 from robotorchan.benchmarks.standard_problems import branin, hartmann6

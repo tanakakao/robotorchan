@@ -2,7 +2,7 @@
 
 import pytest
 
-from robotorchan.benchmarks.empirical_rerun_verification import compare_empirical_reruns
+from robotorchan.benchmarks.empirical.rerun_verification import compare_empirical_reruns
 
 
 def _records(offset=0.0):

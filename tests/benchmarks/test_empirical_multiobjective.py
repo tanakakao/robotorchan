@@ -2,7 +2,7 @@
 
 import pytest
 
-from robotorchan.benchmarks.empirical_multiobjective import run_multiobjective
+from robotorchan.benchmarks.empirical.multiobjective import run_multiobjective
 
 
 @pytest.mark.parametrize(

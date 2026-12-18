@@ -8,7 +8,7 @@ from pathlib import Path
 
 import torch
 
-from robotorchan.benchmarks.empirical_report import summarize_empirical_directory
+from robotorchan.benchmarks.empirical.report import summarize_empirical_directory
 from robotorchan.benchmarks.metrics import hypervolume_curve, simple_regret_curve
 from robotorchan.benchmarks.multiobjective_problems import branin_currin
 from robotorchan.benchmarks.persistence import load_trajectory

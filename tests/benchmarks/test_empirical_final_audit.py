@@ -2,7 +2,7 @@
 
 import pytest
 
-from robotorchan.benchmarks.empirical_final_audit import assess_final_empirical_goals
+from robotorchan.benchmarks.empirical.final_audit import assess_final_empirical_goals
 
 _GOALS = (
     "optimization_performance",

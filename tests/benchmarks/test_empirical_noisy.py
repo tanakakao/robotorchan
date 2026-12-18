@@ -3,7 +3,7 @@
 import pytest
 import torch
 
-from robotorchan.benchmarks.empirical_noisy import run_noisy_singleobjective
+from robotorchan.benchmarks.empirical.noisy import run_noisy_singleobjective
 from robotorchan.benchmarks.observation_noise import SeededObservationNoise
 
 
