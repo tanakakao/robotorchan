@@ -291,3 +291,51 @@ are fully accepted. The documentation update also requires its own CI.
 No full-source semantic duplicate scan or local full-runtime suite is
 claimed. Phase 4 owns benchmark grouping and reusable-versus-experiment
 boundaries; it is not part of this closeout.
+
+
+## Phase 4 scoped implementation checkpoint (2026-12-18 JST)
+
+The five benchmark grouping PRs have individually passed CI and documentation
+checks. Their integration into main remains pending.
+
+| PR | Benchmark owner | Moved modules |
+| --- | --- | ---: |
+| [#2178](https://github.com/tanakakao/robotorchan/pull/2178) | Physics | 10 |
+| [#2179](https://github.com/tanakakao/robotorchan/pull/2179) | Temporal, including scalability | 9 |
+| [#2180](https://github.com/tanakakao/robotorchan/pull/2180) | Decoupled | 6 |
+| [#2181](https://github.com/tanakakao/robotorchan/pull/2181) | Comparative | 24 |
+| [#2182](https://github.com/tanakakao/robotorchan/pull/2182) | Empirical | 25 |
+
+### Shared benchmark ownership
+
+Representative source review covers problem, runner, metrics, extended_metrics,
+registry, config, storage, persistence, checkpoint, comparison, reporting,
+profiling, execution_profiles, random_streams, strategy_rng and candidate_view.
+Retain these shared modules at the benchmark root. Problem and registry define
+the common problem contract; configuration and runner consume it; metrics
+consume trajectories; comparison and reporting summarize them. Candidate views
+isolate oracle information, and RNG utilities isolate reproducible streams.
+These are cross-family dependencies, not comparative or empirical owners.
+
+Storage, persistence and checkpoint have distinct versioned JSON contracts:
+complete configured experiments, individual trajectories and resumable prefixes
+with RNG state. They already share selected decoding helpers. Do not merge
+their schemas or validation simply to reduce file count. Keep existing public
+exports and common problem families. No additional production move is selected
+from this representative review.
+
+### Integration and packaging gate
+
+The wheel configuration packages src/robotorchan, not repository-level
+experiment scripts and retained results. This is a configuration review,
+not an inspection of a newly built wheel. Preserve stored result data and
+schemas. Verify actual wheel contents and imports, existing layout and
+dependency tests, and benchmark smoke tests after integration. Check dynamic
+imports, mock targets, CLI module names and documentation links as well as
+ordinary imports. Individual CI success is not integrated-main validation.
+
+Merge #2181 before #2182 and retarget #2182 to main before merging it.
+Recheck all five PRs for conflicts and run integrated CI. Phase 4 remains
+conditionally complete in implementation scope only; final acceptance
+requires merged-main validation. No full semantic duplicate scan or local
+runtime execution is claimed.
