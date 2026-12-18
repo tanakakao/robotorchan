@@ -305,3 +305,23 @@ def test_benchmark_feature_groups_have_dedicated_ownership() -> None:
         assert not list(benchmark_root.glob(f"{old_prefix}*.py"))
     assert not (benchmark_root / "decoupled.py").exists()
     assert not (SOURCE_ROOT / "temporal" / "scalable_benchmark.py").exists()
+
+
+def test_specialist_benchmark_tests_follow_implementation_ownership() -> None:
+    root = REPOSITORY_ROOT / "tests" / "benchmarks"
+    for group, prefix in (
+        ("physics", "test_physical_"),
+        ("temporal", "test_temporal_"),
+        ("decoupled", "test_decoupled_"),
+        ("comparative", "test_comparative_"),
+    ):
+        assert list((root / group).glob(f"{prefix}*.py")), group
+        assert not list(root.glob(f"{prefix}*.py")), group
+    assert (root / "empirical" / "test_empirical_report.py").is_file()
+
+
+def test_binary_gp_evidence_has_repository_benchmark_ownership() -> None:
+    for suffix in ("smoke", "multiseed", "analyze", "epoch_sensitivity"):
+        name = f"binary_gp_active_learning_{suffix}.py"
+        assert (REPOSITORY_ROOT / "benchmarks" / "classification" / name).is_file()
+        assert not (REPOSITORY_ROOT / "examples" / "benchmarks" / name).exists()
