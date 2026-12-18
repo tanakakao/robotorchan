@@ -68,6 +68,17 @@ and their report commands; repository-level experiment orchestration and retaine
 results remain outside the installable implementation package. The root benchmark
 public exports are unchanged.
 
+Temporal, decoupled, comparative and empirical benchmark families likewise own their
+specialist modules under the benchmark package. Shared problem, runner, metric,
+random-stream and persistence contracts remain at the benchmark root. Preserve
+separate persistence schemas when their semantics differ. Specialist tests follow
+these owners; cross-family contracts stay at the test benchmark root.
+
+Numbered learning notebooks retain stable identifiers rather than mirroring internal
+module layout. Multi-seed evidence orchestration belongs in repository benchmarks,
+not in learning examples. Distribution validation compares checkout, sdist and wheel
+Python/typing files and verifies imports from the installed package.
+
 Additional top-level namespaces should only be introduced when a stable group of functionality exists.
 
 Documentation follows the same separation of concerns. `docs/models.md` is the model-selection entry point, `docs/theory/` explains statistical and optimization theory, model-specific documents record specialized contracts, and `examples/` demonstrates executable usage. Audit or phase-closeout documents must not replace the permanent user-facing model-selection or theory guides.

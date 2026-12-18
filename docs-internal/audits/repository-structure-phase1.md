@@ -339,3 +339,25 @@ Recheck all five PRs for conflicts and run integrated CI. Phase 4 remains
 conditionally complete in implementation scope only; final acceptance
 requires merged-main validation. No full semantic duplicate scan or local
 runtime execution is claimed.
+
+
+## Phase 6 integrated structural review (2026-12-18 JST)
+
+Baseline main: `c0ef756947a76fee7f81b6f6350201ce575ee6c9`. All seven Phase 5 PRs
+(#2184–#2190) are merged. The tree contains 578 source Python files and
+948 test Python files; counts are descriptive, not quality targets.
+The five benchmark families contain 74 non-initializer modules in total.
+The documentation workflow on this baseline passed; integrated CI was pending
+at review time. Final acceptance requires successful CI on this closeout PR
+and the merged main, including distribution and installed-module checks.
+
+Phase 5 synchronized specialist tests, notebook navigation, binary GP evidence
+scripts, engineering documents and distribution validation. Phase 6 extends the
+existing layout guard for specialist test ownership and evidence scripts and
+records stable ownership rules in the architecture document. No new production
+API, workflow or dependency is introduced. Searches for obsolete dotted benchmark
+module prefixes returned no indexed matches; this is not an exhaustive text scan.
+Historical references remain evidence of earlier states, not current import routes.
+No claim is made of exhaustive semantic deduplication, all optional execution
+paths, or independently rerun retained scientific results. Keep distinct result
+artifacts until their provenance and consumers justify consolidation.
