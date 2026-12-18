@@ -19,7 +19,7 @@ from sklearn.gaussian_process.kernels import ConstantKernel, Matern, WhiteKernel
 from statsmodels.tsa.statespace.sarimax import SARIMAX
 
 from robotorchan.temporal.forecast import ForecastResult
-from robotorchan.temporal.forecast_validation import rolling_forecast_backtest
+from robotorchan.temporal.forecasting.validation import rolling_forecast_backtest
 
 METHODS = ("sarimax_ar1", "sarimax_daily", "sklearn_matern")
 

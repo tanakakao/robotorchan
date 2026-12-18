@@ -6,9 +6,9 @@ from gpytorch.distributions import MultitaskMultivariateNormal
 
 from robotorchan.models.standard.single_task import SingleTaskGP
 from robotorchan.temporal.forecast import ForecastResult
-from robotorchan.temporal.forecast_scenarios import recursive_scenario_forecast
-from robotorchan.temporal.forecast_validation import rolling_forecast_backtest
-from robotorchan.temporal.recursive_forecast import recursive_forecast
+from robotorchan.temporal.forecasting.recursive import recursive_forecast
+from robotorchan.temporal.forecasting.scenarios import recursive_scenario_forecast
+from robotorchan.temporal.forecasting.validation import rolling_forecast_backtest
 
 
 class CorrelatedGaussian(Model):

@@ -8,7 +8,7 @@ import torch
 from torch import Tensor
 
 from robotorchan.temporal.forecast import ForecastResult
-from robotorchan.temporal.forecast_metrics import ForecastMetrics, evaluate_forecast
+from robotorchan.temporal.forecasting.metrics import ForecastMetrics, evaluate_forecast
 
 
 @dataclass(frozen=True)

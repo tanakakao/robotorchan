@@ -9,6 +9,11 @@ Current implementation ownership: classification forecast, calibration, online e
 and validation helpers live under `temporal/classification/`. The public exports remain
 in `robotorchan.temporal`; classification model implementations remain in `models/classification/`.
 
+Shared continuous-valued forecast results and direct/joint/scenario primitives remain in
+`temporal/forecast.py`, a widely used owner module. Recursive forecasting, scenario
+rollouts, metrics and rolling-origin validation live in `temporal/forecasting/`.
+Canonical `robotorchan.temporal` exports remain unchanged.
+
 ## Evidence from baseline source
 - models/standard/multitask.py: MultiTaskGP accepts covar_module; KroneckerMultiTaskGP accepts data_covar_module. Mixed variants construct their own covariance.
 - models/structured/latent_kronecker.py: separate covar_module_X/T, posterior(X,T), fit; do not assume arbitrary asynchronous observations or generic acquisition compatibility.
