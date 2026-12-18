@@ -2,8 +2,8 @@ import json
 
 import pytest
 
-from robotorchan.benchmarks.temporal_classification import KINDS
-from robotorchan.benchmarks.temporal_classification_adaptation import (
+from robotorchan.benchmarks.temporal.classification import KINDS
+from robotorchan.benchmarks.temporal.classification_adaptation import (
     POLICIES,
     run_classification_adaptation_benchmark,
 )

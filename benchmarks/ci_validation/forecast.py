@@ -5,7 +5,7 @@ import statistics
 from collections import defaultdict
 from pathlib import Path
 
-from robotorchan.benchmarks.temporal_forecast import KERNEL_METHODS, METHODS, SCENARIOS
+from robotorchan.benchmarks.temporal.forecast import KERNEL_METHODS, METHODS, SCENARIOS
 
 root = Path("temporal-output")
 rows = [json.loads(line) for line in (root / "forecast.jsonl").read_text().splitlines()]

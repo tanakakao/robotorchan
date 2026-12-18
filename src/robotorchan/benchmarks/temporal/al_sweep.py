@@ -4,11 +4,11 @@ import math
 from itertools import product
 from statistics import mean, stdev
 
-from robotorchan.benchmarks.temporal_al import run_temporal_al_benchmark
-from robotorchan.benchmarks.temporal_classification_al import (
+from robotorchan.benchmarks.temporal.al import run_temporal_al_benchmark
+from robotorchan.benchmarks.temporal.classification_al import (
     run_temporal_classification_al_benchmark,
 )
-from robotorchan.benchmarks.temporal_level_set import run_temporal_level_set_benchmark
+from robotorchan.benchmarks.temporal.level_set import run_temporal_level_set_benchmark
 
 RUNNERS = {
     "regression": run_temporal_al_benchmark,

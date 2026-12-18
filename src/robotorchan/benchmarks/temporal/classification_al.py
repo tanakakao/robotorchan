@@ -6,7 +6,7 @@ from robotorchan.acquisition.temporal.classification import (
     TemporalClassificationInformationGain,
     make_temporal_classification_acquisition,
 )
-from robotorchan.benchmarks.temporal_al import RandomUtility
+from robotorchan.benchmarks.temporal.al import RandomUtility
 from robotorchan.models.classification.binary.standard.single_task import (
     BinarySingleTaskGPClassifier,
 )

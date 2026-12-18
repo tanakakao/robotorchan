@@ -3,7 +3,7 @@
 import argparse
 import json
 
-from robotorchan.benchmarks.temporal_classification import (
+from robotorchan.benchmarks.temporal.classification import (
     KINDS,
     METHODS,
     SCENARIOS,

@@ -1,7 +1,7 @@
 import math
 import sys
 
-from robotorchan.temporal.scalable_benchmark import (
+from robotorchan.benchmarks.temporal.scalability import (
     benchmark_block_temporal_gp,
     benchmark_ski_approximation,
     benchmark_structured_matmul,

@@ -1,6 +1,6 @@
 import pytest
 
-from robotorchan.benchmarks.temporal_al_sweep import (
+from robotorchan.benchmarks.temporal.al_sweep import (
     run_temporal_al_sweep,
     summarize_temporal_al_sweep,
 )

@@ -24,11 +24,11 @@
 | recursive_scenario_forecast | [forecast_scenarios.py](../../src/robotorchan/temporal/forecasting/scenarios.py) | 完全な未来共変量経路の抽選 |
 | ForecastMetrics / evaluate_forecast | [forecast_metrics.py](../../src/robotorchan/temporal/forecasting/metrics.py) | 周辺・軌跡の評価 |
 | RollingForecastResult / rolling_forecast_backtest | [forecast_validation.py](../../src/robotorchan/temporal/forecasting/validation.py) | 利用可能時刻を考慮した評価 |
-| run_forecast_benchmark | [temporal_forecast.py](../../src/robotorchan/benchmarks/temporal_forecast.py) | 共通起点での手法比較 |
+| run_forecast_benchmark | [temporal_forecast.py](../../src/robotorchan/benchmarks/temporal/forecast.py) | 共通起点での手法比較 |
 
 共通の予測結果型と直接・同時予測は forecast.py に維持し、再帰予測、評価、シナリオ展開、検証は forecasting/ に配置する。
 
-最初の5行の機能は robotorchan.temporal から直接 import できる。比較基盤は robotorchan.benchmarks.temporal_forecast に置く。
+最初の5行の機能は robotorchan.temporal から直接 import できる。比較基盤は robotorchan.benchmarks.temporal.forecast に置く。
 
 ## 3. Tensorと時刻の契約
 

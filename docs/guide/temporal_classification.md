@@ -113,7 +113,7 @@ OnlineClassificationResult は probabilities、targets、prediction_rows、drift
 
 ## 11. Benchmark
 
-[予測比較](../../src/robotorchan/benchmarks/temporal_classification.py) は frequency、persistence、gp、forest、recursive_joint、recursive_marginal を共通起点で比較する。[適応・校正比較](../../src/robotorchan/benchmarks/temporal_classification_adaptation.py) は frozen、full、window、adaptive の更新方針と、同一予測の温度校正前後を別実験として比較する。
+[予測比較](../../src/robotorchan/benchmarks/temporal/classification.py) は frequency、persistence、gp、forest、recursive_joint、recursive_marginal を共通起点で比較する。[適応・校正比較](../../src/robotorchan/benchmarks/temporal/classification_adaptation.py) は frozen、full、window、adaptive の更新方針と、同一予測の温度校正前後を別実験として比較する。
 
 定常・非定常・不規則・遅延の合成系列を使用し、二値・多クラス・順序を区別する。共通 seed、初期学習予算、各再学習の最適化ステップを記録する。再学習回数は方式間で異なる。予測比較と更新比較は予測起点の契約が異なるため一つの順位表に混ぜない。実行スクリプトは [Benchmark README](../../benchmarks/README.md) を参照する。合成実験の結果を製造実データへの性能保証と解釈しない。
 
