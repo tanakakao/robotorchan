@@ -3,7 +3,7 @@ import json
 import pytest
 import torch
 
-from robotorchan.benchmarks.temporal_forecast import (
+from robotorchan.benchmarks.temporal.forecast import (
     KERNEL_METHODS,
     METHODS,
     SCENARIOS,

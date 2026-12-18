@@ -2,7 +2,7 @@ import math
 
 import pytest
 
-from robotorchan.benchmarks.temporal_classification_al import (
+from robotorchan.benchmarks.temporal.classification_al import (
     run_temporal_classification_al_benchmark,
 )
 

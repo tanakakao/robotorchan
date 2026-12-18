@@ -9,7 +9,7 @@ from robotorchan.acquisition.temporal.information import (
     TemporalLevelSetReduction,
     TemporalUncertainty,
 )
-from robotorchan.benchmarks.temporal_al import RandomUtility
+from robotorchan.benchmarks.temporal.al import RandomUtility
 from robotorchan.models.temporal.dynamic import make_dynamic_gp
 from robotorchan.optim.temporal_active import run_temporal_al
 

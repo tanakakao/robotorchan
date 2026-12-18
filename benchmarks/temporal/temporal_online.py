@@ -3,7 +3,7 @@
 import argparse
 import json
 
-from robotorchan.benchmarks.temporal_online import METHODS, SCENARIOS, run_online_benchmark
+from robotorchan.benchmarks.temporal.online import METHODS, SCENARIOS, run_online_benchmark
 
 
 def main() -> None:

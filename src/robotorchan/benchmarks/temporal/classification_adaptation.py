@@ -2,7 +2,7 @@
 
 import torch
 
-from robotorchan.benchmarks.temporal_classification import (
+from robotorchan.benchmarks.temporal.classification import (
     KINDS,
     SCENARIOS,
     classification_benchmark_data,

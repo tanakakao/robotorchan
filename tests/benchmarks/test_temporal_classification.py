@@ -3,7 +3,7 @@ import json
 import pytest
 import torch
 
-from robotorchan.benchmarks.temporal_classification import (
+from robotorchan.benchmarks.temporal.classification import (
     KINDS,
     METHODS,
     SCENARIOS,

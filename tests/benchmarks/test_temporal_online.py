@@ -3,7 +3,7 @@ import math
 import pytest
 import torch
 
-from robotorchan.benchmarks.temporal_online import (
+from robotorchan.benchmarks.temporal.online import (
     METHODS,
     SCENARIOS,
     online_benchmark_data,

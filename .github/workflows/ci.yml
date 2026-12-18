@@ -530,7 +530,7 @@ jobs:
           OPENBLAS_NUM_THREADS: "1"
         run: |
           mkdir -p temporal-output
-          methods=$(python -c 'from robotorchan.benchmarks.temporal_forecast import METHODS, KERNEL_METHODS; print(",".join(METHODS + KERNEL_METHODS))')
+          methods=$(python -c 'from robotorchan.benchmarks.temporal.forecast import METHODS, KERNEL_METHODS; print(",".join(METHODS + KERNEL_METHODS))')
           python benchmarks/temporal/temporal_forecast.py --methods "$methods" --seeds 10,11,12 --n 28 --initial-size 16 --horizons 3 --stride 4 --num-samples 64 --fit-steps 8 --keep-going > temporal-output/forecast.jsonl
       - name: Verify and summarize forecast pilot
         run: |

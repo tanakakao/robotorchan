@@ -408,3 +408,7 @@ Benchmark diagnostics live in temporal/scalable_benchmark.py; the notebook
 uses those functions rather than duplicating evaluation code. RSS is a
 whole-process peak, and matrix-factor storage is a separate theoretical metric.
 No online updating or arbitrary nonstationary SKI support is implied.
+
+Reusable temporal benchmark runners, including the scalability benchmark, live in
+`robotorchan.benchmarks.temporal`. Runtime temporal utilities do not depend on
+benchmark profiling or experiment orchestration.

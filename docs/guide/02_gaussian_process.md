@@ -714,7 +714,7 @@ q>1の標準Mixed探索は逐次方式です。
 
 ### 11.4 性能・精度の比較
 
-性能評価の実装は [`scalable_benchmark.py`](../../src/robotorchan/temporal/scalable_benchmark.py) に集約しています。`benchmark_temporal_gp` は共通データの学習・未来予測比較、`benchmark_temporal_gp_isolated` は独立プロセスのRSS、`benchmark_temporal_sensitivity` は近似パラメータの感度分析、`benchmark_ski_approximation` は固定パラメータでの補間誤差、`benchmark_structured_matmul` は構造化行列演算、`benchmark_block_temporal_gp` は完全ブロック設計のモデル比較を担当します。実行例はNotebook 77の第5〜7節を参照してください。
+性能評価の実装は [`scalability.py`](../../src/robotorchan/benchmarks/temporal/scalability.py) に集約しています。`benchmark_temporal_gp` は共通データの学習・未来予測比較、`benchmark_temporal_gp_isolated` は独立プロセスのRSS、`benchmark_temporal_sensitivity` は近似パラメータの感度分析、`benchmark_ski_approximation` は固定パラメータでの補間誤差、`benchmark_structured_matmul` は構造化行列演算、`benchmark_block_temporal_gp` は完全ブロック設計のモデル比較を担当します。実行例はNotebook 77の第5〜7節を参照してください。
 
 RMSE、周辺NLPD、95%予測区間被覆率、学習時間、初回・再利用時の予測時間を
 比較します。Exact GPと同時に実行した場合は潜在事後平均・共分散との差も返します。
