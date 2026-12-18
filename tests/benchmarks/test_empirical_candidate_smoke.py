@@ -6,11 +6,11 @@ import pytest
 import torch
 
 from robotorchan.benchmarks.candidate_view import CandidateProblemView
-from robotorchan.benchmarks.comparative_matrix import ComparativeExperimentCell
-from robotorchan.benchmarks.comparative_qehvi import run_comparative_qehvi
-from robotorchan.benchmarks.comparative_qei import run_comparative_qei
-from robotorchan.benchmarks.comparative_qnehvi import run_comparative_qnehvi
-from robotorchan.benchmarks.comparative_qnei import run_comparative_qnei
+from robotorchan.benchmarks.comparative.matrix import ComparativeExperimentCell
+from robotorchan.benchmarks.comparative.qehvi import run_comparative_qehvi
+from robotorchan.benchmarks.comparative.qei import run_comparative_qei
+from robotorchan.benchmarks.comparative.qnehvi import run_comparative_qnehvi
+from robotorchan.benchmarks.comparative.qnei import run_comparative_qnei
 from robotorchan.benchmarks.config import BenchmarkExperimentConfig
 from robotorchan.benchmarks.multiobjective_problems import branin_currin
 from robotorchan.benchmarks.standard_problems import branin

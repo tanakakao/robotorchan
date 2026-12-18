@@ -3,8 +3,8 @@
 import pytest
 import torch
 
-from robotorchan.benchmarks.comparative_matrix import ComparativeExperimentCell
-from robotorchan.benchmarks.comparative_qehvi import (
+from robotorchan.benchmarks.comparative.matrix import ComparativeExperimentCell
+from robotorchan.benchmarks.comparative.qehvi import (
     make_comparative_qehvi_strategy,
     run_comparative_qehvi,
 )

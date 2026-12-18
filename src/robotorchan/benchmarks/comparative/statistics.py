@@ -7,7 +7,7 @@ from dataclasses import dataclass
 import torch
 from torch import Tensor
 
-from robotorchan.benchmarks.comparative_constrained import ConstrainedComparison
+from robotorchan.benchmarks.comparative.constrained import ConstrainedComparison
 
 
 @dataclass(frozen=True)

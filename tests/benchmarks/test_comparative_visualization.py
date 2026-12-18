@@ -5,9 +5,9 @@ from dataclasses import replace
 import pytest
 import torch
 
-from robotorchan.benchmarks.comparative_efficiency import BenchmarkEfficiency
-from robotorchan.benchmarks.comparative_single_objective import SingleObjectiveComparison
-from robotorchan.benchmarks.comparative_visualization import (
+from robotorchan.benchmarks.comparative.efficiency import BenchmarkEfficiency
+from robotorchan.benchmarks.comparative.single_objective import SingleObjectiveComparison
+from robotorchan.benchmarks.comparative.visualization import (
     plot_efficiency,
     plot_single_objective,
 )

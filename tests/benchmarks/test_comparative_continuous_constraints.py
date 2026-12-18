@@ -3,7 +3,7 @@
 import pytest
 import torch
 
-from robotorchan.benchmarks.comparative_continuous_constraints import (
+from robotorchan.benchmarks.comparative.continuous_constraints import (
     run_continuous_constraint_baseline,
 )
 from robotorchan.benchmarks.config import BenchmarkExperimentConfig

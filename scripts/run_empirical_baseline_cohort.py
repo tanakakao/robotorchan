@@ -11,11 +11,11 @@ from pathlib import Path
 
 import torch
 
-from robotorchan.benchmarks.comparative_baselines import (
+from robotorchan.benchmarks.comparative.baselines import (
     run_comparative_baseline,
     sobol_candidates,
 )
-from robotorchan.benchmarks.comparative_matrix import ComparativeExperimentCell
+from robotorchan.benchmarks.comparative.matrix import ComparativeExperimentCell
 from robotorchan.benchmarks.config import BenchmarkExperimentConfig
 from robotorchan.benchmarks.empirical_runtime_evidence import runtime_breakdown
 from robotorchan.benchmarks.registry import BenchmarkProblemRegistry

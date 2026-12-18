@@ -3,8 +3,8 @@
 import pytest
 import torch
 
-from robotorchan.benchmarks.comparative_matrix import ComparativeExperimentCell
-from robotorchan.benchmarks.comparative_multiobjective_baselines import (
+from robotorchan.benchmarks.comparative.matrix import ComparativeExperimentCell
+from robotorchan.benchmarks.comparative.multiobjective_baselines import (
     run_multiobjective_baseline,
 )
 from robotorchan.benchmarks.config import BenchmarkExperimentConfig

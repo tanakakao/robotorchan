@@ -8,8 +8,8 @@ from pathlib import Path
 
 import torch
 
-from robotorchan.benchmarks.comparative_baselines import run_comparative_baseline
-from robotorchan.benchmarks.comparative_matrix import ComparativeExperimentCell
+from robotorchan.benchmarks.comparative.baselines import run_comparative_baseline
+from robotorchan.benchmarks.comparative.matrix import ComparativeExperimentCell
 from robotorchan.benchmarks.config import BenchmarkExperimentConfig
 from robotorchan.benchmarks.metrics import simple_regret_curve
 from robotorchan.benchmarks.mixed_problems import categorical_switch, mixed_quadratic

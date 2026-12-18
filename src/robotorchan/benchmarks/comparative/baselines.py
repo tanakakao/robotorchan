@@ -5,7 +5,7 @@ from __future__ import annotations
 import torch
 from torch import Tensor
 
-from robotorchan.benchmarks.comparative_matrix import ComparativeExperimentCell
+from robotorchan.benchmarks.comparative.matrix import ComparativeExperimentCell
 from robotorchan.benchmarks.heterogeneous_problems import register_heterogeneous_problems
 from robotorchan.benchmarks.high_dimensional_problems import register_high_dimensional_problems
 from robotorchan.benchmarks.mixed_problems import register_mixed_problems

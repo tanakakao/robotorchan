@@ -3,8 +3,8 @@
 import pytest
 import torch
 
-from robotorchan.benchmarks.comparative_matrix import ComparativeExperimentCell
-from robotorchan.benchmarks.comparative_strength_conductivity_pass import (
+from robotorchan.benchmarks.comparative.matrix import ComparativeExperimentCell
+from robotorchan.benchmarks.comparative.strength_conductivity_pass import (
     run_strength_conductivity_pass,
 )
 from robotorchan.benchmarks.config import BenchmarkExperimentConfig

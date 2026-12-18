@@ -4,8 +4,8 @@ import pytest
 import torch
 
 from robotorchan.benchmarks.botorch_strategy import botorch_gp_candidates
-from robotorchan.benchmarks.comparative_matrix import ComparativeExperimentCell
-from robotorchan.benchmarks.comparative_qlognei import run_comparative_qlognei
+from robotorchan.benchmarks.comparative.matrix import ComparativeExperimentCell
+from robotorchan.benchmarks.comparative.qlognei import run_comparative_qlognei
 from robotorchan.benchmarks.config import BenchmarkExperimentConfig
 from robotorchan.benchmarks.registry import BenchmarkProblemRegistry
 from robotorchan.benchmarks.standard_problems import register_standard_problems

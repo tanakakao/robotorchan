@@ -3,7 +3,7 @@
 import pytest
 import torch
 
-from robotorchan.benchmarks.comparative_single_objective import compare_single_objective
+from robotorchan.benchmarks.comparative.single_objective import compare_single_objective
 from robotorchan.benchmarks.runner import BenchmarkTrajectory
 from robotorchan.benchmarks.standard_problems import branin
 

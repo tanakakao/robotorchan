@@ -7,9 +7,9 @@ from dataclasses import dataclass
 import torch
 from torch import Tensor
 
-from robotorchan.benchmarks.comparative_constrained import ConstrainedComparison
-from robotorchan.benchmarks.comparative_efficiency import BenchmarkEfficiency
-from robotorchan.benchmarks.comparative_single_objective import SingleObjectiveComparison
+from robotorchan.benchmarks.comparative.constrained import ConstrainedComparison
+from robotorchan.benchmarks.comparative.efficiency import BenchmarkEfficiency
+from robotorchan.benchmarks.comparative.single_objective import SingleObjectiveComparison
 
 
 @dataclass(frozen=True)

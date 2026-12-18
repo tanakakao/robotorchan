@@ -5,8 +5,8 @@ from dataclasses import replace
 import pytest
 import torch
 
-from robotorchan.benchmarks.comparative_constrained import ConstrainedComparison
-from robotorchan.benchmarks.comparative_statistics import paired_statistics
+from robotorchan.benchmarks.comparative.constrained import ConstrainedComparison
+from robotorchan.benchmarks.comparative.statistics import paired_statistics
 
 
 def _comparison(metric: str = "feasible_regret") -> ConstrainedComparison:

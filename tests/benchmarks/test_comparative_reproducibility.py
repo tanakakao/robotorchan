@@ -2,7 +2,7 @@
 
 import pytest
 
-from robotorchan.benchmarks.comparative_reproducibility import (
+from robotorchan.benchmarks.comparative.reproducibility import (
     verify_random_baseline_reproducibility,
 )
 from robotorchan.benchmarks.config import BenchmarkExperimentConfig

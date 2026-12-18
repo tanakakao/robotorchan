@@ -5,7 +5,7 @@ from dataclasses import replace
 import pytest
 import torch
 
-from robotorchan.benchmarks.comparative_multiobjective import compare_multiobjective
+from robotorchan.benchmarks.comparative.multiobjective import compare_multiobjective
 from robotorchan.benchmarks.multiobjective_problems import branin_currin
 from robotorchan.benchmarks.runner import BenchmarkTrajectory, sobol_initial_design
 

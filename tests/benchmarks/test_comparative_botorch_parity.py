@@ -5,7 +5,7 @@ from unittest.mock import patch
 import pytest
 import torch
 
-from robotorchan.benchmarks.comparative_botorch_parity import compare_botorch_candidates
+from robotorchan.benchmarks.comparative.botorch_parity import compare_botorch_candidates
 from robotorchan.benchmarks.standard_problems import branin
 
 
@@ -23,15 +23,15 @@ def test_adapter_matches_native_candidate_generator(acquisition: str) -> None:
 
     with (
         patch(
-            "robotorchan.benchmarks.comparative_botorch_parity.botorch_gp_candidates",
+            "robotorchan.benchmarks.comparative.botorch_parity.botorch_gp_candidates",
             side_effect=deterministic_native,
         ),
         patch(
-            "robotorchan.benchmarks.comparative_qei.botorch_gp_candidates",
+            "robotorchan.benchmarks.comparative.qei.botorch_gp_candidates",
             side_effect=deterministic_native,
         ),
         patch(
-            "robotorchan.benchmarks.comparative_qnei.botorch_gp_candidates",
+            "robotorchan.benchmarks.comparative.qnei.botorch_gp_candidates",
             side_effect=deterministic_native,
         ),
     ):
