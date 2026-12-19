@@ -97,6 +97,23 @@ Pull Requestには次を簡潔に記載してください。
 変更は可能な限り1つの目的に絞ってください。
 
 
+## ブランチの管理
+
+- 原則として最新の main から作業ブランチを作成し、1つの目的またはPhaseを1つのPRにまとめます。
+- マージ後は不要になった作業ブランチを削除します。GitHub Settings の General にある
+  Automatically delete head branches の有効化を推奨します。
+- 定期的に完全なcloneで次の読み取り専用監査を実行します。
+
+```bash
+python scripts/audit_remote_branches.py > branch-audit.json
+```
+
+監査はremote-tracking refを更新し、mainの祖先であるtipと要確認tipを区別します。
+リモートブランチは削除しません。祖先判定だけでは削除を許可しません。
+削除前にOpen PRのhead・base、保護ブランチ、進行中の作業を確認し、
+対象SHAを再確認してください。Squash mergeやrebaseで祖先にならないブランチは
+対応PRの統合内容を確認するまで保持します。mainは削除対象外です。
+
 ## Capability metadata
 
 モデルや acquisition の public capability を変更した場合は、実装だけでなく registry metadata と対応する contract test も同じ変更で更新してください。モデル名の文字列解析から capability を推測する実装は追加しません。
