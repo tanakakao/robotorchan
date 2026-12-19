@@ -254,3 +254,60 @@ Tests include quadratic derivatives, normal-input analytic DGSM, explicit
 scenarios, output selection, input normalization and raw-coordinate GP
 finite difference agreement, and invalid arguments. CI verification is
 required before claiming completion.
+
+## Phase 5 implementation
+
+The independent sensitivity namespace now exposes variance-based Sobol
+indices and Morris elementary effects, using the existing pointwise scalar
+response evaluator. No model subclass or required external library is added.
+
+```python
+from robotorchan.sensitivity import morris_indices, sobol_indices
+
+sobol = sobol_indices(model, law, n_samples=4096, seed=19)
+morris = morris_indices(model, bounds, n_trajectories=32, seed=19)
+print(sobol.first_order, sobol.total_order)
+print(morris.mu, morris.mu_star, morris.sigma)
+```
+
+Sobol analysis assumes mutually independent inputs with scalar Normal or
+Uniform marginals (including a native Independent vector). Multivariate
+normal and unspecified empirical joint laws are not supported by this API.
+The QMC design uses one scrambled 2d-dimensional Sobol net, split into
+matrices A and B. For each coordinate i, C_i is A with column i from B.
+The first-order estimator is the centered Saltelli estimator
+E[(f(B)-center)(f(C_i)-f(A))]/V; the total-effect estimator is the Jansen
+estimator E[(f(C_i)-f(A))^2]/(2V). V is the pooled population variance
+of f(A), f(B). Centering reduces sensitivity to a constant response offset.
+The response evaluation count is N(d+2). Constant responses are rejected.
+Finite-sample estimates are not clipped or renormalized.
+
+Morris uses randomized one-at-a-time grid trajectories on [0,1]^d, mapped
+to finite increasing raw bounds. The level count p is even and at least
+four, and the normalized step is p/(2(p-1)). Each trajectory changes
+every coordinate exactly once, in random order and direction. The reported
+elementary effects are signed differences divided by the signed normalized
+step, so a linear physical slope is multiplied by the physical range.
+Mu is the signed mean, mu_star the mean absolute effect and sigma the
+sample standard deviation. The evaluation count is r(d+1).
+This is a screening method, not a variance decomposition; the dispersion
+can reflect nonlinearity or interactions and does not distinguish them.
+
+Both methods target the posterior mean for a BoTorch model and accept
+deterministic pointwise callables. They do not estimate sensitivity
+uncertainty from joint posterior paths; that belongs to Phase 6.
+Continuous input coordinates only are covered here; discrete or structural
+coordinates should be fixed by a caller-supplied pointwise response function.
+The caller is responsible for physically valid input laws and bounds.
+
+Analytic checks cover additive functions, pure interactions, Ishigami,
+linear Morris effects in physical ranges, reproducible trajectories and
+native GP evaluation. A cross-library SALib comparison remains to be
+executed; no numerical agreement with SALib is claimed yet.
+
+References: Saltelli et al. (2010), Variance based sensitivity analysis of
+model output. Design and estimator for the total sensitivity index,
+Computer Physics Communications 181, 259-270; Jansen (1999),
+Analysis of variance designs for model output, Computer Physics
+Communications 117, 35-43; Morris (1991), Factorial sampling plans for
+preliminary computational experiments, Technometrics 33, 161-174.
