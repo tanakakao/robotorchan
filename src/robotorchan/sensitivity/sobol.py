@@ -25,9 +25,7 @@ class SobolResult:
     n_evaluations: int
 
 
-def _independent_marginals(
-    law: Distribution | Sequence[Distribution],
-) -> list[Distribution]:
+def _independent_marginals(law: Distribution | Sequence[Distribution]) -> list[Distribution]:
     if isinstance(law, Independent):
         base = law.base_dist
         if (
@@ -45,8 +43,7 @@ def _independent_marginals(
     else:
         marginals = list(law)
     if not marginals or any(
-        not isinstance(m, (Normal, Uniform)) or m.batch_shape or m.event_shape
-        for m in marginals
+        not isinstance(m, (Normal, Uniform)) or m.batch_shape or m.event_shape for m in marginals
     ):
         raise ValueError("Sobol indices require independent scalar Normal or Uniform marginals.")
     reference = marginals[0].mean
@@ -123,7 +120,9 @@ def sobol_indices(
 
     def evaluate(x: Tensor) -> Tensor:
         with torch.no_grad():
-            return torch.cat([_evaluate(model, chunk, output_index) for chunk in x.split(batch_size)])
+            return torch.cat(
+                [_evaluate(model, chunk, output_index) for chunk in x.split(batch_size)]
+            )
 
     ya, yb = evaluate(a), evaluate(b)
     mixed = torch.stack([evaluate(_pick_freeze(a, b, i)) for i in range(a.shape[1])])
