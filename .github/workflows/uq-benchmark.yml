@@ -35,6 +35,8 @@ jobs:
           cat uq-reliability.json uq-posterior.json
           python benchmarks/uq/sequential.py > uq-sequential.json
           cat uq-sequential.json
+          python benchmarks/uq/closed_loop.py > uq-closed-loop.json
+          cat uq-closed-loop.json
           python -m pip freeze > uq-environment.txt
       - uses: actions/upload-artifact@v4
         with:
@@ -44,5 +46,6 @@ jobs:
             uq-reliability.json
             uq-posterior.json
             uq-sequential.json
+            uq-closed-loop.json
             uq-environment.txt
           if-no-files-found: error
