@@ -158,3 +158,51 @@ functions. Batched or structured posterior support is not claimed.
 The tests exercise correlated Gaussian analytic moments, reproducible sampling,
 native BoTorch posterior means, explicit scenarios, output selection and
 invalid inputs. CI evidence is required before closing the phase.
+
+## Phase 3 implementation
+
+The Phase 2 entry point retains its default posterior-mean behavior.
+Use an evaluation-mode fitted model and request predictive uncertainty explicitly:
+
+```python
+result = propagate_uncertainty(
+    model,
+    law,
+    seed=19,
+    include_model_uncertainty=True,
+    observation_noise=False,
+    quantile_levels=[0.025, 0.5, 0.975],
+)
+print(result.input_variance, result.conditional_variance, result.variance)
+print(result.quantiles)
+```
+
+For a randomly drawn input X independent of the model posterior conditional on
+the fitted data, the law of total variance gives
+
+- input variance: Var_X(E[Y | X, D]);
+- conditional variance: E_X(Var[Y | X, D]);
+- total variance: their sum.
+
+With observation_noise=False, Y denotes the latent response exposed by the
+model's posterior. With observation_noise=True, the native model's observation
+posterior is requested. Conditional variance must not be universally labeled
+epistemic or aleatoric. Observation variance is not separately inferred by
+subtracting two arbitrary posterior variances. The caller must use a model
+that supports the requested observation semantics.
+
+For predictive quantiles, each input is a separate q=1 t-batch. The
+equally weighted mixture of Gaussian marginals is inverted by bisection,
+including degenerate point masses. Only native GPyTorchPosterior is accepted
+for predictive quantiles; other posterior families require their own validated
+distribution semantics. This is a marginal predictive distribution for one
+random input, not a joint function draw, confidence interval or simultaneous
+band. Quantile levels must lie strictly between zero and one. Without model
+uncertainty, empirical quantiles use torch.quantile's linear interpolation.
+Input integration still has finite MC/QMC error. No extra posterior random
+draws are required. The scalar response and unbatched scope remain unchanged.
+
+The tests compare total variance with the native posterior moments, check
+latent and noisy modes, recover single Gaussian quantiles at fixed inputs,
+and check nontrivial Gaussian mixtures, point masses and invalid options.
+CI evidence is required before closing this phase.
