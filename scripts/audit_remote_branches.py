@@ -4,6 +4,8 @@ import argparse
 import json
 import subprocess
 
+from cleanup_remote_branches import merged_pr_tips
+
 
 def git(*args: str) -> str:
     return subprocess.check_output(["git", *args], text=True).strip()
@@ -12,6 +14,7 @@ def git(*args: str) -> str:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--remote", default="origin")
+    parser.add_argument("--include-merged-prs", action="store_true")
     args = parser.parse_args()
     remote = args.remote
     if git("remote", "get-url", remote) not in {
@@ -28,19 +31,20 @@ def main() -> None:
     merged = git("for-each-ref", "--merged", base, "--format=%(refname)", prefix)
     refs = git("for-each-ref", "--format=%(refname) %(objectname)", prefix)
     ancestors = set(merged.splitlines())
+    pr_tips = merged_pr_tips(base) if args.include_merged_prs else {}
     rows = []
     for line in refs.splitlines():
         ref, sha = line.split()
         name = ref.removeprefix(prefix)
         if name in {"HEAD", "main"}:
             continue
-        rows.append(
-            {
-                "branch": name,
-                "sha": sha,
-                "status": "ancestor" if ref in ancestors else "manual_review",
-            }
-        )
+        row = {"branch": name, "sha": sha, "status": "manual_review"}
+        if ref in ancestors:
+            row["status"] = "ancestor"
+        elif (name, sha) in pr_tips:
+            row["status"] = "merged_pr"
+            row["pr"] = pr_tips[(name, sha)]
+        rows.append(row)
     print(json.dumps({"base": git("rev-parse", base), "branches": rows}, indent=2))
 
 
