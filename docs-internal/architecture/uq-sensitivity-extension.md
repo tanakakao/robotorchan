@@ -368,3 +368,75 @@ separation of integration and posterior variability, native multi-output GP
 selection, seed isolation and invalid inputs. CI verification and convergence
 benchmarks are required before claiming numerical validation; the Phase 5
 SALib comparison remains deferred.
+
+## Phase 7 implementation
+
+Use the same fitted model or pointwise callable as in previous phases:
+
+```python
+from robotorchan.sensitivity import hsic_indices, pawn_indices, shapley_effects
+
+shapley = shapley_effects(model, law, seed=19)
+pawn = pawn_indices(model, law, seed=19)
+hsic = hsic_indices(model, law, seed=19)
+print(shapley.effects, pawn.median, hsic.normalized)
+```
+
+Shapley effects allocate the output variance using the coalition game
+c(S) = Var(E[Y | X_S]) / Var(Y). The conditional pick-freeze estimator
+draws two inputs with shared X_S and independent remaining coordinates
+conditional on X_S, so c(S) = 1 - E[(Y-Y')^2]/(2 Var(Y)). The reference
+implementation enumerates every subset, with c(empty)=0 and c(full)=1.
+The sample variance pools two independent MC or jointly scrambled QMC
+input blocks. Gaussian conditionals are sampled by factoring the covariance
+in coalition order and using the trailing Cholesky block. For independent
+Normal/Uniform laws, coordinate replacement implements the same conditionals.
+
+All coalition values are available in binary mask order. Normalized Shapley
+effects sum to one by construction; finite-sample estimates can be negative
+and are not clipped. This allocation includes predictive association through
+correlation, not just direct functional effects. For example, with two
+standard normal inputs of correlation rho and Y=X_1, the exact shares are
+1-rho^2/2 and rho^2/2. It is not a causal or interventional Shapley analysis.
+Only unbatched positive-definite multivariate Gaussian and independent
+scalar Normal/Uniform laws are supported. Exact subset enumeration requires
+N * 2^d evaluations; max_evaluations guards the design size. This implementation
+does not approximate coalitions by random permutations.
+
+PAWN uses empirical quantile conditioning bins and the maximum difference
+between conditional and unconditional empirical output CDFs. Median,
+mean, minimum, maximum and population standard deviation summarize the
+occupied-bin KS distances. Identical input values remain together. Occupied
+bin counts and distances are returned compacted in ascending bin order;
+missing slots are zero counts and NaN distances. HSIC uses centered Gaussian
+RBF kernel matrices with median positive pairwise distance bandwidth. The
+biased estimator is their Frobenius inner product divided by N^2;
+the normalized estimator divides by the product of the two Frobenius norms.
+Constant input coordinates have zero, while a constant response makes
+normalized HSIC undefined and is rejected. HSIC has quadratic memory and
+time in sample count, with max_samples as a conservative guard.
+
+Both PAWN and HSIC accept explicit joint input tensors without resampling
+or an input law supported by sample_inputs. They quantify marginal
+statistical association and can assign importance to correlated proxies.
+They are neither variance shares nor causality tests. All three functions
+target a model's posterior mean in this phase. PAWN dispersion across bins
+is not estimation uncertainty. Use independently randomized seeds, larger
+sample counts and sensitivity to bin count/kernel choice to assess numerical
+stability; no confidence intervals, kernel independence-test p-values or
+posterior path uncertainty are provided by these APIs yet.
+
+Tests include the analytic two-variable correlated Gaussian example,
+a three-variable linear Gaussian conditional variance reference,
+an independent interaction, nonlinear relevance, tied empirical values,
+constant coordinates, output selection, native GP and budget guards.
+Cross-library agreement and convergence benchmarks remain unverified.
+
+References:
+- Song, Nelson and Staum (2016), Shapley Effects for Global Sensitivity
+  Analysis: Theory and Computation, doi:10.1137/15M1048070.
+- Pianosi and Wagener (2015), A simple and efficient method for global
+  sensitivity analysis based on cumulative distribution functions,
+  doi:10.1016/j.envsoft.2015.01.004.
+- Da Veiga (2015), Global sensitivity analysis with dependence measures,
+  doi:10.1080/00949655.2014.945932.
