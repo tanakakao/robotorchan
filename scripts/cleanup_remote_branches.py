@@ -18,6 +18,31 @@ def pages(endpoint: str) -> list:
     return [item for page in json.loads(output) for item in page]
 
 
+def merged_pr_tips(base: str) -> dict[tuple[str, str], int]:
+    """Return exact branch tips with a merged PR reachable from main."""
+    pulls = pages(f"repos/{REPO}/pulls?state=closed&base=main&per_page=100")
+    result = {}
+    for pull in pulls:
+        head = pull["head"]
+        repo = head.get("repo")
+        merge_sha = pull.get("merge_commit_sha")
+        if not (
+            pull.get("merged_at")
+            and merge_sha
+            and repo
+            and repo["full_name"].lower() == REPO.lower()
+            and pull["base"]["ref"] == "main"
+        ):
+            continue
+        if subprocess.run(
+            ["git", "merge-base", "--is-ancestor", merge_sha, base],
+            check=False,
+            stderr=subprocess.DEVNULL,
+        ).returncode == 0:
+            result[(head["ref"], head["sha"])] = pull["number"]
+    return result
+
+
 def protected_names() -> set[str]:
     branches = pages(f"repos/{REPO}/branches?per_page=100")
     pulls = pages(f"repos/{REPO}/pulls?state=open&per_page=100")
@@ -69,15 +94,26 @@ def main() -> None:
     refs = run("git", "for-each-ref", "--format=%(refname) %(objectname)", prefix)
     tips = dict(line.split() for line in refs.splitlines())
     ancestors = set(merged.splitlines())
+    pr_tips = (
+        merged_pr_tips(base)
+        if any(row["status"] == "merged_pr" for row in audit["branches"])
+        else {}
+    )
     candidates = []
     for row in audit["branches"]:
         name, sha = row["branch"], row["sha"]
         ref = prefix + name
         if (
-            row["status"] == "ancestor"
-            and name not in excluded
+            name not in excluded
             and name != "HEAD"
-            and ref in ancestors
+            and (
+                (row["status"] == "ancestor" and ref in ancestors)
+                or (
+                    row["status"] == "merged_pr"
+                    and pr_tips.get((name, sha)) == row.get("pr")
+                    and (name, sha) in pr_tips
+                )
+            )
             and tips.get(ref) == sha
         ):
             candidates.append((name, sha))
