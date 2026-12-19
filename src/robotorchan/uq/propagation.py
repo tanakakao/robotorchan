@@ -113,6 +113,8 @@ def propagate_uncertainty(
     Variance is the population variance of the evaluated scenarios (ddof=0),
     not posterior variance or an unbiased estimator of the population moment.
     """
+    if isinstance(model, Model) and model.training:
+        raise ValueError("Set the fitted model to evaluation mode before propagation.")
     if batch_size < 1:
         raise ValueError("batch_size must be positive.")
     inputs = (
