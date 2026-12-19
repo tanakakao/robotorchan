@@ -670,3 +670,41 @@ Outstanding evidence before a full validation claim:
 These are explicit validation or capability limitations, not completed
 experiments. CI results must be checked before accepting the regression
 suite. The initial implementation does not certify industrial safety.
+
+## Phases 14–18 validation follow-up
+
+The Phase 13 list above records the requirements at that milestone. The
+following evidence addresses them within the scope of the reference cases.
+
+- Phase 14: three-seed Ishigami comparison with SALib and convergence of
+  propagation methods. See [reference results](../../benchmarks/uq/reference-results.json).
+  The SALib wall time includes bootstrap intervals and is not a like-for-like
+  performance comparison.
+- Phase 15: 32-seed Gaussian tail probability comparison and 16-seed analytical
+  posterior sensitivity comparison with increasing integration size. See
+  [reliability results](../../benchmarks/uq/reliability-results.json).
+  Posterior mass in a computed interval is not frequentist coverage.
+- Phase 16: eight-seed matched-budget risk and Sobol active learning and
+  chance-constrained BO experiments. See
+  [sequential results](../../benchmarks/uq/sequential-results.json).
+  A q=2 scenario-grouped objective is tested; native constraints are validated
+  for q=1 only. The experiments do not establish safe exploration.
+- Phase 17: capability tests for temporal, state-space, physics-informed,
+  mixed and multifidelity models, including marginal versus joint trajectory
+  variance.
+- Phase 18: applied synthetic examples in Notebooks 101–103, expanded
+  theory and guides, and public UQ/sensitivity checks in the existing
+  installed-package smoke script. Final acceptance requires successful
+  CI on the completed Phase 18 revision, including notebook execution and
+  the updated installed-package checks.
+
+The initial implementation and scoped reference validation do not imply
+universal accuracy or industrial certification. Further research includes
+general non-Gaussian dependent-input sensitivity, scalability of joint
+posterior sampling and Shapley subset enumeration, adaptive rare-event
+proposal design, sensitivity comparisons beyond Ishigami, general q-batch
+native constraints and multi-output/batch functional active learning.
+External real process data, broader specialized model and GPU validation
+are also outside the completed reference scope. No additional model family,
+factory, mandatory dependency, or separate CI workflow is needed for this
+validation phase.
