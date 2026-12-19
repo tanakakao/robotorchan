@@ -206,3 +206,51 @@ The tests compare total variance with the native posterior moments, check
 latent and noisy modes, recover single Gaussian quantiles at fixed inputs,
 and check nontrivial Gaussian mixtures, point masses and invalid options.
 CI evidence is required before closing this phase.
+
+## Phase 4 implementation
+
+Local sensitivity and derivative-based global sensitivity measures (DGSM)
+are available through the independent `robotorchan.sensitivity` namespace.
+The existing input-law sampling implementation is reused.
+
+```python
+from robotorchan.sensitivity import dgsm, local_sensitivity
+
+# model is a fitted, evaluation-mode BoTorch model or pointwise callable.
+gradient = local_sensitivity(model, X, dims=[0, 1])
+result = dgsm(model, law, dims=[0, 1], n_samples=4096, seed=19)
+print(result.indices)
+```
+
+Local sensitivity is the derivative of the scalar response (posterior mean for
+BoTorch models) in original coordinates. Autograd differentiates through
+model-owned transforms; the caller must exclude categorical, task, fidelity
+and other structural coordinates using dims. Central finite differences
+are an explicit alternative, with caller-supplied absolute step in raw units.
+The caller is responsible for keeping both perturbations within the valid
+domain. No automatic clipping is performed.
+
+The autograd path uses the gradient of the sum of pointwise responses;
+this equals the collection of per-row gradients only when responses do not
+depend on other input rows. Callables must be deterministic, row-independent,
+and differentiable. Disconnected or detached responses are rejected rather
+than silently reported as zero. Parameter gradients are not accumulated.
+The native posterior path uses q=1 t-batches and requires scalar output
+selection and no additional model batch dimensions.
+
+DGSM estimates the expectation of each squared partial derivative using
+MC/QMC or equally weighted explicit joint input samples. Correlated inputs
+are allowed, but indices are dimensional and are not normalized variance
+contributions, causal effects or Sobol indices. In particular, no Sobol
+upper bound is asserted without the required independent input laws and
+Poincare constants. Posterior uncertainty of derivatives is outside this
+phase.
+
+Reference: Sobol and Kucherenko (2009), Derivative based global sensitivity
+measures and their link with global sensitivity indices, Mathematics and
+Computers in Simulation 79(10), 3009-3017.
+
+Tests include quadratic derivatives, normal-input analytic DGSM, explicit
+scenarios, output selection, input normalization and raw-coordinate GP
+finite difference agreement, and invalid arguments. CI verification is
+required before claiming completion.
