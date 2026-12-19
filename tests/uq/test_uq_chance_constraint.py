@@ -72,18 +72,25 @@ def test_native_mc_acquisition_with_two_designs_and_scenario_groups():
     def constraint(samples):
         return risk(samples[..., 1].unflatten(-1, (-1, len(offsets))))
 
+    # Native MC constraints allocate feasibility at the expanded scenario axis.
+    # Aggregate per-design improvement and feasibility together before q reduction.
+    def feasible_improvement(samples, X=None):
+        improvement = (objective(samples, X) - 0.1).clamp_min(0)
+        return improvement * torch.sigmoid(-constraint(samples) / 0.01)
+
     acquisition = qExpectedImprovement(
         model,
-        best_f=0.1,
+        best_f=0.0,
         sampler=SobolQMCNormalSampler(torch.Size([32]), seed=12),
-        objective=GenericMCObjective(objective),
-        constraints=[constraint],
+        objective=GenericMCObjective(feasible_improvement),
     )
     designs = x.new_tensor([[[0.3], [0.6]], [[0.4], [0.8]]]).requires_grad_(True)
     samples = acquisition.sampler(model.posterior(designs))
     assert objective(samples).shape == (32, 2, 2)
     assert constraint(samples).shape == (32, 2, 2)
+    expected = feasible_improvement(samples).amax(dim=-1).mean(dim=0)
     scores = acquisition(designs)
+    torch.testing.assert_close(scores, expected)
     assert scores.shape == (2,)
     assert torch.isfinite(scores).all()
     assert torch.isfinite(torch.autograd.grad(scores.sum(), designs)[0]).all()
