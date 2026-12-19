@@ -114,6 +114,17 @@ python scripts/audit_remote_branches.py > branch-audit.json
 対象SHAを再確認してください。Squash mergeやrebaseで祖先にならないブランチは
 対応PRの統合内容を確認するまで保持します。mainは削除対象外です。
 
+削除候補の確認には GitHub CLI (`gh auth login`) が必要です。まずDry-runを実行します。
+
+```bash
+python scripts/cleanup_remote_branches.py branch-audit.json
+```
+
+出力された対象を確認し、並行開発を停止した状態でのみ `--apply` を指定します。
+既定では最大50件をatomic pushで削除し、SHAが変わった場合は失敗します。
+出力を保存し、残件がなくなるまで再実行します。PR作成や保護設定の変更と
+削除の間には競合の余地があるため、並行作業中には実行しません。
+
 ## Capability metadata
 
 モデルや acquisition の public capability を変更した場合は、実装だけでなく registry metadata と対応する contract test も同じ変更で更新してください。モデル名の文字列解析から capability を推測する実装は追加しません。
