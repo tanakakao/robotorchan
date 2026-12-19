@@ -73,6 +73,7 @@ def test_acquisition_public_api_is_intentionally_small() -> None:
         "qDecoupledKnowledgeGradient",
         "qDecoupledParticleKnowledgeGradient",
         "qExpectedPredictiveInformationGain",
+        "qGaussianOptimalDesign",
         "qGaussianParameterInformationGain",
         "qJointExpectedPredictiveInformationGain",
         "qJointPosteriorEntropy",
