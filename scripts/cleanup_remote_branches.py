@@ -34,11 +34,14 @@ def merged_pr_tips(base: str) -> dict[tuple[str, str], int]:
             and pull["base"]["ref"] == "main"
         ):
             continue
-        if subprocess.run(
-            ["git", "merge-base", "--is-ancestor", merge_sha, base],
-            check=False,
-            stderr=subprocess.DEVNULL,
-        ).returncode == 0:
+        if (
+            subprocess.run(
+                ["git", "merge-base", "--is-ancestor", merge_sha, base],
+                check=False,
+                stderr=subprocess.DEVNULL,
+            ).returncode
+            == 0
+        ):
             result[(head["ref"], head["sha"])] = pull["number"]
     return result
 
