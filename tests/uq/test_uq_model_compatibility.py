@@ -7,7 +7,11 @@ from botorch.models.gp_regression_fidelity import SingleTaskMultiFidelityGP
 from botorch.models.gp_regression_mixed import MixedSingleTaskGP
 from torch.distributions import Uniform
 
-from robotorchan.models.temporal import make_temporal_local_gp, make_temporal_svgp
+from robotorchan.models.temporal import (
+    StateSpaceMaternGP,
+    make_temporal_local_gp,
+    make_temporal_svgp,
+)
 from robotorchan.physics.means import PhysicsMean
 from robotorchan.sensitivity import posterior_sobol_indices, sobol_indices
 from robotorchan.uq import assemble_inputs, propagate_uncertainty, threshold_probability
@@ -64,3 +68,29 @@ def test_physics_mean_joint_sensitivity():
     assert point.first_order.shape == (2,)
     assert posterior.first_order_samples.shape == (32, 2)
     assert torch.isfinite(posterior.total_order_interval).all()
+
+
+def test_state_space_future_marginal_and_joint_uncertainty():
+    t = torch.linspace(0, 1, 12, dtype=torch.double).unsqueeze(-1)
+    model = StateSpaceMaternGP(t, t.sin(), noise_variance=0.02).eval()
+    model.requires_grad_(False)
+    model.prepare_future_prediction()
+    future = torch.linspace(1.1, 1.5, 8, dtype=t.dtype).unsqueeze(-1)
+    latent = propagate_uncertainty(model, future, include_model_uncertainty=True)
+    noisy = propagate_uncertainty(
+        model, future, include_model_uncertainty=True, observation_noise=True
+    )
+    with torch.no_grad():
+        posterior = model.posterior(future)
+        covariance = posterior.distribution.covariance_matrix
+        weights = future.new_full((len(future),), 1 / len(future))
+        trajectory_variance = weights @ covariance @ weights
+    torch.testing.assert_close(latent.mean, posterior.mean.mean())
+    torch.testing.assert_close(latent.conditional_variance, posterior.variance.mean())
+    torch.testing.assert_close(noisy.variance - latent.variance, t.new_tensor(0.02))
+    # Random-time marginal variance is not the variance of the trajectory average.
+    assert trajectory_variance > 0
+    assert trajectory_variance < latent.conditional_variance
+    law = Uniform(t.new_tensor(1.1), t.new_tensor(1.5))
+    risk = threshold_probability(model, law, 0.8, 32, predictive=True, seed=5)
+    assert 0 <= risk.probability <= 1
