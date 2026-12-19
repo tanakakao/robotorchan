@@ -31,9 +31,7 @@ def test_linear_reference_across_seeds(seed):
     torch.testing.assert_close(
         sensitivity.first_order, zero.new_tensor([0.2, 0.8]), atol=0.025, rtol=0
     )
-    risk = threshold_probability(
-        lambda x: x[:, 0], Normal(zero, zero + 1), 1.0, 8192, seed=seed
-    )
+    risk = threshold_probability(lambda x: x[:, 0], Normal(zero, zero + 1), 1.0, 8192, seed=seed)
     torch.testing.assert_close(risk.probability, torch.special.ndtr(zero - 1), atol=0.02, rtol=0)
 
 
