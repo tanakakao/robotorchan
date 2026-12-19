@@ -20,9 +20,7 @@ def test_importance_sampling_rare_normal_tail():
     t = torch.tensor(0.0, dtype=torch.double)
     law = Normal(t, t + 1)
     proposal = Normal(t + 4, t + 1)
-    result = threshold_probability(
-        lambda x: x[:, 0], law, 4.0, 32768, seed=19, proposal=proposal
-    )
+    result = threshold_probability(lambda x: x[:, 0], law, 4.0, 32768, seed=19, proposal=proposal)
     exact = torch.special.ndtr(t - 4)
     torch.testing.assert_close(result.probability, exact, atol=0, rtol=0.06)
     assert 0 < result.effective_sample_size <= result.n_samples
@@ -33,7 +31,5 @@ def test_native_gp_predictive_risk():
     model = SingleTaskGP(x, x.sin()).eval()
     law = Normal(x.new_tensor(0.5), x.new_tensor(0.01))
     upper = threshold_probability(model, law, 0.5, 128, seed=19, predictive=True)
-    lower = threshold_probability(
-        model, law, 0.5, 128, seed=19, predictive=True, upper=False
-    )
+    lower = threshold_probability(model, law, 0.5, 128, seed=19, predictive=True, upper=False)
     torch.testing.assert_close(upper.probability + lower.probability, x.new_tensor(1.0))
