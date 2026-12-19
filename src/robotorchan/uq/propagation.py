@@ -28,15 +28,11 @@ def _unit_samples(
         engine = torch.quasirandom.SobolEngine(d, scramble=True, seed=seed)
         if n & (n - 1):
             raise ValueError("QMC sample count must be a power of two.")
-        return engine.draw_base2(n.bit_length() - 1, dtype=reference.dtype).to(
-            reference.device
-        )
+        return engine.draw_base2(n.bit_length() - 1, dtype=reference.dtype).to(reference.device)
     generator = None
     if seed is not None:
         generator = torch.Generator(device=reference.device).manual_seed(seed)
-    return torch.rand(
-        n, d, dtype=reference.dtype, device=reference.device, generator=generator
-    )
+    return torch.rand(n, d, dtype=reference.dtype, device=reference.device, generator=generator)
 
 
 def _inverse(distribution: Distribution, u: Tensor) -> Tensor:
