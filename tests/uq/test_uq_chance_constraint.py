@@ -3,6 +3,7 @@ import torch
 from botorch.acquisition.monte_carlo import qExpectedImprovement
 from botorch.acquisition.objective import GenericMCObjective
 from botorch.models import SingleTaskGP
+from botorch.models.transforms.input import InputPerturbation
 from botorch.sampling.normal import SobolQMCNormalSampler
 
 from robotorchan.objectives import ChanceConstraint, Expectation
@@ -24,12 +25,18 @@ def test_chance_constraint_semantics():
 
 def test_native_mc_acquisition_with_fixed_scenario_offsets():
     x = torch.linspace(0, 1, 8, dtype=torch.double).unsqueeze(-1)
-    model = SingleTaskGP(x, torch.cat((x, x.square()), dim=-1)).eval()
     center = x.new_tensor([[0.5]])
     torch.manual_seed(12)
     offsets = UniformPerturbation(0.1, dims=[0]).sample(center, 4) - center.unsqueeze(-2)
+    model = SingleTaskGP(
+        x,
+        torch.cat((x, x.square()), dim=-1),
+        input_transform=InputPerturbation(perturbation_set=offsets.squeeze(0)),
+    ).eval()
     risk = ChanceConstraint(0.5, 0.25, temperature=0.05)
-    objective = GenericMCObjective(lambda samples, X=None: Expectation()(samples[..., 0]).unsqueeze(-1))
+    objective = GenericMCObjective(
+        lambda samples, X=None: Expectation()(samples[..., 0]).unsqueeze(-1)
+    )
 
     def constraint(samples):
         return risk(samples[..., 1]).unsqueeze(-1)
@@ -43,8 +50,7 @@ def test_native_mc_acquisition_with_fixed_scenario_offsets():
     )
     # The four scenario points represent one design, not four independent decisions.
     design = x.new_tensor([[[0.4]], [[0.8]]]).requires_grad_(True)
-    scenarios = design + offsets
-    scores = acquisition(scenarios)
+    scores = acquisition(design)
     assert scores.shape == (2,)
     assert torch.isfinite(scores).all()
     assert torch.isfinite(torch.autograd.grad(scores.sum(), design)[0]).all()
