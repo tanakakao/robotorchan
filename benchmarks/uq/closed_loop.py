@@ -79,6 +79,11 @@ def chance_run():
     grid = torch.linspace(0.1, 0.9, 41, dtype=torch.double).unsqueeze(-1)
     offsets = torch.linspace(-0.1, 0.1, 9, dtype=torch.double).unsqueeze(-1)
     validation = torch.linspace(-0.1, 0.1, 1001, dtype=torch.double)
+    risk = ChanceConstraint(0.64, 0.1, temperature=0.03)
+
+    def scenario_constraint(samples):
+        return risk(samples[..., 1]).unsqueeze(-1)
+
     rows = []
     for seed in range(8):
         initial = torch.randperm(10, generator=torch.Generator().manual_seed(seed))[:3]
@@ -108,12 +113,11 @@ def chance_run():
                     robust = strategy == "chance"
                     transform = InputPerturbation(perturbation_set=offsets) if robust else None
                     model = SingleTaskGP(x, outputs(x), input_transform=transform).eval()
-                    risk = ChanceConstraint(0.64, 0.1, temperature=0.03)
                     if robust:
                         objective = GenericMCObjective(
                             lambda samples, X=None: Expectation()(samples[..., 0]).unsqueeze(-1)
                         )
-                        constraints = [lambda samples: risk(samples[..., 1]).unsqueeze(-1)]
+                        constraints = [scenario_constraint]
                     else:
                         objective = GenericMCObjective(lambda samples, X=None: samples[..., 0])
                         constraints = [lambda samples: samples[..., 1] - 0.64]
