@@ -116,3 +116,45 @@ model exports or CI configuration changes. Later phases must demonstrate
 numerical accuracy, memory/scaling limits, shape handling, reproducible
 benchmarks and supported model families. No accuracy or coverage certification
 is implied by this plan.
+
+## Phase 2 implementation
+
+The public analysis entry point is `robotorchan.uq`. No model subclass,
+factory or new distribution hierarchy is required.
+
+```python
+import torch
+from torch.distributions import MultivariateNormal
+
+from robotorchan.uq import propagate_uncertainty
+
+mean = torch.tensor([1.0, 2.0], dtype=torch.double)
+covariance = torch.tensor([[2.0, 0.7], [0.7, 1.0]], dtype=torch.double)
+law = MultivariateNormal(mean, covariance)
+weights = torch.tensor([2.0, -1.0], dtype=torch.double)
+result = propagate_uncertainty(lambda x: x @ weights, law, seed=19)
+print(result.mean, result.variance)
+```
+
+For this linear response, the exact mean is zero and variance is 6.2.
+A fitted native BoTorch model or robotorchan model may replace the callable.
+Phase 2 computes the variance of the posterior mean across uncertain inputs,
+not the total predictive variance. Phase 3 will address conditional variance
+and predictive quantiles. The caller controls input coordinates, dtype and
+device. Do not combine explicit uncertain-input draws with an already active
+deployment perturbation transform unless its semantics are explicitly intended.
+
+Supported probability laws are scalar Normal and Uniform marginals,
+independent vectors of those marginals, sequences of scalar marginals, and
+unbatched MultivariateNormal. Explicit joint sample tensors are also accepted
+without resampling; they are equally weighted. QMC uses scrambled Sobol points
+and requires a power-of-two sample count. MC uses uniform random points and
+inverse transforms; explicit seeds isolate the random stream. Normal inverse
+transforms use finite probability clipping at machine epsilon. Returned
+variance is the empirical second central moment, not an unbiased estimate.
+The GP path evaluates posterior means in chunks; it does not sample joint
+functions. Batched or structured posterior support is not claimed.
+
+The tests exercise correlated Gaussian analytic moments, reproducible sampling,
+native BoTorch posterior means, explicit scenarios, output selection and
+invalid inputs. CI evidence is required before closing the phase.
