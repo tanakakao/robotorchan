@@ -7,18 +7,24 @@ from dataclasses import dataclass
 
 import torch
 from botorch.models.model import Model
+from botorch.posteriors.gpytorch import GPyTorchPosterior
 from torch import Tensor
 from torch.distributions import Distribution, Independent, MultivariateNormal, Normal, Uniform
 
 
 @dataclass(frozen=True)
 class PropagationResult:
-    """Empirical moments of a deterministic response or posterior mean."""
+    """Empirical input and optional conditional predictive moments and quantiles."""
 
     mean: Tensor
     variance: Tensor
     inputs: Tensor
     values: Tensor
+    conditional_variance: Tensor | None = None
+    input_variance: Tensor | None = None
+    quantile_levels: Tensor | None = None
+    quantiles: Tensor | None = None
+    observation_noise: bool = False
 
 
 def _unit_samples(n: int, d: int, reference: Tensor, method: str, seed: int | None) -> Tensor:
@@ -92,6 +98,25 @@ def sample_inputs(
     return torch.stack([_inverse(law, u[:, i]) for i, law in enumerate(laws)], dim=-1)
 
 
+def _scalar_response(y: Tensor, n: int, output_index: int | None) -> Tensor:
+    if not isinstance(y, Tensor):
+        raise ValueError("Model must return a Tensor.")
+    if y.ndim == 2 and y.shape[0] == n:
+        if output_index is None and y.shape[1] == 1:
+            y = y[:, 0]
+        elif output_index is not None and 0 <= output_index < y.shape[1]:
+            y = y[:, output_index]
+        else:
+            raise ValueError("Select a valid scalar output_index.")
+    elif y.ndim == 1 and output_index not in (None, 0):
+        raise ValueError("Select a valid scalar output_index.")
+    if y.shape != (n,) or not y.is_floating_point():
+        raise ValueError("Expected one floating-point response per input.")
+    if not torch.isfinite(y).all():
+        raise ValueError("Model response must be finite.")
+    return y
+
+
 def propagate_uncertainty(
     model: Model | Callable[[Tensor], Tensor],
     input_distribution: Distribution | Sequence[Distribution] | Tensor,
@@ -101,16 +126,30 @@ def propagate_uncertainty(
     seed: int | None = None,
     output_index: int | None = None,
     batch_size: int = 256,
+    include_model_uncertainty: bool = False,
+    observation_noise: bool = False,
+    quantile_levels: Sequence[float] | None = None,
 ) -> PropagationResult:
     """Propagate input variation through a callable or a BoTorch posterior mean.
 
     Explicit input tensors represent equally weighted joint scenarios and are
     used without resampling; n_samples, method and seed then do not apply.
     Variance is the population variance of the evaluated scenarios (ddof=0),
-    not posterior variance or an unbiased estimator of the population moment.
+    not an unbiased estimator of the population moment. By default only
+    variation of the conditional mean is included. With model uncertainty,
+    variance also includes the expected conditional posterior variance.
+    Predictive quantiles use the Gaussian marginal mixture CDF, not joint paths.
     """
     if isinstance(model, Model) and model.training:
         raise ValueError("Set the fitted model to evaluation mode before propagation.")
+    if observation_noise and not include_model_uncertainty:
+        raise ValueError("observation_noise requires include_model_uncertainty.")
+    if include_model_uncertainty and not isinstance(model, Model):
+        raise ValueError("Model uncertainty requires a BoTorch Model.")
+    if quantile_levels is not None and (
+        not quantile_levels or any(not 0 < level < 1 for level in quantile_levels)
+    ):
+        raise ValueError("Quantile levels must be a nonempty sequence in (0, 1).")
     if batch_size < 1:
         raise ValueError("batch_size must be positive.")
     inputs = (
@@ -127,32 +166,68 @@ def propagate_uncertainty(
     ):
         raise ValueError("Expected finite floating-point inputs of shape [n >= 2, d >= 1].")
     values = []
+    variances = []
     with torch.no_grad():
         for x in inputs.split(batch_size):
             if isinstance(model, Model):
-                y = model.posterior(x, observation_noise=False).mean
+                if include_model_uncertainty:
+                    posterior = model.posterior(
+                        x.unsqueeze(-2), observation_noise=observation_noise
+                    )
+                    if posterior.mean.ndim != 3 or posterior.mean.shape[:2] != (len(x), 1):
+                        raise ValueError("Expected an unbatched scalar-response posterior.")
+                    y = posterior.mean.squeeze(-2)
+                    v = _scalar_response(posterior.variance.squeeze(-2), len(x), output_index)
+                    if (v < 0).any():
+                        raise ValueError("Posterior variance must be nonnegative.")
+                    if quantile_levels is not None and type(posterior) is not GPyTorchPosterior:
+                        raise ValueError("Predictive quantiles require a Gaussian posterior.")
+                    variances.append(v)
+                else:
+                    y = model.posterior(x, observation_noise=False).mean
             else:
                 y = model(x)
-            if not isinstance(y, Tensor):
-                raise ValueError("Model must return a Tensor.")
-            if y.ndim == 2 and y.shape[0] == x.shape[0]:
-                if output_index is None and y.shape[1] == 1:
-                    y = y[:, 0]
-                elif output_index is not None and 0 <= output_index < y.shape[1]:
-                    y = y[:, output_index]
-                else:
-                    raise ValueError("Select a valid scalar output_index.")
-            elif y.ndim == 1 and output_index not in (None, 0):
-                raise ValueError("Select a valid scalar output_index.")
-            if y.shape != (x.shape[0],) or not y.is_floating_point():
-                raise ValueError("Expected one floating-point response per input.")
-            if not torch.isfinite(y).all():
-                raise ValueError("Model response must be finite.")
-            values.append(y)
+            values.append(_scalar_response(y, len(x), output_index))
     response = torch.cat(values)
+    input_variance = response.var(unbiased=False)
+    conditional_variance = torch.cat(variances).mean() if variances else response.new_zeros(())
+    levels = None
+    quantiles = None
+    if quantile_levels is not None:
+        levels = response.new_tensor(quantile_levels)
+        if not ((levels > 0) & (levels < 1)).all():
+            raise ValueError("Quantile levels must remain in (0, 1) in the response dtype.")
+        if variances:
+            quantiles = _gaussian_mixture_quantiles(response, torch.cat(variances), levels)
+        else:
+            quantiles = torch.quantile(response, levels)
     return PropagationResult(
         mean=response.mean(),
-        variance=response.var(unbiased=False),
+        variance=input_variance + conditional_variance,
         inputs=inputs,
         values=response,
+        conditional_variance=conditional_variance,
+        input_variance=input_variance,
+        quantile_levels=levels,
+        quantiles=quantiles,
+        observation_noise=observation_noise,
     )
+
+
+def _gaussian_mixture_quantiles(mean: Tensor, variance: Tensor, levels: Tensor) -> Tensor:
+    """Invert an equally weighted mixture of Gaussian marginals and point masses."""
+    std = variance.sqrt()
+    z = torch.special.ndtri(levels)
+    component_quantiles = mean[:, None] + std[:, None] * z
+    lower = component_quantiles.amin(dim=0)
+    upper = component_quantiles.amax(dim=0)
+    positive = std > 0
+    safe_std = torch.where(positive, std, torch.ones_like(std))
+    for _ in range(64):
+        mid = lower * 0.5 + upper * 0.5
+        cdf = torch.special.ndtr((mid - mean[:, None]) / safe_std[:, None])
+        cdf = torch.where(positive[:, None], cdf, mid >= mean[:, None])
+        below = cdf.mean(dim=0) < levels
+        lower = torch.where(below, mid, lower)
+        upper = torch.where(below, upper, mid)
+    return upper

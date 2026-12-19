@@ -74,3 +74,70 @@ def test_invalid_inputs():
         propagate_uncertainty(lambda x: x, torch.tensor([[0.0], [float("nan")]]))
     with pytest.raises(ValueError, match="output_index"):
         propagate_uncertainty(lambda x: x, torch.ones(4, 2))
+
+
+@pytest.mark.parametrize("observation_noise", [False, True])
+def test_predictive_variance_decomposition(observation_noise):
+    x = torch.linspace(0, 1, 8, dtype=torch.double).unsqueeze(-1)
+    model = SingleTaskGP(x, x.sin())
+    model.eval()
+    with torch.no_grad():
+        posterior = model.posterior(x, observation_noise=observation_noise)
+        expected_input = posterior.mean.var(unbiased=False)
+        expected_conditional = posterior.variance.mean()
+    result = propagate_uncertainty(
+        model,
+        x,
+        include_model_uncertainty=True,
+        observation_noise=observation_noise,
+        batch_size=3,
+    )
+    torch.testing.assert_close(result.input_variance, expected_input)
+    torch.testing.assert_close(result.conditional_variance, expected_conditional)
+    torch.testing.assert_close(result.variance, expected_input + expected_conditional)
+    assert result.observation_noise == observation_noise
+
+
+def test_fixed_input_gaussian_quantiles():
+    x = torch.linspace(0, 1, 8, dtype=torch.double).unsqueeze(-1)
+    model = SingleTaskGP(x, x.sin())
+    model.eval()
+    fixed = x[2:3].expand(8, 1)
+    levels = [0.025, 0.5, 0.975]
+    with torch.no_grad():
+        posterior = model.posterior(fixed[:1])
+        normal = Normal(posterior.mean.squeeze(), posterior.variance.sqrt().squeeze())
+        expected = normal.icdf(x.new_tensor(levels))
+    result = propagate_uncertainty(
+        model, fixed, include_model_uncertainty=True, quantile_levels=levels
+    )
+    torch.testing.assert_close(result.quantiles, expected)
+    torch.testing.assert_close(result.input_variance, x.new_zeros(()), atol=1e-15, rtol=0)
+    torch.testing.assert_close(result.variance, posterior.variance.squeeze())
+
+
+def test_gaussian_mixture_quantiles_and_point_masses():
+    from robotorchan.uq.propagation import _gaussian_mixture_quantiles
+
+    mean = torch.tensor([-2.0, 2.0], dtype=torch.double)
+    variance = torch.ones_like(mean)
+    levels = mean.new_tensor([0.1, 0.5, 0.9])
+    quantiles = _gaussian_mixture_quantiles(mean, variance, levels)
+    cdf = Normal(mean[:, None], variance.sqrt()[:, None]).cdf(quantiles)
+    torch.testing.assert_close(cdf.mean(0), levels)
+    torch.testing.assert_close(quantiles[1], mean.new_zeros(()), atol=1e-12, rtol=0)
+    atoms = _gaussian_mixture_quantiles(mean, torch.zeros_like(mean), levels)
+    torch.testing.assert_close(atoms, mean.new_tensor([-2.0, -2.0, 2.0]))
+
+
+def test_deterministic_quantiles_and_invalid_options():
+    x = torch.arange(5, dtype=torch.double).unsqueeze(-1)
+    result = propagate_uncertainty(lambda z: z, x, quantile_levels=[0.25, 0.75])
+    torch.testing.assert_close(result.quantiles, x.new_tensor([1.0, 3.0]))
+    torch.testing.assert_close(result.conditional_variance, x.new_zeros(()))
+    with pytest.raises(ValueError, match="BoTorch Model"):
+        propagate_uncertainty(lambda z: z, x, include_model_uncertainty=True)
+    with pytest.raises(ValueError, match="observation_noise"):
+        propagate_uncertainty(lambda z: z, x, observation_noise=True)
+    with pytest.raises(ValueError, match="Quantile levels"):
+        propagate_uncertainty(lambda z: z, x, quantile_levels=[0.0])
