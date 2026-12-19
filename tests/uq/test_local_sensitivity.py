@@ -25,8 +25,10 @@ def test_local_quadratic(method):
 
 
 def test_dgsm_normal_analytic():
-    law = [Normal(torch.tensor(2.0, dtype=torch.double), 1.0), Normal(0.0, 1.0)]
-    law[1] = Normal(torch.tensor(0.0, dtype=torch.double), 1.0)
+    law = [
+        Normal(torch.tensor(2.0, dtype=torch.double), 1.0),
+        Normal(torch.tensor(0.0, dtype=torch.double), 1.0),
+    ]
     result = dgsm(
         lambda x: x[:, 0].square() + 3 * x[:, 1],
         law,
