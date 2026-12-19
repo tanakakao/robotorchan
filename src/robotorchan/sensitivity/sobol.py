@@ -47,9 +47,7 @@ def _independent_marginals(law: Distribution | Sequence[Distribution]) -> list[D
     ):
         raise ValueError("Sobol indices require independent scalar Normal or Uniform marginals.")
     reference = marginals[0].mean
-    if any(
-        m.mean.dtype != reference.dtype or m.mean.device != reference.device for m in marginals
-    ):
+    if any(m.mean.dtype != reference.dtype or m.mean.device != reference.device for m in marginals):
         raise ValueError("Input marginals must share dtype and device.")
     return marginals
 
