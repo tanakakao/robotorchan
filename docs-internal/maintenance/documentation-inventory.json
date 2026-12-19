@@ -7756,6 +7756,11 @@
       "path": "docs-internal/audits/repository-structure-phase1.md",
       "category": "Engineering audit",
       "reason": "Repository structural baseline, ownership decisions, and bounded consolidation gates."
+    },
+    {
+      "path": "docs-internal/architecture/uq-sensitivity-extension.md",
+      "category": "Engineering architecture",
+      "reason": "UQ and sensitivity analysis ownership, statistical contracts and development roadmap."
     }
   ],
   "status": "Documentation restructuring complete; local validation passed. Remote CI has not been run.",
