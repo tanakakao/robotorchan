@@ -1,0 +1,201 @@
+{
+  "source": {
+    "workflow_run_id": 50499975092,
+    "job_id": 155820935428
+  },
+  "reliability": [
+    {
+      "threshold": 2,
+      "proposal_shift": null,
+      "seeds": 32,
+      "truth": 0.02275013194817921,
+      "mean_estimate": 0.0224609375,
+      "rmse": 0.0023092352542325597,
+      "coverage": 0.96875,
+      "mean_interval_width": 0.009103931226172845,
+      "mean_ess": 4096,
+      "zero_estimates": 0
+    },
+    {
+      "threshold": 2,
+      "proposal_shift": 0,
+      "seeds": 32,
+      "truth": 0.02275013194817921,
+      "mean_estimate": 0.0224609375,
+      "rmse": 0.0023092352542325597,
+      "coverage": 0.9375,
+      "mean_interval_width": 0.009065077506187555,
+      "mean_ess": 4096,
+      "zero_estimates": 0
+    },
+    {
+      "threshold": 2,
+      "proposal_shift": 2,
+      "seeds": 32,
+      "truth": 0.02275013194817921,
+      "mean_estimate": 0.02277457837983312,
+      "rmse": 0.0005218280740598454,
+      "coverage": 0.96875,
+      "mean_interval_width": 0.002135722227643358,
+      "mean_ess": 142.4924387622435,
+      "zero_estimates": 0
+    },
+    {
+      "threshold": 2,
+      "proposal_shift": 4,
+      "seeds": 32,
+      "truth": 0.02275013194817921,
+      "mean_estimate": 0.022866728908594168,
+      "rmse": 0.0014659353748492237,
+      "coverage": 1,
+      "mean_interval_width": 0.0055736147610575305,
+      "mean_ess": 8.743282619943262,
+      "zero_estimates": 0
+    },
+    {
+      "threshold": 2,
+      "proposal_shift": 6,
+      "seeds": 32,
+      "truth": 0.02275013194817921,
+      "mean_estimate": 0.028099717306263355,
+      "rmse": 0.030903465342327758,
+      "coverage": 0.59375,
+      "mean_interval_width": 0.06519683985714587,
+      "mean_ess": 3.427208793094146,
+      "zero_estimates": 0
+    },
+    {
+      "threshold": 4,
+      "proposal_shift": null,
+      "seeds": 32,
+      "truth": 0.00003167124183311998,
+      "mean_estimate": 0.000030517578125,
+      "rmse": 0.00008075016385283553,
+      "coverage": 0.875,
+      "mean_interval_width": 0.0009871808462428744,
+      "mean_ess": 4096,
+      "zero_estimates": 28
+    },
+    {
+      "threshold": 4,
+      "proposal_shift": 0,
+      "seeds": 32,
+      "truth": 0.00003167124183311998,
+      "mean_estimate": 0.000030517578125,
+      "rmse": 0.00008075016385283553,
+      "coverage": 1,
+      "mean_interval_width": 0.8750903309321454,
+      "mean_ess": 4096,
+      "zero_estimates": 28
+    },
+    {
+      "threshold": 4,
+      "proposal_shift": 2,
+      "seeds": 32,
+      "truth": 0.00003167124183311998,
+      "mean_estimate": 0.000031047041080977,
+      "rmse": 0.00000354542424751289,
+      "coverage": 0.9375,
+      "mean_interval_width": 0.0000138758693854265,
+      "mean_ess": 142.4924387622435,
+      "zero_estimates": 0
+    },
+    {
+      "threshold": 4,
+      "proposal_shift": 4,
+      "seeds": 32,
+      "truth": 0.00003167124183311998,
+      "mean_estimate": 0.00003177511588025851,
+      "rmse": 0.0000011286792937458843,
+      "coverage": 0.90625,
+      "mean_interval_width": 0.00000413671994965861,
+      "mean_ess": 8.743282619943262,
+      "zero_estimates": 0
+    },
+    {
+      "threshold": 4,
+      "proposal_shift": 6,
+      "seeds": 32,
+      "truth": 0.00003167124183311998,
+      "mean_estimate": 0.00003187410195797424,
+      "rmse": 0.0000027252138758414694,
+      "coverage": 1,
+      "mean_interval_width": 0.000010943038148668637,
+      "mean_ess": 3.427208793094146,
+      "zero_estimates": 0
+    }
+  ],
+  "posterior_sensitivity": [
+    {
+      "n": 32,
+      "kind": "first_order",
+      "seeds": 16,
+      "mean_absolute_error": 0.013542180030977992,
+      "mean_interval_mass": 0.913473892295101,
+      "mean_integration_se": 0.01256872188406789,
+      "mean_posterior_std": 0.34988344344747796
+    },
+    {
+      "n": 32,
+      "kind": "total_order",
+      "seeds": 16,
+      "mean_absolute_error": 0.01300229545896021,
+      "mean_interval_mass": 0.9156371391331962,
+      "mean_integration_se": 0.010805141855476806,
+      "mean_posterior_std": 0.3498029383251695
+    },
+    {
+      "n": 64,
+      "kind": "first_order",
+      "seeds": 16,
+      "mean_absolute_error": 0.01183133406002167,
+      "mean_interval_mass": 0.9425459546470262,
+      "mean_integration_se": 0.006121143144212578,
+      "mean_posterior_std": 0.3514038959215363
+    },
+    {
+      "n": 64,
+      "kind": "total_order",
+      "seeds": 16,
+      "mean_absolute_error": 0.011726876368633676,
+      "mean_interval_mass": 0.9405658347509176,
+      "mean_integration_se": 0.004056259921041941,
+      "mean_posterior_std": 0.3512361918950703
+    },
+    {
+      "n": 128,
+      "kind": "first_order",
+      "seeds": 16,
+      "mean_absolute_error": 0.01100815168711215,
+      "mean_interval_mass": 0.9490164893705058,
+      "mean_integration_se": 0.002135383643310236,
+      "mean_posterior_std": 0.351853337669666
+    },
+    {
+      "n": 128,
+      "kind": "total_order",
+      "seeds": 16,
+      "mean_absolute_error": 0.011017328154399476,
+      "mean_interval_mass": 0.9489672429492056,
+      "mean_integration_se": 0.0010118459015197804,
+      "mean_posterior_std": 0.3518357151631333
+    }
+  ],
+  "reliability_design": {
+    "target": "standard normal",
+    "proposal": "unit-variance normal shifted by proposal_shift; null means independent MC",
+    "n_samples": 4096,
+    "confidence_level": 0.95,
+    "intervals": "Wilson for null, asymptotic normal for importance sampling with uninformative fallback for zero events",
+    "ess": "Global importance weight effective sample size; not event-specific."
+  },
+  "posterior_design": {
+    "model": "Linear random function with independent standard Gaussian coefficients and independent uniform inputs",
+    "reference_distribution": "Beta(1/2, 1/2)",
+    "reference_mean": 0.5,
+    "n_paths": 512,
+    "n_replicates": 4,
+    "interval_mass": "Analytical posterior mass between computed interval endpoints, not frequentist coverage."
+  },
+  "limitations": "Synthetic reference cases only, finite seeds, no guarantee of coverage or proposal quality in other problems."
+}
