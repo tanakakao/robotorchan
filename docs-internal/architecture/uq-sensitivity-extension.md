@@ -616,3 +616,30 @@ variance-based selection and the mean score of uniform random selection.
 This is a one-step linear-functional comparison, not a multi-seed
 closed-loop benchmark. Matched-budget nonlinear risk and Sobol
 experiments remain outstanding.
+
+## Phase 12 implementation
+
+Reuse existing Expectation, MeanVariance, VaR, CVaR and WorstCase
+aggregations and the uncertainty.scenarios perturbation contract.
+ChanceConstraint adds a scenario feasibility residual: empirical
+strict threshold violation fraction minus the allowed probability.
+Nonpositive residuals are feasible. A positive temperature replaces
+the indicator with a logistic approximation for gradient optimization.
+
+For a native MC acquisition with q=1, use BoTorch InputPerturbation
+with fixed offsets, aggregate the expanded scenario axis in a
+GenericMCObjective, and return a singleton decision axis from both
+objective and constraint. Use the same scenario design for every
+candidate. Do not perturb categorical or fidelity coordinates unless
+their uncertainty is explicitly modeled. The integration test uses
+UniformPerturbation to generate fixed offsets and native qEI.
+
+The residual is conditional on each posterior draw. Applying BoTorch
+MC feasibility weighting therefore differs from constraining the
+marginal predictive failure probability computed by threshold_probability.
+The smooth residual is not a certified probability bound. Validate
+recommended designs with independent scenarios and report sampling
+uncertainty before deployment. Existing CVaR uses its original
+empirical threshold convention; this phase does not change it.
+General q-batch scenario grouping and closed-loop benchmark validation
+are deferred. No new dependencies or optimization framework.
