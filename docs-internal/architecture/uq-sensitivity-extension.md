@@ -563,8 +563,7 @@ from robotorchan.sensitivity import dgsm
 
 samples = sample_inputs(law, seed=42)
 X = assemble_inputs(samples, variable_dims=[0, 2], fixed={1: 1.0})
-result = propagate_uncertainty(model, X, output_index=0,
-                               include_model_uncertainty=True)
+result = propagate_uncertainty(model, X, output_index=0, include_model_uncertainty=True)
 derivatives = dgsm(model, X, dims=[0, 2], output_index=0)
 ```
 
