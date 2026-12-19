@@ -43,9 +43,7 @@ def run():
                     if step == 6:
                         break
                     if strategy == "functional":
-                        weights = smooth_risk_coefficients(
-                            posterior.mean.flatten(), 0.5, 0.15
-                        )
+                        weights = smooth_risk_coefficients(posterior.mean.flatten(), 0.5, 0.15)
                         acquisition = FunctionalVarianceReduction(model, grid, weights)
                         scores = acquisition(grid.unsqueeze(-2))
                     elif strategy == "variance":
