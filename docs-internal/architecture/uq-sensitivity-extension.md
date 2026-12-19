@@ -655,9 +655,8 @@ comparisons (MC/QMC moments, quadrature, Sobol and normal-tail risk),
 a deterministic robust design selection with independent MC validation,
 and three matched-budget integral-learning runs comparing functional,
 variance and random selection. These runs check numerical validity,
-not universal performance superiority. The notebook
-examples/notebooks/uq_sensitivity_workflow.ipynb demonstrates a
-synthetic manufacturing response and independent risk validation.
+not universal performance superiority. Notebooks 101–103 demonstrate synthetic manufacturing responses,
+sensitivity, targeted learning and independent risk validation.
 
 Outstanding evidence before a full validation claim:
 
