@@ -80,7 +80,8 @@ def posterior_sobol_indices(
 
     This reference implementation requires an unbatched joint posterior.
     For multiple outputs, sample the full posterior and select the response.
-    The conservative pre-deduplication budget counts scalar output values. Explicit seeds preserve CPU and the selected CUDA RNG state.
+    The conservative pre-deduplication budget counts scalar output values.
+    Explicit seeds preserve CPU and the selected CUDA RNG state.
     """
     if not isinstance(model, Model) or model.training:
         raise ValueError("Expected a fitted BoTorch Model in evaluation mode.")
