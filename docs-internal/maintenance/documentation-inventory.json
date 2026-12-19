@@ -7761,6 +7761,36 @@
       "path": "docs-internal/architecture/uq-sensitivity-extension.md",
       "category": "Engineering architecture",
       "reason": "UQ and sensitivity analysis ownership, statistical contracts and development roadmap."
+    },
+    {
+      "path": "docs/theory/34_uncertainty_quantification.md",
+      "category": "Theory",
+      "reason": "Input laws, propagation, integration and threshold risk: mathematical assumptions and methods."
+    },
+    {
+      "path": "docs/guide/34_uncertainty_quantification.md",
+      "category": "Guide",
+      "reason": "Input laws, propagation, integration and threshold risk: implementation paths and limitations."
+    },
+    {
+      "path": "docs/theory/35_sensitivity_analysis.md",
+      "category": "Theory",
+      "reason": "Local, global, dependent-input and posterior sensitivity: mathematical assumptions and methods."
+    },
+    {
+      "path": "docs/guide/35_sensitivity_analysis.md",
+      "category": "Guide",
+      "reason": "Local, global, dependent-input and posterior sensitivity: implementation paths and limitations."
+    },
+    {
+      "path": "docs/theory/36_uq_active_learning_robust_bo.md",
+      "category": "Theory",
+      "reason": "Functional uncertainty reduction and chance constraints: mathematical assumptions and methods."
+    },
+    {
+      "path": "docs/guide/36_uq_active_learning_robust_bo.md",
+      "category": "Guide",
+      "reason": "Functional uncertainty reduction and chance constraints: implementation paths and limitations."
     }
   ],
   "status": "Documentation restructuring complete; local validation passed. Remote CI has not been run.",
