@@ -67,6 +67,8 @@ def test_integral_learning_matched_budget(seed):
                 else:
                     index = torch.randint(len(grid), (), generator=generator)
                 point = grid[index].reshape(1, 1)
+                # Random selection does not initialize the GP prediction cache.
+                model.posterior(point)
                 model = model.condition_on_observations(point, point.sin()).eval()
         with torch.no_grad():
             covariance = model.posterior(grid).distribution.covariance_matrix
