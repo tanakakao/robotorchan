@@ -518,3 +518,35 @@ and cross-library convergence benchmarks await CI or a later benchmark phase.
 Reference: Deisenroth, Huber and Hanebeck (2009), Analytic Moment-based
 Gaussian Process Filtering, ICML; Gaussian quadrature uses the classic
 Golub-Welsch Jacobi-matrix construction.
+
+## Phase 9 implementation
+
+```python
+from robotorchan.uq import threshold_probability
+
+risk = threshold_probability(model, law, threshold=10.0, seed=19)
+print(risk.probability, risk.confidence_interval)
+```
+
+Strict upper or lower threshold events use iid Monte Carlo input draws.
+For a Gaussian predictive posterior, predictive=True integrates the
+conditional tail probability instead of sampling binary observations.
+The interval describes input integration error, not posterior uncertainty
+about the failure probability. Binary MC uses a Wilson interval; other
+estimates use an approximate normal interval. Zero-event importance
+samples return an uninformative interval, not proof of safety.
+
+An explicit Gaussian proposal enables ordinary importance sampling:
+the estimate is the mean of event values multiplied by target/proposal
+density ratios. It is not self-normalized or clipped. The proposal must
+cover the target; finite variance and adequate tail coverage are the
+caller's responsibility. ESS measures weight concentration, not event
+coverage or interval validity. A poor proposal can yield estimates above
+one or misleadingly small standard errors. No automatic proposal fitting
+or subset simulation is included. Gaussian predictive risk is marginal
+risk for one random input, not simultaneous or trajectory failure risk.
+
+Tests cover a standard normal tail, zero-event MC, a shifted Gaussian
+proposal for a four-standard-deviation tail, and native GP predictive
+complementarity. Runtime verification and multi-seed benchmarks remain
+required.
