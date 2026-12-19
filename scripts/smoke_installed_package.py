@@ -111,13 +111,9 @@ def main() -> None:
     assert torch.isfinite(propagated.variance)
     assert propagated.variance >= 0
     zero = train_X.new_tensor(0.0)
-    sensitivity = sobol_indices(
-        lambda x: x[:, 0], Uniform(zero, zero + 1), n_samples=128, seed=17
-    )
+    sensitivity = sobol_indices(lambda x: x[:, 0], Uniform(zero, zero + 1), n_samples=128, seed=17)
     assert torch.isfinite(sensitivity.first_order).all()
-    torch.testing.assert_close(
-        sensitivity.total_order, train_X.new_ones(1), rtol=0.15, atol=0.0
-    )
+    torch.testing.assert_close(sensitivity.total_order, train_X.new_ones(1), rtol=0.15, atol=0.0)
 
     if args.tree or args.runtime_extras:
         from robotorchan.models import RandomForestSurrogate
