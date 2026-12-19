@@ -1,0 +1,34 @@
+{
+  "workflow_run": 50499975092,
+  "seeds": 8,
+  "risk_learning": {
+    "observations": 10,
+    "mean_absolute_error": {
+      "functional": 0.016785098378383344,
+      "variance": 0.017285876432930593,
+      "random": 0.019656698521314075
+    }
+  },
+  "sobol_learning": {
+    "observations": 11,
+    "mean_absolute_error": {
+      "functional": 0.038218986756240816,
+      "variance": 0.04049194714638095,
+      "random": 0.09318174172415013
+    }
+  },
+  "chance_bo": {
+    "observations": 9,
+    "mean_best_feasible": {
+      "chance": 0.695,
+      "nominal": 0.6475,
+      "random": 0.6175
+    },
+    "mean_violations": {
+      "chance": 2.875,
+      "nominal": 3,
+      "random": 1.375
+    }
+  },
+  "limitations": "Eight seeds, fixed GP hyperparameters, finite candidate sets, no significance tests. Chance constraints do not guarantee safe exploration."
+}
