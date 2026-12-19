@@ -319,9 +319,7 @@ Use the fitted model directly, without a wrapper or a new model class:
 ```python
 from robotorchan.sensitivity import posterior_sobol_indices
 
-result = posterior_sobol_indices(
-    model, law, n_samples=64, n_paths=128, n_replicates=4, seed=19
-)
+result = posterior_sobol_indices(model, law, n_samples=64, n_paths=128, n_replicates=4, seed=19)
 print(result.total_order_mean, result.total_order_interval)
 print(result.total_order_integration_se.mean(dim=0))
 print(result.total_order_posterior_mc_se)
@@ -353,11 +351,13 @@ convergence; increase path count to stabilize empirical quantiles. No clipping
 or silent removal of zero-variance paths is performed.
 
 The reference implementation is limited to independent continuous inputs,
-unbatched scalar joint model responses (or native output selection), and
-latent, not noisy, predictions. Use float32 or float64 input laws; seeded CPU
-and CUDA calls isolate the corresponding RNG states. The conservative
-max_joint_points guard defaults to 2048 and counts all design rows before
-deduplication. Joint posterior work can scale quadratically in storage and
+unbatched joint model responses, and latent, not noisy, predictions. For
+multi-output models, draw the full joint posterior and select the requested
+output from the samples, avoiding backend-specific single-output subsetting.
+Use float32 or float64 input laws; seeded CPU and CUDA calls isolate the
+corresponding RNG states. The conservative max_joint_points guard defaults
+to 2048 and counts all design rows before deduplication times the number of
+model outputs. Joint posterior work can scale quadratically in storage and
 cubically in factorization; the guard is not an absolute memory guarantee.
 A model-specific scalable path sampler may be considered in a later phase,
 but must retain coherent function draws across the full design.
