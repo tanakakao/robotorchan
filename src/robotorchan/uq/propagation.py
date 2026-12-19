@@ -171,7 +171,11 @@ def propagate_uncertainty(
         for x in inputs.split(batch_size):
             if isinstance(model, Model):
                 if include_model_uncertainty:
-                    posterior = model.posterior(x.unsqueeze(-2), observation_noise=observation_noise)
+                    posterior = model.posterior(
+                        x.unsqueeze(-2), observation_noise=observation_noise
+                    )
+                    if posterior.mean.ndim != 3 or posterior.mean.shape[:2] != (len(x), 1):
+                        raise ValueError("Expected an unbatched scalar-response posterior.")
                     y = posterior.mean.squeeze(-2)
                     v = _scalar_response(posterior.variance.squeeze(-2), len(x), output_index)
                     if (v < 0).any():
@@ -191,6 +195,8 @@ def propagate_uncertainty(
     quantiles = None
     if quantile_levels is not None:
         levels = response.new_tensor(quantile_levels)
+        if not ((levels > 0) & (levels < 1)).all():
+            raise ValueError("Quantile levels must remain in (0, 1) in the response dtype.")
         if variances:
             quantiles = _gaussian_mixture_quantiles(response, torch.cat(variances), levels)
         else:
