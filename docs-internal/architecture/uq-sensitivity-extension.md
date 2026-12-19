@@ -589,3 +589,30 @@ native posterior mean. This does not preserve joint posterior sampling.
 No new model classes, implicit category encoding, fidelity inference,
 or trajectory-level risk semantics are introduced. Runtime CI and
 broader specialized model capability tests remain necessary.
+
+## Phase 11 implementation
+
+FunctionalVarianceReduction is a native BoTorch acquisition for q=1.
+For a fixed linear functional L = sum_i w_i f(z_i), the expected
+Gaussian posterior variance reduction at x is
+Cov(L, f(x))^2 / Var(y(x)), where y includes observation noise.
+Use integration weights for an expected response. The acquisition
+uses the joint latent posterior and noisy candidate posterior.
+
+For nonlinear targets, freeze first-order coefficients at the current
+posterior mean and recompute after each observation. The risk helper
+differentiates a probit-smoothed upper threshold functional, not the
+exact discontinuous failure probability. The Sobol helper differentiates
+the centered first-order pick-freeze estimator for a single coordinate;
+concatenate A, B and the corresponding mixed design in that order.
+Neither approximation guarantees reduction of the true nonlinear
+posterior uncertainty. The covariance calculation is dense and intended
+for modest integration designs. Scalar Gaussian models only; q-batch
+and multi-output extensions are not included.
+
+Tests compare scores to direct Gaussian covariance calculations,
+check gradients, and compare the best finite candidate score with
+variance-based selection and the mean score of uniform random selection.
+This is a one-step linear-functional comparison, not a multi-seed
+closed-loop benchmark. Matched-budget nonlinear risk and Sobol
+experiments remain outstanding.
