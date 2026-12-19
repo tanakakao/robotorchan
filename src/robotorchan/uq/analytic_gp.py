@@ -63,9 +63,10 @@ def analytic_gp_propagate(
     """
     if type(model) is not SingleTaskGP or model.training or model.num_outputs != 1:
         raise ValueError("Expected an evaluation-mode scalar native SingleTaskGP.")
-    if getattr(model, "input_transform", None) is not None or getattr(
-        model, "outcome_transform", None
-    ) is not None:
+    if (
+        getattr(model, "input_transform", None) is not None
+        or getattr(model, "outcome_transform", None) is not None
+    ):
         raise ValueError("Analytic GP propagation requires no input or outcome transforms.")
     if type(model.likelihood) is not GaussianLikelihood:
         raise ValueError("Analytic GP propagation requires scalar GaussianLikelihood noise.")
