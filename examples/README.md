@@ -392,3 +392,9 @@ Accuracy・NLL・Brier score・ordinal MAEをCSVへ記録します。
 - [100. 物理ダイナミクスと時系列GP](notebooks/100_physics_temporal.ipynb)：物理軌道、微分残差、確率状態方程式、オンライン更新、データ同化。
 
 [Physics-informed学習経路](../docs/guide/README.md) に理論・実装・実行例の対応を示します。回帰ALは [Notebook 35](notebooks/35_regression_active_learning.ipynb)、動的BOは [Notebook 81](notebooks/81_dynamic_bo.ipynb) も参照してください。
+
+### 不確実性定量化・感度分析
+
+- [101. 不確実性定量化](notebooks/101_uncertainty_quantification.ipynb)
+- [102. 感度分析](notebooks/102_sensitivity_analysis.ipynb)
+- [103. UQ能動学習とロバストBO](notebooks/103_uq_active_learning_robust_bo.ipynb)

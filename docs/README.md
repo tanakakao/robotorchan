@@ -150,3 +150,9 @@ coverage は「ファイルが存在する」だけではなく、モデル選�
 [Getting Started](getting_started/README.md) → [Theory](theory/README.md) → [Guide](guide/README.md) → [Models](models/README.md) → [Notebook](../examples/README.md) の順に学習できます。各資料には独立してアクセスできます。
 
 開発者向けの解説は [Development](development/README.md)、実装の必須条件は [Engineering documentation](../docs-internal/README.md)、過去の監査結果は [Project records](../.github/project-records/README.md) に分けています。
+
+## 不確実性定量化・感度分析
+
+- 不確実性定量化：[理論](theory/34_uncertainty_quantification.md)・[実装ガイド](guide/34_uncertainty_quantification.md)・[Notebook 101](../examples/notebooks/101_uncertainty_quantification.ipynb)
+- 感度分析：[理論](theory/35_sensitivity_analysis.md)・[実装ガイド](guide/35_sensitivity_analysis.md)・[Notebook 102](../examples/notebooks/102_sensitivity_analysis.ipynb)
+- UQ能動学習とロバストBO：[理論](theory/36_uq_active_learning_robust_bo.md)・[実装ガイド](guide/36_uq_active_learning_robust_bo.md)・[Notebook 103](../examples/notebooks/103_uq_active_learning_robust_bo.ipynb)
