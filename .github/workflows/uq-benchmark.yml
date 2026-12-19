@@ -30,11 +30,16 @@ jobs:
         run: |
           python benchmarks/uq/uq_sensitivity.py --salib > uq-results.json
           cat uq-results.json
+          python benchmarks/uq/reliability.py > uq-reliability.json
+          python benchmarks/uq/posterior_sensitivity.py > uq-posterior.json
+          cat uq-reliability.json uq-posterior.json
           python -m pip freeze > uq-environment.txt
       - uses: actions/upload-artifact@v4
         with:
           name: uq-reference-results
           path: |
             uq-results.json
+            uq-reliability.json
+            uq-posterior.json
             uq-environment.txt
           if-no-files-found: error
