@@ -11,6 +11,7 @@ import torch
 from torch.distributions import Uniform
 
 from robotorchan.sensitivity import sobol_indices
+from robotorchan.uq import propagate_uncertainty, quadrature_propagate
 
 
 def ishigami(x):
@@ -69,10 +70,57 @@ def run(sizes, seeds, compare_salib=False):
     return rows
 
 
+def propagation_rows(sizes, seeds):
+    low = torch.tensor(0.0, dtype=torch.double)
+    laws = [Uniform(low, low + 1), Uniform(low, low + 1)]
+
+    def response(x):
+        return x[:, 0].square() + x[:, 1]
+
+    rows = []
+    for n in sizes:
+        for seed in seeds:
+            for method in ("mc", "qmc"):
+                start = time.perf_counter()
+                result = propagate_uncertainty(response, laws, n, method=method, seed=seed)
+                rows.append(
+                    {
+                        "method": method,
+                        "evaluations": n,
+                        "seed": seed,
+                        "mean_error": abs(float(result.mean) - 5 / 6),
+                        "variance_error": abs(float(result.variance) - (4 / 45 + 1 / 12)),
+                        "seconds": time.perf_counter() - start,
+                    }
+                )
+    for order in (2, 3, 4, 8):
+        start = time.perf_counter()
+        result = quadrature_propagate(response, laws, order=order)
+        rows.append(
+            {
+                "method": "quadrature",
+                "evaluations": order**2,
+                "mean_error": abs(float(result.mean) - 5 / 6),
+                "variance_error": abs(float(result.variance) - (4 / 45 + 1 / 12)),
+                "seconds": time.perf_counter() - start,
+            }
+        )
+    return rows
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--salib", action="store_true")
     parser.add_argument("--sizes", nargs="+", type=int, default=[256, 1024, 4096])
     parser.add_argument("--seeds", nargs="+", type=int, default=[11, 23, 47])
     args = parser.parse_args()
-    print(json.dumps(run(args.sizes, args.seeds, args.salib), indent=2))
+    print(
+        json.dumps(
+            {
+                "sensitivity": run(args.sizes, args.seeds, args.salib),
+                "propagation": propagation_rows(args.sizes, args.seeds),
+                "torch_version": torch.__version__,
+            },
+            indent=2,
+        )
+    )
