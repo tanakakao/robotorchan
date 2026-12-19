@@ -25,6 +25,7 @@ class PropagationResult:
     quantile_levels: Tensor | None = None
     quantiles: Tensor | None = None
     observation_noise: bool = False
+    weights: Tensor | None = None
 
 
 def _unit_samples(n: int, d: int, reference: Tensor, method: str, seed: int | None) -> Tensor:
@@ -129,11 +130,15 @@ def propagate_uncertainty(
     include_model_uncertainty: bool = False,
     observation_noise: bool = False,
     quantile_levels: Sequence[float] | None = None,
+    weights: Tensor | None = None,
 ) -> PropagationResult:
     """Propagate input variation through a callable or a BoTorch posterior mean.
 
     Explicit input tensors represent equally weighted joint scenarios and are
     used without resampling; n_samples, method and seed then do not apply.
+    Optional nonnegative weights on explicit scenarios are normalized to one.
+    Weighted deterministic quantiles invert the empirical CDF; unweighted
+    quantiles retain the existing interpolated sample convention.
     Variance is the population variance of the evaluated scenarios (ddof=0),
     not an unbiased estimator of the population moment. By default only
     variation of the conditional mean is included. With model uncertainty,
@@ -142,6 +147,8 @@ def propagate_uncertainty(
     """
     if isinstance(model, Model) and model.training:
         raise ValueError("Set the fitted model to evaluation mode before propagation.")
+    if weights is not None and not isinstance(input_distribution, Tensor):
+        raise ValueError("weights require explicit input samples.")
     if observation_noise and not include_model_uncertainty:
         raise ValueError("observation_noise requires include_model_uncertainty.")
     if include_model_uncertainty and not isinstance(model, Model):
@@ -165,6 +172,14 @@ def propagate_uncertainty(
         or not torch.isfinite(inputs).all()
     ):
         raise ValueError("Expected finite floating-point inputs of shape [n >= 2, d >= 1].")
+    if weights is not None and (
+        weights.shape != (len(inputs),)
+        or not weights.is_floating_point()
+        or not torch.isfinite(weights).all()
+        or (weights < 0).any()
+        or not (weights > 0).any()
+    ):
+        raise ValueError("Expected finite nonnegative weights of shape [n] with positive mass.")
     values = []
     variances = []
     with torch.no_grad():
@@ -189,8 +204,24 @@ def propagate_uncertainty(
                 y = model(x)
             values.append(_scalar_response(y, len(x), output_index))
     response = torch.cat(values)
-    input_variance = response.var(unbiased=False)
-    conditional_variance = torch.cat(variances).mean() if variances else response.new_zeros(())
+    normalized = None
+    if weights is not None:
+        normalized = (weights.detach() / weights.max()).to(response)
+        normalized = normalized / normalized.sum()
+        if not torch.isfinite(normalized).all():
+            raise ValueError("Weights must be representable in the response dtype.")
+    mean = response.mean() if normalized is None else (normalized * response).sum()
+    input_variance = (
+        response.var(unbiased=False)
+        if normalized is None
+        else (normalized * (response - mean).square()).sum()
+    )
+    conditional_variance = response.new_zeros(())
+    if variances:
+        marginal = torch.cat(variances)
+        conditional_variance = (
+            marginal.mean() if normalized is None else (normalized * marginal).sum()
+        )
     levels = None
     quantiles = None
     if quantile_levels is not None:
@@ -198,11 +229,16 @@ def propagate_uncertainty(
         if not ((levels > 0) & (levels < 1)).all():
             raise ValueError("Quantile levels must remain in (0, 1) in the response dtype.")
         if variances:
-            quantiles = _gaussian_mixture_quantiles(response, torch.cat(variances), levels)
-        else:
+            quantiles = _gaussian_mixture_quantiles(response, marginal, levels, normalized)
+        elif normalized is None:
             quantiles = torch.quantile(response, levels)
+        else:
+            sorted_response, order = response.sort()
+            cdf = normalized[order].cumsum(dim=0).clamp(max=1)
+            cdf[-1] = 1
+            quantiles = sorted_response[torch.searchsorted(cdf, levels)]
     return PropagationResult(
-        mean=response.mean(),
+        mean=mean,
         variance=input_variance + conditional_variance,
         inputs=inputs,
         values=response,
@@ -211,11 +247,14 @@ def propagate_uncertainty(
         quantile_levels=levels,
         quantiles=quantiles,
         observation_noise=observation_noise,
+        weights=normalized,
     )
 
 
-def _gaussian_mixture_quantiles(mean: Tensor, variance: Tensor, levels: Tensor) -> Tensor:
-    """Invert an equally weighted mixture of Gaussian marginals and point masses."""
+def _gaussian_mixture_quantiles(
+    mean: Tensor, variance: Tensor, levels: Tensor, weights: Tensor | None = None
+) -> Tensor:
+    """Invert a weighted mixture of Gaussian marginals and point masses."""
     std = variance.sqrt()
     z = torch.special.ndtri(levels)
     component_quantiles = mean[:, None] + std[:, None] * z
@@ -227,7 +266,8 @@ def _gaussian_mixture_quantiles(mean: Tensor, variance: Tensor, levels: Tensor) 
         mid = lower * 0.5 + upper * 0.5
         cdf = torch.special.ndtr((mid - mean[:, None]) / safe_std[:, None])
         cdf = torch.where(positive[:, None], cdf, mid >= mean[:, None])
-        below = cdf.mean(dim=0) < levels
+        mixture_cdf = cdf.mean(dim=0) if weights is None else (weights[:, None] * cdf).sum(dim=0)
+        below = mixture_cdf < levels
         lower = torch.where(below, mid, lower)
         upper = torch.where(below, upper, mid)
     return upper
