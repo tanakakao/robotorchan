@@ -80,14 +80,12 @@ def sample_inputs(
         else list(input_distribution)
     )
     if not laws or any(
-        not isinstance(law, (Normal, Uniform)) or law.batch_shape or law.event_shape
-        for law in laws
+        not isinstance(law, (Normal, Uniform)) or law.batch_shape or law.event_shape for law in laws
     ):
         raise ValueError("Expected scalar Normal or Uniform marginals.")
     reference = laws[0].mean
     if any(
-        law.mean.dtype != reference.dtype or law.mean.device != reference.device
-        for law in laws
+        law.mean.dtype != reference.dtype or law.mean.device != reference.device for law in laws
     ):
         raise ValueError("Input marginals must share dtype and device.")
     u = _unit_samples(n_samples, len(laws), reference, method, seed)
