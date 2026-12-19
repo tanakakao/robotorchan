@@ -10,8 +10,7 @@ from botorch.models.model import Model
 from torch import Tensor
 from torch.distributions import Distribution
 
-from robotorchan.uq import sample_inputs
-from robotorchan.uq.propagation import _scalar_response
+from robotorchan.uq.propagation import _scalar_response, sample_inputs
 
 
 @dataclass(frozen=True)
