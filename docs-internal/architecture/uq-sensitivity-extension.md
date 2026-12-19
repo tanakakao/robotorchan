@@ -311,3 +311,60 @@ Computer Physics Communications 181, 259-270; Jansen (1999),
 Analysis of variance designs for model output, Computer Physics
 Communications 117, 35-43; Morris (1991), Factorial sampling plans for
 preliminary computational experiments, Technometrics 33, 161-174.
+
+## Phase 6 implementation
+
+Use the fitted model directly, without a wrapper or a new model class:
+
+```python
+from robotorchan.sensitivity import posterior_sobol_indices
+
+result = posterior_sobol_indices(model, law, n_samples=64, n_paths=128, n_replicates=4, seed=19)
+print(result.total_order_mean, result.total_order_interval)
+print(result.total_order_integration_se.mean(dim=0))
+print(result.total_order_posterior_mc_se)
+```
+
+For each independently randomized MC or scrambled QMC replicate, construct
+A, B and all pick-freeze matrices. Concatenate the designs and deduplicate
+identical points before requesting one latent joint posterior with q inputs,
+not independent marginal posteriors with q=1. The draw at a repeated input is
+shared within each path. Native posterior sampling preserves the dependence
+structure exposed by the model, including any backend-specific numerical
+approximation. Evaluation is not chunked because independent chunk samples
+would change the target function distribution.
+
+For each posterior path, compute the Phase 5 first-order and total-effect
+estimators on every replicate. Report the mean across replicates as that
+path's estimate. The posterior mean, sample standard deviation and empirical
+equal-tailed credible interval summarize these path estimates. The within-path
+integration standard error is the sample standard deviation across randomized
+designs divided by the square root of the replicate count. A separate posterior
+MC standard error (conditional on the designs) quantifies finite path count
+for the posterior mean. Neither is a guarantee of interval coverage.
+
+The credible interval is approximate and may still include finite-design
+integration error and estimator bias. The integration SE estimates randomized
+design variability, not bias, and does not remove that variability from the
+posterior variance. Increase sample count and replicate count to check
+convergence; increase path count to stabilize empirical quantiles. No clipping
+or silent removal of zero-variance paths is performed.
+
+The reference implementation is limited to independent continuous inputs,
+unbatched joint model responses, and latent, not noisy, predictions. For
+multi-output models, draw the full joint posterior and select the requested
+output from the samples, avoiding backend-specific single-output subsetting.
+Use float32 or float64 input laws; seeded CPU and CUDA calls isolate the
+corresponding RNG states. The conservative max_joint_points guard defaults
+to 2048 and counts all design rows before deduplication times the number of
+model outputs. Joint posterior work can scale quadratically in storage and
+cubically in factorization; the guard is not an absolute memory guarantee.
+A model-specific scalable path sampler may be considered in a later phase,
+but must retain coherent function draws across the full design.
+
+Tests cover a simulated linear GP whose per-path indices are squared linear
+coefficients divided by their squared sum, inactive-coordinate invariance,
+separation of integration and posterior variability, native multi-output GP
+selection, seed isolation and invalid inputs. CI verification and convergence
+benchmarks are required before claiming numerical validation; the Phase 5
+SALib comparison remains deferred.
