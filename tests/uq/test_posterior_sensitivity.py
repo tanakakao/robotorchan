@@ -3,6 +3,7 @@
 import pytest
 import torch
 from botorch.models import SingleTaskGP
+from botorch.models.deterministic import GenericDeterministicModel
 from botorch.models.model import Model
 from torch.distributions import Independent, Uniform
 
@@ -97,6 +98,21 @@ def test_native_gp_output_selection_and_single_dimension():
     assert result.total_order_samples.shape == (16, 1)
     assert torch.isfinite(result.first_order_interval).all()
     torch.testing.assert_close(result.total_order_mean, x.new_ones(1), atol=0.2, rtol=0)
+
+
+def test_selected_output_targets_correct_coordinate():
+    model = GenericDeterministicModel(lambda x: x, num_outputs=2).eval()
+    for index in (0, 1):
+        result = posterior_sobol_indices(
+            model, _law(2), 64, n_paths=8, n_replicates=2, output_index=index, seed=42
+        )
+        expected = torch.eye(2, dtype=torch.double)[index]
+        torch.testing.assert_close(result.total_order_mean, expected, atol=0.1, rtol=0)
+        assert (result.total_order_samples[:, 1 - index] == 0).all()
+    with pytest.raises(ValueError, match="max_joint_points"):
+        posterior_sobol_indices(
+            model, _law(2), 64, n_replicates=2, output_index=0, max_joint_points=512
+        )
 
 
 def test_argument_guards():
