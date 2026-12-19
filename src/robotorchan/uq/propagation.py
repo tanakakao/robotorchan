@@ -21,9 +21,7 @@ class PropagationResult:
     values: Tensor
 
 
-def _unit_samples(
-    n: int, d: int, reference: Tensor, method: str, seed: int | None
-) -> Tensor:
+def _unit_samples(n: int, d: int, reference: Tensor, method: str, seed: int | None) -> Tensor:
     if method == "qmc":
         engine = torch.quasirandom.SobolEngine(d, scramble=True, seed=seed)
         if n & (n - 1):
