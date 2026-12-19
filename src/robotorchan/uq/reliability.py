@@ -137,9 +137,11 @@ def threshold_probability(
     if weights is None and not predictive:
         denominator = 1 + z.square() / n_samples
         center = (probability + z.square() / (2 * n_samples)) / denominator
-        half = z * (
-            probability * (1 - probability) / n_samples + z.square() / (4 * n_samples**2)
-        ).sqrt() / denominator
+        half = (
+            z
+            * (probability * (1 - probability) / n_samples + z.square() / (4 * n_samples**2)).sqrt()
+            / denominator
+        )
         interval = torch.stack((center - half, center + half)).clamp(0, 1)
     elif not (samples > 0).any() or (weights is None and se == 0):
         interval = probability.new_tensor([0.0, 1.0])
