@@ -643,3 +643,31 @@ uncertainty before deployment. Existing CVaR uses its original
 empirical threshold convention; this phase does not change it.
 General q-batch scenario grouping and closed-loop benchmark validation
 are deferred. No new dependencies or optimization framework.
+
+## Phase 13 validation
+
+The public entry points remain robotorchan.uq, robotorchan.sensitivity,
+robotorchan.objectives and robotorchan.uncertainty. No additional
+runtime dependencies or factory layers are required.
+
+The regression suite adds three seeded analytical linear-response
+comparisons (MC/QMC moments, quadrature, Sobol and normal-tail risk),
+a deterministic robust design selection with independent MC validation,
+and three matched-budget integral-learning runs comparing functional,
+variance and random selection. These runs check numerical validity,
+not universal performance superiority. The notebook
+examples/notebooks/uq_sensitivity_workflow.ipynb demonstrates a
+synthetic manufacturing response and independent risk validation.
+
+Outstanding evidence before a full validation claim:
+
+- Direct SALib comparison and measured runtime/convergence tables.
+- Posterior sensitivity coverage and rare-event proposal robustness.
+- Specialized temporal and physics model capability tests.
+- Matched-budget nonlinear risk and Sobol learning benchmarks.
+- General q-batch robust acquisition and closed-loop chance BO.
+- Execution of the new notebook and installed-wheel smoke checks.
+
+These are explicit validation or capability limitations, not completed
+experiments. CI results must be checked before accepting the regression
+suite. The initial implementation does not certify industrial safety.
