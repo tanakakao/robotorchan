@@ -78,9 +78,9 @@ def posterior_sobol_indices(
     intervals summarize these finite-design path averages, not exact indices;
     integration bias and residual numerical error are not removed.
 
-    This reference implementation requires an unbatched scalar joint posterior
-    (or native output selection), and uses a conservative pre-deduplication
-    point budget. Explicit seeds preserve CPU and the selected CUDA RNG state.
+    This reference implementation requires an unbatched joint posterior.
+    For multiple outputs, sample the full posterior and select the response.
+    The conservative pre-deduplication budget counts scalar output values. Explicit seeds preserve CPU and the selected CUDA RNG state.
     """
     if not isinstance(model, Model) or model.training:
         raise ValueError("Expected a fitted BoTorch Model in evaluation mode.")
@@ -93,12 +93,14 @@ def posterior_sobol_indices(
     marginals = _independent_marginals(input_distribution)
     d = len(marginals)
     n_points = n_replicates * n_samples * (d + 2)
-    if n_points > max_joint_points:
+    n_outputs = model.num_outputs
+    if output_index is None and n_outputs != 1:
+        raise ValueError("Select a valid scalar output_index.")
+    if output_index is not None and not 0 <= output_index < n_outputs:
+        raise ValueError("Select a valid scalar output_index.")
+    if n_points * n_outputs > max_joint_points:
         raise ValueError("Joint design exceeds max_joint_points; reduce samples or replicates.")
-    if output_index is None and model.num_outputs != 1:
-        raise ValueError("Select a valid scalar output_index.")
-    if output_index is not None and not 0 <= output_index < model.num_outputs:
-        raise ValueError("Select a valid scalar output_index.")
+    selected = 0 if output_index is None else output_index
 
     reference = marginals[0].mean
     if reference.dtype not in (torch.float32, torch.float64):
@@ -112,11 +114,12 @@ def posterior_sobol_indices(
         a, b = _sobol_design(marginals, n_samples, method, design_seed)
         designs.extend([a, b, *(_pick_freeze(a, b, i) for i in range(d))])
     inputs, inverse = torch.unique(torch.cat(designs), dim=0, return_inverse=True)
-    output_args = {} if output_index is None else {"output_indices": [output_index]}
     with torch.no_grad():
-        posterior = model.posterior(inputs, observation_noise=False, **output_args)
-        if posterior.mean.shape != (len(inputs), 1):
-            raise ValueError("Expected an unbatched scalar joint posterior.")
+        # Request the full posterior: a one-element output_indices list can fail
+        # for native independent multi-output GP models.
+        posterior = model.posterior(inputs, observation_noise=False)
+        if posterior.mean.shape != (len(inputs), n_outputs):
+            raise ValueError("Expected an unbatched joint posterior with the model's outputs.")
         if seed is None:
             draws = posterior.rsample(torch.Size([n_paths]))
         else:
@@ -127,9 +130,12 @@ def posterior_sobol_indices(
                     with torch.cuda.device(inputs.device):
                         torch.cuda.manual_seed(seeds[-1])
                 draws = posterior.rsample(torch.Size([n_paths]))
-        if draws.shape != (n_paths, len(inputs), 1) or not torch.isfinite(draws).all():
-            raise ValueError("Expected finite joint posterior samples of shape [paths, q, 1].")
-        values = draws.squeeze(-1)[:, inverse].reshape(n_paths, n_replicates, d + 2, n_samples)
+        if draws.shape != (n_paths, len(inputs), n_outputs):
+            raise ValueError("Expected joint posterior samples of shape [paths, q, outputs].")
+        draws = draws[..., selected]
+        if not torch.isfinite(draws).all():
+            raise ValueError("Selected posterior samples must be finite.")
+        values = draws[:, inverse].reshape(n_paths, n_replicates, d + 2, n_samples)
         first, total, variance = _sobol_estimates(
             values[:, :, 0], values[:, :, 1], values[:, :, 2:]
         )
