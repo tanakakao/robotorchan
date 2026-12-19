@@ -9,7 +9,9 @@ from robotorchan.acquisition import (
 )
 from robotorchan.acquisition.active_learning.parameter_design import (
     gaussian_parameter_information_gain,
+    gaussian_parameter_posterior_covariance,
     make_calibration_information_gain,
+    qGaussianOptimalDesign,
     qGaussianParameterInformationGain,
 )
 from robotorchan.optim.dispatch import optimize_acqf
@@ -160,3 +162,111 @@ def test_calibration_information_gain_rejects_nonpositive_noise():
     posterior = MultivariateNormal(torch.zeros(1), torch.eye(1))
     with pytest.raises(ValueError, match="positive finite"):
         make_calibration_information_gain(None, posterior, 0.0)
+
+
+@pytest.mark.parametrize("dtype", [torch.float, torch.double])
+def test_gaussian_parameter_covariance_matches_precision_update(dtype):
+    prior = torch.tensor([[2.0, 0.3], [0.3, 1.0]], dtype=dtype)
+    sensitivity = prior.new_tensor(
+        [[[1.0, 0.0], [1.0, 0.0]], [[1.0, 0.1], [1.0, 0.9]]]
+    ).requires_grad_()
+    noise = prior.new_tensor([[0.5, 0.1], [0.1, 0.8]])
+    actual = gaussian_parameter_posterior_covariance(sensitivity, prior, noise)
+    expected = torch.linalg.inv(
+        torch.linalg.inv(prior) + sensitivity.mT @ torch.linalg.solve(noise, sensitivity)
+    )
+    torch.testing.assert_close(actual, expected)
+    assert torch.isfinite(torch.autograd.grad(actual.sum(), sensitivity)[0]).all()
+    torch.testing.assert_close(
+        gaussian_parameter_posterior_covariance(sensitivity[0] * 0, prior, noise), prior
+    )
+    d = gaussian_parameter_information_gain(sensitivity, prior, noise)
+    torch.testing.assert_close(
+        d, 0.5 * (torch.linalg.slogdet(prior)[1] - torch.linalg.slogdet(actual)[1])
+    )
+
+
+@pytest.mark.parametrize("criterion", ["a", "e", "c", "g", "i"])
+def test_gaussian_optimal_design_criteria_and_pending(criterion):
+    prior = torch.tensor([[2.0, 0.3], [0.3, 1.0]], dtype=torch.double)
+    x = prior.new_tensor([[[0.1], [0.9]], [[0.5], [0.5]]]).requires_grad_()
+
+    def sensitivity(points):
+        return torch.cat((torch.ones_like(points), points), dim=-1)
+
+    def noise(points):
+        q = points.shape[-2]
+        return 0.2 * torch.eye(q, dtype=points.dtype, device=points.device) + 0.04
+
+    targets = prior.new_tensor([[1.0, 0.0], [1.0, 1.0]])
+    weights = prior.new_tensor([1.0, 3.0])
+    kwargs = {}
+    if criterion == "c":
+        kwargs["target_sensitivities"] = targets[1:]
+    elif criterion in ("g", "i"):
+        kwargs["target_sensitivities"] = targets
+    if criterion == "i":
+        kwargs["target_weights"] = weights
+
+    def loss(cov):
+        if criterion == "a":
+            return cov.diagonal(dim1=-2, dim2=-1).sum(-1)
+        if criterion == "e":
+            return torch.linalg.eigvalsh(cov)[..., -1]
+        v = (targets @ cov @ targets.mT).diagonal(dim1=-2, dim2=-1)
+        if criterion == "c":
+            return v[..., 1]
+        if criterion == "g":
+            return v.max(dim=-1).values
+        return (v * weights).sum(-1) / weights.sum()
+
+    acq = qGaussianOptimalDesign(prior, sensitivity, noise, criterion=criterion, **kwargs)
+    pending = prior.new_tensor([[0.2]])
+    acq.set_X_pending(pending)
+    joint = torch.cat((x, pending.expand(2, -1, -1)), dim=-2)
+    s = sensitivity(joint)
+    posterior = torch.linalg.inv(
+        torch.linalg.inv(prior) + s.mT @ torch.linalg.solve(noise(joint), s)
+    )
+    torch.testing.assert_close(acq(x), loss(prior) - loss(posterior))
+    assert torch.isfinite(torch.autograd.grad(acq(x).sum(), x)[0]).all()
+    acq.set_X_pending(None)
+    factory = create_acquisition(
+        "qGaussianOptimalDesign", prior, sensitivity, noise, criterion=criterion, **kwargs
+    )
+    torch.testing.assert_close(acq(x), factory(x))
+
+
+def test_gaussian_optimal_design_validation_and_optimization():
+    prior = torch.diag(torch.tensor([2.0, 1.0], dtype=torch.double))
+
+    def sensitivity(x):
+        return torch.cat((torch.ones_like(x), x), dim=-1)
+
+    def noise(x):
+        return 0.3 * torch.eye(x.shape[-2], dtype=x.dtype, device=x.device)
+
+    with pytest.raises(ValueError, match="criterion"):
+        qGaussianOptimalDesign(prior, sensitivity, noise, criterion="d")
+    with pytest.raises(ValueError, match="target sensitivities"):
+        qGaussianOptimalDesign(prior, sensitivity, noise, criterion="g")
+    with pytest.raises(ValueError, match="exactly one"):
+        qGaussianOptimalDesign(
+            prior, sensitivity, noise, criterion="c", target_sensitivities=prior
+        )
+    with pytest.raises(ValueError, match="positive mass"):
+        qGaussianOptimalDesign(
+            prior,
+            sensitivity,
+            noise,
+            criterion="i",
+            target_sensitivities=prior,
+            target_weights=prior.new_zeros(2),
+        )
+    acq = qGaussianOptimalDesign(prior, sensitivity, noise, criterion="a")
+    assert get_acquisition_class("qGaussianOptimalDesign") is qGaussianOptimalDesign
+    candidate, score = optimize_acqf(
+        acq, prior.new_tensor([[0.0], [1.0]]), q=2, optimizer="sobol", raw_samples=16, seed=5
+    )
+    assert candidate.shape == (2, 1)
+    assert torch.isfinite(score).all()
