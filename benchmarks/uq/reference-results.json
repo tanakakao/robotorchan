@@ -1,0 +1,92 @@
+{
+  "workflow_run": 50490242181,
+  "seeds": [
+    11,
+    23,
+    47
+  ],
+  "sizes": [
+    256,
+    1024,
+    4096
+  ],
+  "columns": [
+    "n",
+    "method",
+    "first_mae",
+    "total_mae",
+    "seconds"
+  ],
+  "sensitivity": [
+    [
+      256,
+      "mc",
+      0.0397997485,
+      0.0324687379,
+      0.0011881187
+    ],
+    [
+      256,
+      "qmc",
+      0.0357242396,
+      0.0239794835,
+      0.0012942287
+    ],
+    [
+      256,
+      "salib",
+      0.028589879,
+      0.0237650173,
+      0.0082035613
+    ],
+    [
+      1024,
+      "mc",
+      0.0204517674,
+      0.0145551394,
+      0.001927941
+    ],
+    [
+      1024,
+      "qmc",
+      0.0043165832,
+      0.0014413196,
+      0.0020434857
+    ],
+    [
+      1024,
+      "salib",
+      0.003385354,
+      0.0039306143,
+      0.0177767247
+    ],
+    [
+      4096,
+      "mc",
+      0.0121528679,
+      0.0079982208,
+      0.0058668817
+    ],
+    [
+      4096,
+      "qmc",
+      0.0035595833,
+      0.0002863109,
+      0.005771234
+    ],
+    [
+      4096,
+      "salib",
+      0.0005925761,
+      0.0003065824,
+      0.1007906947
+    ]
+  ],
+  "limitations": "Three seeds and one sensitivity function; SALib timing includes bootstrap confidence intervals. Raw results and environment in workflow artifact.",
+  "propagation": {
+    "n": 4096,
+    "mc_variance_mae": 0.0041113863,
+    "qmc_variance_mae": 2.14280843e-10,
+    "quadrature_9_evaluations_variance_error": 0
+  }
+}
