@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -9,11 +10,11 @@ REPO = "tanakakao/robotorchan"
 
 
 def run(*args: str) -> str:
-    return subprocess.check_output(args, text=True).strip()
+    return subprocess.check_output(args, encoding="utf-8").strip()
 
 
 def pages(endpoint: str) -> list:
-    output = run("gh", "api", "--paginate", "--slurp", endpoint)
+    output = run("gh", "api", "--hostname", "github.com", "--paginate", "--slurp", endpoint)
     return [item for page in json.loads(output) for item in page]
 
 
@@ -36,6 +37,14 @@ def main() -> None:
     args = parser.parse_args()
     if args.limit < 1 or args.limit > 100:
         parser.error("--limit must be between 1 and 100")
+    if shutil.which("git") is None:
+        parser.error("Git is required and must be on PATH.")
+    if shutil.which("gh") is None:
+        parser.error("GitHub CLI is required. On Windows: winget install --id GitHub.cli --exact")
+    try:
+        run("gh", "auth", "status", "--hostname", "github.com")
+    except subprocess.CalledProcessError:
+        parser.error("Authenticate first: gh auth login --hostname github.com")
     urls = {
         f"https://github.com/{REPO}.git",
         f"https://github.com/{REPO}",
