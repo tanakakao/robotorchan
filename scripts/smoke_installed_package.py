@@ -16,10 +16,13 @@ from pathlib import Path
 import torch
 from botorch.acquisition.logei import qLogExpectedImprovement
 from botorch.sampling.normal import SobolQMCNormalSampler
+from torch.distributions import Uniform
 
 import robotorchan
 from robotorchan.models import SingleTaskGP
 from robotorchan.optim import optimize_acqf
+from robotorchan.sensitivity import sobol_indices
+from robotorchan.uq import propagate_uncertainty
 
 PUBLIC_PACKAGES = (
     "acquisition",
@@ -31,9 +34,11 @@ PUBLIC_PACKAGES = (
     "physics",
     "reduction",
     "semantics",
+    "sensitivity",
     "study",
     "temporal",
     "uncertainty",
+    "uq",
     "workflow",
 )
 
@@ -99,6 +104,20 @@ def main() -> None:
     assert candidate.shape == (2, 1)
     assert ((candidate >= bounds[0]) & (candidate <= bounds[1])).all()
     assert torch.isfinite(score).all()
+
+    model.eval()
+    propagated = propagate_uncertainty(model, train_X, include_model_uncertainty=True)
+    assert torch.isfinite(propagated.mean)
+    assert torch.isfinite(propagated.variance)
+    assert propagated.variance >= 0
+    zero = train_X.new_tensor(0.0)
+    sensitivity = sobol_indices(
+        lambda x: x[:, 0], Uniform(zero, zero + 1), n_samples=128, seed=17
+    )
+    assert torch.isfinite(sensitivity.first_order).all()
+    torch.testing.assert_close(
+        sensitivity.total_order, train_X.new_ones(1), rtol=0.15, atol=0.0
+    )
 
     if args.tree or args.runtime_extras:
         from robotorchan.models import RandomForestSurrogate
