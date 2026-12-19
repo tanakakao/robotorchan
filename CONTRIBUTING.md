@@ -114,6 +114,16 @@ python scripts/audit_remote_branches.py > branch-audit.json
 対象SHAを再確認してください。Squash mergeやrebaseで祖先にならないブランチは
 対応PRの統合内容を確認するまで保持します。mainは削除対象外です。
 
+Squash merge済みのPRも監査する場合は、認証済みのGitHub CLIを使用します。
+
+```bash
+python scripts/audit_remote_branches.py --include-merged-prs > branch-audit.json
+```
+
+mainへのマージ済みPRについて、同一リポジトリのhead名・SHAが一致し、
+マージコミットがmainの祖先である場合のみ `merged_pr` と分類します。
+削除時にも同じ条件を再検証します。代替PRによる統合は手動確認対象です。
+
 削除候補の確認には GitHub CLI (`gh auth login`) が必要です。まずDry-runを実行します。
 
 ```bash
