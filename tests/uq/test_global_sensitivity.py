@@ -113,6 +113,4 @@ def test_native_gp_and_output_selection():
         seed=6,
         output_index=1,
     )
-    torch.testing.assert_close(
-        selected.total_order, x.new_tensor([0.0, 1.0]), atol=0.03, rtol=0
-    )
+    torch.testing.assert_close(selected.total_order, x.new_tensor([0.0, 1.0]), atol=0.03, rtol=0)
