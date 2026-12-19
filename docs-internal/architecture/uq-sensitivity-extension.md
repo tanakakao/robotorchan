@@ -550,3 +550,42 @@ Tests cover a standard normal tail, zero-event MC, a shifted Gaussian
 proposal for a four-standard-deviation tail, and native GP predictive
 complementarity. Runtime verification and multi-seed benchmarks remain
 required.
+
+## Phase 10 implementation
+
+Use existing explicit scenario support for structured inputs. The new
+assemble_inputs helper inserts fixed coordinates into sampled columns,
+requiring an explicit partition of the model input dimensions.
+
+```python
+from robotorchan.uq import assemble_inputs, propagate_uncertainty, sample_inputs
+from robotorchan.sensitivity import dgsm
+
+samples = sample_inputs(law, seed=42)
+X = assemble_inputs(samples, variable_dims=[0, 2], fixed={1: 1.0})
+result = propagate_uncertainty(model, X, output_index=0, include_model_uncertainty=True)
+derivatives = dgsm(model, X, dims=[0, 2], output_index=0)
+```
+
+Fixed coordinates may represent categorical codes, target fidelity, time
+or spatial coordinates. Explicit joint scenarios may also contain varying
+discrete codes supplied by the caller. No continuous perturbation of
+categorical codes is inferred. Select a scalar output explicitly for
+multi-output models; use a deterministic callable for a derived scalar
+quantity when only mean-response analysis is required. Do not interpret
+a callable's output as a predictive distribution.
+
+Native MixedSingleTaskGP, SingleTaskMultiFidelityGP, multi-output
+SingleTaskGP and a GP with a custom linear mean are covered by capability
+tests against direct posterior moments. A deterministic time-slice test
+checks coordinate assembly; this is not validation of joint trajectory
+uncertainty or every temporal/physics model. Local derivatives and DGSM
+must explicitly exclude discrete coordinates. PAWN and HSIC accept
+explicit scenarios, but Sobol and Shapley retain their existing law
+restrictions. For conditional mean sensitivity on reduced continuous
+coordinates, a callable may assemble the full input and evaluate the
+native posterior mean. This does not preserve joint posterior sampling.
+
+No new model classes, implicit category encoding, fidelity inference,
+or trajectory-level risk semantics are introduced. Runtime CI and
+broader specialized model capability tests remain necessary.

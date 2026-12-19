@@ -5,6 +5,7 @@ from robotorchan.uq.polynomial_chaos import PolynomialChaosResult, polynomial_ch
 from robotorchan.uq.propagation import PropagationResult, propagate_uncertainty, sample_inputs
 from robotorchan.uq.quadrature import QuadratureRule, quadrature_propagate, quadrature_rule
 from robotorchan.uq.reliability import RiskResult, threshold_probability
+from robotorchan.uq.structured import assemble_inputs
 
 __all__ = [
     "AnalyticGPResult",
@@ -13,6 +14,7 @@ __all__ = [
     "QuadratureRule",
     "RiskResult",
     "analytic_gp_propagate",
+    "assemble_inputs",
     "polynomial_chaos",
     "propagate_uncertainty",
     "quadrature_propagate",
