@@ -631,3 +631,56 @@ NMCとPCEは周辺密度の計算を対数空間で行うことで数値安定�
 参考: Rainforth et al. (2018), On Nesting Monte Carlo Estimators, ICML;
 Foster et al. (2020), A Unified Stochastic Gradient Approach to Designing Bayesian-Optimal Experiments,
 AISTATS, [PMLR](https://proceedings.mlr.press/v108/foster20a.html).
+
+### 変分事後近似と重要度サンプリングによる EIG
+
+一般尤度の情報利得は、事後分布 $p(\theta\mid y,X)$ を使って
+$U(X)=E[\log p(\theta\mid y,X)-\log p(\theta)]$ とも書ける。
+正規化された近似事後分布 $r(\theta\mid y,X)$ を用いると
+
+$$
+L_{\rm post}(X)=E[\log r(\theta\mid y,X)-\log p(\theta)]
+=U(X)-E_y[D_{\rm KL}(p(\theta\mid y,X)\|r(\theta\mid y,X))].
+$$
+
+これは Barber–Agakov 型の変分下界である。
+近似事後をシミュレーション標本で学習して近づければ下界を改善できる。
+評価時に同じ標本へ過適合すると有限標本による評価が楽観的になり得るため、
+学習・評価用乱数を分ける。事後の支持を近似分布が覆うことも重要である。
+
+Variational Nested Monte Carlo（VNMC）は近似事後を提案分布として使い、
+$\vartheta_j\sim r(\cdot\mid y,X)$ に対して重要度
+
+$$
+w_j=\frac{p(y\mid\vartheta_j,X)p(\vartheta_j)}
+{r(\vartheta_j\mid y,X)}
+$$
+
+を計算する。周辺尤度を $M^{-1}\sum_jw_j$ で推定し、NMC の分母に用いる。
+提案分布が必要な支持を覆い、独立標本で期待値が存在する場合は
+対数の凹性から期待値として上界になる。
+近似事後が真の事後と一致すると各重要度は真の周辺尤度となる。
+
+Adaptive Contrastive Estimation（ACE）は生成パラメータ $\theta_0$ に
+対応する重要度 $w_0$ も加える。
+
+$$
+L_{\rm ACE}(X)=E\left[
+\log p(y\mid\theta_0,X)
+-\log\left(\frac{w_0+\sum_{j=1}^{M}w_j}{M+1}\right)
+\right].
+$$
+
+生成標本は現在の事前分布と尤度から、対照標本は観測に条件付けた
+提案分布から取得する。この下界は独立な対照標本などの仮定の下で期待値について成立し、
+一回の Monte Carlo 推定値の上下関係を保証しない。
+提案分布が現在の事前分布なら PCE に帰着する。
+提案分布が真の事後なら3種類の推定量は標本ごとに一致する。
+観測サンプリングと提案サンプリングの双方に再パラメータ化が可能なら
+経路微分による設計最適化を行える。固定乱数は最適化の安定化に役立つが、
+独立標本による最終評価を推奨する。
+
+参考: Foster et al. (2019), Variational Bayesian Optimal Experimental Design,
+[arXiv](https://arxiv.org/abs/1903.05480);
+Foster et al. (2020), A Unified Stochastic Gradient Approach to Designing
+Bayesian-Optimal Experiments, [PMLR](https://proceedings.mlr.press/v108/foster20a.html).
