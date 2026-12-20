@@ -428,3 +428,26 @@ qGoalOrientedInformationGain は有限の重み付き事後粒子と固定観測
 モデル事後確率や粒子の生成・更新そのものは外部推論の責務です。
 [Notebook 35](../../../examples/notebooks/35_regression_active_learning.ipynb) で
 二値観測と非線形目的量の候補選択を示します。
+
+## ベイズ意思決定型実験計画（EVSI）
+
+qExpectedValueOfSampleInformation は終端行動の期待効用改善、または
+最小期待損失の削減を評価します。観測モデル・粒子・観測乱数は
+目的指向型実験計画と共通の契約です。
+
+- utilities=(h, a) または losses=(h, a) の一方を指定します。
+  h は事後粒子数、a は固定された実行可能な終端行動数です。
+  損失表は内部で負の効用に変換します。
+- prior_expected_utilities() は現時点の行動別期待効用を返します。
+  prior_optimal_action() は最適行動の列番号を返します。
+- expected_value_of_perfect_information() は同じ意思決定問題における
+  EVPI を計算します。真の EVSI の上限ですが、有限標本の推定誤差は残ります。
+- 各仮想観測について事後重みを計算し、その都度最適な行動を選びます。
+  連続行動を扱う場合は、あらかじめ行動候補を有限集合に離散化してください。
+- Pending は共同観測として追加します。実験費用は自動では差し引きません。
+- 離散観測には勾配不要の最適化を利用してください。
+  連続観測であっても最適行動の切り替わりで非滑らかになる場合があります。
+
+既存の create_acquisition、optimize_acqf を利用できます。
+[Notebook 35](../../../examples/notebooks/35_regression_active_learning.ipynb)
+では非対称損失を持つ品質判定問題で情報量と意思決定価値を比較します。
