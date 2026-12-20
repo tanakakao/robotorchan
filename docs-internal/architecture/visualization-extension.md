@@ -244,3 +244,51 @@ field_kwargs (e.g. cmap or colorscale). Prepared data can be retained and
 redrawn without repeating model evaluation. Prior draws, batched model
 selection, categorical grids and lengthscale diagnostics are not included
 in this initial GP implementation.
+
+
+## Phase 4: regression and classification diagnostics
+
+Regression parity and residual plots accept observed and predicted scalar
+vectors, or a native regression model with X and Y. Residuals are actual
+minus predicted. Use held-out data for generalization diagnostics; training
+diagnostics are not evidence of out-of-sample performance.
+
+```python
+from robotorchan.visualization import (
+    plot_calibration,
+    plot_class_probability,
+    plot_classification_uncertainty,
+    plot_confusion_matrix,
+    plot_decision_boundary,
+    plot_ordinal_probability,
+    plot_predicted_vs_actual,
+    plot_reliability_diagram,
+    plot_residuals,
+)
+
+ax = plot_predicted_vs_actual(model=model, X=X_test, Y=Y_test)
+ax = plot_residuals(actual, predicted)
+ax = plot_calibration(actual, lower, upper, levels)
+ax = plot_class_probability(classifier, X_slice)
+ax = plot_ordinal_probability(ordinal_model, X_slice, cumulative=True)
+ax = plot_classification_uncertainty(classifier, X_slice, statistic="entropy")
+ax = plot_decision_boundary(classifier_2d, bounds)
+ax = plot_confusion_matrix(probabilities, targets, normalize=True)
+ax = plot_reliability_diagram(probabilities, targets, n_bins=10)
+```
+
+Classification uses predict_proba, not the latent posterior. Class labels
+are kept in the model's probability-column order. Cumulative probability
+plots assume that this order is ordinal; nominal labels must not be treated
+as an ordered response. Confusion and calibration targets are integer class
+indices, not arbitrary label values. Confusion uses argmax predictions and
+row-normalization leaves absent classes at zero. Reliability bins follow the
+existing confidence ECE boundaries and omit empty bins; class_index selects
+one-vs-rest reliability instead of top-label confidence. Regression coverage
+uses supplied intervals, not a Gaussian approximation, and does not fit or
+calibrate a model. Entropy is in nats and is not epistemic uncertainty;
+mutual_information uses the native model capability when available.
+Decision regions are discrete argmax indices; probability fields can be
+drawn as contours. The initial decision grid uses continuous numeric axes.
+All preparation functions return the existing reusable plot records; use
+render_plot or render_field to restyle without re-evaluating a model.
