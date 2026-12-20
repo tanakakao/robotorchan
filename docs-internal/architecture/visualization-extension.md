@@ -594,3 +594,55 @@ Batch positions remain separate. Temporal evaluation timelines distinguish
 start, completion and output-specific arrival events; an explicit cutoff
 hides future events even when the archive contains them. All renderers
 reuse the existing styling and prepared-data contract.
+
+
+## Phase 11: physical, causal and assimilation diagnostics
+
+Physical model predictions and corrected predictions are supplied in the
+same original output units. Plotting does not refit a physical model,
+GP discrepancy, or calibration posterior.
+
+```python
+from robotorchan.visualization import (
+    plot_assimilation,
+    plot_assimilation_uncertainty,
+    plot_calibration_trace,
+    plot_causal_graph,
+    plot_identifiability,
+    plot_intervention_effect,
+    plot_parameter_posterior,
+    plot_physics_prediction,
+    plot_physics_residual,
+)
+
+ax = plot_physics_prediction(coordinates, physical, corrected, observed=observed)
+ax = plot_physics_residual(coordinates, physical, observed, corrected=corrected)
+ax = plot_calibration_trace(mcmc_result, parameter=0)
+ax = plot_parameter_posterior(mcmc_result, parameter=0)
+ax = plot_identifiability(identifiability_result)
+ax = plot_causal_graph(graph)
+ax = plot_intervention_effect(levels, intervention_samples, interval=0.95)
+ax = plot_assimilation(filter_result, times, state=0, interval=0.95)
+ax = plot_assimilation_uncertainty(filter_result, times, state=0)
+```
+
+Calibration traces preserve chain and draw order. Marginal posterior plots
+show empirical CDFs, not kernel density estimates. Parameters remain in
+inference coordinates; transformed physical units must be supplied by the
+caller. Singular values and rank are native local identifiability diagnostics.
+
+DAGs preserve declared nodes and directed edges with a deterministic layered
+layout, including isolated nodes. The graph-specific renderer returns native
+Axes or Figure objects and supports node/edge styling without requiring
+NetworkX. Intervention plots accept draws from actual do-intervention
+queries, such as the public sample_interventions method. Their marginal
+quantile intervals are not simultaneous bands or observational conditional
+distributions.
+
+Assimilation plots accept predicted and filtered state moments from native
+Kalman and ensemble results. Optional intervals are Gaussian moment-based
+approximations. Reference states are not sensor observations unless mapped
+to the same state coordinates. Signed uncertainty reductions are retained.
+Smoothing and variational assimilation use the entire window and must not
+be represented as past-only filtering. Their trajectories are not implicitly
+substituted for filtered moments.
