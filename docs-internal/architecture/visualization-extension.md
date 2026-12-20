@@ -487,3 +487,62 @@ calibration this is a local approximation, not a realized posterior.
 Other design criteria, including A/E/c/G/I optimality, cost and robust
 design, use the native acquisition score directly in its own units.
 All new plots retain the common prepared-data and native styling contract.
+
+
+## Phase 9: advanced Bayesian optimization diagnostics
+
+Fidelity comparisons replace one explicit fidelity coordinate on a fixed
+slice and evaluate the existing model at each supplied legal fidelity.
+The input coordinates and model are not transformed or fitted by plotting.
+For fidelity-specific acquisition values, use the existing acquisition
+slice helpers with the fidelity coordinate fixed.
+
+```python
+from robotorchan.visualization import (
+    plot_budget,
+    plot_cost_history,
+    plot_cost_performance,
+    plot_decoupled_mask,
+    plot_decoupled_observations,
+    plot_fidelity,
+    plot_preference_comparisons,
+    plot_preference_probability,
+    plot_safety,
+    plot_transfer_weights,
+)
+
+ax = plot_fidelity(model, X_slice, [0.2, 0.5, 1.0], fidelity_dim=2)
+ax = plot_cost_history(actual_costs, predicted_costs=estimated_costs)
+ax = plot_cost_performance(values, actual_costs, direction="maximize")
+ax = plot_budget(budget_snapshots)
+ax = plot_safety(safety_model, bounds, safety_constraints)
+ax = plot_preference_comparisons(preference_model.raw_datapoints, preference_model.raw_comparisons)
+ax = plot_preference_probability(pair_probabilities)
+ax = plot_transfer_weights(model=rgpe_model)
+ax = plot_decoupled_mask(study=study)
+ax = plot_decoupled_observations(Y, observed_mask)
+```
+
+Actual and predicted costs remain distinct. Cost-aware best-so-far uses
+actual cumulative cost, including infeasible evaluations, and omits the
+prefix before any feasible observation. Budget snapshots read the existing
+public CostBudget properties; callers must capture distinct snapshots,
+not repeated references to one mutable ledger.
+
+Safety fields reuse safety_confidence_bounds and either show the joint
+posterior accepted mask or one constraint's confidence margin in its
+original units. They do not guarantee real-world safety or combine margins
+with different physical units. Preference comparisons preserve ordered
+winner/loser indices. Probability matrices are caller-supplied, not
+approximated from marginal utility means. Latent utility curves can use
+the existing posterior plotting API. Transfer weight trajectories preserve
+normalized source/target weights without claiming causal relevance.
+
+Decoupled status matrices distinguish unselected, unresolved, observed,
+and failed outputs. The Study adapter uses public trial snapshots in
+registration order, not arrival order. Missing outcomes are not imputed
+as zero; the observation scatter plots include only masked observed
+values. Outputs with different units should be plotted separately or
+normalized by the caller. Explicit temporal availability-clock plots
+remain in Phase 10. All new plots use the shared preparation and rendering
+contract.
