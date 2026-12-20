@@ -119,6 +119,107 @@ def run():
         }
 
 
+def run_discriminating():
+    """Compare distinct first-design choices against exact finite enumeration."""
+    particles = torch.arange(5, dtype=torch.double).unsqueeze(-1)
+    observations = torch.tensor(
+        [[1, 0, 0, 0, 0], [1, 1, 0, 0, 0], [0, 0, 1, 0, 0], [1, 1, 1, 0, 0]]
+    )
+    designs = torch.arange(4, dtype=torch.double).reshape(-1, 1, 1)
+    nominal = particles.new_tensor([0.35, 0.25, 0.2, 0.15, 0.05])
+    shifted = particles.new_tensor([1, 1, 2, 2, 1]) / 7
+    base = particles.new_full((1, 5, 1), 0.5)
+    utilities = torch.eye(5, dtype=particles.dtype)
+    costs = particles.new_full((4,), 0.07)
+
+    def likelihood(X, theta):
+        codes = X[..., 0].long()
+        probs = observations[codes.unsqueeze(-2), theta[:, 0].long().unsqueeze(-1)].to(X)
+        logits = torch.stack(((1 - probs).log(), probs.log()), dim=-1)
+        return Independent(Categorical(logits=logits), 1)
+
+    def sampler(dist, noise):
+        return (noise < dist.base_dist.probs[..., 1]).long()
+
+    def greedy(weights):
+        return qExpectedValueOfSampleInformation(
+            likelihood, sampler, particles, base, weights=weights, utilities=utilities
+        )
+
+    adaptive = qTwoStageExpectedValueOfSampleInformation(
+        likelihood,
+        sampler,
+        particles,
+        base,
+        designs,
+        base,
+        weights=nominal,
+        utilities=utilities,
+        followup_costs=costs,
+    )
+    robust = RobustExperimentalDesign([greedy(nominal), greedy(shifted)])
+
+    def exact_one(weights):
+        return torch.stack(
+            [sum((weights * (row == y)).max() for y in (0, 1)) for row in observations]
+        )
+
+    def exact_two():
+        scores = []
+        for row in observations:
+            value = nominal.new_zeros(())
+            for y in (0, 1):
+                mass = nominal * (row == y)
+                stop = mass.max()
+                followup = exact_one(mass) - costs * mass.sum()
+                value += torch.maximum(stop, followup.max())
+            scores.append(value)
+        return torch.stack(scores)
+
+    one = exact_one(nominal)
+    two = exact_two()
+    torch.testing.assert_close(greedy(nominal)(designs), one - nominal.max())
+    torch.testing.assert_close(adaptive(designs), two - nominal.max())
+    shifted_one = exact_one(shifted)
+    robust_reference = torch.minimum(one - nominal.max(), shifted_one - shifted.max())
+    torch.testing.assert_close(robust(designs), robust_reference)
+    greedy_index = int(greedy(nominal)(designs).argmax())
+    adaptive_index = int(adaptive(designs).argmax())
+    robust_index = int(robust(designs).argmax())
+    assert greedy_index == 0 and adaptive_index == 1 and robust_index == 2
+
+    for method, index in (("greedy_evsi", greedy_index), ("two_stage", adaptive_index)):
+        yield {
+            "problem": "lookahead",
+            "method": method,
+            "first_design": index,
+            "one_stage_accuracy": one[index].item(),
+            "two_stage_net_utility": two[index].item(),
+        }
+
+    # For robustness, use a fixed nominal-prior terminal rule under both true priors.
+    def fixed_rule_accuracy(index, weights):
+        result = weights.new_zeros(())
+        for y in (0, 1):
+            mask = observations[index] == y
+            action = int((nominal * mask).argmax())
+            result += (weights * mask)[action]
+        return result.item()
+
+    for method, index in (("greedy_evsi", greedy_index), ("robust_evsi", robust_index)):
+        accuracies = [fixed_rule_accuracy(index, weights) for weights in (nominal, shifted)]
+        yield {
+            "problem": "robustness",
+            "method": method,
+            "first_design": index,
+            "nominal_accuracy": accuracies[0],
+            "shifted_accuracy": accuracies[1],
+            "worst_accuracy": min(accuracies),
+        }
+
+
 if __name__ == "__main__":
     for row in run():
+        print(json.dumps(row, allow_nan=False))
+    for row in run_discriminating():
         print(json.dumps(row, allow_nan=False))

@@ -1337,7 +1337,7 @@ jobs:
           python benchmarks/active_learning/bayesian_design.py | tee bed-results.jsonl
           test "$(wc -l < bed-results.jsonl)" -eq 36
           python benchmarks/active_learning/bayesian_decision_design.py | tee bed-decisions.jsonl
-          test "$(wc -l < bed-decisions.jsonl)" -eq 10
+          test "$(wc -l < bed-decisions.jsonl)" -eq 14
       - uses: actions/upload-artifact@v4
         with:
           name: bed-benchmark
