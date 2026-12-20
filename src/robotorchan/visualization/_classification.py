@@ -183,7 +183,9 @@ def prepare_confusion_matrix_data(probabilities: Tensor, targets: Tensor, *, nor
     )
 
 
-def plot_confusion_matrix(probabilities=None, targets=None, *, data=None, normalize=False, **kwargs):
+def plot_confusion_matrix(
+    probabilities=None, targets=None, *, data=None, normalize=False, **kwargs
+):
     """Render confusion counts or row-normalized proportions as a heatmap."""
     if data is None:
         if probabilities is None or targets is None:
@@ -225,7 +227,14 @@ def prepare_classification_uncertainty_data(
 
 
 def plot_classification_uncertainty(
-    model=None, X=None, *, data=None, dimension=0, statistic="entropy", predict_kwargs=None, **kwargs
+    model=None,
+    X=None,
+    *,
+    data=None,
+    dimension=0,
+    statistic="entropy",
+    predict_kwargs=None,
+    **kwargs,
 ):
     """Draw classification uncertainty without confusing it with latent variance."""
     if data is None:
