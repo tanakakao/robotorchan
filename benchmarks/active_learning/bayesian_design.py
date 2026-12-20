@@ -19,7 +19,7 @@ def likelihood(X, theta):
 
 
 def sample(dist, base):
-    return dist.base_dist.loc + base
+    return dist.base_dist.loc + dist.base_dist.scale * base
 
 
 def run(seed, n):
@@ -47,6 +47,8 @@ def run(seed, n):
         with torch.no_grad():
             scores = acq(grid)
         elapsed = time.perf_counter() - start
+        if not torch.isfinite(scores).all():
+            raise ValueError("Nonfinite estimated information.")
         index = scores.argmax()
         yield {
             "problem": "linear_gaussian",
@@ -88,6 +90,8 @@ def run_finite(seed, n, problem):
     else:
         particles = grid.new_tensor([[0.5], [2.0]])
         distribution, sampler = physical_likelihood, sample
+        check = distribution(grid[:1], particles)
+        torch.testing.assert_close(sampler(check, grid.new_ones(2, 1)), check.base_dist.loc + 0.1)
         base = torch.randn(n, 1, generator=rng, dtype=grid.dtype)
         # Independent high-resolution normal midpoint quadrature reference.
         u = (torch.arange(4096, dtype=grid.dtype) + 0.5) / 4096
@@ -98,6 +102,10 @@ def run_finite(seed, n, problem):
         logp = cross.log_prob(y.unsqueeze(-2)).sum(-1)
         evidence = torch.logsumexp(logp, dim=-1) - torch.log(grid.new_tensor(2.0))
         exact = (logp.diagonal(dim1=-2, dim2=-1) - evidence).mean(dim=(0, -1))
+    if not torch.isfinite(exact).all() or (exact < -1e-8).any():
+        raise ValueError("Invalid finite-posterior information reference.")
+    if exact.max() > torch.log(grid.new_tensor(2.0)) + 1e-8:
+        raise ValueError("Reference exceeds hypothesis entropy.")
     outer = particles[torch.randint(2, (n,), generator=rng)]
     contrast = particles[torch.randint(2, (n,), generator=rng)]
     for method in ("nmc", "pce"):
@@ -114,6 +122,8 @@ def run_finite(seed, n, problem):
         with torch.no_grad():
             scores = acq(grid)
         elapsed = time.perf_counter() - start
+        if not torch.isfinite(scores).all():
+            raise ValueError("Nonfinite estimated information.")
         index = scores.argmax()
         yield {
             "problem": problem,
