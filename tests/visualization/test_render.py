@@ -14,8 +14,14 @@ from robotorchan.visualization import PlotData, PlotStyle, Series, render_plot
 def _data():
     return PlotData(
         (
-            Series("mean", (0, 1), (2, 3), lower=(1, 2), upper=(3, 4),
-                   interval_label="95% credible interval"),
+            Series(
+                "mean",
+                (0, 1),
+                (2, 3),
+                lower=(1, 2),
+                upper=(3, 4),
+                interval_label="95% credible interval",
+            ),
             Series("observed", (0, 1), (2, 4), kind="scatter"),
         ),
         title="Prediction",
