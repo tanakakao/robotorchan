@@ -105,8 +105,14 @@ def prepare_posterior_data(
             upper = _vector(torch.quantile(values, 1 - tail, dim=0))
         label = f"{interval:.0%} marginal {interval_method} interval"
     series = [
-        PlotSeries("Mean", _vector(X[:, dimension]), _vector(mean), lower=lower,
-                   upper=upper, interval_label=label)
+        PlotSeries(
+            "Mean",
+            _vector(X[:, dimension]),
+            _vector(mean),
+            lower=lower,
+            upper=upper,
+            interval_label=label,
+        )
     ]
     if (train_X is None) != (train_Y is None):
         raise ValueError("Provide both train_X and train_Y.")
@@ -123,8 +129,12 @@ def prepare_posterior_data(
             mask = torch.isclose(train_X[:, other], X[0, other].to(train_X)).all(dim=-1)
         if mask.any():
             series.append(
-                PlotSeries("Observations", _vector(train_X[mask, dimension]),
-                           _vector(values[mask.to(values.device)]), kind="scatter")
+                PlotSeries(
+                    "Observations",
+                    _vector(train_X[mask, dimension]),
+                    _vector(values[mask.to(values.device)]),
+                    kind="scatter",
+                )
             )
     target = "Observation" if observation_noise else "Latent"
     fixed = ", ".join(f"x{i}={float(X[0, i]):g}" for i in range(X.shape[1]) if i != dimension)
@@ -132,16 +142,32 @@ def prepare_posterior_data(
     return PlotData(tuple(series), title, f"x{dimension}", "Response")
 
 
-def plot_posterior(model=None, X=None, *, data=None, mean_kwargs=None,
-                   observation_kwargs=None, interval_kwargs=None, **kwargs):
+def plot_posterior(
+    model=None,
+    X=None,
+    *,
+    data=None,
+    mean_kwargs=None,
+    observation_kwargs=None,
+    interval_kwargs=None,
+    **kwargs,
+):
     """Plot a posterior directly or redraw previously prepared data.
 
     Preparation arguments are explicit in prepare_posterior_data; remaining
     keyword arguments are passed to the common renderer.
     """
     preparation = {}
-    for key in ("train_X", "train_Y", "dimension", "output_index",
-                "observation_noise", "interval", "interval_method", "num_samples"):
+    for key in (
+        "train_X",
+        "train_Y",
+        "dimension",
+        "output_index",
+        "observation_noise",
+        "interval",
+        "interval_method",
+        "num_samples",
+    ):
         if key in kwargs:
             preparation[key] = kwargs.pop(key)
     if data is None:
@@ -177,23 +203,39 @@ def prepare_posterior_samples_data(
     if samples.ndim != 3 or samples.shape[:2] != (num_samples, len(X)):
         raise ValueError("Expected samples of shape s by n by m.")
     series = tuple(
-        PlotSeries(f"Sample {i + 1}", _vector(X[:, dimension]),
-                   _vector(_output(sample, len(X), output_index)))
+        PlotSeries(
+            f"Sample {i + 1}",
+            _vector(X[:, dimension]),
+            _vector(_output(sample, len(X), output_index)),
+        )
         for i, sample in enumerate(samples)
     )
     target = "Observation" if observation_noise else "Latent"
     return PlotData(series, f"{target} posterior samples", f"x{dimension}", "Response")
 
 
-def plot_posterior_samples(model=None, X=None, *, data=None, num_samples=10,
-                           dimension=0, output_index=None, observation_noise=False, **kwargs):
+def plot_posterior_samples(
+    model=None,
+    X=None,
+    *,
+    data=None,
+    num_samples=10,
+    dimension=0,
+    output_index=None,
+    observation_noise=False,
+    **kwargs,
+):
     """Render joint posterior sample paths."""
     if data is None:
         if model is None or X is None:
             raise ValueError("Provide model and X, or prepared data.")
         data = prepare_posterior_samples_data(
-            model, X, num_samples=num_samples, dimension=dimension,
-            output_index=output_index, observation_noise=observation_noise,
+            model,
+            X,
+            num_samples=num_samples,
+            dimension=dimension,
+            output_index=output_index,
+            observation_noise=observation_noise,
         )
     elif model is not None or X is not None:
         raise ValueError("Prepared data cannot be combined with model inputs.")
@@ -225,9 +267,7 @@ def prepare_prediction_surface_data(
     a, b = dimensions
     if a == b or not 0 <= a < d or not 0 <= b < d:
         raise ValueError("Choose two distinct valid dimensions.")
-    if (bounds[0] > bounds[1]).any() or any(
-        bounds[0, i] >= bounds[1, i] for i in dimensions
-    ):
+    if (bounds[0] > bounds[1]).any() or any(bounds[0, i] >= bounds[1, i] for i in dimensions):
         raise ValueError("Invalid bounds.")
     if type(resolution) is not int or not 2 <= resolution <= 256:
         raise ValueError("resolution must be an integer between 2 and 256.")
@@ -241,15 +281,19 @@ def prepare_prediction_surface_data(
         raise ValueError("fixed_values must be a finite d-vector.")
     fixed_values = fixed_values.to(bounds)
     other = [i for i in range(d) if i not in dimensions]
-    if other and (
-        (fixed_values[other] < bounds[0, other]) |
-        (fixed_values[other] > bounds[1, other])
-    ).any():
+    if (
+        other
+        and (
+            (fixed_values[other] < bounds[0, other]) | (fixed_values[other] > bounds[1, other])
+        ).any()
+    ):
         raise ValueError("Fixed coordinates must lie within bounds.")
-    x = torch.linspace(bounds[0, a], bounds[1, a], resolution, device=bounds.device,
-                       dtype=bounds.dtype)
-    y = torch.linspace(bounds[0, b], bounds[1, b], resolution, device=bounds.device,
-                       dtype=bounds.dtype)
+    x = torch.linspace(
+        bounds[0, a], bounds[1, a], resolution, device=bounds.device, dtype=bounds.dtype
+    )
+    y = torch.linspace(
+        bounds[0, b], bounds[1, b], resolution, device=bounds.device, dtype=bounds.dtype
+    )
     yy, xx = torch.meshgrid(y, x, indexing="ij")
     X = fixed_values.expand(resolution**2, d).clone()
     X[:, a], X[:, b] = xx.flatten(), yy.flatten()
@@ -268,16 +312,27 @@ def prepare_prediction_surface_data(
     fixed = ", ".join(f"x{i}={float(fixed_values[i]):g}" for i in other)
     title = f"{target} posterior {statistic}" + (f" ({fixed})" if fixed else "")
     return FieldPlotData(
-        _vector(x), _vector(y), tuple(_vector(row) for row in z),
-        title, f"x{a}", f"x{b}", statistic,
+        _vector(x),
+        _vector(y),
+        tuple(_vector(row) for row in z),
+        title,
+        f"x{a}",
+        f"x{b}",
+        statistic,
     )
 
 
 def plot_prediction_surface(model=None, bounds=None, *, data=None, **kwargs):
     """Draw a posterior heatmap, contour or 3D surface."""
     preparation = {}
-    for key in ("dimensions", "fixed_values", "resolution", "output_index",
-                "statistic", "observation_noise"):
+    for key in (
+        "dimensions",
+        "fixed_values",
+        "resolution",
+        "output_index",
+        "statistic",
+        "observation_noise",
+    ):
         if key in kwargs:
             preparation[key] = kwargs.pop(key)
     if data is None:
@@ -309,7 +364,8 @@ def prepare_covariance_data(
     if getattr(model, "training", False):
         raise ValueError("Call model.eval() before visualization.")
     posterior = model.posterior(
-        X, output_indices=None if output_index is None else [output_index],
+        X,
+        output_indices=None if output_index is None else [output_index],
         observation_noise=observation_noise,
     )
     if not isinstance(posterior, GPyTorchPosterior):
@@ -325,8 +381,15 @@ def prepare_covariance_data(
     axis = tuple(float(i) for i in range(len(X)))
     label = "Correlation" if correlation else "Covariance"
     target = "Observation" if observation_noise else "Latent"
-    return FieldPlotData(axis, axis, tuple(_vector(row) for row in cov),
-                         f"{target} posterior {label.lower()}", "Point", "Point", label)
+    return FieldPlotData(
+        axis,
+        axis,
+        tuple(_vector(row) for row in cov),
+        f"{target} posterior {label.lower()}",
+        "Point",
+        "Point",
+        label,
+    )
 
 
 def plot_covariance(model=None, X=None, *, data=None, **kwargs):
@@ -360,7 +423,10 @@ def prepare_kernel_data(kernel, X: Tensor, *, X2: Tensor | None = None) -> Field
         tuple(float(i) for i in range(len(X2))),
         tuple(float(i) for i in range(len(X))),
         tuple(_vector(row) for row in values),
-        "Kernel matrix", "Point (X2)", "Point (X)", "Kernel value",
+        "Kernel matrix",
+        "Point (X2)",
+        "Point (X)",
+        "Kernel value",
     )
 
 
