@@ -36,6 +36,7 @@ _NATIVE_MODULES = (
     "multi_objective.max_value_entropy_search",
 )
 _LOCAL_MODULES = (
+    "active_learning.bayesian_information",
     "active_learning.classification",
     "active_learning.epig",
     "active_learning.joint_entropy",

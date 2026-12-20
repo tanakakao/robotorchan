@@ -578,3 +578,56 @@ qNegIntegratedPosteriorVariance を利用する。有限次元パラメータ設
 [DOI](https://doi.org/10.1214/ss/1177009939);
 Huan, Jagalur and Marzouk (2024), Optimal experimental design: Formulations and
 computations, [DOI](https://doi.org/10.1017/S0962492924000023).
+
+### 一般尤度のベイズ期待情報利得
+
+現在の観測履歴で条件付けたパラメータ分布を $p(\theta)$、共同実験条件を $X$、
+観測尤度を $p(y\mid\theta,X)$ とする。連続観測なら積分、離散観測なら総和により
+周辺観測分布 $p(y\mid X)=\int p(y\mid\vartheta,X)p(\vartheta)d\vartheta$ を得る。
+期待情報利得は
+
+$$
+U(X)=\mathbb E_{\theta\sim p(\theta),\,y\sim p(y\mid\theta,X)}
+\left[\log p(y\mid\theta,X)-\log p(y\mid X)\right].
+$$
+
+ガウス近似を必要としないが、周辺観測密度の積分が計算上の課題になる。
+外側に $N$ 組の $(\theta_i,y_i)$、独立な内側に $M$ 個の $\vartheta_j$ を用意すると、
+Nested Monte Carlo（NMC）推定量は
+
+$$
+\widehat U_{\rm NMC}(X)=\frac1N\sum_{i=1}^N
+\left[\log p(y_i\mid\theta_i,X)-
+\log\left(\frac1M\sum_{j=1}^M p(y_i\mid\vartheta_j,X)\right)\right].
+$$
+
+対数の凹性により、独立な内側標本で有限の期待値が存在する場合、
+内側積分の近似は期待値として上方バイアスを生む。
+同じ内側標本を外側の全観測で共用しても期待値の議論は同じだが、標本間の依存が生じる。
+誤差は単純な外側標本数だけで評価できない。
+内側の尤度がすべてゼロになる離散モデルでは対数周辺尤度が発散し得る。
+
+Prior Contrastive Estimation（PCE）は分母に生成パラメータ自身も含める。
+
+$$
+\widehat U_{\rm PCE}(X)=\frac1N\sum_{i=1}^N
+\log\frac{(M+1)p(y_i\mid\theta_i,X)}
+{p(y_i\mid\theta_i,X)+\sum_{j=1}^M p(y_i\mid\vartheta_j,X)}.
+$$
+
+独立同分布の対照標本を使うと期待値として真の情報利得の下界となり、
+各対数比は $\log(M+1)$ 以下である。有限標本の実現値の非負性や下界は保証されない。
+NMCとPCEは周辺密度の計算を対数空間で行うことで数値安定性を高められる。
+固定乱数で候補を比較すると最適化中の変動を抑えられるが、
+最終候補の評価には独立な乱数で再評価することが望ましい。
+
+例えば二値観測なら Bernoulli 尤度、計数観測なら Poisson 尤度を使える。
+非ガウス観測でも共同尤度の定義は必要であり、条件付き独立の場合だけ
+各観測の尤度の積に分解できる。連続観測の再パラメータ化が可能なら
+経路微分で設計を最適化できる。離散観測の閾値サンプリングをそのまま微分すると
+観測分布の変化による項を欠くため、有限候補探索や勾配不要の最適化が必要になる。
+計算量は尤度評価の $O(NM)$ に依存し、設計バッチ・観測次元によってメモリも増える。
+
+参考: Rainforth et al. (2018), On Nesting Monte Carlo Estimators, ICML;
+Foster et al. (2020), A Unified Stochastic Gradient Approach to Designing Bayesian-Optimal Experiments,
+AISTATS, [PMLR](https://proceedings.mlr.press/v108/foster20a.html).

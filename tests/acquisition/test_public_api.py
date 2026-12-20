@@ -66,6 +66,7 @@ def test_acquisition_public_api_is_intentionally_small() -> None:
         "make_qnei_acquisition",
         "make_sample_classification_feasibility_bridge",
         "qBALD",
+        "qBayesianInformationGain",
         "qBoundaryVariance",
         "qConditionalExpectedPredictiveInformationGain",
         "qDecoupledActiveLearning",

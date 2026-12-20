@@ -1,5 +1,6 @@
 """Active-learning acquisition functions."""
 
+from robotorchan.acquisition.active_learning.bayesian_information import qBayesianInformationGain
 from robotorchan.acquisition.active_learning.classification import (
     BALD,
     LatentStraddle,
@@ -45,6 +46,7 @@ __all__ = [
     "make_model_discrimination_information_gain",
     "make_particle_calibration_information_gain",
     "qBALD",
+    "qBayesianInformationGain",
     "qBoundaryVariance",
     "qConditionalExpectedPredictiveInformationGain",
     "qExpectedPredictiveInformationGain",
