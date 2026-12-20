@@ -391,3 +391,27 @@ ALは5 seed・6ラウンド・21候補で比較した。線形パラメータ推
 [Phase 14のGuide](../docs/guide/physics_informed_foundation.md)に整理した。
 本集約は既存合成パイロットの証拠を保存するものであり、新規の大規模実測材料データ、
 実際のCAE、完全ベイズPINNまたは一般的な性能優越を立証するものではない。
+
+## Bayesian experimental design pilot
+
+Run `python benchmarks/active_learning/bayesian_design.py --seeds 0,1,2 --samples 64,256`.
+Compare NMC and PCE against exact linear Gaussian information on a common
+21-point grid. JSONL reports RMSE in nats, selected design, exact-reference
+regret and evaluation time. The two estimators share outer, contrast and
+noise draws for each seed and sample count. Timings exclude construction.
+This is an analytic-reference pilot, not a nonlinear or real-world performance
+comparison. No measured results are claimed until the script is executed.
+
+The extended pilot also includes symmetric Bernoulli observations with exact
+binary mutual information and a saturating response with two finite parameter
+hypotheses and Gaussian noise. The latter uses independent 4096-point normal
+midpoint quadrature as a numerical reference, not an exact analytic value.
+Each problem has 12 records (36 total). The CI bed-benchmark job retains JSONL.
+
+The finite decision-design pilot (`python benchmarks/active_learning/bayesian_decision_design.py`) compares goal-oriented, greedy EVSI, two-stage EVSI, robust two-stage EVSI and uniform random first designs on four deterministic states. It enumerates outcomes exactly and reports terminal classification accuracy, expected follow-up cost and net utility under nominal and shifted priors (10 rows). All first-design rules share the nominal-prior continuation policy, so this is a first-design comparison, not a full robust adaptive policy. The robust selector aggregates scenario-specific acquisition improvements; the evaluation deliberately does not reveal the shifted prior to the continuation policy. Ties may yield identical designs. The nominal two-stage values are checked against independent exact enumeration. CI retains both JSONL files. The prior saturation benchmark used unit observation noise in its sampler despite a likelihood standard deviation of 0.1; its results from CI run 50577523105 are invalid and superseded by the corrected sampler.
+
+Verified corrected results: [information JSONL](active_learning/results/bayesian_design/information.jsonl), [decision JSONL](active_learning/results/bayesian_design/decisions.jsonl), [manifest](active_learning/results/bayesian_design/manifest.json), [CI run 50591603452](https://github.com/tanakakao/robotorchan/actions/runs/50591603452). All 46 rows were extracted from the successful job log. For saturation, all methods selected design 1.0; mean RMSE at 256 draws was approximately 0.0334 (NMC) and 0.0323 (PCE) nats. All four nonrandom first-design rules selected the same design, with net utility 0.90 versus 0.75 for uniform random. This does not demonstrate an advantage of two-stage or robust design over greedy EVSI.
+
+The additional discriminating fixture uses five deterministic hypotheses and four binary tests. Exact enumeration verifies both one-step and two-step scores, including optional stopping and a follow-up cost of 0.07. Greedy and adaptive first designs are required to differ. A separate comparison aggregates EVSI across two priors, and evaluates the resulting first design under the same nominal-prior terminal decision rule in both scenarios. This distinguishes robust selection from a full robust policy. Four additional records are expected (14 decision records total); the new run has been verified and the saved results now include all 14 decision records.
+
+Final verified evidence: [CI run 50598781641](https://github.com/tanakakao/robotorchan/actions/runs/50598781641), 50 records. In the discriminating fixture, adaptive selection changes the first design from 0 to 1 and improves net terminal utility from 0.7545 to 0.88. Robust EVSI selects design 2 instead of 0 and raises worst-case fixed-rule accuracy from 2/7 to 3/7, with nominal accuracy decreasing from 0.60 to 0.55. These are exact finite synthetic comparisons, not general performance guarantees.

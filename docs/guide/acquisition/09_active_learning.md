@@ -542,3 +542,55 @@ scenario_utilities(X) で集約前の各スコアも確認できます。
 ## シミュレーション・物理モデルとの連携
 
 `robotorchan.acquisition.active_learning.simulation_design` の `make_simulation_likelihood` は単一設計・単一パラメータの共同 Gaussian 観測モデルを既存 BED のバッチ形式に変換します。`make_calibration_likelihood` は既存 GaussianCalibration の条件付き不一致と新規測定ノイズを利用します。`sample_gaussian_observations` にはイベント全体の固定標準正規乱数を渡します。外部デジタルツイン、介入モデル、時系列ソルバはユーザーのコールバックで接続し、非微分可能なら勾配不要の最適化を選択します。専用依存関係や自動 SBI 推論は追加しません。Notebook 35 の第25節を参照してください。
+
+## BED 手法選択と統合
+
+| 目的 | 推奨 API | 主な条件 |
+| --- | --- | --- |
+| パラメータ全体の情報 | qGaussianParameterInformationGain | 線形 Gaussian または局所近似 |
+| 特定方向・予測分散 | qGaussianOptimalDesign | A/E/c/G/I |
+| 一般尤度の情報 | qBayesianInformationGain | NMC/PCE、評価可能な尤度 |
+| 事後提案を利用 | qVariationalBayesianInformationGain | 外部で用意した正規化提案 |
+| モデル識別・非線形 QoI | qGoalOrientedInformationGain | 有限粒子 |
+| 意思決定 | qExpectedValueOfSampleInformation | 有限終端行動 |
+| 適応的な追加実験 | qTwoStageExpectedValueOfSampleInformation | 有限候補、条件付き独立 |
+| 費用・頑健性 | ExperimentalDesignCost / RobustExperimentalDesign | 同一線形効用尺度 |
+
+外部パラメータ事後を使う獲得関数は通常の GP 学習を要求しません。
+create_acquisition またはクラスを直接使用し、既存 optimize_acqf へ渡します。
+Study の標準 GP 自動学習が外部事後を自動更新するわけではありません。
+観測後は利用者が事後を更新し、獲得関数を再構築します。
+シミュレーション用補助関数は simulation_design モジュールから直接利用します。
+異なる効用の生スコアを直接比較せず、共通の終端損失や情報量で評価します。
+
+### 検証結果と適用限界
+
+[Notebook 35](../../../examples/notebooks/35_regression_active_learning.ipynb) の第18–26節で
+BEDの各手法を確認できます。定量評価の再現手順と結果は
+[Benchmark README](../../../benchmarks/README.md) に記載しています。
+合成問題の少数シードによる結果であり、実測設備への性能保証ではありません。
+二段階・ロバスト設計の比較では非ランダム手法が同じ条件を選択したため、
+この初期問題だけでは先読み・頑健化の固有の効果を識別できません。
+外部シミュレータとの直接接続、尤度不要の推論、任意長の適応方策は対象外です。
+
+追加の識別用合成問題では、貪欲設計と二段階設計が異なる第一実験を選ぶ条件を用意し、
+全観測結果の列挙と獲得関数値を照合します。ロバスト設計では共通の名目事前に基づく
+終端行動を固定し、真の事前が異なる場合の正解率を比較します。
+これは有限の事前シナリオに対する第一実験の比較であり、頑健な多段階方策の証明ではありません。
+追加問題のCI検証では、二段階先読みで純効用が0.7545から0.88へ、ロバスト設計で
+最悪条件の正解率が2/7から3/7へ改善しました。合成有限問題での結果です。
+
+### 既存手法との使い分けと実装境界
+
+Gaussian particle EIG は Gaussian 尤度に特化したベクトル化実装として残し、
+一般尤度の目的指向 EIG と使い分けます。局所感度に基づく Gaussian 実験計画は
+GP予測の EPIG や汎関数分散削減とは学習対象と仮定が異なります。
+Gaussian 専用と一般尤度の事後重み更新は既存の異なる引数契約を維持します。
+新たな専用 Optimizer、Study、Registry は必要ありません。
+シミュレーション補助関数は獲得関数ではないため Registry の対象外です。
+
+変分提案の学習や外部事後分布の推論・更新は利用者が担当します。
+一般的な連続分布曖昧性集合に対する頑健最適化には対応していません。
+変分推定量の比較や実測データでの大規模評価は今後の検証課題です。
+定量評価の記録は [Benchmark README](../../../benchmarks/README.md) を参照してください。
+Notebook のスキーマ検証と個別の実行検証は区別します。

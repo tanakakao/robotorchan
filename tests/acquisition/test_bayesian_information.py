@@ -574,3 +574,25 @@ def test_robust_experimental_design_reuses_risk_measures():
     torch.testing.assert_close(mean(X), expected.mean(dim=-1))
     with pytest.raises(ValueError, match="scenario"):
         RobustExperimentalDesign([])
+
+
+def test_bed_factory_direct_and_optimizer_integration():
+    theta = torch.tensor([[-1.0], [1.0]], dtype=torch.double)
+    base = theta.new_full((16, 2, 1), 0.5)
+    kwargs = {"utilities": torch.eye(2, dtype=theta.dtype)}
+    direct = qExpectedValueOfSampleInformation(_normal, _normal_sample, theta, base, **kwargs)
+    factory = create_acquisition(
+        "qExpectedValueOfSampleInformation", _normal, _normal_sample, theta, base, **kwargs
+    )
+    X = theta.new_tensor([[[0.0]], [[1.0]]])
+    torch.testing.assert_close(direct(X), factory(X))
+    candidate, score = optimize_acqf(
+        factory,
+        theta.new_tensor([[0.0], [2.0]]),
+        q=1,
+        optimizer="sobol",
+        raw_samples=16,
+        seed=10,
+    )
+    assert candidate.shape == (1, 1)
+    torch.testing.assert_close(score, direct(candidate))

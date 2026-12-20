@@ -1,0 +1,16 @@
+{
+  "source_commit": "e482ac356a401399f4068dc0a785abd29c30d032",
+  "workflow_run": 50598781641,
+  "job_id": 156128801739,
+  "source": "GitHub Actions job log",
+  "information_records": 36,
+  "decision_records": 14,
+  "invalidated_run": 50577523105,
+  "limitations": [
+    "three seeds",
+    "synthetic problems",
+    "common nominal continuation policy",
+    "finite candidate and action sets",
+    "no real-world performance claim"
+  ]
+}

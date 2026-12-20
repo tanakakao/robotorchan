@@ -1315,3 +1315,32 @@ jobs:
           tests/optim/test_cmaes_mixed_capability_boundary.py
           tests/optim/test_hybrid_mixed_cmaes.py
           tests/optim/test_mixed_cmaes.py
+
+  bed-benchmark:
+    needs: changes
+    if: ${{ needs.changes.outputs.docs-only != 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Install CPU PyTorch
+        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4,<2.16"
+      - name: Install package
+        run: python -m pip install -e .
+      - name: Run BED benchmark
+        env:
+          OMP_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+        run: |
+          python benchmarks/active_learning/bayesian_design.py | tee bed-results.jsonl
+          test "$(wc -l < bed-results.jsonl)" -eq 36
+          python benchmarks/active_learning/bayesian_decision_design.py | tee bed-decisions.jsonl
+          test "$(wc -l < bed-decisions.jsonl)" -eq 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bed-benchmark
+          path: |
+            bed-results.jsonl
+            bed-decisions.jsonl
