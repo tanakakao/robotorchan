@@ -125,9 +125,7 @@ def prepare_reliability_data(
         confidence = probabilities[:, class_index]
         observed = targets.eq(class_index).to(probabilities)
         title = f"Class {class_index} reliability"
-    boundaries = torch.linspace(
-        0, 1, n_bins + 1, device=confidence.device, dtype=confidence.dtype
-    )
+    boundaries = torch.linspace(0, 1, n_bins + 1, device=confidence.device, dtype=confidence.dtype)
     indices = torch.bucketize(confidence, boundaries[1:-1], right=True)
     xs, ys = [], []
     for i in range(n_bins):
@@ -280,9 +278,12 @@ def prepare_decision_boundary_data(
         raise ValueError("fixed_values must be a finite d-vector.")
     fixed_values = fixed_values.to(bounds)
     other = [i for i in range(d) if i not in dimensions]
-    if other and (
-        (fixed_values[other] < bounds[0, other]) | (fixed_values[other] > bounds[1, other])
-    ).any():
+    if (
+        other
+        and (
+            (fixed_values[other] < bounds[0, other]) | (fixed_values[other] > bounds[1, other])
+        ).any()
+    ):
         raise ValueError("Fixed coordinates must lie within bounds.")
     x = torch.linspace(
         bounds[0, a], bounds[1, a], resolution, device=bounds.device, dtype=bounds.dtype
