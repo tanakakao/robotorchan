@@ -8,8 +8,8 @@ import pytest
 import torch
 
 from robotorchan.temporal.classification.forecast import ClassificationForecastResult
-from robotorchan.temporal.decoupled_history import TemporalEvaluationHistory
 from robotorchan.temporal.decomposition import AdditiveComponentPosterior
+from robotorchan.temporal.decoupled_history import TemporalEvaluationHistory
 from robotorchan.temporal.forecast import ForecastResult
 from robotorchan.temporal.forecasting.metrics import evaluate_forecast
 from robotorchan.visualization import (
