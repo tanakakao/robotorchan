@@ -129,3 +129,33 @@ rewrites. Do not add per-function CI workflows.
 Phase 1 is documentation-only: no runtime changes and no claim of runtime
 validation. Phase 2 must inspect remaining relevant implementations and
 existing test conventions before extracting common code.
+
+## Report-ready styling and reusable prepared data
+
+All plotting functions must work with sensible defaults and permit local user
+customization. Support common figure/axis options (size, title, labels, limits,
+scale, ticks, legend, grid, fonts) and semantic per-series styling (color,
+linewidth, linestyle, marker, size, alpha, colormap and colorbar). Expose
+backend-specific keyword mappings for artists/traces/layout rather than
+replicating every backend option. Validate conflicts and never silently discard
+unsupported settings. Return native Axes/Figure objects for unrestricted edits
+and native PNG/SVG/PDF export where the backend supports them.
+
+Allow reusable style settings across plots; prefer native Matplotlib rc_context
+and Plotly templates with a lightweight shared style mapping only if justified.
+Explicit per-call options override reusable styles, which override defaults;
+respect caller-owned axes and avoid persistent global style changes. Do not
+force a font family or require proprietary fonts. Separate statistical options
+(e.g. interval probability, output selection) from visual style.
+
+Provide public preparation/rendering entry points for supported plot families
+so a user can retain computed data and redraw with another style/backend
+without repeating posterior evaluation, acquisition evaluation or sampling.
+Document export of prepared numerical data in a portable form, including
+metadata for uncertainty, units, and selected dimensions. Do not require
+pandas or a new universal plotting DSL for this purpose.
+
+Phase 2 acceptance includes default rendering, customized artists/traces,
+caller-supplied axes/figures, reusable styling without global-state leakage,
+style precedence and native post-editing. Later phases must retain these
+contracts and provide at least one report-oriented example.
