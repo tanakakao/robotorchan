@@ -159,3 +159,34 @@ Phase 2 acceptance includes default rendering, customized artists/traces,
 caller-supplied axes/figures, reusable styling without global-state leakage,
 style precedence and native post-editing. Later phases must retain these
 contracts and provide at least one report-oriented example.
+
+## Phase 2 usage
+
+Install `robotorchan[visualization]` or `robotorchan[visualization-plotly]`.
+The initial public API renders reusable line/scatter data and pointwise bands.
+
+```python
+from robotorchan.visualization import PlotData, PlotStyle, Series, render_plot
+
+data = PlotData(
+    (Series("Prediction", (0, 1), (2, 3), lower=(1, 2), upper=(3, 4),
+            interval_label="Pointwise interval"),),
+    xlabel="Temperature [deg C]",
+    ylabel="Response [MPa]",
+)
+ax = render_plot(data)
+style = PlotStyle(figsize=(8, 5), font_size=14, grid=False)
+ax = render_plot(data, style=style, series_kwargs={"Prediction": {"color": "navy"}})
+ax.figure.savefig("report.svg", bbox_inches="tight")
+fig = render_plot(data, backend="plotly", style=style,
+                  backend_kwargs={"template": "plotly_white"})
+```
+
+Use `data.to_dict()` for portable numerical results. Backend-specific options
+are native kwargs; Matplotlib accepts rcParams, Plotly accepts layout options.
+Shared style overrides take precedence over backend defaults; explicit artist
+options override shared artist settings. Native post-editing remains available.
+Plotly size is converted from inches to CSS pixels at 96 pixels/inch; static
+Plotly export requires its own additional dependencies. The initial data model
+accepts finite values only. Benchmark-specific missing/infinite scores remain
+in the existing benchmark APIs until a dedicated adapter is implemented.
