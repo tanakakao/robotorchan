@@ -166,11 +166,19 @@ Install `robotorchan[visualization]` or `robotorchan[visualization-plotly]`.
 The initial public API renders reusable line/scatter data and pointwise bands.
 
 ```python
-from robotorchan.visualization import PlotData, PlotStyle, Series, render_plot
+from robotorchan.visualization import PlotData, PlotStyle, PlotSeries, render_plot
 
 data = PlotData(
-    (Series("Prediction", (0, 1), (2, 3), lower=(1, 2), upper=(3, 4),
-            interval_label="Pointwise interval"),),
+    (
+        PlotSeries(
+            "Prediction",
+            (0, 1),
+            (2, 3),
+            lower=(1, 2),
+            upper=(3, 4),
+            interval_label="Pointwise interval",
+        ),
+    ),
     xlabel="Temperature [deg C]",
     ylabel="Response [MPa]",
 )
@@ -178,8 +186,7 @@ ax = render_plot(data)
 style = PlotStyle(figsize=(8, 5), font_size=14, grid=False)
 ax = render_plot(data, style=style, series_kwargs={"Prediction": {"color": "navy"}})
 ax.figure.savefig("report.svg", bbox_inches="tight")
-fig = render_plot(data, backend="plotly", style=style,
-                  backend_kwargs={"template": "plotly_white"})
+fig = render_plot(data, backend="plotly", style=style, backend_kwargs={"template": "plotly_white"})
 ```
 
 Use `data.to_dict()` for portable numerical results. Backend-specific options
