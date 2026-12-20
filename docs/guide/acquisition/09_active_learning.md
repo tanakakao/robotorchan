@@ -542,3 +542,23 @@ scenario_utilities(X) で集約前の各スコアも確認できます。
 ## シミュレーション・物理モデルとの連携
 
 `robotorchan.acquisition.active_learning.simulation_design` の `make_simulation_likelihood` は単一設計・単一パラメータの共同 Gaussian 観測モデルを既存 BED のバッチ形式に変換します。`make_calibration_likelihood` は既存 GaussianCalibration の条件付き不一致と新規測定ノイズを利用します。`sample_gaussian_observations` にはイベント全体の固定標準正規乱数を渡します。外部デジタルツイン、介入モデル、時系列ソルバはユーザーのコールバックで接続し、非微分可能なら勾配不要の最適化を選択します。専用依存関係や自動 SBI 推論は追加しません。Notebook 35 の第25節を参照してください。
+
+## BED 手法選択と統合
+
+| 目的 | 推奨 API | 主な条件 |
+| --- | --- | --- |
+| パラメータ全体の情報 | qGaussianParameterInformationGain | 線形 Gaussian または局所近似 |
+| 特定方向・予測分散 | qGaussianOptimalDesign | A/E/c/G/I |
+| 一般尤度の情報 | qBayesianInformationGain | NMC/PCE、評価可能な尤度 |
+| 事後提案を利用 | qVariationalBayesianInformationGain | 外部で用意した正規化提案 |
+| モデル識別・非線形 QoI | qGoalOrientedInformationGain | 有限粒子 |
+| 意思決定 | qExpectedValueOfSampleInformation | 有限終端行動 |
+| 適応的な追加実験 | qTwoStageExpectedValueOfSampleInformation | 有限候補、条件付き独立 |
+| 費用・頑健性 | ExperimentalDesignCost / RobustExperimentalDesign | 同一線形効用尺度 |
+
+外部パラメータ事後を使う獲得関数は通常の GP 学習を要求しません。
+create_acquisition またはクラスを直接使用し、既存 optimize_acqf へ渡します。
+Study の標準 GP 自動学習が外部事後を自動更新するわけではありません。
+観測後は利用者が事後を更新し、獲得関数を再構築します。
+シミュレーション用補助関数は simulation_design モジュールから直接利用します。
+異なる効用の生スコアを直接比較せず、共通の終端損失や情報量で評価します。

@@ -391,3 +391,13 @@ ALは5 seed・6ラウンド・21候補で比較した。線形パラメータ推
 [Phase 14のGuide](../docs/guide/physics_informed_foundation.md)に整理した。
 本集約は既存合成パイロットの証拠を保存するものであり、新規の大規模実測材料データ、
 実際のCAE、完全ベイズPINNまたは一般的な性能優越を立証するものではない。
+
+## Bayesian experimental design pilot
+
+Run `python benchmarks/active_learning/bayesian_design.py --seeds 0,1,2 --samples 64,256`.
+Compare NMC and PCE against exact linear Gaussian information on a common
+21-point grid. JSONL reports RMSE in nats, selected design, exact-reference
+regret and evaluation time. The two estimators share outer, contrast and
+noise draws for each seed and sample count. Timings exclude construction.
+This is an analytic-reference pilot, not a nonlinear or real-world performance
+comparison. No measured results are claimed until the script is executed.
