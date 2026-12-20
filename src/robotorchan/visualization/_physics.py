@@ -54,7 +54,9 @@ def prepare_physics_prediction_data(
     return PlotData(tuple(series), "Physical and corrected predictions", "Coordinate", "Value")
 
 
-def plot_physics_prediction(coordinates=None, physical=None, corrected=None, *, data=None, **kwargs):
+def plot_physics_prediction(
+    coordinates=None, physical=None, corrected=None, *, data=None, **kwargs
+):
     """Render physical and corrected predictions without fitting either model."""
     preparation = {}
     for key in ("observed", "variance", "interval"):
@@ -69,7 +71,9 @@ def plot_physics_prediction(coordinates=None, physical=None, corrected=None, *, 
     return render_plot(data, **kwargs)
 
 
-def prepare_physics_residual_data(coordinates, physical: Tensor, observed: Tensor, *, corrected=None):
+def prepare_physics_residual_data(
+    coordinates, physical: Tensor, observed: Tensor, *, corrected=None
+):
     """Show observed minus predicted residuals, retaining missingness."""
     if physical.ndim != 1 or observed.shape != physical.shape:
         raise ValueError("Expected aligned scalar predictions and observations.")
@@ -88,7 +92,9 @@ def prepare_physics_residual_data(coordinates, physical: Tensor, observed: Tenso
         if corrected.shape != physical.shape or not torch.isfinite(corrected).all():
             raise ValueError("Corrected predictions must be aligned and finite.")
         series.append(
-            PlotSeries("Corrected residual", x, _vector((observed - corrected)[valid]), kind="scatter")
+            PlotSeries(
+                "Corrected residual", x, _vector((observed - corrected)[valid]), kind="scatter"
+            )
         )
     return PlotData(tuple(series), "Physical prediction residuals", "Coordinate", "Residual")
 
@@ -121,9 +127,7 @@ def prepare_calibration_trace_data(samples, *, parameter=0):
     """Retain individual MCMC chains and their original draw order."""
     draws = _draws(samples, parameter)
     axis = _axis(draws.shape[1], None)
-    series = tuple(
-        PlotSeries(f"Chain {i}", axis, _vector(row)) for i, row in enumerate(draws)
-    )
+    series = tuple(PlotSeries(f"Chain {i}", axis, _vector(row)) for i, row in enumerate(draws))
     return PlotData(series, f"Calibration trace: parameter {parameter}", "Draw", "Value")
 
 
@@ -133,7 +137,9 @@ def plot_calibration_trace(samples=None, *, data=None, **kwargs):
     if data is None:
         if samples is None:
             raise ValueError("Provide samples or prepared data.")
-        data = prepare_calibration_trace_data(samples, parameter=0 if parameter is None else parameter)
+        data = prepare_calibration_trace_data(
+            samples, parameter=0 if parameter is None else parameter
+        )
     elif samples is not None or parameter is not None:
         raise ValueError("Prepared data cannot be combined with samples.")
     return render_plot(data, **kwargs)
@@ -144,7 +150,11 @@ def prepare_parameter_posterior_data(samples, *, parameter=0):
     draws = _draws(samples, parameter).flatten().sort().values
     probability = torch.arange(1, len(draws) + 1, dtype=draws.dtype, device=draws.device)
     return PlotData(
-        (PlotSeries("Empirical CDF", _vector(draws), _vector(probability / len(draws)), kind="scatter"),),
+        (
+            PlotSeries(
+                "Empirical CDF", _vector(draws), _vector(probability / len(draws)), kind="scatter"
+            ),
+        ),
         f"Parameter {parameter} posterior",
         "Inference coordinate",
         "Cumulative probability",
@@ -157,7 +167,9 @@ def plot_parameter_posterior(samples=None, *, data=None, **kwargs):
     if data is None:
         if samples is None:
             raise ValueError("Provide samples or prepared data.")
-        data = prepare_parameter_posterior_data(samples, parameter=0 if parameter is None else parameter)
+        data = prepare_parameter_posterior_data(
+            samples, parameter=0 if parameter is None else parameter
+        )
     elif samples is not None or parameter is not None:
         raise ValueError("Prepared data cannot be combined with samples.")
     return render_plot(data, **kwargs)
