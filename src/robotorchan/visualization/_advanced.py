@@ -192,9 +192,7 @@ def prepare_preference_probability_data(probabilities: Tensor):
         raise ValueError("Expected a square pairwise probability matrix.")
     if not len(probabilities) or not probabilities.is_floating_point():
         raise ValueError("Expected nonempty floating-point probabilities.")
-    if not torch.isfinite(probabilities).all() or (
-        (probabilities < 0) | (probabilities > 1)
-    ).any():
+    if not torch.isfinite(probabilities).all() or ((probabilities < 0) | (probabilities > 1)).any():
         raise ValueError("Probabilities must lie in [0, 1].")
     axis = tuple(float(i) for i in range(len(probabilities)))
     return FieldPlotData(
