@@ -377,3 +377,29 @@ qBayesianInformationGain は外部のパラメータ事後標本を使い、
 事後推論そのものは行わないため、観測取得後に外部事後標本を更新して再構築します。
 [Notebook 35](../../../examples/notebooks/35_regression_active_learning.ipynb) の
 一般尤度の節では二値観測を使った候補選択を示します。
+
+## 変分事後を利用した期待情報利得
+
+qVariationalBayesianInformationGain は一般尤度の観測生成契約を再利用します。
+正規化された現在のパラメータ分布 prior（batch_shape=()、event_shape=(p,)）と
+proposal_function(X, y) を指定します。提案分布の batch_shape は
+(..., n_outer)、event_shape は (p,) です。
+prior の分布パラメータは入力 X と同じ dtype/device に配置してください。
+
+- estimator="variational": 生成パラメータにおける近似事後と事前の対数密度差。
+- estimator="vnmc": 提案標本による重要度サンプリングで周辺尤度を近似。
+- estimator="ace": 生成標本の重要度も分母に追加する対照推定。
+- VNMC/ACE では proposal_sample_function、proposal_base_samples、
+  paired_log_likelihood を追加します。乱数の先頭軸は (m, n_outer)、
+  提案標本は (m, ..., n_outer, p) です。
+- paired_log_likelihood(X, theta, y) は対応するパラメータと観測の共同対数尤度を
+  (m, ..., n_outer) として返します。観測のイベント軸は縮約します。
+  生成側 distribution_function と同一の尤度を用いてください。
+- 提案分布は現在のパラメータ事後の支持を覆う正規化密度が必要です。
+  学習は外部で行い、獲得関数評価中に提案分布を更新しません。
+- 離散観測や非再パラメータ化サンプラーには勾配不要の探索を使用します。
+  固定した乱数による有限標本値は厳密な上下界ではありません。
+
+通常の create_acquisition と optimize_acqf を再利用します。
+[Notebook 35](../../../examples/notebooks/35_regression_active_learning.ipynb) の
+変分 EIG の節では線形ガウスモデルの厳密事後を提案として、3推定量を比較します。

@@ -6,7 +6,11 @@ import pytest
 import torch
 from torch.distributions import Bernoulli, Independent, Normal, Poisson
 
-from robotorchan.acquisition import create_acquisition, qBayesianInformationGain
+from robotorchan.acquisition import (
+    create_acquisition,
+    qBayesianInformationGain,
+    qVariationalBayesianInformationGain,
+)
 from robotorchan.optim.dispatch import optimize_acqf
 
 
@@ -112,3 +116,88 @@ def test_validation():
     acq = qBayesianInformationGain(_normal, lambda d, b: b[:1], theta, theta, theta)
     with pytest.raises(ValueError, match="Sampler"):
         acq(theta.unsqueeze(0))
+
+
+def _exact_gaussian_proposal(X, y):
+    design = X[..., 0].unsqueeze(-2)
+    variance = (1 + design.square().sum(dim=-1)).reciprocal()
+    mean = variance * (design * y).sum(dim=-1)
+    scale = variance.sqrt().expand_as(mean)
+    return Independent(Normal(mean.unsqueeze(-1), scale.unsqueeze(-1)), 1)
+
+
+def _proposal_sample(proposal, base):
+    normal = proposal.base_dist
+    shape = (base.shape[0], *((1,) * (normal.loc.ndim - 2)), *base.shape[1:])
+    return normal.loc + normal.scale * base.reshape(shape)
+
+
+def _paired_normal(X, theta, y):
+    loc = X[..., 0].unsqueeze(-2) * theta
+    return Normal(loc, torch.ones_like(loc)).log_prob(y).sum(dim=-1)
+
+
+@pytest.mark.parametrize("estimator", ["variational", "vnmc", "ace"])
+def test_variational_estimators_exact_posterior(estimator):
+    generator = torch.Generator().manual_seed(41)
+    theta = torch.randn(512, 1, generator=generator, dtype=torch.double)
+    noise = torch.randn(512, 2, generator=generator, dtype=torch.double)
+    proposal_noise = torch.randn(4, 512, 1, generator=generator, dtype=torch.double)
+    prior = Independent(Normal(theta.new_zeros(1), theta.new_ones(1)), 1)
+    acq = create_acquisition(
+        "qVariationalBayesianInformationGain",
+        _normal,
+        _normal_sample,
+        theta,
+        noise,
+        prior,
+        _exact_gaussian_proposal,
+        estimator=estimator,
+        proposal_sample_function=_proposal_sample,
+        proposal_base_samples=proposal_noise,
+        paired_log_likelihood=_paired_normal,
+    )
+    assert isinstance(acq, qVariationalBayesianInformationGain)
+    x = theta.new_tensor([[[0.0]], [[1.0]]]).requires_grad_()
+    score = acq(x)
+    torch.testing.assert_close(score[0], score.new_tensor(0.0), atol=1e-10, rtol=0)
+    assert abs(score[1].item() - 0.5 * math.log(2.0)) < 0.1
+    assert torch.isfinite(torch.autograd.grad(score.sum(), x)[0]).all()
+    acq.set_X_pending(x.new_tensor([[0.5]]))
+    pending_score = acq(x)
+    acq.set_X_pending(None)
+    joint = torch.cat((x, x.new_full(x.shape, 0.5)), dim=-2)
+    torch.testing.assert_close(pending_score, acq(joint))
+
+
+def test_variational_and_importance_estimators_match_with_exact_proposal():
+    theta = torch.tensor([[-1.0], [0.3], [1.2]], dtype=torch.double)
+    noise = theta.new_tensor([[0.4], [-0.2], [0.8]])
+    prior = Independent(Normal(theta.new_zeros(1), theta.new_ones(1)), 1)
+    x = theta.new_tensor([[[0.5]], [[1.5]]])
+    scores = []
+    for estimator in ("variational", "vnmc", "ace"):
+        acq = qVariationalBayesianInformationGain(
+            _normal,
+            _normal_sample,
+            theta,
+            noise,
+            prior,
+            _exact_gaussian_proposal,
+            estimator=estimator,
+            proposal_sample_function=_proposal_sample,
+            proposal_base_samples=theta.new_zeros(2, 3, 1),
+            paired_log_likelihood=_paired_normal,
+        )
+        scores.append(acq(x))
+    torch.testing.assert_close(scores[0], scores[1])
+    torch.testing.assert_close(scores[0], scores[2])
+
+
+def test_variational_validation():
+    theta = torch.ones(3, 1)
+    prior = Independent(Normal(torch.zeros(1), torch.ones(1)), 1)
+    with pytest.raises(ValueError, match="require"):
+        qVariationalBayesianInformationGain(
+            _normal, _normal_sample, theta, theta, prior, _exact_gaussian_proposal, estimator="ace"
+        )
