@@ -8,7 +8,7 @@ from math import isfinite
 
 
 @dataclass(frozen=True, slots=True)
-class Series:
+class PlotSeries:
     """One line or scatter series with optional pointwise interval bounds."""
 
     name: str
@@ -51,17 +51,17 @@ class Series:
 class PlotData:
     """Reusable numerical results, independent of any rendering dependency."""
 
-    series: tuple[Series, ...]
+    series: tuple[PlotSeries, ...]
     title: str = ""
     xlabel: str = ""
     ylabel: str = ""
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "series", tuple(self.series))
-        if not self.series or not all(isinstance(item, Series) for item in self.series):
-            raise ValueError("At least one Series is required.")
+        if not self.series or not all(isinstance(item, PlotSeries) for item in self.series):
+            raise ValueError("At least one PlotSeries is required.")
         if len({item.name for item in self.series}) != len(self.series):
-            raise ValueError("Series names must be unique.")
+            raise ValueError("PlotSeries names must be unique.")
 
     def to_dict(self) -> dict:
         """Return JSON-compatible values, including interval semantics."""
