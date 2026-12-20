@@ -81,7 +81,6 @@ def plot_anytime_performance(
                 item.mean,
                 lower=item.ci_lower,
                 upper=item.ci_upper,
-                interval_label=None,
             )
             for item in prepare_anytime_series(report)
         ),
