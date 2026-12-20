@@ -2,10 +2,13 @@
 
 from robotorchan.acquisition.active_learning.bayesian_information import (
     ExperimentalDesignCost,
+    RobustExperimentalDesign,
     qBayesianInformationGain,
     qExpectedValueOfSampleInformation,
     qGoalOrientedInformationGain,
+    qTwoStageExpectedValueOfSampleInformation,
     qVariationalBayesianInformationGain,
+    update_hypothesis_log_weights,
 )
 from robotorchan.acquisition.active_learning.classification import (
     BALD,
@@ -49,6 +52,7 @@ __all__ = [
     "MarginUncertainty",
     "PredictiveEntropy",
     "ProbabilityVariance",
+    "RobustExperimentalDesign",
     "make_calibration_information_gain",
     "make_model_discrimination_information_gain",
     "make_particle_calibration_information_gain",
@@ -72,6 +76,8 @@ __all__ = [
     "qProbabilityVariance",
     "qRandomizedStraddle",
     "qStraddle",
+    "qTwoStageExpectedValueOfSampleInformation",
     "qVariationalBayesianInformationGain",
     "update_gaussian_hypothesis_log_weights",
+    "update_hypothesis_log_weights",
 ]
