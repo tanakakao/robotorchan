@@ -388,3 +388,55 @@ scores raise by default; an explicit omit policy splits finite segments
 without fabricating missing values or bridging gaps. Existing benchmark
 statistics and their provenance are not recomputed. All functions support
 prepared data and the common native rendering options.
+
+
+## Phase 7: mixed spaces, partial dependence and feasibility
+
+Use the existing MixedVariableSpace to describe legal integer and categorical
+values. Fixed slices require an explicit assignment for every omitted
+dimension. Discrete axes use scatter plots and never evaluate interpolated
+category codes. The continuous field helpers require two continuous axes.
+
+```python
+from robotorchan.optim.domains.variable_space import MixedVariableSpace
+from robotorchan.visualization import (
+    plot_feasibility,
+    plot_mixed_slice,
+    plot_partial_dependence,
+    plot_probability_of_feasibility,
+    plot_trust_region,
+)
+
+space = MixedVariableSpace(bounds, categorical_values={2: [0, 1, 2]})
+ax = plot_mixed_slice(
+    model, bounds, dimension=2, variable_space=space, fixed_features={0: 0.5, 1: 0.5}
+)
+ax = plot_partial_dependence(model, bounds, train_X, dimension=0, variable_space=space)
+ax = plot_feasibility(bounds, constraints=constraints, variable_space=space, fixed_features={2: 1})
+ax = plot_probability_of_feasibility(
+    probability, bounds, variable_space=space, fixed_features={2: 1}
+)
+ax = plot_trust_region(strategy.trust_region_bounds())
+```
+
+The mixed slice supports posterior mean, standard deviation, variance and
+native q=1 acquisition evaluation. Partial dependence averages posterior
+means over the explicit reference sample; optional ICE displays individual
+conditional expectations. Neither diagnostic establishes causal effects or
+guarantees feasible feature combinations.
+
+Deterministic feasibility uses the existing candidate constraint resolver
+and violation evaluator, including direct BoTorch-style arguments. It
+supports intra-point linear and nonlinear constraints, with explicit
+equality tolerances. Inter-point constraints require joint candidates and
+are rejected by the pointwise field. Predictive feasibility accepts a
+callable returning one probability per candidate, without imposing a
+joint-probability factorization. Supply the desired probability aggregation
+explicitly if multiple uncertain constraints exist.
+
+Trust-region projections consume already-computed native bounds, including
+multiple regions, without changing optimizer state. The projected rectangle
+does not prove feasibility in omitted coordinates. Continuous grids can miss
+thin equality-constrained feasible sets; this is a diagnostic, not a
+constraint solver. Numerical data preparation is separate from rendering
+and the existing backend style options remain available.

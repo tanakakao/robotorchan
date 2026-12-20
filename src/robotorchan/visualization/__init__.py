@@ -39,6 +39,14 @@ from robotorchan.visualization._diagnostics import (
     prepare_regression_predictions,
     prepare_residuals_data,
 )
+from robotorchan.visualization._feasibility import (
+    plot_feasibility,
+    plot_probability_of_feasibility,
+    plot_trust_region,
+    prepare_feasibility_data,
+    prepare_probability_of_feasibility_data,
+    prepare_trust_region_data,
+)
 from robotorchan.visualization._field import FieldPlotData, render_field
 from robotorchan.visualization._gp import (
     plot_covariance,
@@ -67,6 +75,12 @@ from robotorchan.visualization._multiobjective import (
     prepare_pareto_front_data,
 )
 from robotorchan.visualization._render import PlotStyle, render_plot
+from robotorchan.visualization._space import (
+    plot_mixed_slice,
+    plot_partial_dependence,
+    prepare_mixed_slice_data,
+    prepare_partial_dependence_data,
+)
 
 __all__ = [
     "FieldPlotData",
@@ -85,18 +99,23 @@ __all__ = [
     "plot_confusion_matrix",
     "plot_covariance",
     "plot_decision_boundary",
+    "plot_feasibility",
     "plot_hypervolume",
     "plot_kernel",
+    "plot_mixed_slice",
     "plot_optimization_history",
     "plot_ordinal_probability",
     "plot_pareto_front",
+    "plot_partial_dependence",
     "plot_posterior",
     "plot_posterior_samples",
     "plot_predicted_vs_actual",
     "plot_prediction_surface",
+    "plot_probability_of_feasibility",
     "plot_regret",
     "plot_reliability_diagram",
     "plot_residuals",
+    "plot_trust_region",
     "plot_uncertainty",
     "prepare_acquisition_batches_data",
     "prepare_acquisition_data",
@@ -110,19 +129,24 @@ __all__ = [
     "prepare_confusion_matrix_data",
     "prepare_covariance_data",
     "prepare_decision_boundary_data",
+    "prepare_feasibility_data",
     "prepare_hypervolume_data",
     "prepare_kernel_data",
+    "prepare_mixed_slice_data",
     "prepare_optimization_history_data",
     "prepare_pareto_front_data",
+    "prepare_partial_dependence_data",
     "prepare_posterior_data",
     "prepare_posterior_samples_data",
     "prepare_predicted_vs_actual_data",
     "prepare_prediction_surface_data",
+    "prepare_probability_of_feasibility_data",
     "prepare_regression_predictions",
     "prepare_regret_data",
     "prepare_reliability_data",
     "prepare_residuals_data",
     "prepare_study_history_data",
+    "prepare_trust_region_data",
     "render_field",
     "render_plot",
 ]
