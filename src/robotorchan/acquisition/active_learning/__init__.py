@@ -2,6 +2,7 @@
 
 from robotorchan.acquisition.active_learning.bayesian_information import (
     qBayesianInformationGain,
+    qGoalOrientedInformationGain,
     qVariationalBayesianInformationGain,
 )
 from robotorchan.acquisition.active_learning.classification import (
@@ -55,6 +56,7 @@ __all__ = [
     "qExpectedPredictiveInformationGain",
     "qGaussianOptimalDesign",
     "qGaussianParameterInformationGain",
+    "qGoalOrientedInformationGain",
     "qJointExpectedPredictiveInformationGain",
     "qJointPosteriorEntropy",
     "qLatentStraddle",
