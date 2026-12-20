@@ -8,13 +8,13 @@ import sys
 
 import pytest
 
-from robotorchan.visualization import PlotData, PlotStyle, Series, render_plot
+from robotorchan.visualization import PlotData, PlotSeries, PlotStyle, render_plot
 
 
 def _data():
     return PlotData(
         (
-            Series(
+            PlotSeries(
                 "mean",
                 (0, 1),
                 (2, 3),
@@ -22,7 +22,7 @@ def _data():
                 upper=(3, 4),
                 interval_label="95% credible interval",
             ),
-            Series("observed", (0, 1), (2, 4), kind="scatter"),
+            PlotSeries("observed", (0, 1), (2, 4), kind="scatter"),
         ),
         title="Prediction",
         xlabel="Temperature",
@@ -36,7 +36,7 @@ def test_data_is_portable_and_independent():
     assert payload["series"][0]["lower"] == [1, 2]
     assert payload["series"][0]["interval_label"] == "95% credible interval"
     source = [1, 2]
-    series = Series("line", source, (3, 4))
+    series = PlotSeries("line", source, (3, 4))
     source[0] = 9
     assert series.x == (1, 2)
 
@@ -54,7 +54,7 @@ def test_data_is_portable_and_independent():
 )
 def test_invalid_data(kwargs):
     with pytest.raises(ValueError):
-        Series("bad", **kwargs)
+        PlotSeries("bad", **kwargs)
 
 
 def test_invalid_options():
@@ -70,10 +70,10 @@ def test_invalid_options():
 
 def test_backend_imports_are_lazy():
     code = (
-        "import sys; from robotorchan.visualization import PlotData, Series; "
+        "import sys; from robotorchan.visualization import PlotData, PlotSeries; "
         "assert 'matplotlib.pyplot' not in sys.modules; "
         "assert 'plotly.graph_objects' not in sys.modules; "
-        "PlotData((Series('x', (0,), (1,)),))"
+        "PlotData((PlotSeries('x', (0,), (1,)),))"
     )
     subprocess.run([sys.executable, "-c", code], check=True)
 
