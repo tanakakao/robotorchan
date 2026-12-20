@@ -1,0 +1,450 @@
+"""BoTorch-native posterior and kernel visualization preparation."""
+
+from __future__ import annotations
+
+from statistics import NormalDist
+
+import torch
+from botorch.posteriors.gpytorch import GPyTorchPosterior
+from torch import Tensor
+
+from robotorchan.visualization._data import PlotData, PlotSeries
+from robotorchan.visualization._field import FieldPlotData, render_field
+from robotorchan.visualization._render import render_plot
+
+
+def _vector(values: Tensor) -> tuple[float, ...]:
+    return tuple(values.detach().cpu().tolist())
+
+
+def _inputs(X: Tensor, dimension: int) -> Tensor:
+    if X.ndim != 2 or not X.shape[0] or not X.shape[1]:
+        raise ValueError("X must be a nonempty n by d tensor.")
+    if not X.is_floating_point() or not torch.isfinite(X).all():
+        raise ValueError("X must contain finite floating-point coordinates.")
+    if not 0 <= dimension < X.shape[-1]:
+        raise ValueError("Invalid input dimension.")
+    return X
+
+
+def _output(values: Tensor, n: int, output_index: int | None) -> Tensor:
+    if values.ndim != 2 or values.shape[0] != n:
+        raise ValueError("Expected an unbatched posterior with shape n by m.")
+    if output_index is None:
+        if values.shape[1] != 1:
+            raise ValueError("Specify output_index for multi-output predictions.")
+        output_index = 0
+    if not 0 <= output_index < values.shape[1]:
+        raise ValueError("Invalid output_index.")
+    return values[:, output_index]
+
+
+def _posterior(model, X, observation_noise):
+    if getattr(model, "training", False):
+        raise ValueError("Call model.eval() before visualization.")
+    return model.posterior(X, observation_noise=observation_noise)
+
+
+def _ordered(X, dimension):
+    X = _inputs(X, dimension)
+    order = X[:, dimension].argsort()
+    X = X[order]
+    if (X[1:, dimension] <= X[:-1, dimension]).any():
+        raise ValueError("Plot coordinates must be distinct.")
+    other = [i for i in range(X.shape[1]) if i != dimension]
+    if other and not torch.equal(X[:, other], X[:1, other].expand_as(X[:, other])):
+        raise ValueError("All other input dimensions must be fixed for a slice.")
+    return X
+
+
+@torch.no_grad()
+def prepare_posterior_data(
+    model,
+    X: Tensor,
+    *,
+    train_X: Tensor | None = None,
+    train_Y: Tensor | None = None,
+    dimension: int = 0,
+    output_index: int | None = None,
+    observation_noise: bool = False,
+    interval: float | None = 0.95,
+    interval_method: str = "gaussian",
+    num_samples: int = 1024,
+) -> PlotData:
+    """Prepare a 1D posterior slice without fitting or moving the model.
+
+    Gaussian intervals require a GPyTorchPosterior. For other posteriors
+    supporting rsample, use interval_method="sample". Intervals are marginal,
+    not simultaneous. Training observations are included only on the slice.
+    """
+    X = _ordered(X, dimension)
+    if interval is not None and not 0 < interval < 1:
+        raise ValueError("interval must be between zero and one.")
+    if interval_method not in ("gaussian", "sample"):
+        raise ValueError("Unknown interval_method.")
+    posterior = _posterior(model, X, observation_noise)
+    mean = _output(posterior.mean, len(X), output_index)
+    lower = upper = label = None
+    if interval is not None:
+        if interval_method == "gaussian":
+            if not isinstance(posterior, GPyTorchPosterior):
+                raise ValueError("Gaussian intervals require a GPyTorchPosterior.")
+            std = _output(posterior.variance, len(X), output_index).clamp_min(0).sqrt()
+            z = NormalDist().inv_cdf((1 + interval) / 2)
+            lower, upper = _vector(mean - z * std), _vector(mean + z * std)
+        else:
+            if num_samples < 2:
+                raise ValueError("num_samples must be at least two.")
+            samples = posterior.rsample(torch.Size([num_samples]))
+            if samples.ndim != 3 or samples.shape[1:] != posterior.mean.shape:
+                raise ValueError("Expected samples of shape s by n by m.")
+            index = 0 if output_index is None else output_index
+            tail = (1 - interval) / 2
+            values = samples[:, :, index]
+            lower = _vector(torch.quantile(values, tail, dim=0))
+            upper = _vector(torch.quantile(values, 1 - tail, dim=0))
+        label = f"{interval:.0%} marginal {interval_method} interval"
+    series = [
+        PlotSeries(
+            "Mean",
+            _vector(X[:, dimension]),
+            _vector(mean),
+            lower=lower,
+            upper=upper,
+            interval_label=label,
+        )
+    ]
+    if (train_X is None) != (train_Y is None):
+        raise ValueError("Provide both train_X and train_Y.")
+    if train_X is not None:
+        _inputs(train_X, dimension)
+        if train_X.shape[1] != X.shape[1]:
+            raise ValueError("Training inputs must match the prediction dimension.")
+        if train_Y.ndim == 1:
+            train_Y = train_Y.unsqueeze(-1)
+        values = _output(train_Y, len(train_X), output_index)
+        other = [i for i in range(X.shape[1]) if i != dimension]
+        mask = torch.ones(len(train_X), dtype=torch.bool, device=train_X.device)
+        if other:
+            mask = torch.isclose(train_X[:, other], X[0, other].to(train_X)).all(dim=-1)
+        if mask.any():
+            series.append(
+                PlotSeries(
+                    "Observations",
+                    _vector(train_X[mask, dimension]),
+                    _vector(values[mask.to(values.device)]),
+                    kind="scatter",
+                )
+            )
+    target = "Observation" if observation_noise else "Latent"
+    fixed = ", ".join(f"x{i}={float(X[0, i]):g}" for i in range(X.shape[1]) if i != dimension)
+    title = f"{target} posterior" + (f" ({fixed})" if fixed else "")
+    return PlotData(tuple(series), title, f"x{dimension}", "Response")
+
+
+def plot_posterior(
+    model=None,
+    X=None,
+    *,
+    data=None,
+    mean_kwargs=None,
+    observation_kwargs=None,
+    interval_kwargs=None,
+    **kwargs,
+):
+    """Plot a posterior directly or redraw previously prepared data.
+
+    Preparation arguments are explicit in prepare_posterior_data; remaining
+    keyword arguments are passed to the common renderer.
+    """
+    preparation = {}
+    for key in (
+        "train_X",
+        "train_Y",
+        "dimension",
+        "output_index",
+        "observation_noise",
+        "interval",
+        "interval_method",
+        "num_samples",
+    ):
+        if key in kwargs:
+            preparation[key] = kwargs.pop(key)
+    if data is None:
+        if model is None or X is None:
+            raise ValueError("Provide model and X, or prepared data.")
+        data = prepare_posterior_data(model, X, **preparation)
+    elif model is not None or X is not None or preparation:
+        raise ValueError("Prepared data cannot be combined with prediction arguments.")
+    styles = dict(kwargs.pop("series_kwargs", {}) or {})
+    for name, options in (("Mean", mean_kwargs), ("Observations", observation_kwargs)):
+        if options is not None:
+            styles[name] = {**styles.get(name, {}), **options}
+    bands = None if interval_kwargs is None else {"Mean": interval_kwargs}
+    return render_plot(data, series_kwargs=styles, interval_kwargs=bands, **kwargs)
+
+
+@torch.no_grad()
+def prepare_posterior_samples_data(
+    model,
+    X: Tensor,
+    *,
+    num_samples: int = 10,
+    dimension: int = 0,
+    output_index: int | None = None,
+    observation_noise: bool = False,
+) -> PlotData:
+    """Draw joint posterior paths across all supplied coordinates."""
+    if num_samples < 1:
+        raise ValueError("num_samples must be positive.")
+    X = _ordered(X, dimension)
+    posterior = _posterior(model, X, observation_noise)
+    samples = posterior.rsample(torch.Size([num_samples]))
+    if samples.ndim != 3 or samples.shape[:2] != (num_samples, len(X)):
+        raise ValueError("Expected samples of shape s by n by m.")
+    series = tuple(
+        PlotSeries(
+            f"Sample {i + 1}",
+            _vector(X[:, dimension]),
+            _vector(_output(sample, len(X), output_index)),
+        )
+        for i, sample in enumerate(samples)
+    )
+    target = "Observation" if observation_noise else "Latent"
+    return PlotData(series, f"{target} posterior samples", f"x{dimension}", "Response")
+
+
+def plot_posterior_samples(
+    model=None,
+    X=None,
+    *,
+    data=None,
+    num_samples=10,
+    dimension=0,
+    output_index=None,
+    observation_noise=False,
+    **kwargs,
+):
+    """Render joint posterior sample paths."""
+    if data is None:
+        if model is None or X is None:
+            raise ValueError("Provide model and X, or prepared data.")
+        data = prepare_posterior_samples_data(
+            model,
+            X,
+            num_samples=num_samples,
+            dimension=dimension,
+            output_index=output_index,
+            observation_noise=observation_noise,
+        )
+    elif model is not None or X is not None:
+        raise ValueError("Prepared data cannot be combined with model inputs.")
+    return render_plot(data, **kwargs)
+
+
+@torch.no_grad()
+def prepare_prediction_surface_data(
+    model,
+    bounds: Tensor,
+    *,
+    dimensions: tuple[int, int] = (0, 1),
+    fixed_values: Tensor | None = None,
+    resolution: int = 40,
+    output_index: int | None = None,
+    statistic: str = "mean",
+    observation_noise: bool = False,
+) -> FieldPlotData:
+    """Evaluate a rectangular two-dimensional slice using the native posterior.
+
+    Independent pointwise moments are evaluated as t-batches of q=1, avoiding
+    construction of a joint covariance matrix over the full grid.
+    """
+    if bounds.ndim != 2 or bounds.shape[0] != 2:
+        raise ValueError("bounds must have shape 2 by d.")
+    if not bounds.is_floating_point() or not torch.isfinite(bounds).all():
+        raise ValueError("bounds must be finite floating-point values.")
+    d = bounds.shape[1]
+    a, b = dimensions
+    if a == b or not 0 <= a < d or not 0 <= b < d:
+        raise ValueError("Choose two distinct valid dimensions.")
+    if (bounds[0] > bounds[1]).any() or any(bounds[0, i] >= bounds[1, i] for i in dimensions):
+        raise ValueError("Invalid bounds.")
+    if type(resolution) is not int or not 2 <= resolution <= 256:
+        raise ValueError("resolution must be an integer between 2 and 256.")
+    if statistic not in ("mean", "variance", "std"):
+        raise ValueError("statistic must be mean, variance or std.")
+    if fixed_values is None:
+        if d > 2:
+            raise ValueError("Provide fixed_values for omitted dimensions.")
+        fixed_values = bounds[0]
+    if fixed_values.shape != (d,) or not torch.isfinite(fixed_values).all():
+        raise ValueError("fixed_values must be a finite d-vector.")
+    fixed_values = fixed_values.to(bounds)
+    other = [i for i in range(d) if i not in dimensions]
+    if (
+        other
+        and (
+            (fixed_values[other] < bounds[0, other]) | (fixed_values[other] > bounds[1, other])
+        ).any()
+    ):
+        raise ValueError("Fixed coordinates must lie within bounds.")
+    x = torch.linspace(
+        bounds[0, a], bounds[1, a], resolution, device=bounds.device, dtype=bounds.dtype
+    )
+    y = torch.linspace(
+        bounds[0, b], bounds[1, b], resolution, device=bounds.device, dtype=bounds.dtype
+    )
+    yy, xx = torch.meshgrid(y, x, indexing="ij")
+    X = fixed_values.expand(resolution**2, d).clone()
+    X[:, a], X[:, b] = xx.flatten(), yy.flatten()
+    chunks = []
+    for part in X.split(512):
+        posterior = _posterior(model, part.unsqueeze(-2), observation_noise)
+        values = posterior.mean if statistic == "mean" else posterior.variance
+        if values.ndim != 3 or values.shape[:2] != (len(part), 1):
+            raise ValueError("Expected unbatched model and pointwise posterior moments.")
+        values = _output(values[:, 0, :], len(part), output_index)
+        if statistic == "std":
+            values = values.clamp_min(0).sqrt()
+        chunks.append(values)
+    z = torch.cat(chunks).reshape(resolution, resolution)
+    target = "Observation" if observation_noise else "Latent"
+    fixed = ", ".join(f"x{i}={float(fixed_values[i]):g}" for i in other)
+    title = f"{target} posterior {statistic}" + (f" ({fixed})" if fixed else "")
+    return FieldPlotData(
+        _vector(x),
+        _vector(y),
+        tuple(_vector(row) for row in z),
+        title,
+        f"x{a}",
+        f"x{b}",
+        statistic,
+    )
+
+
+def plot_prediction_surface(model=None, bounds=None, *, data=None, **kwargs):
+    """Draw a posterior heatmap, contour or 3D surface."""
+    preparation = {}
+    for key in (
+        "dimensions",
+        "fixed_values",
+        "resolution",
+        "output_index",
+        "statistic",
+        "observation_noise",
+    ):
+        if key in kwargs:
+            preparation[key] = kwargs.pop(key)
+    if data is None:
+        if model is None or bounds is None:
+            raise ValueError("Provide model and bounds, or prepared data.")
+        data = prepare_prediction_surface_data(model, bounds, **preparation)
+    elif model is not None or bounds is not None or preparation:
+        raise ValueError("Prepared data cannot be combined with model inputs.")
+    return render_field(data, **kwargs)
+
+
+@torch.no_grad()
+def prepare_covariance_data(
+    model,
+    X: Tensor,
+    *,
+    output_index: int | None = None,
+    observation_noise: bool = False,
+    correlation: bool = False,
+) -> FieldPlotData:
+    """Prepare joint covariance of one output from a native Gaussian posterior."""
+    _inputs(X, 0)
+    if len(X) > 1024:
+        raise ValueError("Covariance visualization supports at most 1024 points.")
+    if output_index is not None and not 0 <= output_index < model.num_outputs:
+        raise ValueError("Invalid output_index.")
+    if output_index is None and model.num_outputs != 1:
+        raise ValueError("Specify output_index for multi-output predictions.")
+    if getattr(model, "training", False):
+        raise ValueError("Call model.eval() before visualization.")
+    posterior = model.posterior(
+        X,
+        output_indices=None if output_index is None else [output_index],
+        observation_noise=observation_noise,
+    )
+    if not isinstance(posterior, GPyTorchPosterior):
+        raise ValueError("Covariance visualization requires a Gaussian posterior.")
+    cov = posterior.distribution.covariance_matrix
+    if cov.shape != (len(X), len(X)):
+        raise ValueError("Expected an unbatched single-output covariance matrix.")
+    if correlation:
+        std = cov.diagonal().clamp_min(0).sqrt()
+        if (std <= 0).any():
+            raise ValueError("Correlation is undefined for zero variance.")
+        cov = cov / (std[:, None] * std[None, :])
+    axis = tuple(float(i) for i in range(len(X)))
+    label = "Correlation" if correlation else "Covariance"
+    target = "Observation" if observation_noise else "Latent"
+    return FieldPlotData(
+        axis,
+        axis,
+        tuple(_vector(row) for row in cov),
+        f"{target} posterior {label.lower()}",
+        "Point",
+        "Point",
+        label,
+    )
+
+
+def plot_covariance(model=None, X=None, *, data=None, **kwargs):
+    """Draw a joint posterior covariance or correlation matrix."""
+    preparation = {}
+    for key in ("output_index", "observation_noise", "correlation"):
+        if key in kwargs:
+            preparation[key] = kwargs.pop(key)
+    if data is None:
+        if model is None or X is None:
+            raise ValueError("Provide model and X, or prepared data.")
+        data = prepare_covariance_data(model, X, **preparation)
+    elif model is not None or X is not None or preparation:
+        raise ValueError("Prepared data cannot be combined with model inputs.")
+    return render_field(data, **kwargs)
+
+
+@torch.no_grad()
+def prepare_kernel_data(kernel, X: Tensor, *, X2: Tensor | None = None) -> FieldPlotData:
+    """Evaluate a supplied GPyTorch kernel on explicit kernel-space coordinates."""
+    _inputs(X, 0)
+    X2 = X if X2 is None else _inputs(X2, 0)
+    if X.shape[1] != X2.shape[1] or max(len(X), len(X2)) > 1024:
+        raise ValueError("Kernel inputs must align and contain at most 1024 points each.")
+    values = kernel(X, X2)
+    if not isinstance(values, Tensor):
+        values = values.to_dense()
+    if values.shape != (len(X), len(X2)):
+        raise ValueError("Expected an unbatched scalar kernel matrix.")
+    return FieldPlotData(
+        tuple(float(i) for i in range(len(X2))),
+        tuple(float(i) for i in range(len(X))),
+        tuple(_vector(row) for row in values),
+        "Kernel matrix",
+        "Point (X2)",
+        "Point (X)",
+        "Kernel value",
+    )
+
+
+def plot_kernel(kernel=None, X=None, *, X2=None, data=None, **kwargs):
+    """Draw a kernel matrix without assuming a model's internal transforms."""
+    if data is None:
+        if kernel is None or X is None:
+            raise ValueError("Provide kernel and X, or prepared data.")
+        data = prepare_kernel_data(kernel, X, X2=X2)
+    elif kernel is not None or X is not None or X2 is not None:
+        raise ValueError("Prepared data cannot be combined with kernel inputs.")
+    return render_field(data, **kwargs)
+
+
+def plot_uncertainty(model=None, bounds=None, *, data=None, statistic="std", **kwargs):
+    """Draw a two-dimensional posterior uncertainty slice."""
+    if statistic not in ("std", "variance"):
+        raise ValueError("Uncertainty statistic must be std or variance.")
+    if data is not None:
+        return plot_prediction_surface(model, bounds, data=data, **kwargs)
+    return plot_prediction_surface(model, bounds, statistic=statistic, **kwargs)
