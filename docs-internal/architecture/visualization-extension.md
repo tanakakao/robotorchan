@@ -440,3 +440,50 @@ does not prove feasibility in omitted coordinates. Continuous grids can miss
 thin equality-constrained feasible sets; this is a diagnostic, not a
 constraint solver. Numerical data preparation is separate from rendering
 and the existing backend style options remain available.
+
+
+## Phase 8: active learning and Bayesian experimental design
+
+Use existing acquisition plots for pointwise information gain, entropy,
+variance, BALD and other native acquisition scores. Use candidate projection
+for experimental locations. Joint designs must retain the q dimension;
+their utility is not decomposed into individual point contributions.
+
+```python
+from robotorchan.visualization import (
+    plot_design_covariance,
+    plot_design_scores,
+    plot_integrated_uncertainty,
+    plot_learning_curve,
+    plot_parameter_information,
+    plot_parameter_uncertainty,
+    plot_pool_scores,
+    plot_uncertainty_reduction,
+)
+
+ax = plot_learning_curve({"AL": al_rmse, "Random": random_rmse}, metric="RMSE")
+ax = plot_pool_scores(pool_scores, selected_indices=selected)
+ax = plot_uncertainty_reduction(before_model, after_model, X_slice)
+ax = plot_integrated_uncertainty(model_snapshots, reference_X)
+ax = plot_design_scores(design_acquisition, candidate_designs)
+ax = plot_parameter_information(sensitivities, prior_covariance, noise_covariance)
+ax = plot_parameter_uncertainty(sensitivity, prior_covariance, noise_covariance)
+ax = plot_design_covariance(sensitivity, prior_covariance, noise_covariance)
+```
+
+Learning curves accept aligned checkpoints or repeated runs. The optional
+interval is an empirical central quantile interval across runs, not a
+confidence interval for the mean. Pool selection indices refer to the
+original unsorted pool. Integrated uncertainty is a normalized weighted
+mean latent variance over explicit reference points, not a volume integral.
+Model snapshots must already be fitted; negative uncertainty reductions
+are retained. No fantasy, conditioning or refitting is performed.
+
+Gaussian parameter diagnostics reuse gaussian_parameter_information_gain
+and gaussian_parameter_posterior_covariance. Information gain is joint
+and in nats, and covariance updates are outcome-independent under the
+linear Gaussian assumptions of the existing functions. For nonlinear
+calibration this is a local approximation, not a realized posterior.
+Other design criteria, including A/E/c/G/I optimality, cost and robust
+design, use the native acquisition score directly in its own units.
+All new plots retain the common prepared-data and native styling contract.
