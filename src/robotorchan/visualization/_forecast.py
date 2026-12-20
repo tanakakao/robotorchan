@@ -63,15 +63,14 @@ def prepare_forecast_data(
     if type(trajectories) is not int or not 0 <= trajectories <= 100:
         raise ValueError("trajectories must be an integer between 0 and 100.")
     samples = result.samples
-    if trajectories or (interval is not None and interval_method == "sample"):
-        if (
-            samples is None
-            or samples.ndim != 3
-            or samples.shape[1:] != mean.shape
-            or not len(samples)
-            or not torch.isfinite(samples).all()
-        ):
-            raise ValueError("Aligned finite forecast trajectory samples are required.")
+    if (trajectories or (interval is not None and interval_method == "sample")) and (
+        samples is None
+        or samples.ndim != 3
+        or samples.shape[1:] != mean.shape
+        or not len(samples)
+        or not torch.isfinite(samples).all()
+    ):
+        raise ValueError("Aligned finite forecast trajectory samples are required.")
     lower = upper = label = None
     if interval is not None:
         if not 0 < interval < 1:
