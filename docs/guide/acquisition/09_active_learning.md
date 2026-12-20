@@ -350,3 +350,30 @@ candidate, score = optimize_acqf(
 直接クラスを指定するほか create_acquisition("qGaussianOptimalDesign", ...) も使用できます。
 通常の予測モデルからの自動構築ではなく外部パラメータ共分散と設計コールバックを渡します。
 [Notebook 35](../../../examples/notebooks/35_regression_active_learning.ipynb) で基準の違いを確認できます。
+
+## 一般尤度のベイズ期待情報利得（NMC・PCE）
+
+qBayesianInformationGain は外部のパラメータ事後標本を使い、
+共同観測尤度を PyTorch Distribution として指定します。
+ガウス型の閉形式が使えるときは既存のガウス専用獲得関数を優先します。
+
+- distribution_function(X, theta): X=(..., q, d)、theta=(n, p) を受け、
+  batch_shape=(..., n) の分布を返します。event_shape は共同観測全体を表現します。
+  独立な q 個の観測なら Independent で q 軸をイベント化します。
+- sample_function(distribution, base_samples): 分布の batch_shape と event_shape を
+  連結した形状の観測を返します。固定乱数から観測を生成してください。
+- outer_samples と contrast_samples は現在の事後分布からの独立な等重み標本です。
+  base_samples の先頭軸は outer_samples の標本数と一致させます。
+- estimator="nmc" は独立対照標本、"pce" は生成パラメータも分母に含めます。
+  有限標本の推定値は厳密な上下界ではありません。
+- Pending は共同観測に追加します。乱数の次元は共同観測に合わせて用意してください。
+- 離散観測を固定乱数でサンプリングする場合は勾配不要の optimizer="sobol" などを
+  使用します。連続観測でも勾配法には再パラメータ化可能な観測生成が必要です。
+- NMCで対照尤度がすべてゼロになる場合はエラーを返します。
+  PCEの利用や対照標本数の増加を検討してください。
+- 外側・対照標本の全組合せを評価するため大規模標本ではメモリに注意します。
+
+直接クラスを指定するか create_acquisition("qBayesianInformationGain", ...) を利用します。
+事後推論そのものは行わないため、観測取得後に外部事後標本を更新して再構築します。
+[Notebook 35](../../../examples/notebooks/35_regression_active_learning.ipynb) の
+一般尤度の節では二値観測を使った候補選択を示します。
