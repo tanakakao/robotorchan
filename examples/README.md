@@ -95,7 +95,7 @@ model.make_mll()
 
 ## 可視化
 
-軽量な可視化には Matplotlib を使用します。通常の回帰例では、可能な範囲で学習観測値、posterior mean、不確実性、BO の候補点を可視化します。
+軽量な可視化には Matplotlib を使用します。[可視化API](../docs/guide/visualization.md) と [Notebook 01](notebooks/01_single_task_gp.ipynb) で共通描画関数とレポート向け再描画を確認できます。通常の回帰例では、可能な範囲で学習観測値、posterior mean、不確実性、BO の候補点を可視化します。
 
 ## 現在の coverage
 
