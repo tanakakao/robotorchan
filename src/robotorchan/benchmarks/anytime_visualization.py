@@ -71,26 +71,25 @@ def plot_anytime_performance(
     Matplotlib is imported lazily so benchmark statistics remain usable without
     the optional plotting dependency. The caller owns figure lifecycle.
     """
-    series = prepare_anytime_series(report)
-    if ax is None:
-        try:
-            import matplotlib.pyplot as plt
-        except ImportError as exc:
-            raise ImportError("Install matplotlib to plot anytime performance.") from exc
-        _, ax = plt.subplots()
-    for item in series:
-        (line,) = ax.plot(item.evaluations, item.mean, label=item.strategy)
-        ax.fill_between(
-            item.evaluations,
-            item.ci_lower,
-            item.ci_upper,
-            color=line.get_color(),
-            alpha=0.2,
-        )
-    ax.set_xlabel("Additional evaluations")
-    ax.set_ylabel(report.metric.replace("_", " "))
-    ax.legend()
-    return ax
+    from robotorchan.visualization import PlotData, Series, render_plot
+
+    data = PlotData(
+        tuple(
+            Series(
+                item.strategy,
+                item.evaluations,
+                item.mean,
+                lower=item.ci_lower,
+                upper=item.ci_upper,
+                interval_label=None,
+            )
+            for item in prepare_anytime_series(report)
+        ),
+        xlabel="Additional evaluations",
+        ylabel=report.metric.replace("_", " "),
+    )
+    # Keep the existing title of caller-supplied axes.
+    return render_plot(data, ax=ax, title=ax.get_title() if ax is not None else "")
 
 
 def save_anytime_plot(
