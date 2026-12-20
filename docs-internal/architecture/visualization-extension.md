@@ -1,0 +1,161 @@
+# Visualization extension — Phase 1 design and inventory
+
+Audit snapshot: `3dcb900ea076f25ad729b96094e07f27dffc8595` (default-branch code search). This is a targeted audit, not an exhaustive notebook or runtime audit.
+
+## Existing implementation and reuse
+
+| Path | Existing contract | Decision |
+| --- | --- | --- |
+| src/robotorchan/benchmarks/comparative/visualization.py | PlotSeries, BenchmarkPlot, plot_single_objective, plot_constrained, plot_efficiency produce specifications | Preserve return types and imports; adapt to shared rendering, do not turn these into figure-returning functions |
+| src/robotorchan/benchmarks/anytime_visualization.py | AnytimeSeries, prepare_anytime_series, plot_anytime_performance, save_anytime_plot | Reuse validated statistics; preserve caller-owned Axes and file-saving lifecycle |
+| src/robotorchan/benchmarks/empirical/visualization.py | Empirical chart artifact rendering | Keep report-specific output and provenance; review implementation before migration |
+| examples/notebooks/case_studies/_shared/results.py | Shared budget curves | Inspect and migrate only equivalent plots |
+| examples/notebooks/65_decoupled_bo_basics.ipynb | Local posterior plotting | Candidate for common posterior API |
+| examples/notebooks/79_temporal_forecasting.ipynb | Local forecast plotting | Candidate for forecast-result adapter |
+| examples/notebooks/80_temporal_classification.ipynb | Local probability plotting | Candidate for classification-result adapter |
+| src/robotorchan/study/study.py | Public trials, trials_dataframe, best_trial, available_trials, available_observations | Read trial snapshots; no private storage access or implicit fitting |
+| src/robotorchan/study/trial.py | Scalar value, named observations, evaluation mask, costs and timestamps | Preserve missingness, states, output-specific availability |
+| pyproject.toml | Matplotlib >=3.8 in examples extra; no dedicated plotting extra | Add optional plotting extras in Phase 2; core dependencies unchanged |
+
+Search terms: matplotlib, plotly, def plot_, class Study. Search results are bounded; absence
+of a match is not proof that no other implementation exists.
+
+## External precedents
+
+- [BoTorch overview](https://botorch.org/docs/overview) and
+  [acquisition functions](https://botorch.org/docs/acquisition):
+  use native model/posterior and acquisition interfaces.
+- [Optuna visualization](https://optuna.readthedocs.io/en/stable/reference/visualization/index.html):
+  dual rendering backends and study-level convenience functions.
+- [Ax analyses](https://ax.dev/docs/analyses/):
+  slice/contour and model diagnostics; avoid depending on unstable analysis internals.
+- [scikit-optimize objective plots](https://scikit-optimize.readthedocs.io/en/latest/modules/generated/skopt.plots.plot_objective.html):
+  distinguish partial dependence from fixed-coordinate slices.
+- [scikit-learn PDP/ICE](https://scikit-learn.org/stable/modules/partial_dependence.html):
+  distinguish marginal averaging and individual conditional predictions.
+
+## Public API proposal
+
+Use `robotorchan.visualization` in the core repository. No new factory registry,
+Study type, model hierarchy or mandatory visualization dependencies. Direct native
+BoTorch objects and raw tensors are first-class; Study adapters are optional.
+Illustrative future calls (not implemented by this phase):
+
+```python
+from robotorchan.visualization import plot_posterior, plot_acquisition
+
+ax = plot_posterior(model, X, train_X=train_X, train_Y=train_Y)
+fig = plot_posterior(model, X, backend="plotly")
+ax = plot_acquisition(acq_func, X)
+```
+
+Matplotlib is the default and returns Axes (document explicit exceptions for
+multi-panel plots). Plotly returns Figure. Accept caller-provided ax or fig only
+with matching backend. Reject incompatible options; do not silently switch
+backends. No implicit show, save, close, global styling or fitting. Add
+`visualization` (Matplotlib) and `visualization-plotly` extras; lazy import
+backends and report the appropriate install command on missing dependencies.
+
+## Data and rendering boundary
+
+Keep numerical preparation independent of rendering. Start with a minimal
+line/scatter/band representation; expand only for actual plot types. Inspect
+existing PlotSeries and BenchmarkPlot compatibility before extracting shared
+primitives; adapters are preferable to forcing benchmark semantics on general
+data. Preserve existing public types and semantics. Do not create a universal
+plot DSL or abstract class hierarchy. Prepared data carries axis labels, units,
+series identity and uncertainty semantics; use CPU detached values at the
+rendering boundary, not before model evaluation.
+
+## Numerical contracts
+
+- Accept user-space inputs; leave model transforms to native public APIs.
+  Preserve model dtype/device, do not move or refit the model. Require evaluation
+  mode or restore any temporary mode changes; no persistent mutation of model
+  or acquisition settings.
+- Posterior mean, variance and sampling are capability-dependent. Do not assume
+  every Posterior supports all moments or Gaussian quantiles. Label Gaussian
+  marginal credible intervals as such; sample quantiles for supported
+  non-Gaussian distributions, with explicit sample count and reproducibility.
+  Distinguish latent from observation-noise-inclusive predictions.
+- Explicit output and batch selection when ambiguous; no blind squeeze.
+  Bound grid size and chunk evaluations when valid. Joint posterior samples
+  must preserve cross-point dependence (no independent chunk sampling).
+- Acquisition grids are t-batches of q=1 candidates by default, not one giant
+  q-batch. For q>1 require explicit joint sets or fixed companion candidates;
+  no silent reinterpretation. Preserve pending points and sampler behavior.
+  Gradient-dependent acquisitions need an explicit supported evaluation path.
+- Slice plots require fixed coordinates for omitted dimensions. Partial
+  dependence requires a supplied reference distribution/sample. Preserve
+  categorical codes and discrete coordinates; no interpolated category order.
+- Study history: completed finite scalar values only by default; use explicit
+  optimization direction or existing public contract. Missing observations
+  are not zeros. Do not assume named observations are jointly evaluated
+  objectives. Pareto/HV accept aligned objective tensors and explicit
+  directions/reference point; use native nondominance and HV utilities.
+  Distinguish observed outcomes, predictions, feasibility and true regret.
+  Never invent an optimum or a missing cost. For timed/decoupled plots,
+  use explicit evaluation vs availability semantics.
+- Calibration, residuals, forecast and design metrics should consume existing
+  evaluation results where available; no new duplicate statistical algorithms.
+
+## Roadmap and acceptance
+
+| Phase | Scope |
+| --- | --- |
+| 1 | Targeted inventory, precedents, design and acceptance criteria |
+| 2 | Optional dependencies, minimal shared data/rendering, compatibility adapters and tests |
+| 3 | Posterior, sampling, covariance, kernel and prediction surfaces |
+| 4 | Regression diagnostics, binary/multiclass/ordinal probabilities and calibration |
+| 5 | Acquisition, candidates, evaluation grids and q-batch semantics |
+| 6 | Optimization history, regret, Pareto, hypervolume and benchmark adapters |
+| 7 | Mixed/high-dimensional slices, constraints, feasibility and trust regions |
+| 8 | Active learning and Bayesian experimental design |
+| 9 | Fidelity, costs, safety, preferences, transfer and decoupled evaluation |
+| 10 | Forecasts, temporal decomposition and dynamic BO |
+| 11 | Physics-informed, causal and assimilation result plots |
+| 12 | Public API review, notebook migration, documentation and integration tests |
+
+Each phase should normally be one coherent PR. Add tests for numerical data
+against direct native computation, shape validation, both backends where
+supported, absent optional dependencies, headless rendering, no implicit
+show/fit, caller-owned figures and unchanged legacy APIs. Include CPU float32
+and float64, optional CUDA, explicit batch/output selection, and representative
+mixed categories. Test trace/artist data rather than relying on brittle
+pixel snapshots. Document unsupported capabilities honestly. Use the existing
+notebook authoring standard; migrate examples incrementally, without wholesale
+rewrites. Do not add per-function CI workflows.
+
+Phase 1 is documentation-only: no runtime changes and no claim of runtime
+validation. Phase 2 must inspect remaining relevant implementations and
+existing test conventions before extracting common code.
+
+## Report-ready styling and reusable prepared data
+
+All plotting functions must work with sensible defaults and permit local user
+customization. Support common figure/axis options (size, title, labels, limits,
+scale, ticks, legend, grid, fonts) and semantic per-series styling (color,
+linewidth, linestyle, marker, size, alpha, colormap and colorbar). Expose
+backend-specific keyword mappings for artists/traces/layout rather than
+replicating every backend option. Validate conflicts and never silently discard
+unsupported settings. Return native Axes/Figure objects for unrestricted edits
+and native PNG/SVG/PDF export where the backend supports them.
+
+Allow reusable style settings across plots; prefer native Matplotlib rc_context
+and Plotly templates with a lightweight shared style mapping only if justified.
+Explicit per-call options override reusable styles, which override defaults;
+respect caller-owned axes and avoid persistent global style changes. Do not
+force a font family or require proprietary fonts. Separate statistical options
+(e.g. interval probability, output selection) from visual style.
+
+Provide public preparation/rendering entry points for supported plot families
+so a user can retain computed data and redraw with another style/backend
+without repeating posterior evaluation, acquisition evaluation or sampling.
+Document export of prepared numerical data in a portable form, including
+metadata for uncertainty, units, and selected dimensions. Do not require
+pandas or a new universal plotting DSL for this purpose.
+
+Phase 2 acceptance includes default rendering, customized artists/traces,
+caller-supplied axes/figures, reusable styling without global-state leakage,
+style precedence and native post-editing. Later phases must retain these
+contracts and provide at least one report-oriented example.
