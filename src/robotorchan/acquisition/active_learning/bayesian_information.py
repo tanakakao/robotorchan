@@ -161,16 +161,15 @@ class qVariationalBayesianInformationGain(AcquisitionFunction):
             raise ValueError("Expected one base sample per outer draw.")
         if prior.batch_shape or prior.event_shape != (outer_samples.shape[-1],):
             raise ValueError("Prior must have no batch and event shape (p,).")
-        if estimator != "variational":
-            if (
-                proposal_sample_function is None
-                or paired_log_likelihood is None
-                or proposal_base_samples is None
-                or proposal_base_samples.ndim < 2
-                or proposal_base_samples.shape[0] < 1
-                or proposal_base_samples.shape[1] != outer_samples.shape[0]
-            ):
-                raise ValueError("VNMC/ACE require paired likelihood and proposal base draws.")
+        if estimator != "variational" and (
+            proposal_sample_function is None
+            or paired_log_likelihood is None
+            or proposal_base_samples is None
+            or proposal_base_samples.ndim < 2
+            or proposal_base_samples.shape[0] < 1
+            or proposal_base_samples.shape[1] != outer_samples.shape[0]
+        ):
+            raise ValueError("VNMC/ACE require paired likelihood and proposal base draws.")
         for value in (outer_samples, base_samples, proposal_base_samples):
             if value is not None and (
                 not value.numel()
