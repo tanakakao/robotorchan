@@ -342,3 +342,49 @@ No implicit candidate optimization or fitting is performed.
 
 Phase 5 covers continuous numeric grids. Mixed categorical grids,
 constraint overlays and trust regions remain in Phase 7.
+
+
+## Phase 6: optimization history and multiobjective diagnostics
+
+History accepts scalar objective values in evaluation order and an explicit
+optimization direction. Study adaptation reads public trial snapshots only,
+retains trial numbers, and excludes non-completed or missing scalar values.
+Study direction is explicit because the current Study API has no public
+direction accessor. Timed and decoupled histories require explicit aligned
+data rather than guessing evaluation or arrival order.
+
+```python
+from robotorchan.visualization import (
+    plot_anytime,
+    plot_benchmark,
+    plot_hypervolume,
+    plot_optimization_history,
+    plot_pareto_front,
+    plot_regret,
+)
+
+ax = plot_optimization_history(study=study, direction="maximize")
+ax = plot_optimization_history(values, direction="minimize", feasible=feasible)
+ax = plot_regret(truth_values, optimum=known_optimum, direction="minimize")
+ax = plot_pareto_front(Y, directions=("maximize", "minimize"))
+ax = plot_hypervolume(Y, directions=("maximize", "minimize"), reference_point=reference)
+fig = plot_benchmark(benchmark_plot, backend="plotly")
+ax = plot_anytime(comparison_report)
+```
+
+Best-so-far and simple regret omit the undefined prefix before any feasible
+observation. Regret requires a supplied known optimum and truth values;
+no optimum or infeasible penalty is estimated. Cumulative regret requires
+all observations feasible. Pareto dominance uses all objectives even when
+the displayed coordinates are a two-dimensional projection. Original
+objective coordinates are retained; orientation is internal. Hypervolume
+uses BoTorch's exact dominated hypervolume with a fixed supplied reference
+in original objective units and includes zero before any contributing point.
+Exact prefix evaluation may be expensive for large datasets or many objectives.
+
+Existing comparative benchmark specifications and anytime report statistics
+are adapted without changing legacy return types. Nonfinite comparative
+scores raise by default; an explicit omit policy splits finite segments
+without fabricating missing values or bridging gaps. Existing benchmark
+statistics and their provenance are not recomputed. All functions support
+prepared data and the common native rendering options.
