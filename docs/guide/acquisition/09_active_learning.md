@@ -509,3 +509,32 @@ candidate, score = optimize_acqf(
 連続変数の単純なサンプリングでは等式を満たす確率は一般にゼロです。
 混合変数のカテゴリ番号は線形制約に直接使わず、
 意味のあるカテゴリ別費用や可否を非線形コールバックで表現します。
+
+## 逐次更新・二段階先読み・ロバスト設計
+
+update_hypothesis_log_weights(log_weights, distribution, observed) は
+一般尤度の有限粒子事後を対数空間で更新します。
+distribution.batch_shape=(h,) と observed.shape=distribution.event_shape を指定し、
+返された対数重みを exp() で通常の粒子重みに変換して次の獲得関数を構築します。
+粒子の再生成は行いません。ゼロ確率粒子はゼロのままです。
+観測履歴を条件とした尤度を使ってください。
+
+qTwoStageExpectedValueOfSampleInformation は一段階 EVSI と同じ引数に加えて
+followup_designs=(k, q2, d)、followup_base_samples=(s2, h, ...) を指定します。
+各第一段階仮想観測に対して、第二段階候補を比較します。
+followup_costs=(k,) は終端効用と同じ単位の費用です。
+allow_stop=True なら追加測定の価値が低い場合は停止も選べます。
+第一段階費用は外部で扱います。
+粒子条件付きの段階間独立性を仮定し、Pending は未対応です。
+固定の第二段階候補と終端行動に対する二段階問題であり、
+任意長の方策学習や連続的な第二段階最適化は行いません。
+粒子数・観測標本数・第二段階候補数を増やすとメモリ使用量も増加します。
+
+RobustExperimentalDesign([acq1, acq2, ...], risk=...) は
+各シナリオの既存獲得関数を同じ候補に適用し、最終軸を集約します。
+省略時は最悪ケース、risk には既存の robotorchan.objectives.risk の集約器を渡せます。
+すべての効用を同じ線形尺度で定義し、各シナリオの物理的実行可能性は別途保証します。
+scenario_utilities(X) で集約前の各スコアも確認できます。
+既存 optimize_acqf を使用できます。
+[Notebook 35](../../../examples/notebooks/35_regression_active_learning.ipynb) で
+有限仮説更新・追加測定費用を伴う先読み・事前重みの異なる設計を比較します。
