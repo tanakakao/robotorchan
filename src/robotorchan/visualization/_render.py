@@ -50,9 +50,7 @@ def render_plot(
     settings = replace(style or PlotStyle(), **style_overrides)
     if not 0 <= settings.interval_alpha <= 1:
         raise ValueError("interval_alpha must lie between zero and one.")
-    if any(scale not in (None, "linear", "log") for scale in (
-        settings.xscale, settings.yscale
-    )):
+    if any(scale not in (None, "linear", "log") for scale in (settings.xscale, settings.yscale)):
         raise ValueError("Only linear and log scales are supported.")
     names = {item.name for item in data.series}
     series_kwargs = series_kwargs or {}
