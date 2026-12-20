@@ -10,6 +10,12 @@ from robotorchan.visualization._acquisition import (
     prepare_acquisition_surface_data,
     prepare_candidate_data,
 )
+from robotorchan.visualization._benchmark import (
+    plot_anytime,
+    plot_benchmark,
+    prepare_anytime_data,
+    prepare_benchmark_data,
+)
 from robotorchan.visualization._classification import (
     plot_class_probability,
     plot_classification_uncertainty,
@@ -47,6 +53,19 @@ from robotorchan.visualization._gp import (
     prepare_posterior_samples_data,
     prepare_prediction_surface_data,
 )
+from robotorchan.visualization._history import (
+    plot_optimization_history,
+    plot_regret,
+    prepare_optimization_history_data,
+    prepare_regret_data,
+    prepare_study_history_data,
+)
+from robotorchan.visualization._multiobjective import (
+    plot_hypervolume,
+    plot_pareto_front,
+    prepare_hypervolume_data,
+    prepare_pareto_front_data,
+)
 from robotorchan.visualization._render import PlotStyle, render_plot
 
 __all__ = [
@@ -57,6 +76,8 @@ __all__ = [
     "plot_acquisition",
     "plot_acquisition_batches",
     "plot_acquisition_surface",
+    "plot_anytime",
+    "plot_benchmark",
     "plot_calibration",
     "plot_candidates",
     "plot_class_probability",
@@ -64,18 +85,24 @@ __all__ = [
     "plot_confusion_matrix",
     "plot_covariance",
     "plot_decision_boundary",
+    "plot_hypervolume",
     "plot_kernel",
+    "plot_optimization_history",
     "plot_ordinal_probability",
+    "plot_pareto_front",
     "plot_posterior",
     "plot_posterior_samples",
     "plot_predicted_vs_actual",
     "plot_prediction_surface",
+    "plot_regret",
     "plot_reliability_diagram",
     "plot_residuals",
     "plot_uncertainty",
     "prepare_acquisition_batches_data",
     "prepare_acquisition_data",
     "prepare_acquisition_surface_data",
+    "prepare_anytime_data",
+    "prepare_benchmark_data",
     "prepare_calibration_data",
     "prepare_candidate_data",
     "prepare_class_probability_data",
@@ -83,14 +110,19 @@ __all__ = [
     "prepare_confusion_matrix_data",
     "prepare_covariance_data",
     "prepare_decision_boundary_data",
+    "prepare_hypervolume_data",
     "prepare_kernel_data",
+    "prepare_optimization_history_data",
+    "prepare_pareto_front_data",
     "prepare_posterior_data",
     "prepare_posterior_samples_data",
     "prepare_predicted_vs_actual_data",
     "prepare_prediction_surface_data",
     "prepare_regression_predictions",
+    "prepare_regret_data",
     "prepare_reliability_data",
     "prepare_residuals_data",
+    "prepare_study_history_data",
     "render_field",
     "render_plot",
 ]

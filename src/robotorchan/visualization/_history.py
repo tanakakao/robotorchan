@@ -1,0 +1,186 @@
+"""Optimization histories using explicit objective direction and evaluation order."""
+
+from __future__ import annotations
+
+from itertools import pairwise
+from math import isfinite
+
+import torch
+from torch import Tensor
+
+from robotorchan.study.trial import TrialState
+from robotorchan.visualization._data import PlotData, PlotSeries
+from robotorchan.visualization._gp import _vector
+from robotorchan.visualization._render import render_plot
+
+
+def _direction(direction):
+    if direction not in ("maximize", "minimize"):
+        raise ValueError("direction must be maximize or minimize.")
+    return 1 if direction == "maximize" else -1
+
+
+def _axis(n, evaluations):
+    if evaluations is None:
+        return tuple(float(i) for i in range(1, n + 1))
+    axis = tuple(float(v) for v in evaluations)
+    if len(axis) != n or not all(isfinite(v) for v in axis):
+        raise ValueError("Evaluation coordinates must be finite and aligned.")
+    if any(a >= b for a, b in pairwise(axis)):
+        raise ValueError("Evaluation coordinates must increase strictly.")
+    return axis
+
+
+def _values(values):
+    values = torch.as_tensor(values)
+    if values.ndim != 1 or not values.numel() or not torch.isfinite(values).all():
+        raise ValueError("Expected nonempty finite scalar objective values.")
+    return values.to(torch.float64) if not values.is_floating_point() else values
+
+
+def _feasible(values, feasible):
+    if feasible is None:
+        return torch.ones(len(values), device=values.device, dtype=torch.bool)
+    feasible = torch.as_tensor(feasible, device=values.device)
+    if feasible.shape != (len(values),) or feasible.dtype != torch.bool:
+        raise ValueError("feasible must be an aligned boolean vector.")
+    return feasible
+
+
+def prepare_optimization_history_data(
+    values: Tensor,
+    *,
+    direction,
+    evaluations=None,
+    feasible=None,
+):
+    """Plot observed values and running best feasible objective.
+
+    Before the first feasible evaluation the running best is undefined and
+    omitted. Evaluation order is the supplied order, not arrival time.
+    """
+    values = _values(values)
+    sign = _direction(direction)
+    axis = _axis(len(values), evaluations)
+    mask = _feasible(values, feasible)
+    series = []
+    for name, selected in (("Observed", mask), ("Infeasible", ~mask)):
+        if selected.any():
+            indices = selected.nonzero(as_tuple=True)[0].tolist()
+            series.append(
+                PlotSeries(
+                    name,
+                    tuple(axis[i] for i in indices),
+                    _vector(values[selected]),
+                    kind="scatter",
+                )
+            )
+    if mask.any():
+        start = int(mask.nonzero()[0, 0])
+        best = (sign * values).masked_fill(~mask, -torch.inf).cummax(0).values
+        series.append(PlotSeries("Best feasible", axis[start:], _vector(sign * best[start:])))
+    return PlotData(tuple(series), f"Optimization history ({direction})", "Evaluation", "Objective")
+
+
+def prepare_study_history_data(study, *, direction):
+    """Use public completed scalar trial snapshots, retaining trial numbers."""
+    if getattr(study, "output_names", ()):
+        raise ValueError("Decoupled Study requires explicit aligned objective values.")
+    trials = sorted(study.trials, key=lambda trial: trial.number)
+    completed = [
+        trial
+        for trial in trials
+        if trial.state == TrialState.COMPLETE and trial.value is not None and isfinite(trial.value)
+    ]
+    if not completed:
+        raise ValueError("No completed scalar trials are available.")
+    if any(trial.evaluation_time is not None for trial in completed):
+        raise ValueError("Timed trials require an explicit evaluation or availability ordering.")
+    values = torch.tensor([trial.value for trial in completed], dtype=torch.double)
+    data = prepare_optimization_history_data(
+        values,
+        direction=direction,
+        evaluations=[trial.number for trial in completed],
+    )
+    return PlotData(data.series, data.title, "Trial number", data.ylabel)
+
+
+def plot_optimization_history(
+    values=None,
+    *,
+    study=None,
+    direction=None,
+    evaluations=None,
+    feasible=None,
+    data=None,
+    **kwargs,
+):
+    """Render raw values, public Study history or previously prepared data."""
+    if data is None:
+        if study is not None:
+            if any(v is not None for v in (values, evaluations, feasible)):
+                raise ValueError("Study cannot be combined with raw observations.")
+            data = prepare_study_history_data(study, direction=direction)
+        else:
+            if values is None:
+                raise ValueError("Provide values, study or prepared data.")
+            data = prepare_optimization_history_data(
+                values, direction=direction, evaluations=evaluations, feasible=feasible
+            )
+    elif any(v is not None for v in (values, study, direction, evaluations, feasible)):
+        raise ValueError("Prepared data cannot be combined with history inputs.")
+    return render_plot(data, **kwargs)
+
+
+def prepare_regret_data(
+    values: Tensor,
+    *,
+    optimum: float,
+    direction,
+    evaluations=None,
+    feasible=None,
+    kind="simple",
+):
+    """Compute simple or cumulative regret against an explicitly known optimum.
+
+    Simple regret omits the undefined pre-feasibility prefix. Cumulative
+    regret requires every evaluation to be feasible; no penalty is invented.
+    """
+    values = _values(values)
+    sign = _direction(direction)
+    axis = _axis(len(values), evaluations)
+    mask = _feasible(values, feasible)
+    if not isfinite(optimum):
+        raise ValueError("A finite known optimum is required.")
+    gap = sign * (optimum - values)
+    if (gap[mask] < 0).any():
+        raise ValueError("A feasible observation exceeds the supplied optimum.")
+    if kind == "simple":
+        if not mask.any():
+            raise ValueError("Simple regret is undefined without a feasible observation.")
+        start = int(mask.nonzero()[0, 0])
+        regret = gap.masked_fill(~mask, torch.inf).cummin(0).values[start:]
+        axis = axis[start:]
+    elif kind == "cumulative":
+        if not mask.all():
+            raise ValueError("Cumulative regret requires feasible values at every evaluation.")
+        regret = gap.cumsum(0)
+    else:
+        raise ValueError("kind must be simple or cumulative.")
+    label = f"{kind.capitalize()} regret"
+    return PlotData((PlotSeries(label, axis, _vector(regret)),), label, "Evaluation", label)
+
+
+def plot_regret(values=None, *, data=None, **kwargs):
+    """Render regret for truth values and a known optimum, or prepared data."""
+    preparation = {}
+    for key in ("optimum", "direction", "evaluations", "feasible", "kind"):
+        if key in kwargs:
+            preparation[key] = kwargs.pop(key)
+    if data is None:
+        if values is None:
+            raise ValueError("Provide values or prepared data.")
+        data = prepare_regret_data(values, **preparation)
+    elif values is not None or preparation:
+        raise ValueError("Prepared data cannot be combined with regret inputs.")
+    return render_plot(data, **kwargs)
