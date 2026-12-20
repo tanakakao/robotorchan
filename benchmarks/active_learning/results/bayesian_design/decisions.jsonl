@@ -1,0 +1,10 @@
+{"scenario":0,"method":"goal_oriented","first_design":0,"terminal_accuracy":1,"followup_cost":0.1,"net_utility":0.9}
+{"scenario":0,"method":"greedy_evsi","first_design":0,"terminal_accuracy":1,"followup_cost":0.1,"net_utility":0.9}
+{"scenario":0,"method":"two_stage","first_design":0,"terminal_accuracy":1,"followup_cost":0.1,"net_utility":0.9}
+{"scenario":0,"method":"robust_two_stage","first_design":0,"terminal_accuracy":1,"followup_cost":0.1,"net_utility":0.9}
+{"scenario":0,"method":"uniform_random_first","first_design":null,"terminal_accuracy":0.8333333333333334,"followup_cost":0.08333333333333333,"net_utility":0.75}
+{"scenario":1,"method":"goal_oriented","first_design":0,"terminal_accuracy":1,"followup_cost":0.10000000000000002,"net_utility":0.9}
+{"scenario":1,"method":"greedy_evsi","first_design":0,"terminal_accuracy":1,"followup_cost":0.10000000000000002,"net_utility":0.9}
+{"scenario":1,"method":"two_stage","first_design":0,"terminal_accuracy":1,"followup_cost":0.10000000000000002,"net_utility":0.9}
+{"scenario":1,"method":"robust_two_stage","first_design":0,"terminal_accuracy":1,"followup_cost":0.10000000000000002,"net_utility":0.9}
+{"scenario":1,"method":"uniform_random_first","first_design":null,"terminal_accuracy":0.8333333333333334,"followup_cost":0.08333333333333336,"net_utility":0.75}
