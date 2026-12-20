@@ -62,7 +62,9 @@ def test_uncertainty_reduction_and_reference_average():
     assert data.series[-1].y == (1.0, 2.0)
     increase = prepare_uncertainty_reduction_data(after, before, X)
     assert increase.series[-1].y == (-1.0, -2.0)
-    history = prepare_integrated_uncertainty_data((before, after), X, weights=torch.tensor([1.0, 3.0]))
+    history = prepare_integrated_uncertainty_data(
+        (before, after), X, weights=torch.tensor([1.0, 3.0])
+    )
     assert history.series[0].y == (3.5, 1.75)
 
 
