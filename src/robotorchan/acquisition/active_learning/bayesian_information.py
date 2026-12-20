@@ -314,7 +314,6 @@ class _FinitePosteriorDesign(AcquisitionFunction):
             yield logp
 
 
-
 class qGoalOrientedInformationGain(_FinitePosteriorDesign):
     """Finite-posterior design for nonlinear targets and model discrimination.
 

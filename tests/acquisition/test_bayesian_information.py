@@ -9,6 +9,7 @@ from torch.distributions import Bernoulli, Independent, Normal, Poisson
 from robotorchan.acquisition import (
     create_acquisition,
     qBayesianInformationGain,
+    qExpectedValueOfSampleInformation,
     qGoalOrientedInformationGain,
     qVariationalBayesianInformationGain,
 )
@@ -264,4 +265,83 @@ def test_goal_oriented_validation():
     with pytest.raises(ValueError, match="weights"):
         qGoalOrientedInformationGain(
             _normal, _normal_sample, theta, base, groups=torch.arange(2), weights=torch.zeros(2)
+        )
+
+
+@pytest.mark.parametrize("use_losses", [False, True])
+def test_decision_design_evsi_evpi_and_asymmetric_loss(use_losses):
+    theta = torch.tensor([[-1.0], [1.0]], dtype=torch.double)
+    base = ((torch.arange(100, dtype=theta.dtype) + 0.5) / 100).reshape(-1, 1, 1)
+    base = base.expand(-1, 2, 1)
+    # Correct classification has zero loss; false negatives cost twice as much.
+    losses = theta.new_tensor([[0.0, 1.0], [2.0, 0.0]])
+    kwargs = {"losses": losses} if use_losses else {"utilities": -losses}
+    acq = create_acquisition(
+        "qExpectedValueOfSampleInformation",
+        _bernoulli,
+        _bernoulli_sample,
+        theta,
+        base,
+        **kwargs,
+    )
+    x = theta.new_tensor([[[0.0]], [[math.log(4)]]])
+    torch.testing.assert_close(acq(x), x.new_tensor([0.0, 0.2]))
+    torch.testing.assert_close(acq.prior_expected_utilities(), x.new_tensor([-1.0, -0.5]))
+    assert acq.prior_optimal_action().item() == 1
+    torch.testing.assert_close(acq.expected_value_of_perfect_information(), x.new_tensor(0.5))
+    assert (acq(x) <= acq.expected_value_of_perfect_information()).all()
+
+
+def test_decision_design_fixed_dominant_action_and_zero_weight():
+    theta = torch.tensor([[-1.0], [1.0], [9.0]], dtype=torch.double)
+    rng = torch.Generator().manual_seed(21)
+    base = torch.randn(8, 3, 2, dtype=theta.dtype, generator=rng)
+    utilities = theta.new_tensor([[1.0, 0.0], [1.0, -1.0], [-1.0, 100.0]])
+    acq = qExpectedValueOfSampleInformation(
+        _normal,
+        _normal_sample,
+        theta,
+        base,
+        utilities=utilities,
+        weights=theta.new_tensor([1.0, 3.0, 0.0]),
+    )
+    x = theta.new_tensor([[[0.1]], [[0.8]]])
+    torch.testing.assert_close(acq(x), x.new_zeros(2))
+    torch.testing.assert_close(acq.expected_value_of_perfect_information(), x.new_tensor(0.0))
+
+
+def test_decision_design_gradient_pending_and_optimization():
+    theta = torch.tensor([[-1.0], [1.0]], dtype=torch.double)
+    rng = torch.Generator().manual_seed(19)
+    base = torch.randn(12, 2, 2, dtype=theta.dtype, generator=rng)
+    acq = qExpectedValueOfSampleInformation(
+        _normal,
+        _normal_sample,
+        theta,
+        base,
+        utilities=theta.new_tensor([[1.0, 0.0], [0.0, 1.0]]),
+    )
+    x = theta.new_tensor([[[0.1]], [[0.9]]]).requires_grad_()
+    score = acq(x)
+    assert torch.isfinite(torch.autograd.grad(score.sum(), x)[0]).all()
+    acq.set_X_pending(x.new_tensor([[0.5]]))
+    pending_score = acq(x)
+    acq.set_X_pending(None)
+    joint = torch.cat((x, x.new_full(x.shape, 0.5)), dim=-2)
+    torch.testing.assert_close(pending_score, acq(joint))
+    candidate, value = optimize_acqf(
+        acq, x.new_tensor([[0.0], [1.0]]), q=1, optimizer="sobol", raw_samples=8, seed=3
+    )
+    assert candidate.shape == (1, 1)
+    assert torch.isfinite(value).all()
+
+
+def test_decision_design_validation():
+    theta = torch.ones(2, 1)
+    base = torch.zeros(3, 2, 1)
+    with pytest.raises(ValueError, match="exactly one"):
+        qExpectedValueOfSampleInformation(_normal, _normal_sample, theta, base)
+    with pytest.raises(ValueError, match="decision table"):
+        qExpectedValueOfSampleInformation(
+            _normal, _normal_sample, theta, base, losses=torch.ones(3, 2)
         )
