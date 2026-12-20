@@ -88,9 +88,7 @@ def test_decision_regions():
     bounds = torch.tensor([[0.0, 0.0], [1.0, 1.0]])
     data = prepare_decision_boundary_data(_Classifier(), bounds, resolution=3)
     assert data.z == ((0.0, 0.0, 2.0),) * 3
-    field = prepare_decision_boundary_data(
-        _Classifier(), bounds, resolution=3, class_index=2
-    )
+    field = prepare_decision_boundary_data(_Classifier(), bounds, resolution=3, class_index=2)
     assert field.z[0] == (0.0, 0.375, 0.75)
 
 
