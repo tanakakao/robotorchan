@@ -230,7 +230,9 @@ def plot_acquisition_surface(acq_func=None, bounds=None, *, data=None, **kwargs)
     return render_field(data, **kwargs)
 
 
-def prepare_candidate_data(candidates: Tensor, *, observations=None, pending=None, dimensions=(0, 1)):
+def prepare_candidate_data(
+    candidates: Tensor, *, observations=None, pending=None, dimensions=(0, 1)
+):
     """Project candidate, observation and pending input coordinates onto two axes.
 
     Unlike an acquisition slice, this is explicitly a projection; omitted
