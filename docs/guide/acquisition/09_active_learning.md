@@ -330,9 +330,7 @@ def noise(x):
 
 
 target = sensitivity(torch.linspace(0, 1, 21, dtype=prior.dtype).unsqueeze(-1))
-acq = qGaussianOptimalDesign(
-    prior, sensitivity, noise, criterion="i", target_sensitivities=target
-)
+acq = qGaussianOptimalDesign(prior, sensitivity, noise, criterion="i", target_sensitivities=target)
 candidate, score = optimize_acqf(
     acq, prior.new_tensor([[0.0], [1.0]]), q=2, num_restarts=2, raw_samples=16
 )
