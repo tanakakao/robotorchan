@@ -63,6 +63,12 @@ ngboost = [
 cmaes = [
   "cmaes>=0.12,<0.14",
 ]
+visualization = [
+  "matplotlib>=3.8",
+]
+visualization-plotly = [
+  "plotly>=5.24",
+]
 examples = [
   "jupyterlab>=4.0",
   "matplotlib>=3.8",
