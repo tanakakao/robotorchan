@@ -15,8 +15,13 @@ def test_public_plot_catalog_covers_exports():
     for name in names:
         assert callable(getattr(viz, name))
         assert f"`{name}`" in text
-        if name not in ("plot_candidates", "plot_ordinal_probability", "plot_reliability_diagram", "plot_uncertainty"):
-            assert hasattr(viz, f"prepare_{name[5:]}_data")
+        preparation_name = {
+            "plot_candidates": "prepare_candidate_data",
+            "plot_ordinal_probability": "prepare_class_probability_data",
+            "plot_reliability_diagram": "prepare_reliability_data",
+            "plot_uncertainty": "prepare_prediction_surface_data",
+        }.get(name, f"prepare_{name[5:]}_data")
+        assert callable(getattr(viz, preparation_name))
 
 
 def _prepared():
