@@ -1,13 +1,15 @@
 """General likelihood Bayesian experimental design with fixed Monte Carlo draws."""
 
 import math
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 
 import torch
 from botorch.acquisition.acquisition import AcquisitionFunction
 from botorch.utils.transforms import concatenate_pending_points
 from torch import Tensor
 from torch.distributions import Distribution
+
+from robotorchan.objectives.risk import RiskMeasure, WorstCase
 
 
 class qBayesianInformationGain(AcquisitionFunction):
@@ -287,7 +289,9 @@ class _FinitePosteriorDesign(AcquisitionFunction):
         self.set_X_pending(X_pending)
         self.register_buffer("_active_particles", active)
 
-    def _joint_log_likelihoods(self, X: Tensor) -> Iterator[Tensor]:
+    def _joint_log_likelihoods(
+        self, X: Tensor, base_samples: Tensor | None = None
+    ) -> Iterator[Tensor]:
         """Yield likelihood matrices with generating and evaluated particle axes."""
         particles = self.particles.to(X)
         h = particles.shape[0]
@@ -295,7 +299,8 @@ class _FinitePosteriorDesign(AcquisitionFunction):
         dist = self.distribution_function(X, particles)
         if dist.batch_shape != (*batch, h):
             raise ValueError("Distribution must have design and particle batch axes.")
-        for base in self.base_samples.to(X):
+        samples = self.base_samples if base_samples is None else base_samples
+        for base in samples.to(X):
             y = self.sample_function(dist, base)
             if y.shape != (*dist.batch_shape, *dist.event_shape):
                 raise ValueError("Sampler must return one joint observation per particle.")
@@ -560,3 +565,197 @@ class ExperimentalDesignCost(AcquisitionFunction):
         if self.mode == "net":
             return utility - self.cost_weight * cost
         return utility / cost
+
+
+def update_hypothesis_log_weights(
+    log_weights: Tensor, distribution: Distribution, observed: Tensor
+) -> Tensor:
+    """Update a finite posterior using a normalized joint observation likelihood.
+
+    The distribution batch shape is (h,), and observed has its event shape.
+    Use a likelihood conditional on all earlier observations. Zero prior
+    probabilities remain zero; impossible observations raise an error.
+    """
+    if (
+        log_weights.ndim != 1
+        or not log_weights.numel()
+        or not log_weights.is_floating_point()
+        or torch.isnan(log_weights).any()
+        or torch.isposinf(log_weights).any()
+        or not torch.isfinite(log_weights).any()
+        or distribution.batch_shape != log_weights.shape
+        or observed.shape != distribution.event_shape
+        or not torch.isfinite(observed).all()
+    ):
+        raise ValueError("Invalid prior weights or joint observation shape.")
+    likelihood = distribution.log_prob(observed)
+    if (
+        likelihood.shape != log_weights.shape
+        or likelihood.device != log_weights.device
+        or likelihood.dtype != log_weights.dtype
+        or torch.isnan(likelihood).any()
+        or torch.isposinf(likelihood).any()
+    ):
+        raise ValueError("Invalid particle log likelihood.")
+    active = log_weights.isfinite()
+    possible = active & likelihood.isfinite()
+    if not possible.any():
+        raise ValueError("Observation has no finite predictive likelihood.")
+    prior = log_weights - log_weights[active].amax()
+    likelihood = likelihood.masked_fill(~active, -torch.inf)
+    likelihood = likelihood - likelihood[possible].amax()
+    updated = prior + likelihood
+    if not torch.isfinite(updated).any():
+        raise ValueError("Observation has no finite predictive likelihood.")
+    return torch.log_softmax(updated, dim=-1)
+
+
+class qTwoStageExpectedValueOfSampleInformation(qExpectedValueOfSampleInformation):
+    """Two-stage adaptive decision design for conditionally independent experiments.
+
+    First-stage X may be a joint batch. After each simulated first observation,
+    select the best second-stage batch from followup_designs (k, q2, d), or
+    stop if allow_stop=True. The second-stage utility is terminal EVSI minus
+    followup_costs (k,), in utility units. First-stage cost is external.
+
+    The second experiment is conditionally independent of the first given
+    the particle. Both stages use the same observation callback with fixed
+    stage-specific randomness (s2, h, ...). All finite particles are retained
+    in the posterior calculation; no posterior resampling is performed.
+    Finite nested MC and maximization can introduce bias. Pending is rejected
+    because pending outcomes would change the timing of adaptive decisions.
+    """
+
+    def __init__(
+        self,
+        distribution_function: Callable[[Tensor, Tensor], Distribution],
+        sample_function: Callable[[Distribution, Tensor], Tensor],
+        particles: Tensor,
+        base_samples: Tensor,
+        followup_designs: Tensor,
+        followup_base_samples: Tensor,
+        *,
+        utilities: Tensor | None = None,
+        losses: Tensor | None = None,
+        weights: Tensor | None = None,
+        followup_costs: Tensor | None = None,
+        allow_stop: bool = True,
+    ) -> None:
+        super().__init__(
+            distribution_function,
+            sample_function,
+            particles,
+            base_samples,
+            utilities=utilities,
+            losses=losses,
+            weights=weights,
+        )
+        if (
+            followup_designs.ndim != 3
+            or not followup_designs.numel()
+            or not followup_designs.is_floating_point()
+            or not torch.isfinite(followup_designs).all()
+            or followup_base_samples.ndim < 2
+            or followup_base_samples.shape[1] != particles.shape[0]
+            or not followup_base_samples.numel()
+            or not followup_base_samples.is_floating_point()
+            or not torch.isfinite(followup_base_samples).all()
+        ):
+            raise ValueError("Invalid followup designs or base samples.")
+        k = followup_designs.shape[0]
+        if followup_costs is None:
+            followup_costs = particles.new_zeros(k)
+        if (
+            followup_costs.shape != (k,)
+            or not followup_costs.is_floating_point()
+            or not torch.isfinite(followup_costs).all()
+            or (followup_costs < 0).any()
+        ):
+            raise ValueError("Expected finite nonnegative followup costs (k,).")
+        self.register_buffer("followup_designs", followup_designs.detach().clone())
+        self.register_buffer(
+            "followup_base_samples",
+            followup_base_samples.to(particles.device)[:, self._active_particles].detach().clone(),
+        )
+        self.register_buffer("followup_costs", followup_costs.detach().clone())
+        self.allow_stop = allow_stop
+
+    def set_X_pending(self, X_pending: Tensor | None = None) -> None:
+        if X_pending is not None:
+            raise ValueError("Two-stage design does not support pending observations.")
+        super().set_X_pending(None)
+
+    def forward(self, X: Tensor) -> Tensor:
+        """Evaluate expected adaptive terminal utility minus current utility."""
+        if X.shape[-1] != self.followup_designs.shape[-1]:
+            raise ValueError("First and followup design dimensions must match.")
+        log_weights = self.log_weights.to(X)
+        weights = log_weights.exp()
+        utilities = self.utilities.to(X)
+        current = (weights @ utilities).amax(dim=-1)
+        # (s2, k, generating particle, evaluated particle)
+        followup = torch.stack(
+            tuple(
+                self._joint_log_likelihoods(self.followup_designs.to(X), self.followup_base_samples)
+            )
+        )
+        scores = []
+        for first in self._joint_log_likelihoods(X):
+            posterior = torch.log_softmax(first + log_weights, dim=-1)
+            # (..., first generating particle, s2, k, second generating particle, h)
+            combined = posterior[..., None, None, None, :] + followup
+            # A zero posterior generating weight can produce impossible branches.
+            possible = torch.isfinite(combined).any(dim=-1, keepdim=True)
+            safe = torch.where(possible, combined, 0.0)
+            terminal = (torch.softmax(safe, dim=-1) @ utilities).amax(dim=-1)
+            second_value = (terminal * posterior.exp()[..., None, None, :]).sum(dim=-1)
+            second_value = second_value.mean(dim=-2) - self.followup_costs.to(X)
+            best = second_value.amax(dim=-1)
+            if self.allow_stop:
+                best = torch.maximum(best, (posterior.exp() @ utilities).amax(dim=-1))
+            scores.append(((best - current) * weights).sum(dim=-1))
+        return torch.stack(scores).mean(dim=0)
+
+
+class RobustExperimentalDesign(AcquisitionFunction):
+    """Aggregate joint design utility across explicitly supplied model scenarios.
+
+    Each acquisition represents one prior, likelihood or utility scenario
+    with a common design space and comparable linear-scale utility units.
+    By default maximize the minimum scenario utility. Existing risk measures
+    can be supplied instead. This is finite scenario robustness, not a
+    continuous distributional ambiguity-set solver or a pooled-prior EIG.
+    """
+
+    def __init__(
+        self,
+        acquisitions: Sequence[AcquisitionFunction],
+        *,
+        risk: RiskMeasure | None = None,
+    ) -> None:
+        super().__init__(model=None)
+        if not acquisitions:
+            raise ValueError("Expected at least one scenario acquisition.")
+        self.acquisitions = torch.nn.ModuleList(acquisitions)
+        self.risk = WorstCase() if risk is None else risk
+
+    def set_X_pending(self, X_pending: Tensor | None = None) -> None:
+        if X_pending is not None:
+            raise ValueError("Set pending points on each compatible scenario acquisition.")
+        super().set_X_pending(None)
+
+    def scenario_utilities(self, X: Tensor) -> Tensor:
+        """Return utilities with the final axis representing model scenarios."""
+        values = torch.stack([acquisition(X) for acquisition in self.acquisitions], dim=-1)
+        if values.shape != (*X.shape[:-2], len(self.acquisitions)):
+            raise ValueError("Expected one utility per design batch and scenario.")
+        if not torch.isfinite(values).all():
+            raise ValueError("Expected finite scenario utilities.")
+        return values
+
+    def forward(self, X: Tensor) -> Tensor:
+        """Aggregate scenario utilities with the selected risk measure."""
+        values = self.risk(self.scenario_utilities(X))
+        if values.shape != X.shape[:-2] or not torch.isfinite(values).all():
+            raise ValueError("Risk measure must return one finite utility per design batch.")
+        return values

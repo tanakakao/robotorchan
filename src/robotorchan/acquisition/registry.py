@@ -82,6 +82,29 @@ ACQUISITION_REGISTRY["ExperimentalDesignCost"] = _active_learning(
     ),
 )
 
+ACQUISITION_REGISTRY["qTwoStageExpectedValueOfSampleInformation"] = _active_learning(
+    "qTwoStageExpectedValueOfSampleInformation",
+    posterior_requirement=PosteriorRequirement.EXTERNAL_PARAMETER_POSTERIOR,
+    supports_multi_output=False,
+    max_q=None,
+    limitations=(
+        "finite terminal actions and followup designs",
+        "conditionally independent stages with fixed separate base samples",
+        "pending unsupported; nested Monte Carlo approximation",
+    ),
+)
+
+ACQUISITION_REGISTRY["RobustExperimentalDesign"] = _active_learning(
+    "RobustExperimentalDesign",
+    posterior_requirement=PosteriorRequirement.EXTERNAL_PARAMETER_POSTERIOR,
+    supports_multi_output=False,
+    max_q=None,
+    limitations=(
+        "explicit scenario acquisitions with comparable utility units",
+        "finite scenario aggregation rather than continuous ambiguity sets",
+    ),
+)
+
 ACQUISITION_REGISTRY["qBayesianInformationGain"] = _active_learning(
     "qBayesianInformationGain",
     posterior_requirement=PosteriorRequirement.EXTERNAL_PARAMETER_POSTERIOR,
