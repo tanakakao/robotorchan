@@ -706,9 +706,8 @@ class qTwoStageExpectedValueOfSampleInformation(qExpectedValueOfSampleInformatio
             posterior = torch.log_softmax(first + log_weights, dim=-1)
             # (..., first generating particle, s2, k, second generating particle, h)
             combined = posterior[..., None, None, None, :] + followup
-            evidence = torch.logsumexp(combined, dim=-1, keepdim=True)
-            possible = evidence.isfinite()
             # A zero posterior generating weight can produce impossible branches.
+            possible = torch.isfinite(combined).any(dim=-1, keepdim=True)
             safe = torch.where(possible, combined, 0.0)
             terminal = (torch.softmax(safe, dim=-1) @ utilities).amax(dim=-1)
             second_value = (terminal * posterior.exp()[..., None, None, :]).sum(dim=-1)

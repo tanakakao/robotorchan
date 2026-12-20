@@ -8,13 +8,17 @@ from torch.distributions import Bernoulli, Independent, Normal, Poisson
 
 from robotorchan.acquisition import (
     ExperimentalDesignCost,
+    RobustExperimentalDesign,
     create_acquisition,
     qBayesianInformationGain,
     qExpectedValueOfSampleInformation,
     qGaussianParameterInformationGain,
     qGoalOrientedInformationGain,
+    qTwoStageExpectedValueOfSampleInformation,
     qVariationalBayesianInformationGain,
+    update_hypothesis_log_weights,
 )
+from robotorchan.objectives.risk import Expectation
 from robotorchan.optim.dispatch import optimize_acqf
 
 
@@ -459,3 +463,120 @@ def test_experimental_design_linear_constraints_with_botorch():
     assert (candidate[:, 0] <= 0.7 + 1e-6).all()
     assert candidate[:, 0].sum() <= 1.0 + 1e-6
     assert torch.isfinite(score).all()
+
+
+def test_sequential_general_likelihood_weight_update():
+    theta = torch.tensor([[-1.0], [1.0], [4.0]], dtype=torch.double)
+    x = theta.new_tensor([[math.log(4)]])
+    prior = theta.new_tensor([0.5, 0.5, 0.0]).log()
+    posterior = update_hypothesis_log_weights(
+        prior, _bernoulli(x, theta), theta.new_ones(1)
+    )
+    torch.testing.assert_close(posterior.exp(), theta.new_tensor([0.2, 0.8, 0.0]))
+    posterior = update_hypothesis_log_weights(
+        posterior, _bernoulli(x, theta), theta.new_zeros(1)
+    )
+    torch.testing.assert_close(posterior.exp(), prior.exp())
+    with pytest.raises(ValueError, match="predictive likelihood"):
+        update_hypothesis_log_weights(
+            theta.new_tensor([0.0, -torch.inf]),
+            torch.distributions.Categorical(
+                logits=theta.new_tensor([[0.0, -torch.inf], [-torch.inf, 0.0]])
+            ),
+            torch.tensor(1),
+        )
+
+
+def test_two_stage_evsi_exact_binary_adaptive_choice():
+    # Four equally probable states; the first experiment learns the branch.
+    # The second experiment can then measure the relevant within-branch bit.
+    theta = torch.tensor(
+        [[0.0, 0.0], [0.0, 1.0], [1.0, 0.0], [1.0, 1.0]], dtype=torch.double
+    )
+
+    def likelihood(X, particles):
+        branch, bit = particles[:, :1], particles[:, 1:]
+        code = X[..., 0].unsqueeze(-2)
+        probs = torch.where(
+            code == 0,
+            branch,
+            torch.where(code == 1, (1 - branch) * bit, branch * bit),
+        )
+        # Use exact deterministic observations and exact log probabilities.
+        # Categorical avoids Bernoulli's infinity arithmetic at exact endpoints.
+        logits = torch.stack(((1 - probs).log(), probs.log()), dim=-1)
+        return Independent(torch.distributions.Categorical(logits=logits), 1)
+
+    def sample(dist, base):
+        return (base < dist.base_dist.probs[..., 1]).long()
+
+    # Each terminal action guesses the entire state.
+    base = theta.new_full((1, 4, 1), 0.5)
+    followup = theta.new_tensor([[[1.0]], [[2.0]]])
+    acq = create_acquisition(
+        "qTwoStageExpectedValueOfSampleInformation",
+        likelihood,
+        sample,
+        theta,
+        base,
+        followup,
+        base,
+        utilities=torch.eye(4, dtype=theta.dtype),
+        followup_costs=theta.new_tensor([0.1, 0.1]),
+    )
+    x = theta.new_tensor([[[0.0]], [[1.0]]])
+    result = acq(x)
+    torch.testing.assert_close(result[0], theta.new_tensor(0.65))
+    assert result[0] > result[1]
+    with pytest.raises(ValueError, match="pending"):
+        acq.set_X_pending(x[0])
+
+
+def test_two_stage_expensive_followup_equals_one_stage():
+    theta = torch.tensor([[-1.0], [1.0]], dtype=torch.double)
+    generator = torch.Generator().manual_seed(27)
+    base = torch.randn(8, 2, 1, generator=generator, dtype=theta.dtype)
+    second = torch.randn(5, 2, 1, generator=generator, dtype=theta.dtype)
+    utilities = torch.eye(2, dtype=theta.dtype)
+    first = qExpectedValueOfSampleInformation(
+        _normal, _normal_sample, theta, base, utilities=utilities
+    )
+    two_stage = qTwoStageExpectedValueOfSampleInformation(
+        _normal,
+        _normal_sample,
+        theta,
+        base,
+        theta.new_tensor([[[0.5]], [[1.0]]]),
+        second,
+        utilities=utilities,
+        followup_costs=theta.new_full((2,), 2.0),
+    )
+    X = theta.new_tensor([[[0.2]], [[0.8]]]).requires_grad_()
+    torch.testing.assert_close(two_stage(X), first(X))
+    assert torch.isfinite(torch.autograd.grad(two_stage(X).sum(), X)[0]).all()
+
+
+def test_robust_experimental_design_reuses_risk_measures():
+    theta = torch.tensor([[-1.0], [1.0]], dtype=torch.double)
+    generator = torch.Generator().manual_seed(29)
+    base = torch.randn(8, 2, 1, generator=generator, dtype=theta.dtype)
+    scenarios = [
+        qExpectedValueOfSampleInformation(
+            _normal,
+            _normal_sample,
+            theta,
+            base,
+            utilities=torch.eye(2, dtype=theta.dtype),
+            weights=theta.new_tensor(weights),
+        )
+        for weights in ([0.5, 0.5], [0.1, 0.9])
+    ]
+    robust = create_acquisition("RobustExperimentalDesign", scenarios)
+    X = theta.new_tensor([[[0.1]], [[0.9]]])
+    expected = torch.stack([scenario(X) for scenario in scenarios], dim=-1)
+    torch.testing.assert_close(robust.scenario_utilities(X), expected)
+    torch.testing.assert_close(robust(X), expected.amin(dim=-1))
+    mean = RobustExperimentalDesign(scenarios, risk=Expectation())
+    torch.testing.assert_close(mean(X), expected.mean(dim=-1))
+    with pytest.raises(ValueError, match="scenario"):
+        RobustExperimentalDesign([])
