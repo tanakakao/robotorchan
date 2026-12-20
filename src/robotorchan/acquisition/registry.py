@@ -58,6 +58,18 @@ ACQUISITION_REGISTRY["qGoalOrientedInformationGain"] = _active_learning(
     ),
 )
 
+ACQUISITION_REGISTRY["qExpectedValueOfSampleInformation"] = _active_learning(
+    "qExpectedValueOfSampleInformation",
+    posterior_requirement=PosteriorRequirement.EXTERNAL_PARAMETER_POSTERIOR,
+    supports_multi_output=False,
+    max_q=None,
+    limitations=(
+        "finite posterior particles and fixed feasible terminal actions",
+        "requires a utility or loss table and joint likelihood sampler",
+        "Monte Carlo EVSI; discrete observations require derivative-free optimization",
+    ),
+)
+
 ACQUISITION_REGISTRY["qBayesianInformationGain"] = _active_learning(
     "qBayesianInformationGain",
     posterior_requirement=PosteriorRequirement.EXTERNAL_PARAMETER_POSTERIOR,

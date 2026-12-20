@@ -1,7 +1,7 @@
 """General likelihood Bayesian experimental design with fixed Monte Carlo draws."""
 
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 
 import torch
 from botorch.acquisition.acquisition import AcquisitionFunction
@@ -234,7 +234,88 @@ class qVariationalBayesianInformationGain(AcquisitionFunction):
         return (conditional - evidence).mean(dim=-1)
 
 
-class qGoalOrientedInformationGain(AcquisitionFunction):
+class _FinitePosteriorDesign(AcquisitionFunction):
+    """Shared finite-posterior observation integration for Bayesian design."""
+
+    def __init__(
+        self,
+        distribution_function: Callable[[Tensor, Tensor], Distribution],
+        sample_function: Callable[[Distribution, Tensor], Tensor],
+        particles: Tensor,
+        base_samples: Tensor,
+        *,
+        weights: Tensor | None,
+        X_pending: Tensor | None,
+    ) -> None:
+        super().__init__(model=None)
+        if (
+            particles.ndim != 2
+            or not particles.numel()
+            or not particles.is_floating_point()
+            or not torch.isfinite(particles).all()
+        ):
+            raise ValueError("Expected finite floating-point particles (h, p).")
+        h = particles.shape[0]
+        if (
+            base_samples.ndim < 2
+            or base_samples.shape[1] != h
+            or not base_samples.numel()
+            or not base_samples.is_floating_point()
+            or not torch.isfinite(base_samples).all()
+        ):
+            raise ValueError("Expected finite base samples (s, h, ...).")
+        if weights is None:
+            weights = particles.new_ones(h)
+        if (
+            weights.shape != (h,)
+            or not weights.is_floating_point()
+            or not torch.isfinite(weights).all()
+            or (weights < 0).any()
+            or not (weights > 0).any()
+        ):
+            raise ValueError("Expected finite nonnegative weights with positive total mass.")
+        active = weights.to(device=particles.device) > 0
+        weights = weights.to(device=particles.device)[active]
+        log_weights = torch.log_softmax(weights.log(), dim=0)
+        self.distribution_function = distribution_function
+        self.sample_function = sample_function
+        self.register_buffer("particles", particles[active].detach().clone())
+        self.register_buffer(
+            "base_samples", base_samples.to(particles.device)[:, active].detach().clone()
+        )
+        self.register_buffer("log_weights", log_weights.detach().clone())
+        self.set_X_pending(X_pending)
+        self.register_buffer("_active_particles", active)
+
+    def _joint_log_likelihoods(self, X: Tensor) -> Iterator[Tensor]:
+        """Yield likelihood matrices with generating and evaluated particle axes."""
+        particles = self.particles.to(X)
+        h = particles.shape[0]
+        batch = X.shape[:-2]
+        dist = self.distribution_function(X, particles)
+        if dist.batch_shape != (*batch, h):
+            raise ValueError("Distribution must have design and particle batch axes.")
+        for base in self.base_samples.to(X):
+            y = self.sample_function(dist, base)
+            if y.shape != (*dist.batch_shape, *dist.event_shape):
+                raise ValueError("Sampler must return one joint observation per particle.")
+            if not torch.isfinite(y).all():
+                raise ValueError("Sampler returned nonfinite observations.")
+            crossed = y.movedim(len(batch), 0).unsqueeze(len(batch) + 1)
+            logp = dist.log_prob(crossed).movedim(0, -2)
+            if logp.shape != (*batch, h, h):
+                raise ValueError("Likelihood must reduce the observation event axes.")
+            if (
+                torch.isnan(logp).any()
+                or torch.isposinf(logp).any()
+                or not torch.isfinite(logp.diagonal(dim1=-2, dim2=-1)).all()
+            ):
+                raise ValueError("Invalid particle likelihood.")
+            yield logp
+
+
+
+class qGoalOrientedInformationGain(_FinitePosteriorDesign):
     """Finite-posterior design for nonlinear targets and model discrimination.
 
     The likelihood callback follows qBayesianInformationGain, with all active
@@ -262,35 +343,17 @@ class qGoalOrientedInformationGain(AcquisitionFunction):
         target_values: Tensor | None = None,
         X_pending: Tensor | None = None,
     ) -> None:
-        super().__init__(model=None)
-        if (
-            particles.ndim != 2
-            or not particles.numel()
-            or not particles.is_floating_point()
-            or not torch.isfinite(particles).all()
-        ):
-            raise ValueError("Expected finite floating-point particles (h, p).")
+        super().__init__(
+            distribution_function,
+            sample_function,
+            particles,
+            base_samples,
+            weights=weights,
+            X_pending=X_pending,
+        )
         h = particles.shape[0]
-        if (
-            base_samples.ndim < 2
-            or base_samples.shape[1] != h
-            or not base_samples.numel()
-            or not base_samples.is_floating_point()
-            or not torch.isfinite(base_samples).all()
-        ):
-            raise ValueError("Expected finite base samples (s, h, ...).")
         if (groups is None) == (target_values is None):
             raise ValueError("Specify exactly one of groups or target_values.")
-        if weights is None:
-            weights = particles.new_ones(h)
-        if (
-            weights.shape != (h,)
-            or not weights.is_floating_point()
-            or not torch.isfinite(weights).all()
-            or (weights < 0).any()
-            or not (weights > 0).any()
-        ):
-            raise ValueError("Expected finite nonnegative weights with positive total mass.")
         if groups is not None and (
             groups.shape != (h,) or groups.dtype != torch.long or (groups < 0).any()
         ):
@@ -303,16 +366,7 @@ class qGoalOrientedInformationGain(AcquisitionFunction):
             or not torch.isfinite(target_values).all()
         ):
             raise ValueError("Expected finite target values (h, k).")
-        active = weights.to(device=particles.device) > 0
-        weights = weights.to(device=particles.device)[active]
-        log_weights = torch.log_softmax(weights.log(), dim=0)
-        self.distribution_function = distribution_function
-        self.sample_function = sample_function
-        self.register_buffer("particles", particles[active].detach().clone())
-        self.register_buffer(
-            "base_samples", base_samples.to(particles.device)[:, active].detach().clone()
-        )
-        self.register_buffer("log_weights", log_weights.detach().clone())
+        active = self._active_particles
         self.register_buffer(
             "groups", None if groups is None else groups.to(particles.device)[active].clone()
         )
@@ -322,19 +376,13 @@ class qGoalOrientedInformationGain(AcquisitionFunction):
             if target_values is None
             else target_values.to(particles.device)[active].detach().clone(),
         )
-        self.set_X_pending(X_pending)
 
     @concatenate_pending_points
     def forward(self, X: Tensor) -> Tensor:
         """Evaluate expected target information or squared-error reduction."""
-        particles = self.particles.to(X)
-        h = particles.shape[0]
-        batch = X.shape[:-2]
+        h = self.particles.shape[0]
         log_weights = self.log_weights.to(X)
         weights = log_weights.exp()
-        dist = self.distribution_function(X, particles)
-        if dist.batch_shape != (*batch, h):
-            raise ValueError("Distribution must have design and particle batch axes.")
         if self.groups is not None:
             groups = self.groups
             same = groups[:, None] == groups[None, :]
@@ -344,22 +392,7 @@ class qGoalOrientedInformationGain(AcquisitionFunction):
             targets = self.target_values.to(X)
             prior_mean = weights @ targets
         scores = []
-        for base in self.base_samples.to(X):
-            y = self.sample_function(dist, base)
-            if y.shape != (*dist.batch_shape, *dist.event_shape):
-                raise ValueError("Sampler must return one joint observation per particle.")
-            if not torch.isfinite(y).all():
-                raise ValueError("Sampler returned nonfinite observations.")
-            crossed = y.movedim(len(batch), 0).unsqueeze(len(batch) + 1)
-            logp = dist.log_prob(crossed).movedim(0, -2)
-            if logp.shape != (*batch, h, h):
-                raise ValueError("Likelihood must reduce the observation event axes.")
-            if (
-                torch.isnan(logp).any()
-                or torch.isposinf(logp).any()
-                or not torch.isfinite(logp.diagonal(dim1=-2, dim2=-1)).all()
-            ):
-                raise ValueError("Invalid particle likelihood.")
+        for logp in self._joint_log_likelihoods(X):
             joint = logp + log_weights
             evidence = torch.logsumexp(joint, dim=-1)
             if self.groups is not None:
@@ -369,4 +402,83 @@ class qGoalOrientedInformationGain(AcquisitionFunction):
                 posterior_mean = (joint - evidence.unsqueeze(-1)).exp() @ targets
                 gain = (posterior_mean - prior_mean).square().sum(dim=-1)
             scores.append((gain * weights).sum(dim=-1))
+        return torch.stack(scores).mean(dim=0)
+
+
+class qExpectedValueOfSampleInformation(_FinitePosteriorDesign):
+    """Expected improvement in a finite terminal Bayesian decision problem.
+
+    Supply exactly one of utilities or losses, each with shape (h, a):
+    one row per posterior particle and one column per feasible terminal
+    action. The acquisition maximizes expected utility improvement (or
+    reduction in minimum expected loss), in the units of the decision table.
+
+    The action set is fixed across particles and proposed designs. Joint
+    observation samples use the same contract as goal-oriented information
+    gain. The posterior decision is optimized separately for every simulated
+    observation. Pending observations are included jointly, not subtracted.
+    Finite Monte Carlo estimates can be negative; no clipping is applied.
+    """
+
+    def __init__(
+        self,
+        distribution_function: Callable[[Tensor, Tensor], Distribution],
+        sample_function: Callable[[Distribution, Tensor], Tensor],
+        particles: Tensor,
+        base_samples: Tensor,
+        *,
+        utilities: Tensor | None = None,
+        losses: Tensor | None = None,
+        weights: Tensor | None = None,
+        X_pending: Tensor | None = None,
+    ) -> None:
+        super().__init__(
+            distribution_function,
+            sample_function,
+            particles,
+            base_samples,
+            weights=weights,
+            X_pending=X_pending,
+        )
+        if (utilities is None) == (losses is None):
+            raise ValueError("Specify exactly one of utilities or losses.")
+        table = utilities if utilities is not None else -losses
+        if (
+            table.ndim != 2
+            or table.shape[0] != particles.shape[0]
+            or table.shape[1] < 1
+            or not table.is_floating_point()
+            or not torch.isfinite(table).all()
+        ):
+            raise ValueError("Expected finite decision table (h, a).")
+        self.register_buffer(
+            "utilities", table.to(particles.device)[self._active_particles].detach().clone()
+        )
+
+    def prior_expected_utilities(self) -> Tensor:
+        """Expected utility for each action before the proposed observations."""
+        return self.log_weights.exp().to(self.utilities) @ self.utilities
+
+    def prior_optimal_action(self) -> Tensor:
+        """Index of the current Bayes-optimal action (first index on ties)."""
+        return self.prior_expected_utilities().argmax(dim=-1)
+
+    def expected_value_of_perfect_information(self) -> Tensor:
+        """EVPI for the supplied finite decision problem."""
+        weights = self.log_weights.exp().to(self.utilities)
+        perfect = weights @ self.utilities.amax(dim=-1)
+        return perfect - self.prior_expected_utilities().amax(dim=-1)
+
+    @concatenate_pending_points
+    def forward(self, X: Tensor) -> Tensor:
+        """Evaluate joint EVSI for each design batch."""
+        log_weights = self.log_weights.to(X)
+        weights = log_weights.exp()
+        utilities = self.utilities.to(X)
+        current = (weights @ utilities).amax(dim=-1)
+        scores = []
+        for logp in self._joint_log_likelihoods(X):
+            posterior = torch.softmax(logp + log_weights, dim=-1)
+            optimal = (posterior @ utilities).amax(dim=-1)
+            scores.append(((optimal - current) * weights).sum(dim=-1))
         return torch.stack(scores).mean(dim=0)
