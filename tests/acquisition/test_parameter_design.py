@@ -251,9 +251,7 @@ def test_gaussian_optimal_design_validation_and_optimization():
     with pytest.raises(ValueError, match="target sensitivities"):
         qGaussianOptimalDesign(prior, sensitivity, noise, criterion="g")
     with pytest.raises(ValueError, match="exactly one"):
-        qGaussianOptimalDesign(
-            prior, sensitivity, noise, criterion="c", target_sensitivities=prior
-        )
+        qGaussianOptimalDesign(prior, sensitivity, noise, criterion="c", target_sensitivities=prior)
     with pytest.raises(ValueError, match="positive mass"):
         qGaussianOptimalDesign(
             prior,
