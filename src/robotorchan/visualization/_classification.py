@@ -5,12 +5,8 @@ from __future__ import annotations
 import torch
 from torch import Tensor
 
-from robotorchan.models.classification.calibration.metrics import (
-    expected_calibration_error,
-)
-from robotorchan.models.classification.reliability.diagnostics import (
-    max_probability_reliability,
-)
+from robotorchan.models.classification.calibration.metrics import expected_calibration_error
+from robotorchan.models.classification.reliability.diagnostics import max_probability_reliability
 from robotorchan.visualization._data import PlotData, PlotSeries
 from robotorchan.visualization._field import FieldPlotData, render_field
 from robotorchan.visualization._gp import _ordered, _vector
@@ -288,9 +284,7 @@ def prepare_decision_boundary_data(
     yy, xx = torch.meshgrid(y, x, indexing="ij")
     points = fixed_values.expand(resolution**2, d).clone()
     points[:, a], points[:, b] = xx.flatten(), yy.flatten()
-    probabilities = torch.cat(
-        [_predict(model, part, predict_kwargs) for part in points.split(512)]
-    )
+    probabilities = torch.cat([_predict(model, part, predict_kwargs) for part in points.split(512)])
     labels = _labels(probabilities, getattr(model, "class_labels", None))
     if class_index is None:
         values = probabilities.argmax(-1)
