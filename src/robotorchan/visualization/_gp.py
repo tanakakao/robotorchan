@@ -9,6 +9,7 @@ from botorch.posteriors.gpytorch import GPyTorchPosterior
 from torch import Tensor
 
 from robotorchan.visualization._data import PlotData, PlotSeries
+from robotorchan.visualization._field import FieldPlotData, render_field
 from robotorchan.visualization._render import render_plot
 
 
@@ -195,3 +196,185 @@ def plot_posterior_samples(model=None, X=None, *, data=None, num_samples=10,
     elif model is not None or X is not None:
         raise ValueError("Prepared data cannot be combined with model inputs.")
     return render_plot(data, **kwargs)
+
+
+@torch.no_grad()
+def prepare_prediction_surface_data(
+    model,
+    bounds: Tensor,
+    *,
+    dimensions: tuple[int, int] = (0, 1),
+    fixed_values: Tensor | None = None,
+    resolution: int = 40,
+    output_index: int | None = None,
+    statistic: str = "mean",
+    observation_noise: bool = False,
+) -> FieldPlotData:
+    """Evaluate a rectangular two-dimensional slice using the native posterior.
+
+    Independent pointwise moments are evaluated as t-batches of q=1, avoiding
+    construction of a joint covariance matrix over the full grid.
+    """
+    if bounds.ndim != 2 or bounds.shape[0] != 2:
+        raise ValueError("bounds must have shape 2 by d.")
+    if not bounds.is_floating_point() or not torch.isfinite(bounds).all():
+        raise ValueError("bounds must be finite floating-point values.")
+    d = bounds.shape[1]
+    a, b = dimensions
+    if a == b or not 0 <= a < d or not 0 <= b < d:
+        raise ValueError("Choose two distinct valid dimensions.")
+    if (bounds[0] > bounds[1]).any() or any(
+        bounds[0, i] >= bounds[1, i] for i in dimensions
+    ):
+        raise ValueError("Invalid bounds.")
+    if type(resolution) is not int or not 2 <= resolution <= 256:
+        raise ValueError("resolution must be an integer between 2 and 256.")
+    if statistic not in ("mean", "variance", "std"):
+        raise ValueError("statistic must be mean, variance or std.")
+    if fixed_values is None:
+        if d > 2:
+            raise ValueError("Provide fixed_values for omitted dimensions.")
+        fixed_values = bounds[0]
+    if fixed_values.shape != (d,) or not torch.isfinite(fixed_values).all():
+        raise ValueError("fixed_values must be a finite d-vector.")
+    fixed_values = fixed_values.to(bounds)
+    other = [i for i in range(d) if i not in dimensions]
+    if other and (
+        (fixed_values[other] < bounds[0, other]) |
+        (fixed_values[other] > bounds[1, other])
+    ).any():
+        raise ValueError("Fixed coordinates must lie within bounds.")
+    x = torch.linspace(bounds[0, a], bounds[1, a], resolution, device=bounds.device,
+                       dtype=bounds.dtype)
+    y = torch.linspace(bounds[0, b], bounds[1, b], resolution, device=bounds.device,
+                       dtype=bounds.dtype)
+    yy, xx = torch.meshgrid(y, x, indexing="ij")
+    X = fixed_values.expand(resolution**2, d).clone()
+    X[:, a], X[:, b] = xx.flatten(), yy.flatten()
+    chunks = []
+    for part in X.split(512):
+        posterior = _posterior(model, part.unsqueeze(-2), observation_noise)
+        values = posterior.mean if statistic == "mean" else posterior.variance
+        if values.ndim != 3 or values.shape[:2] != (len(part), 1):
+            raise ValueError("Expected unbatched model and pointwise posterior moments.")
+        values = _output(values[:, 0, :], len(part), output_index)
+        if statistic == "std":
+            values = values.clamp_min(0).sqrt()
+        chunks.append(values)
+    z = torch.cat(chunks).reshape(resolution, resolution)
+    target = "Observation" if observation_noise else "Latent"
+    fixed = ", ".join(f"x{i}={float(fixed_values[i]):g}" for i in other)
+    title = f"{target} posterior {statistic}" + (f" ({fixed})" if fixed else "")
+    return FieldPlotData(
+        _vector(x), _vector(y), tuple(_vector(row) for row in z),
+        title, f"x{a}", f"x{b}", statistic,
+    )
+
+
+def plot_prediction_surface(model=None, bounds=None, *, data=None, **kwargs):
+    """Draw a posterior heatmap, contour or 3D surface."""
+    preparation = {}
+    for key in ("dimensions", "fixed_values", "resolution", "output_index",
+                "statistic", "observation_noise"):
+        if key in kwargs:
+            preparation[key] = kwargs.pop(key)
+    if data is None:
+        if model is None or bounds is None:
+            raise ValueError("Provide model and bounds, or prepared data.")
+        data = prepare_prediction_surface_data(model, bounds, **preparation)
+    elif model is not None or bounds is not None or preparation:
+        raise ValueError("Prepared data cannot be combined with model inputs.")
+    return render_field(data, **kwargs)
+
+
+@torch.no_grad()
+def prepare_covariance_data(
+    model,
+    X: Tensor,
+    *,
+    output_index: int | None = None,
+    observation_noise: bool = False,
+    correlation: bool = False,
+) -> FieldPlotData:
+    """Prepare joint covariance of one output from a native Gaussian posterior."""
+    _inputs(X, 0)
+    if len(X) > 1024:
+        raise ValueError("Covariance visualization supports at most 1024 points.")
+    if output_index is not None and not 0 <= output_index < model.num_outputs:
+        raise ValueError("Invalid output_index.")
+    if output_index is None and model.num_outputs != 1:
+        raise ValueError("Specify output_index for multi-output predictions.")
+    if getattr(model, "training", False):
+        raise ValueError("Call model.eval() before visualization.")
+    posterior = model.posterior(
+        X, output_indices=None if output_index is None else [output_index],
+        observation_noise=observation_noise,
+    )
+    if not isinstance(posterior, GPyTorchPosterior):
+        raise ValueError("Covariance visualization requires a Gaussian posterior.")
+    cov = posterior.distribution.covariance_matrix
+    if cov.shape != (len(X), len(X)):
+        raise ValueError("Expected an unbatched single-output covariance matrix.")
+    if correlation:
+        std = cov.diagonal().clamp_min(0).sqrt()
+        if (std <= 0).any():
+            raise ValueError("Correlation is undefined for zero variance.")
+        cov = cov / (std[:, None] * std[None, :])
+    axis = tuple(float(i) for i in range(len(X)))
+    label = "Correlation" if correlation else "Covariance"
+    target = "Observation" if observation_noise else "Latent"
+    return FieldPlotData(axis, axis, tuple(_vector(row) for row in cov),
+                         f"{target} posterior {label.lower()}", "Point", "Point", label)
+
+
+def plot_covariance(model=None, X=None, *, data=None, **kwargs):
+    """Draw a joint posterior covariance or correlation matrix."""
+    preparation = {}
+    for key in ("output_index", "observation_noise", "correlation"):
+        if key in kwargs:
+            preparation[key] = kwargs.pop(key)
+    if data is None:
+        if model is None or X is None:
+            raise ValueError("Provide model and X, or prepared data.")
+        data = prepare_covariance_data(model, X, **preparation)
+    elif model is not None or X is not None or preparation:
+        raise ValueError("Prepared data cannot be combined with model inputs.")
+    return render_field(data, **kwargs)
+
+
+@torch.no_grad()
+def prepare_kernel_data(kernel, X: Tensor, *, X2: Tensor | None = None) -> FieldPlotData:
+    """Evaluate a supplied GPyTorch kernel on explicit kernel-space coordinates."""
+    _inputs(X, 0)
+    X2 = X if X2 is None else _inputs(X2, 0)
+    if X.shape[1] != X2.shape[1] or max(len(X), len(X2)) > 1024:
+        raise ValueError("Kernel inputs must align and contain at most 1024 points each.")
+    values = kernel(X, X2)
+    if not isinstance(values, Tensor):
+        values = values.to_dense()
+    if values.shape != (len(X), len(X2)):
+        raise ValueError("Expected an unbatched scalar kernel matrix.")
+    return FieldPlotData(
+        tuple(float(i) for i in range(len(X2))),
+        tuple(float(i) for i in range(len(X))),
+        tuple(_vector(row) for row in values),
+        "Kernel matrix", "Point (X2)", "Point (X)", "Kernel value",
+    )
+
+
+def plot_kernel(kernel=None, X=None, *, X2=None, data=None, **kwargs):
+    """Draw a kernel matrix without assuming a model's internal transforms."""
+    if data is None:
+        if kernel is None or X is None:
+            raise ValueError("Provide kernel and X, or prepared data.")
+        data = prepare_kernel_data(kernel, X, X2=X2)
+    elif kernel is not None or X is not None or X2 is not None:
+        raise ValueError("Prepared data cannot be combined with kernel inputs.")
+    return render_field(data, **kwargs)
+
+
+def plot_uncertainty(model, bounds, *, statistic="std", **kwargs):
+    """Draw a two-dimensional posterior uncertainty slice."""
+    if statistic not in ("std", "variance"):
+        raise ValueError("Uncertainty statistic must be std or variance.")
+    return plot_prediction_surface(model, bounds, statistic=statistic, **kwargs)
