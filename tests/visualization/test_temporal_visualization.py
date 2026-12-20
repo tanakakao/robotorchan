@@ -93,9 +93,10 @@ def test_dynamic_regret_and_clocks():
         outcomes=torch.tensor([[[3.0]], [[4.0]]]),
     )
     assert prepare_dynamic_history_data(result).series[0].x == (0.0, 1.0)
-    assert prepare_dynamic_history_data(
-        result, statistic="candidate", dimension=1
-    ).series[0].x == (1.0, 2.0)
+    assert prepare_dynamic_history_data(result, statistic="candidate", dimension=1).series[0].x == (
+        1.0,
+        2.0,
+    )
     assert prepare_dynamic_history_data(result, statistic="outcome").series[0].x == (3.0, 2.0)
 
 
@@ -127,7 +128,5 @@ def test_native_renderers():
         assert tuple(ax.lines[0].get_ydata()) == (1.0, 1.0)
     finally:
         plt.close(ax.figure)
-    fig = plot_dynamic_regret(
-        torch.tensor([1.0, 2.0]), torch.tensor([2.0, 4.0]), backend="plotly"
-    )
+    fig = plot_dynamic_regret(torch.tensor([1.0, 2.0]), torch.tensor([2.0, 4.0]), backend="plotly")
     assert len(fig.data) == 2
