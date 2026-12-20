@@ -7,9 +7,11 @@ import torch
 from torch.distributions import Bernoulli, Independent, Normal, Poisson
 
 from robotorchan.acquisition import (
+    ExperimentalDesignCost,
     create_acquisition,
     qBayesianInformationGain,
     qExpectedValueOfSampleInformation,
+    qGaussianParameterInformationGain,
     qGoalOrientedInformationGain,
     qVariationalBayesianInformationGain,
 )
@@ -345,3 +347,83 @@ def test_decision_design_validation():
         qExpectedValueOfSampleInformation(
             _normal, _normal_sample, theta, base, losses=torch.ones(3, 2)
         )
+
+
+def _sensor_design():
+    prior = torch.eye(2, dtype=torch.double)
+
+    def sensitivity(X):
+        x = X[..., 0]
+        sensor = X[..., 1]
+        return torch.stack((x * (1 - sensor), x * sensor), dim=-1)
+
+    def covariance(X):
+        return torch.eye(X.shape[-2], dtype=X.dtype, device=X.device)
+
+    def cost(X):
+        return 0.5 + (1 + X[..., 1]).sum(dim=-1)
+
+    return qGaussianParameterInformationGain(prior, sensitivity, covariance), cost
+
+
+@pytest.mark.parametrize("mode", ["rate", "net"])
+def test_experimental_design_cost_joint_pending(mode):
+    acq, cost = _sensor_design()
+    pending = torch.tensor([[0.8, 0.0]], dtype=torch.double)
+    wrapped = create_acquisition(
+        "ExperimentalDesignCost", acq, cost, mode=mode, cost_weight=0.2, X_pending=pending
+    )
+    assert isinstance(wrapped, ExperimentalDesignCost)
+    x = pending.new_tensor([[[0.7, 0.0]], [[0.9, 1.0]]]).requires_grad_()
+    p = pending.expand(2, -1, -1)
+    gain = acq(torch.cat((x, p), dim=-2)) - acq(p)
+    expected = gain / cost(x) if mode == "rate" else gain - 0.2 * cost(x)
+    torch.testing.assert_close(wrapped(x), expected)
+    assert torch.isfinite(torch.autograd.grad(wrapped(x).sum(), x)[0]).all()
+    torch.testing.assert_close(wrapped.budget_constraint(3.0)(x[0]), 3.0 - cost(x[0]))
+
+
+def test_experimental_design_mixed_sensor_selection_with_hard_budget():
+    acq, cost = _sensor_design()
+    wrapped = ExperimentalDesignCost(acq, cost)
+    bounds = torch.tensor([[0.0, 0.0], [1.0, 1.0]], dtype=torch.double)
+    candidate, score = optimize_acqf(
+        wrapped,
+        bounds,
+        q=2,
+        optimizer="sobol",
+        categorical_values={1: [0, 1]},
+        nonlinear_inequality_constraints=((wrapped.budget_constraint(3.5), False),),
+        raw_samples=64,
+        seed=3,
+    )
+    assert candidate.shape == (2, 2)
+    assert ((candidate[:, 1] == 0) | (candidate[:, 1] == 1)).all()
+    assert cost(candidate) <= 3.5
+    torch.testing.assert_close(score, wrapped(candidate))
+
+
+def test_experimental_design_cost_signed_utility_and_validation():
+    theta = torch.tensor([[-1.0], [1.0]], dtype=torch.double)
+    base = theta.new_full((1, 2, 1), 0.1)
+    acq = qExpectedValueOfSampleInformation(
+        _bernoulli,
+        _bernoulli_sample,
+        theta,
+        base,
+        utilities=theta.new_tensor([[1.0, 0.0], [0.0, 1.0]]),
+    )
+
+    def cost(X):
+        return X.new_ones(X.shape[:-2])
+
+    x = theta.new_tensor([[[0.0]]])
+    wrapped = ExperimentalDesignCost(acq, cost, mode="net", cost_weight=2.0)
+    torch.testing.assert_close(wrapped(x), x.new_tensor([-2.0]))
+    with pytest.raises(ValueError, match="positive batch cost"):
+        ExperimentalDesignCost(acq, lambda X: X.new_zeros(X.shape[:-2]))(x)
+    with pytest.raises(ValueError, match="Budget"):
+        wrapped.budget_constraint(0.0)
+    acq.set_X_pending(x[0])
+    with pytest.raises(ValueError, match="pending"):
+        ExperimentalDesignCost(acq, cost)
