@@ -120,8 +120,17 @@ def plot_causal_graph(
         sx, sy = positions[source]
         tx, ty = positions[target]
         fig.add_annotation(
-            x=tx, y=ty, ax=sx, ay=sy, xref="x", yref="y", axref="x", ayref="y",
-            text="", showarrow=True, **arrows
+            x=tx,
+            y=ty,
+            ax=sx,
+            ay=sy,
+            xref="x",
+            yref="y",
+            axref="x",
+            ayref="y",
+            text="",
+            showarrow=True,
+            **arrows,
         )
     nodes.setdefault("mode", "markers+text")
     nodes.setdefault("textposition", "top center")
@@ -143,8 +152,9 @@ def plot_causal_graph(
     return fig
 
 
-def prepare_intervention_effect_data(values, samples: Tensor, *, intervention_name="Intervention",
-                                     outcome_name="Outcome", interval=None):
+def prepare_intervention_effect_data(
+    values, samples: Tensor, *, intervention_name="Intervention", outcome_name="Outcome", interval=None
+):
     """Summarize sampled interventional outcomes, not observational conditioning.
 
     Samples have shape draws by intervention levels; intervals are empirical
@@ -166,8 +176,12 @@ def prepare_intervention_effect_data(values, samples: Tensor, *, intervention_na
     return PlotData(
         (
             PlotSeries(
-                "Interventional mean", axis, _vector(samples.mean(0)),
-                lower=lower, upper=upper, interval_label=label,
+                "Interventional mean",
+                axis,
+                _vector(samples.mean(0)),
+                lower=lower,
+                upper=upper,
+                interval_label=label,
             ),
         ),
         "Interventional response",
