@@ -7793,6 +7793,11 @@
       "reason": "Functional uncertainty reduction and chance constraints: implementation paths and limitations."
     },
     {
+      "path": "docs/guide/visualization.md",
+      "category": "Guide",
+      "reason": "Public visualization API and reusable report styling."
+    },
+    {
       "path": "docs-internal/architecture/visualization-extension.md",
       "category": "Engineering architecture",
       "reason": "Visualization inventory, rendering contracts, report styling and development roadmap."
