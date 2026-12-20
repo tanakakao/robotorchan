@@ -32,9 +32,7 @@ def prepare_benchmark_data(plot: BenchmarkPlot, *, nonfinite="raise"):
         if not all(isfinite(x) for x in item.x):
             raise ValueError("Benchmark checkpoints must be finite.")
         if nonfinite == "raise":
-            result.append(
-                PlotSeries(item.name, item.x, item.y, lower=item.lower, upper=item.upper)
-            )
+            result.append(PlotSeries(item.name, item.x, item.y, lower=item.lower, upper=item.upper))
             continue
         start = 0
         segment = 0
