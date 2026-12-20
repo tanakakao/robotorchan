@@ -233,7 +233,7 @@ def prepare_transfer_weights_data(weights: Tensor, *, evaluations=None, model_na
     if not torch.allclose(weights.sum(-1), weights.new_ones(len(weights))):
         raise ValueError("Weights must sum to one at every checkpoint.")
     names = (
-        tuple(f"Source {i}" for i in range(weights.shape[-1] - 1)) + ("Target",)
+        (*(f"Source {i}" for i in range(weights.shape[-1] - 1)), "Target")
         if model_names is None
         else tuple(model_names)
     )
