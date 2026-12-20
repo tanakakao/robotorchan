@@ -32,9 +32,7 @@ def test_native_analytic_acquisition(dtype):
     torch.testing.assert_close(torch.tensor(data.series[0].y, dtype=dtype), expected)
     assert data.series[1].name == "Observations"
     assert data.series[2].name == "Candidates"
-    torch.testing.assert_close(
-        torch.tensor(data.series[2].y, dtype=dtype), expected[2:4]
-    )
+    torch.testing.assert_close(torch.tensor(data.series[2].y, dtype=dtype), expected[2:4])
     assert not model.training
 
 
