@@ -401,3 +401,9 @@ regret and evaluation time. The two estimators share outer, contrast and
 noise draws for each seed and sample count. Timings exclude construction.
 This is an analytic-reference pilot, not a nonlinear or real-world performance
 comparison. No measured results are claimed until the script is executed.
+
+The extended pilot also includes symmetric Bernoulli observations with exact
+binary mutual information and a saturating response with two finite parameter
+hypotheses and Gaussian noise. The latter uses independent 4096-point normal
+midpoint quadrature as a numerical reference, not an exact analytic value.
+Each problem has 12 records (36 total). The CI bed-benchmark job retains JSONL.
