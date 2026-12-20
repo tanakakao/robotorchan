@@ -77,10 +77,10 @@ def prepare_feasibility_data(
     )
     validate_candidate_constraints(constraints, bounds=bounds, q=1)
     validate_mixed_constraint_dimensions(constraints, space)
-    if any(
-        indices.ndim == 2
-        for indices, _, _ in (*constraints.inequality_constraints, *constraints.equality_constraints)
-    ) or any(not intra for _, intra in constraints.nonlinear_inequality_constraints):
+    linear = (*constraints.inequality_constraints, *constraints.equality_constraints)
+    if any(indices.ndim == 2 for indices, _, _ in linear) or any(
+        not intra for _, intra in constraints.nonlinear_inequality_constraints
+    ):
         raise ValueError("Inter-point constraints require explicit joint candidate batches.")
     violation = candidate_constraint_violation(
         points.unsqueeze(-2), constraints, equality_tolerance=equality_tolerance
