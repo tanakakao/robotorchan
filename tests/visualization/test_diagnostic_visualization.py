@@ -80,7 +80,7 @@ def test_reliability_and_confusion():
     assert matrix.z == ((1.0, 1.0), (1.0, 1.0))
     normalized = prepare_confusion_matrix_data(probabilities, targets, normalize=True)
     assert normalized.z == ((0.5, 0.5), (0.5, 0.5))
-    with pytest.raises(ValueError, match="invalid|Invalid"):
+    with pytest.raises(ValueError, match="Invalid target class index"):
         prepare_confusion_matrix_data(probabilities, torch.tensor([0, 1, 2, 0]))
 
 
