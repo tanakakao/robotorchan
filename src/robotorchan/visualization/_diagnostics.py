@@ -70,9 +70,7 @@ def _regression_plot(prepare, actual, predicted, model, X, Y, output_index, data
         if model is not None:
             if actual is not None or predicted is not None or X is None or Y is None:
                 raise ValueError("Provide model, X and Y, or actual and predicted values.")
-            actual, predicted = prepare_regression_predictions(
-                model, X, Y, output_index=output_index
-            )
+            actual, predicted = prepare_regression_predictions(model, X, Y, output_index=output_index)
         elif actual is None or predicted is None or X is not None or Y is not None:
             raise ValueError("Provide model, X and Y, or actual and predicted values.")
         data = prepare(actual, predicted)
