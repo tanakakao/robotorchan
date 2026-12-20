@@ -61,9 +61,7 @@ def gaussian_parameter_information_gain(
     a local approximation when sensitivity is a nonlinear mean Jacobian.
     Parameter-dependent observation covariance is not modeled by this rule.
     """
-    _, factor = _parameter_update_factors(
-        sensitivity, parameter_covariance, observation_covariance
-    )
+    _, factor = _parameter_update_factors(sensitivity, parameter_covariance, observation_covariance)
     return factor.diagonal(dim1=-2, dim2=-1).log().sum(dim=-1)
 
 
