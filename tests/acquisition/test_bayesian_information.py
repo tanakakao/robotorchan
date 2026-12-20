@@ -9,6 +9,7 @@ from torch.distributions import Bernoulli, Independent, Normal, Poisson
 from robotorchan.acquisition import (
     create_acquisition,
     qBayesianInformationGain,
+    qGoalOrientedInformationGain,
     qVariationalBayesianInformationGain,
 )
 from robotorchan.optim.dispatch import optimize_acqf
@@ -200,4 +201,67 @@ def test_variational_validation():
     with pytest.raises(ValueError, match="require"):
         qVariationalBayesianInformationGain(
             _normal, _normal_sample, theta, theta, prior, _exact_gaussian_proposal, estimator="ace"
+        )
+
+
+def test_goal_oriented_binary_exact_and_nuisance_marginalization():
+    theta = torch.tensor([[-1.0, 0.0], [-1.0, 2.0], [1.0, 0.0], [1.0, 2.0]], dtype=torch.double)
+    base = ((torch.arange(100, dtype=theta.dtype) + 0.5) / 100).reshape(-1, 1, 1)
+    base = base.expand(-1, 4, 1)
+    groups = torch.tensor([0, 0, 1, 1])
+    acq = create_acquisition(
+        "qGoalOrientedInformationGain", _bernoulli, _bernoulli_sample, theta, base, groups=groups
+    )
+    x = theta.new_tensor([[[0.0]], [[math.log(4)]]])
+    expected = 0.8 * math.log(1.6) + 0.2 * math.log(0.4)
+    torch.testing.assert_close(acq(x), x.new_tensor([0.0, expected]))
+    nuisance = qGoalOrientedInformationGain(
+        _bernoulli, _bernoulli_sample, theta, base, groups=torch.tensor([0, 1, 0, 1])
+    )
+    torch.testing.assert_close(nuisance(x), x.new_zeros(2))
+
+
+def test_goal_oriented_nonlinear_target_squared_error_reduction():
+    theta = torch.tensor([[0.0], [2.0]], dtype=torch.double)
+    # P(y=1|theta) is 0.5 or 0.8; integrate both via midpoint quadrature.
+    base = ((torch.arange(100, dtype=theta.dtype) + 0.5) / 100).reshape(-1, 1, 1)
+    base = base.expand(-1, 2, 1)
+    acq = qGoalOrientedInformationGain(
+        _bernoulli, _bernoulli_sample, theta, base, target_values=theta.square()
+    )
+    x = theta.new_tensor([[[0.0]], [[math.log(4) / 2]]])
+    expected = 0.65 * (4 * 0.8 / 1.3 - 2) ** 2 + 0.35 * (4 * 0.2 / 0.7 - 2) ** 2
+    torch.testing.assert_close(acq(x), x.new_tensor([0.0, expected]))
+
+
+def test_goal_oriented_continuous_gradient_pending_and_zero_weight():
+    theta = torch.tensor([[-1.0], [1.0], [5.0]], dtype=torch.double)
+    rng = torch.Generator().manual_seed(5)
+    base = torch.randn(16, 3, 2, dtype=theta.dtype, generator=rng)
+    kwargs = {"target_values": theta, "weights": theta.new_tensor([1.0, 2.0, 0.0])}
+    acq = qGoalOrientedInformationGain(_normal, _normal_sample, theta, base, **kwargs)
+    x = theta.new_tensor([[[0.2]], [[0.9]]]).requires_grad_()
+    expected = qGoalOrientedInformationGain(
+        _normal,
+        _normal_sample,
+        theta[:2],
+        base[:, :2],
+        target_values=theta[:2],
+        weights=kwargs["weights"][:2],
+    )
+    torch.testing.assert_close(acq(x), expected(x))
+    assert torch.isfinite(torch.autograd.grad(acq(x).sum(), x)[0]).all()
+    acq.set_X_pending(x.new_tensor([[0.5]]))
+    joint = torch.cat((x, x.new_full(x.shape, 0.5)), dim=-2)
+    torch.testing.assert_close(acq(x), expected(joint))
+
+
+def test_goal_oriented_validation():
+    theta = torch.ones(2, 1)
+    base = torch.zeros(3, 2, 1)
+    with pytest.raises(ValueError, match="exactly one"):
+        qGoalOrientedInformationGain(_normal, _normal_sample, theta, base)
+    with pytest.raises(ValueError, match="weights"):
+        qGoalOrientedInformationGain(
+            _normal, _normal_sample, theta, base, groups=torch.arange(2), weights=torch.zeros(2)
         )

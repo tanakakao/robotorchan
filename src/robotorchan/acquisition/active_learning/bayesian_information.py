@@ -309,14 +309,18 @@ class qGoalOrientedInformationGain(AcquisitionFunction):
         self.distribution_function = distribution_function
         self.sample_function = sample_function
         self.register_buffer("particles", particles[active].detach().clone())
-        self.register_buffer("base_samples", base_samples.to(particles.device)[:, active].detach().clone())
+        self.register_buffer(
+            "base_samples", base_samples.to(particles.device)[:, active].detach().clone()
+        )
         self.register_buffer("log_weights", log_weights.detach().clone())
         self.register_buffer(
             "groups", None if groups is None else groups.to(particles.device)[active].clone()
         )
         self.register_buffer(
             "target_values",
-            None if target_values is None else target_values.to(particles.device)[active].detach().clone(),
+            None
+            if target_values is None
+            else target_values.to(particles.device)[active].detach().clone(),
         )
         self.set_X_pending(X_pending)
 
