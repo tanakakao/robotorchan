@@ -71,11 +71,12 @@ def plot_anytime_performance(
     Matplotlib is imported lazily so benchmark statistics remain usable without
     the optional plotting dependency. The caller owns figure lifecycle.
     """
-    from robotorchan.visualization import PlotData, Series, render_plot
+    from robotorchan.visualization._data import PlotData, PlotSeries
+    from robotorchan.visualization._render import render_plot
 
     data = PlotData(
         tuple(
-            Series(
+            PlotSeries(
                 item.strategy,
                 item.evaluations,
                 item.mean,
