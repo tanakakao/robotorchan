@@ -197,3 +197,50 @@ Plotly size is converted from inches to CSS pixels at 96 pixels/inch; static
 Plotly export requires its own additional dependencies. The initial data model
 accepts finite values only. Benchmark-specific missing/infinite scores remain
 in the existing benchmark APIs until a dedicated adapter is implemented.
+
+
+## Phase 3: Gaussian process visualization
+
+The public GP helpers consume native models in evaluation mode, without
+fitting or moving them. One-dimensional prediction plots sort distinct
+coordinates and require all other input dimensions to remain fixed.
+Observation overlays include only observations on the selected slice.
+Use output_index explicitly for multi-output models. Batched model
+posteriors are rejected rather than flattened.
+
+```python
+from robotorchan.visualization import (
+    plot_covariance,
+    plot_kernel,
+    plot_posterior,
+    plot_posterior_samples,
+    plot_prediction_surface,
+    prepare_posterior_data,
+)
+
+ax = plot_posterior(model, X_test, train_X=train_X, train_Y=train_Y)
+data = prepare_posterior_data(model, X_test, interval=0.90)
+ax = plot_posterior(data=data, mean_kwargs={"color": "navy"}, figsize=(8, 5))
+fig = plot_posterior(data=data, backend="plotly")
+ax = plot_posterior_samples(model, X_test, num_samples=5)
+ax = plot_covariance(model, X_test, correlation=True)
+ax = plot_kernel(model.covar_module, kernel_space_X)
+ax = plot_prediction_surface(model_2d, bounds, kind="contour")
+```
+
+Gaussian marginal intervals use normal quantiles and a Gaussian posterior.
+For a non-Gaussian posterior supporting moments and joint samples, select
+interval_method="sample". Neither interval is a simultaneous band.
+Observation noise is opt-in. Joint paths use one posterior draw across
+all coordinates; users control PyTorch randomness outside the helper.
+Covariance and kernel matrices use point indices, not physical coordinates.
+Kernel inputs must already be in the kernel's own input space.
+
+Surface plots support mean, variance and standard deviation, with explicit
+fixed_values for omitted dimensions. Only continuous numeric axes are
+supported at this stage. Pointwise evaluation is chunked as q=1 t-batches.
+Both backends support heatmap, contour and surface rendering with native
+field_kwargs (e.g. cmap or colorscale). Prepared data can be retained and
+redrawn without repeating model evaluation. Prior draws, batched model
+selection, categorical grids and lengthscale diagnostics are not included
+in this initial GP implementation.
