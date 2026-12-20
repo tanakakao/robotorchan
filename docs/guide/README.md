@@ -1,5 +1,9 @@
 # 理論と実装をつなぐ日本語技術ガイド — 章構成
 
+## 可視化
+
+[可視化APIとレポート向け設定](visualization.md)
+
 ## 分類GP：二値・マルチクラス・順序分類
 
 - [二値分類の理論](../theory/24_classification.md) / [実装ガイド](24_classification.md)
