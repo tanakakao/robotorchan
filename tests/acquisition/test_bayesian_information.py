@@ -427,3 +427,35 @@ def test_experimental_design_cost_signed_utility_and_validation():
     acq.set_X_pending(x[0])
     with pytest.raises(ValueError, match="pending"):
         ExperimentalDesignCost(acq, cost)
+
+
+def test_experimental_design_linear_constraints_with_botorch():
+    prior = torch.eye(2, dtype=torch.double)
+
+    def sensitivity(X):
+        return X
+
+    def covariance(X):
+        return torch.eye(X.shape[-2], dtype=X.dtype, device=X.device)
+
+    def cost(X):
+        return 1 + X[..., 0].sum(dim=-1)
+
+    acq = qGaussianParameterInformationGain(prior, sensitivity, covariance)
+    wrapped = ExperimentalDesignCost(acq, cost, mode="net", cost_weight=0.01)
+    candidate, score = optimize_acqf(
+        wrapped,
+        prior.new_tensor([[0.0, 0.0], [1.0, 1.0]]),
+        q=2,
+        num_restarts=2,
+        raw_samples=16,
+        equality_constraints=((torch.tensor([0, 1]), prior.new_ones(2), 1.0),),
+        inequality_constraints=(
+            (torch.tensor([0]), prior.new_tensor([-1.0]), -0.7),
+            (torch.tensor([[0, 0], [1, 0]]), prior.new_tensor([-1.0, -1.0]), -1.0),
+        ),
+    )
+    torch.testing.assert_close(candidate.sum(dim=-1), prior.new_ones(2), atol=1e-6, rtol=0)
+    assert (candidate[:, 0] <= 0.7 + 1e-6).all()
+    assert candidate[:, 0].sum() <= 1.0 + 1e-6
+    assert torch.isfinite(score).all()
