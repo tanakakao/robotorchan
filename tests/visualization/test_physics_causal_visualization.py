@@ -24,13 +24,9 @@ def test_physics_prediction_and_residual():
     physical = torch.tensor([1.0, 2.0, 3.0])
     corrected = physical + 1
     observed = torch.tensor([2.0, float("nan"), 5.0])
-    data = prepare_physics_prediction_data(
-        [0, 1, 2], physical, corrected, observed=observed
-    )
+    data = prepare_physics_prediction_data([0, 1, 2], physical, corrected, observed=observed)
     assert data.series[-1].x == (0.0, 2.0)
-    residual = prepare_physics_residual_data(
-        [0, 1, 2], physical, observed, corrected=corrected
-    )
+    residual = prepare_physics_residual_data([0, 1, 2], physical, observed, corrected=corrected)
     assert residual.series[1].y == (1.0, 2.0)
     assert residual.series[2].y == (0.0, 1.0)
 
