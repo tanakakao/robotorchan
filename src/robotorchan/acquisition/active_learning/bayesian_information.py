@@ -232,3 +232,141 @@ class qVariationalBayesianInformationGain(AcquisitionFunction):
         if not torch.isfinite(evidence).all():
             raise ValueError("Estimated evidence is zero; increase contrasts or use ACE.")
         return (conditional - evidence).mean(dim=-1)
+
+
+class qGoalOrientedInformationGain(AcquisitionFunction):
+    """Finite-posterior design for nonlinear targets and model discrimination.
+
+    The likelihood callback follows qBayesianInformationGain, with all active
+    particles enumerated. The observation sampler returns (..., h, event...)
+    from fixed base draws (h, ...). For multiple observation replicates, supply
+    base_samples (s, h, ...); the sampler is called once per replicate.
+
+    Groups (h,) specify a discrete target, such as model identity or a binned
+    nonlinear quantity. Target values (h, k) specify a continuous/vector
+    quantity for expected posterior squared-error reduction. Exactly one
+    target type is required. Nuisance parameters are marginalized in the
+    finite posterior rather than fixed at their means. Information is in nats;
+    variance reduction is in squared target units, summed over components.
+    """
+
+    def __init__(
+        self,
+        distribution_function: Callable[[Tensor, Tensor], Distribution],
+        sample_function: Callable[[Distribution, Tensor], Tensor],
+        particles: Tensor,
+        base_samples: Tensor,
+        *,
+        weights: Tensor | None = None,
+        groups: Tensor | None = None,
+        target_values: Tensor | None = None,
+        X_pending: Tensor | None = None,
+    ) -> None:
+        super().__init__(model=None)
+        if (
+            particles.ndim != 2
+            or not particles.numel()
+            or not particles.is_floating_point()
+            or not torch.isfinite(particles).all()
+        ):
+            raise ValueError("Expected finite floating-point particles (h, p).")
+        h = particles.shape[0]
+        if (
+            base_samples.ndim < 2
+            or base_samples.shape[1] != h
+            or not base_samples.numel()
+            or not base_samples.is_floating_point()
+            or not torch.isfinite(base_samples).all()
+        ):
+            raise ValueError("Expected finite base samples (s, h, ...).")
+        if (groups is None) == (target_values is None):
+            raise ValueError("Specify exactly one of groups or target_values.")
+        if weights is None:
+            weights = particles.new_ones(h)
+        if (
+            weights.shape != (h,)
+            or not weights.is_floating_point()
+            or not torch.isfinite(weights).all()
+            or (weights < 0).any()
+            or not (weights > 0).any()
+        ):
+            raise ValueError("Expected finite nonnegative weights with positive total mass.")
+        if groups is not None and (
+            groups.shape != (h,) or groups.dtype != torch.long or (groups < 0).any()
+        ):
+            raise ValueError("Expected nonnegative integer groups (h,).")
+        if target_values is not None and (
+            target_values.ndim != 2
+            or target_values.shape[0] != h
+            or not target_values.numel()
+            or not target_values.is_floating_point()
+            or not torch.isfinite(target_values).all()
+        ):
+            raise ValueError("Expected finite target values (h, k).")
+        active = weights.to(device=particles.device) > 0
+        weights = weights.to(device=particles.device)[active]
+        log_weights = torch.log_softmax(weights.log(), dim=0)
+        self.distribution_function = distribution_function
+        self.sample_function = sample_function
+        self.register_buffer("particles", particles[active].detach().clone())
+        self.register_buffer(
+            "base_samples", base_samples.to(particles.device)[:, active].detach().clone()
+        )
+        self.register_buffer("log_weights", log_weights.detach().clone())
+        self.register_buffer(
+            "groups", None if groups is None else groups.to(particles.device)[active].clone()
+        )
+        self.register_buffer(
+            "target_values",
+            None
+            if target_values is None
+            else target_values.to(particles.device)[active].detach().clone(),
+        )
+        self.set_X_pending(X_pending)
+
+    @concatenate_pending_points
+    def forward(self, X: Tensor) -> Tensor:
+        """Evaluate expected target information or squared-error reduction."""
+        particles = self.particles.to(X)
+        h = particles.shape[0]
+        batch = X.shape[:-2]
+        log_weights = self.log_weights.to(X)
+        weights = log_weights.exp()
+        dist = self.distribution_function(X, particles)
+        if dist.batch_shape != (*batch, h):
+            raise ValueError("Distribution must have design and particle batch axes.")
+        if self.groups is not None:
+            groups = self.groups
+            same = groups[:, None] == groups[None, :]
+            grouped = log_weights.expand(h, h).masked_fill(~same, -torch.inf)
+            grouped = grouped - torch.logsumexp(grouped, dim=-1, keepdim=True)
+        else:
+            targets = self.target_values.to(X)
+            prior_mean = weights @ targets
+        scores = []
+        for base in self.base_samples.to(X):
+            y = self.sample_function(dist, base)
+            if y.shape != (*dist.batch_shape, *dist.event_shape):
+                raise ValueError("Sampler must return one joint observation per particle.")
+            if not torch.isfinite(y).all():
+                raise ValueError("Sampler returned nonfinite observations.")
+            crossed = y.movedim(len(batch), 0).unsqueeze(len(batch) + 1)
+            logp = dist.log_prob(crossed).movedim(0, -2)
+            if logp.shape != (*batch, h, h):
+                raise ValueError("Likelihood must reduce the observation event axes.")
+            if (
+                torch.isnan(logp).any()
+                or torch.isposinf(logp).any()
+                or not torch.isfinite(logp.diagonal(dim1=-2, dim2=-1)).all()
+            ):
+                raise ValueError("Invalid particle likelihood.")
+            joint = logp + log_weights
+            evidence = torch.logsumexp(joint, dim=-1)
+            if self.groups is not None:
+                conditional = torch.logsumexp(logp + grouped, dim=-1)
+                gain = conditional - evidence
+            else:
+                posterior_mean = (joint - evidence.unsqueeze(-1)).exp() @ targets
+                gain = (posterior_mean - prior_mean).square().sum(dim=-1)
+            scores.append((gain * weights).sum(dim=-1))
+        return torch.stack(scores).mean(dim=0)

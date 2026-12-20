@@ -403,3 +403,28 @@ prior の分布パラメータは入力 X と同じ dtype/device に配置して
 通常の create_acquisition と optimize_acqf を再利用します。
 [Notebook 35](../../../examples/notebooks/35_regression_active_learning.ipynb) の
 変分 EIG の節では線形ガウスモデルの厳密事後を提案として、3推定量を比較します。
+
+## 一般尤度の目的指向実験計画・モデル識別
+
+qGoalOrientedInformationGain は有限の重み付き事後粒子と固定観測乱数から、
+目的に関係しないパラメータを周辺化します。
+観測分布とサンプラーは一般尤度 EIG と同じ契約です。
+
+- particles=(h, p)、base_samples=(s, h, ...) とし、
+  s 個の観測乱数について積分します。weights=(h,) は省略時に等重みです。
+- groups=(h,) は非負整数のモデル番号や離散目的量です。
+  返り値は目標と観測の相互情報量（nats）です。
+- target_values=(h, k) は粒子ごとに評価した連続・ベクトル目的量です。
+  返り値は事後平均による二乗誤差の期待削減量です。
+- groups と target_values のどちらか一方を指定します。
+  連続目標の区間化は離散目標の情報量に相当します。
+- Pending は共同観測に追加し、対応する観測乱数を用意します。
+- 離散観測では勾配不要の探索を利用してください。
+  各観測に全粒子の尤度を評価するため計算量は粒子数の二乗に依存します。
+
+ガウス尤度のモデル識別には既存の qParticleInformationGain と
+校正用 Builder を引き続き利用できます。GPの線形予測汎関数には
+既存の UQ 向け分散減少基準も利用できます。
+モデル事後確率や粒子の生成・更新そのものは外部推論の責務です。
+[Notebook 35](../../../examples/notebooks/35_regression_active_learning.ipynb) で
+二値観測と非線形目的量の候補選択を示します。

@@ -76,6 +76,7 @@ def test_acquisition_public_api_is_intentionally_small() -> None:
         "qExpectedPredictiveInformationGain",
         "qGaussianOptimalDesign",
         "qGaussianParameterInformationGain",
+        "qGoalOrientedInformationGain",
         "qJointExpectedPredictiveInformationGain",
         "qJointPosteriorEntropy",
         "qLatentStraddle",

@@ -46,6 +46,18 @@ ACQUISITION_REGISTRY["qVariationalBayesianInformationGain"] = _active_learning(
     ),
 )
 
+ACQUISITION_REGISTRY["qGoalOrientedInformationGain"] = _active_learning(
+    "qGoalOrientedInformationGain",
+    posterior_requirement=PosteriorRequirement.EXTERNAL_PARAMETER_POSTERIOR,
+    supports_multi_output=False,
+    max_q=None,
+    limitations=(
+        "finite weighted particles and fixed observation samples",
+        "discrete target information or continuous target squared-error reduction",
+        "discrete observation sampling requires derivative-free optimization",
+    ),
+)
+
 ACQUISITION_REGISTRY["qBayesianInformationGain"] = _active_learning(
     "qBayesianInformationGain",
     posterior_requirement=PosteriorRequirement.EXTERNAL_PARAMETER_POSTERIOR,
