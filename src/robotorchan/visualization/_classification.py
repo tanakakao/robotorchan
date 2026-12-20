@@ -129,8 +129,9 @@ def prepare_reliability_data(
         confidence = probabilities[:, class_index]
         observed = targets.eq(class_index).to(probabilities)
         title = f"Class {class_index} reliability"
-    boundaries = torch.linspace(0, 1, n_bins + 1, device=confidence.device,
-                                dtype=confidence.dtype)
+    boundaries = torch.linspace(
+        0, 1, n_bins + 1, device=confidence.device, dtype=confidence.dtype
+    )
     indices = torch.bucketize(confidence, boundaries[1:-1], right=True)
     xs, ys = [], []
     for i in range(n_bins):
@@ -240,3 +241,95 @@ def plot_classification_uncertainty(
     elif model is not None or X is not None or predict_kwargs is not None:
         raise ValueError("Prepared data cannot be combined with prediction inputs.")
     return render_plot(data, **kwargs)
+
+
+@torch.no_grad()
+def prepare_decision_boundary_data(
+    model,
+    bounds: Tensor,
+    *,
+    dimensions=(0, 1),
+    fixed_values=None,
+    resolution=50,
+    class_index=None,
+    predict_kwargs=None,
+):
+    """Prepare argmax class regions or one class probability on a continuous slice."""
+    if bounds.ndim != 2 or bounds.shape[0] != 2 or not bounds.is_floating_point():
+        raise ValueError("bounds must be a floating-point 2 by d tensor.")
+    if not torch.isfinite(bounds).all() or (bounds[0] > bounds[1]).any():
+        raise ValueError("Invalid bounds.")
+    a, b = dimensions
+    d = bounds.shape[1]
+    if a == b or not 0 <= a < d or not 0 <= b < d:
+        raise ValueError("Choose two distinct valid dimensions.")
+    if any(bounds[0, i] >= bounds[1, i] for i in dimensions):
+        raise ValueError("Selected bounds must have positive width.")
+    if type(resolution) is not int or not 2 <= resolution <= 256:
+        raise ValueError("resolution must be an integer between 2 and 256.")
+    if fixed_values is None:
+        if d > 2:
+            raise ValueError("Provide fixed_values for omitted dimensions.")
+        fixed_values = bounds[0]
+    if fixed_values.shape != (d,) or not torch.isfinite(fixed_values).all():
+        raise ValueError("fixed_values must be a finite d-vector.")
+    fixed_values = fixed_values.to(bounds)
+    other = [i for i in range(d) if i not in dimensions]
+    if other and (
+        (fixed_values[other] < bounds[0, other]) | (fixed_values[other] > bounds[1, other])
+    ).any():
+        raise ValueError("Fixed coordinates must lie within bounds.")
+    x = torch.linspace(
+        bounds[0, a], bounds[1, a], resolution, device=bounds.device, dtype=bounds.dtype
+    )
+    y = torch.linspace(
+        bounds[0, b], bounds[1, b], resolution, device=bounds.device, dtype=bounds.dtype
+    )
+    yy, xx = torch.meshgrid(y, x, indexing="ij")
+    points = fixed_values.expand(resolution**2, d).clone()
+    points[:, a], points[:, b] = xx.flatten(), yy.flatten()
+    probabilities = torch.cat(
+        [_predict(model, part, predict_kwargs) for part in points.split(512)]
+    )
+    labels = _labels(probabilities, getattr(model, "class_labels", None))
+    if class_index is None:
+        values = probabilities.argmax(-1)
+        mapping = ", ".join(f"{i}={label}" for i, label in enumerate(labels))
+        title = f"Argmax decision regions ({mapping})"
+        label = "Class index"
+    else:
+        if not 0 <= class_index < len(labels):
+            raise ValueError("Invalid class_index.")
+        values = probabilities[:, class_index]
+        title = f"Class {labels[class_index]} probability"
+        label = "Probability"
+    if other:
+        fixed = ", ".join(f"x{i}={float(fixed_values[i]):g}" for i in other)
+        title += f" ({fixed})"
+    return FieldPlotData(
+        _vector(x),
+        _vector(y),
+        tuple(_vector(row) for row in values.reshape(resolution, resolution)),
+        title,
+        f"x{a}",
+        f"x{b}",
+        label,
+    )
+
+
+def plot_decision_boundary(model=None, bounds=None, *, data=None, **kwargs):
+    """Render decision regions (heatmap only) or a class probability field."""
+    preparation = {}
+    for key in ("dimensions", "fixed_values", "resolution", "class_index", "predict_kwargs"):
+        if key in kwargs:
+            preparation[key] = kwargs.pop(key)
+    if data is None:
+        if model is None or bounds is None:
+            raise ValueError("Provide model and bounds, or prepared data.")
+        data = prepare_decision_boundary_data(model, bounds, **preparation)
+    elif model is not None or bounds is not None or preparation:
+        raise ValueError("Prepared data cannot be combined with prediction inputs.")
+    kind = kwargs.pop("kind", "heatmap")
+    if data.zlabel == "Class index" and kind != "heatmap":
+        raise ValueError("Discrete class regions require a heatmap.")
+    return render_field(data, kind=kind, **kwargs)
