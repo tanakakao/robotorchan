@@ -412,9 +412,7 @@ ax = plot_mixed_slice(
     model, bounds, dimension=2, variable_space=space, fixed_features={0: 0.5, 1: 0.5}
 )
 ax = plot_partial_dependence(model, bounds, train_X, dimension=0, variable_space=space)
-ax = plot_feasibility(
-    bounds, constraints=constraints, variable_space=space, fixed_features={2: 1}
-)
+ax = plot_feasibility(bounds, constraints=constraints, variable_space=space, fixed_features={2: 1})
 ax = plot_probability_of_feasibility(
     probability, bounds, variable_space=space, fixed_features={2: 1}
 )
