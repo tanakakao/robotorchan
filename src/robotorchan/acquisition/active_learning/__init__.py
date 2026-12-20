@@ -1,6 +1,7 @@
 """Active-learning acquisition functions."""
 
 from robotorchan.acquisition.active_learning.bayesian_information import (
+    ExperimentalDesignCost,
     qBayesianInformationGain,
     qExpectedValueOfSampleInformation,
     qGoalOrientedInformationGain,
@@ -43,6 +44,7 @@ from robotorchan.acquisition.active_learning.variance import qPosteriorStd, qPos
 __all__ = [
     "BALD",
     "ExpectedPredictiveInformationGain",
+    "ExperimentalDesignCost",
     "LatentStraddle",
     "MarginUncertainty",
     "PredictiveEntropy",

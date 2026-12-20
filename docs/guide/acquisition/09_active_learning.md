@@ -451,3 +451,61 @@ qExpectedValueOfSampleInformation は終端行動の期待効用改善、また�
 既存の create_acquisition、optimize_acqf を利用できます。
 [Notebook 35](../../../examples/notebooks/35_regression_active_learning.ipynb)
 では非対称損失を持つ品質判定問題で情報量と意思決定価値を比較します。
+
+## 実用的な実験計画：費用・予算・測定項目
+
+既存の optimize_acqf は integer_dims、categorical_values と
+CandidateConstraints を利用できるため、実験計画専用の探索器は不要です。
+測定項目をカテゴリ座標として表現し、感度関数または共同尤度の中で
+実際に選んだ測定項目を反映します。一行一観測なら異なる項目の共同計画も可能です。
+
+ExperimentalDesignCost は既存の線形尺度の共同獲得関数を構成し直さずに
+費用を考慮します。cost(X) は X.shape[:-2] の正の有限な共同費用を返します。
+mode="rate" は費用当たり効用、mode="net" は効用から cost_weight 倍の費用を
+差し引いた値です。費用を引く場合は単位を揃えてください。
+
+Pending はラッパーにのみ設定し、基礎獲得関数は可変 q に対応している必要があります。
+共同効用から pending の効用を引き、新規候補の費用だけを計上します。
+符号付きの Monte Carlo 効用を許容します。対数尺度の獲得関数には使用しません。
+
+固定予算を課すには既存の nonlinear_inequality_constraints に
+(wrapped.budget_constraint(B), False) を渡します。False は共同 q 全体の制約です。
+カテゴリを含む費用には勾配不要の optimizer="sobol" 等が利用できます。
+サンプリング探索は実行可能な候補がサンプルに存在しなければ失敗します。
+予算制約だけで効用を最大化する場合は、基礎獲得関数を直接最適化し、
+同じ予算制約を渡してください。
+
+[Notebook 35](../../../examples/notebooks/35_regression_active_learning.ipynb)
+では連続条件とセンサ番号を同時に選び、共同費用・予算を指定します。
+既存のGP出力マスク方式とは異なり、外部パラメータモデルの共同尤度や感度を
+利用者が定義する方式です。固定イベント形状を前提とし、可変長の観測マスクを
+自動的に周辺化するものではありません。
+
+
+### 線形制約との併用
+
+連続組成比の和を1とする等式制約、各組成の上限制約、
+共同実験全体に対する線形不等式制約も、既存の optimizer に指定できます。
+次の例は2変数の組成比を持つ微分可能な実験計画獲得関数 acq を使います。
+bounds は shape (2, 2) で各組成比が0から1の範囲にあるとします。
+
+```python
+candidate, score = optimize_acqf(
+    acq,
+    bounds,
+    q=2,
+    equality_constraints=((torch.tensor([0, 1]), bounds.new_ones(2), 1.0),),
+    inequality_constraints=(
+        (torch.tensor([0]), bounds.new_tensor([-1.0]), -0.7),
+        (torch.tensor([[0, 0], [1, 0]]), bounds.new_tensor([-1.0, -1.0]), -1.0),
+    ),
+)
+```
+
+線形不等式は係数との積の和が右辺以上という規約です。
+一次元 indices は各実験に同じ制約を課し、二次元 indices は
+(実験番号, 変数番号) によって共同実験全体を制約します。
+厳密な等式制約には対応する探索器を選択してください。
+連続変数の単純なサンプリングでは等式を満たす確率は一般にゼロです。
+混合変数のカテゴリ番号は線形制約に直接使わず、
+意味のあるカテゴリ別費用や可否を非線形コールバックで表現します。

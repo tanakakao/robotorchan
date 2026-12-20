@@ -481,3 +481,82 @@ class qExpectedValueOfSampleInformation(_FinitePosteriorDesign):
             optimal = (posterior @ utilities).amax(dim=-1)
             scores.append(((optimal - current) * weights).sum(dim=-1))
         return torch.stack(scores).mean(dim=0)
+
+
+class ExperimentalDesignCost(AcquisitionFunction):
+    """Compose a linear-scale joint design acquisition with deterministic batch cost.
+
+    cost(X) returns total cost of each candidate batch, with shape X.shape[:-2].
+    It may include shared setup costs, selected sensors, fidelity or replicates.
+    mode="rate" returns incremental utility per cost; mode="net" subtracts
+    cost_weight times cost from incremental utility. Signed Monte Carlo
+    scores are retained, not clipped. Rate is a heuristic, not budget optimality.
+
+    Pending locations belong to this wrapper. If present, evaluate the base
+    joint acquisition on X plus pending and subtract its score on pending
+    alone. Only new candidates are charged. The base acquisition must support
+    variable q and have no pending state of its own. The two evaluations are
+    finite-sample estimates, not outcome-conditioned posterior updates.
+    """
+
+    def __init__(
+        self,
+        acquisition: AcquisitionFunction,
+        cost: Callable[[Tensor], Tensor],
+        *,
+        mode: str = "rate",
+        cost_weight: float = 1.0,
+        X_pending: Tensor | None = None,
+    ) -> None:
+        super().__init__(model=acquisition.model)
+        if mode not in ("rate", "net"):
+            raise ValueError("Expected cost mode rate or net.")
+        if not math.isfinite(cost_weight) or cost_weight < 0:
+            raise ValueError("Cost weight must be finite and nonnegative.")
+        if getattr(acquisition, "X_pending", None) is not None:
+            raise ValueError("Set pending points on the cost wrapper, not the base acquisition.")
+        self.acquisition = acquisition
+        self.cost = cost
+        self.mode = mode
+        self.cost_weight = cost_weight
+        self.set_X_pending(X_pending)
+
+    def batch_cost(self, X: Tensor) -> Tensor:
+        """Evaluate deterministic total cost for new experiments only."""
+        cost = self.cost(X)
+        if (
+            cost.shape != X.shape[:-2]
+            or cost.dtype != X.dtype
+            or cost.device != X.device
+            or not torch.isfinite(cost).all()
+            or (cost <= 0).any()
+        ):
+            raise ValueError("Expected finite positive batch cost with matching shape and dtype.")
+        return cost
+
+    def budget_constraint(self, budget: float) -> Callable[[Tensor], Tensor]:
+        """Return a nonnegative-feasible inter-point budget constraint callable."""
+        if not math.isfinite(budget) or budget <= 0:
+            raise ValueError("Budget must be finite and positive.")
+
+        def remaining(X: Tensor) -> Tensor:
+            return budget - self.batch_cost(X)
+
+        return remaining
+
+    def forward(self, X: Tensor) -> Tensor:
+        """Evaluate new experiment utility relative to pending observations."""
+        if getattr(self.acquisition, "X_pending", None) is not None:
+            raise ValueError("Set pending points on the cost wrapper, not the base acquisition.")
+        cost = self.batch_cost(X)
+        if self.X_pending is None:
+            utility = self.acquisition(X)
+        else:
+            pending = self.X_pending.to(X).expand(*X.shape[:-2], *self.X_pending.shape[-2:])
+            joint = torch.cat((X, pending), dim=-2)
+            utility = self.acquisition(joint) - self.acquisition(pending)
+        if utility.shape != cost.shape or not torch.isfinite(utility).all():
+            raise ValueError("Expected one finite linear-scale utility per design batch.")
+        if self.mode == "net":
+            return utility - self.cost_weight * cost
+        return utility / cost

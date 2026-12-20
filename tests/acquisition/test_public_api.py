@@ -12,6 +12,7 @@ def test_acquisition_public_api_is_intentionally_small() -> None:
         "BoTorchObjectiveBridge",
         "ColaBOResult",
         "ExpectedPredictiveInformationGain",
+        "ExperimentalDesignCost",
         "FeasibilityBinding",
         "LatentStraddle",
         "MarginUncertainty",
