@@ -292,3 +292,53 @@ Decision regions are discrete argmax indices; probability fields can be
 drawn as contours. The initial decision grid uses continuous numeric axes.
 All preparation functions return the existing reusable plot records; use
 render_plot or render_field to restyle without re-evaluating a model.
+
+
+## Phase 5: acquisition functions and candidates
+
+The acquisition helpers accept the native callable directly. They neither
+optimize the acquisition nor replace its pending points. By default each
+grid coordinate is a separate t-batch with q=1. Fixed companion candidates
+give a conditional joint acquisition slice; explicit joint sets can also
+be compared without assigning a joint utility to individual points.
+
+```python
+from robotorchan.visualization import (
+    plot_acquisition,
+    plot_acquisition_batches,
+    plot_acquisition_surface,
+    plot_candidates,
+    prepare_acquisition_data,
+)
+
+ax = plot_acquisition(acq_func, X_slice, candidates=next_X)
+ax = plot_acquisition(acq_func, X_slice, companions=fixed_candidates)
+ax = plot_acquisition_batches(acq_func, candidate_batches)
+ax = plot_acquisition_surface(acq_func_2d, bounds, kind="contour", resolution=40)
+ax = plot_candidates(next_X, observations=train_X, pending=pending_X)
+data = prepare_acquisition_data(acq_func, X_slice)
+fig = plot_acquisition(data=data, backend="plotly")
+```
+
+Grid inputs are user-space floating tensors matching the model dtype and
+device. For omitted coordinates, provide a fixed slice explicitly. The
+candidate projection instead displays two coordinates without filtering
+omitted dimensions. A marker on a one-dimensional acquisition curve is
+evaluated using the same companions as the curve; it is not a measured
+objective value. Pending inputs supplied to the projection are display
+data, not a request to change the acquisition's pending state.
+
+The acquisition must produce one finite scalar per candidate set.
+Log-acquisition values remain in log space; no exponentiation or
+normalization is performed. Non-finite outputs are rejected rather than
+silently substituted. The default evaluates all grid batches together;
+optional chunk_size is intended only when the acquisition's sampling
+and batch semantics permit independent chunks. Native samplers may
+update their own caches; the plotting helpers do not reset them.
+Use enable_grad=True for acquisitions requiring autograd during evaluation.
+Specialized augmented-q or one-shot acquisition inputs must be supplied
+explicitly via the joint-batch interface if supported by the callable.
+No implicit candidate optimization or fitting is performed.
+
+Phase 5 covers continuous numeric grids. Mixed categorical grids,
+constraint overlays and trust regions remain in Phase 7.

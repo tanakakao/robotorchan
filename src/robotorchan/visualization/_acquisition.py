@@ -1,0 +1,279 @@
+"""Acquisition visualization using native scalar q-batch evaluations."""
+
+from __future__ import annotations
+
+import torch
+from torch import Tensor
+
+from robotorchan.visualization._data import PlotData, PlotSeries
+from robotorchan.visualization._field import FieldPlotData, render_field
+from robotorchan.visualization._gp import _inputs, _ordered, _vector
+from robotorchan.visualization._render import render_plot
+
+
+def _evaluate(acq_func, batches, *, chunk_size=None, enable_grad=False):
+    if batches.ndim != 3 or not all(batches.shape):
+        raise ValueError("Expected nonempty acquisition batches of shape n by q by d.")
+    if not batches.is_floating_point() or not torch.isfinite(batches).all():
+        raise ValueError("Acquisition inputs must be finite floating-point values.")
+    if chunk_size is not None and (type(chunk_size) is not int or chunk_size < 1):
+        raise ValueError("chunk_size must be a positive integer.")
+    model = getattr(acq_func, "model", None)
+    if getattr(model, "training", False):
+        raise ValueError("Call model.eval() before visualization.")
+    results = []
+    with torch.set_grad_enabled(enable_grad):
+        for part in batches.split(chunk_size or len(batches)):
+            values = acq_func(part)
+            if values.shape != (len(part),):
+                raise ValueError("Acquisition must return one scalar per candidate batch.")
+            results.append(values.detach())
+    return torch.cat(results)
+
+
+def _batches(points, companions):
+    if companions is None:
+        return points.unsqueeze(-2)
+    _inputs(companions, 0)
+    if companions.shape[-1] != points.shape[-1]:
+        raise ValueError("Companion candidates must match input dimensionality.")
+    if companions.dtype != points.dtype or companions.device != points.device:
+        raise ValueError("Companions must match input dtype and device.")
+    fixed = companions.expand(len(points), *companions.shape)
+    return torch.cat((points.unsqueeze(-2), fixed), dim=-2)
+
+
+def _slice_title(acq_func, points, dimensions, companions):
+    name = type(acq_func).__name__
+    q = 1 if companions is None else 1 + len(companions)
+    other = [i for i in range(points.shape[-1]) if i not in dimensions]
+    fixed = ", ".join(f"x{i}={float(points[0, i]):g}" for i in other)
+    title = f"{name} (q={q})"
+    return title + (f", {fixed}" if fixed else "")
+
+
+def prepare_acquisition_data(
+    acq_func,
+    X: Tensor,
+    *,
+    dimension=0,
+    companions=None,
+    candidates=None,
+    observations=None,
+    chunk_size=None,
+    enable_grad=False,
+):
+    """Evaluate a 1D slice as q=1, or q>1 with explicit fixed companions.
+
+    Markers are scored with the same batch semantics as the curve and must
+    lie on the selected slice. Existing acquisition pending points are not
+    replaced. By default the entire grid is evaluated in one call.
+    """
+    X = _ordered(X, dimension)
+    other = [i for i in range(X.shape[-1]) if i != dimension]
+    groups = [("Acquisition", X, "line")]
+    for name, points in (("Observations", observations), ("Candidates", candidates)):
+        if points is None:
+            continue
+        _inputs(points, dimension)
+        if points.shape[-1] != X.shape[-1]:
+            raise ValueError("Marker dimensionality must match the slice.")
+        if points.dtype != X.dtype or points.device != X.device:
+            raise ValueError("Markers must match grid dtype and device.")
+        if other and not torch.equal(points[:, other], X[:1, other].expand_as(points[:, other])):
+            raise ValueError("Markers must lie on the selected slice.")
+        groups.append((name, points, "scatter"))
+    points = torch.cat([group[1] for group in groups])
+    values = _evaluate(
+        acq_func, _batches(points, companions), chunk_size=chunk_size, enable_grad=enable_grad
+    )
+    series = []
+    offset = 0
+    for name, part, kind in groups:
+        score = values[offset : offset + len(part)]
+        series.append(PlotSeries(name, _vector(part[:, dimension]), _vector(score), kind=kind))
+        offset += len(part)
+    return PlotData(
+        tuple(series),
+        _slice_title(acq_func, X, (dimension,), companions),
+        f"x{dimension}",
+        "Acquisition value",
+    )
+
+
+def plot_acquisition(acq_func=None, X=None, *, data=None, **kwargs):
+    """Draw a native acquisition slice or redraw prepared numerical data."""
+    preparation = {}
+    for key in (
+        "dimension",
+        "companions",
+        "candidates",
+        "observations",
+        "chunk_size",
+        "enable_grad",
+    ):
+        if key in kwargs:
+            preparation[key] = kwargs.pop(key)
+    if data is None:
+        if acq_func is None or X is None:
+            raise ValueError("Provide acq_func and X, or prepared data.")
+        data = prepare_acquisition_data(acq_func, X, **preparation)
+    elif acq_func is not None or X is not None or preparation:
+        raise ValueError("Prepared data cannot be combined with acquisition inputs.")
+    return render_plot(data, **kwargs)
+
+
+def prepare_acquisition_batches_data(acq_func, batches: Tensor, *, enable_grad=False):
+    """Score explicit joint candidate sets; one score per set, never per point."""
+    values = _evaluate(acq_func, batches, enable_grad=enable_grad)
+    indices = tuple(float(i) for i in range(len(batches)))
+    return PlotData(
+        (PlotSeries("Joint acquisition", indices, _vector(values), kind="scatter"),),
+        f"{type(acq_func).__name__} (q={batches.shape[-2]})",
+        "Candidate set index",
+        "Joint acquisition value",
+    )
+
+
+def plot_acquisition_batches(
+    acq_func=None, batches=None, *, data=None, enable_grad=False, **kwargs
+):
+    """Compare scalar acquisition values for explicitly supplied q-batches."""
+    if data is None:
+        if acq_func is None or batches is None:
+            raise ValueError("Provide acq_func and batches, or prepared data.")
+        data = prepare_acquisition_batches_data(acq_func, batches, enable_grad=enable_grad)
+    elif acq_func is not None or batches is not None or enable_grad:
+        raise ValueError("Prepared data cannot be combined with acquisition inputs.")
+    return render_plot(data, **kwargs)
+
+
+def prepare_acquisition_surface_data(
+    acq_func,
+    bounds: Tensor,
+    *,
+    dimensions=(0, 1),
+    fixed_values=None,
+    resolution=40,
+    companions=None,
+    chunk_size=None,
+    enable_grad=False,
+):
+    """Prepare a continuous two-dimensional acquisition slice."""
+    if bounds.ndim != 2 or bounds.shape[0] != 2 or not bounds.is_floating_point():
+        raise ValueError("bounds must be a floating-point 2 by d tensor.")
+    if not torch.isfinite(bounds).all() or (bounds[0] > bounds[1]).any():
+        raise ValueError("Invalid bounds.")
+    a, b = dimensions
+    d = bounds.shape[-1]
+    if a == b or not 0 <= a < d or not 0 <= b < d:
+        raise ValueError("Choose two distinct valid dimensions.")
+    if any(bounds[0, i] >= bounds[1, i] for i in dimensions):
+        raise ValueError("Selected bounds must have positive width.")
+    if type(resolution) is not int or not 2 <= resolution <= 256:
+        raise ValueError("resolution must be an integer between 2 and 256.")
+    if fixed_values is None:
+        if d > 2:
+            raise ValueError("Provide fixed_values for omitted dimensions.")
+        fixed_values = bounds[0]
+    if fixed_values.shape != (d,) or not torch.isfinite(fixed_values).all():
+        raise ValueError("fixed_values must be a finite d-vector.")
+    fixed_values = fixed_values.to(bounds)
+    other = [i for i in range(d) if i not in dimensions]
+    if (
+        other
+        and (
+            (fixed_values[other] < bounds[0, other]) | (fixed_values[other] > bounds[1, other])
+        ).any()
+    ):
+        raise ValueError("Fixed coordinates must lie within bounds.")
+    x = torch.linspace(
+        bounds[0, a], bounds[1, a], resolution, device=bounds.device, dtype=bounds.dtype
+    )
+    y = torch.linspace(
+        bounds[0, b], bounds[1, b], resolution, device=bounds.device, dtype=bounds.dtype
+    )
+    yy, xx = torch.meshgrid(y, x, indexing="ij")
+    points = fixed_values.expand(resolution**2, d).clone()
+    points[:, a], points[:, b] = xx.flatten(), yy.flatten()
+    values = _evaluate(
+        acq_func, _batches(points, companions), chunk_size=chunk_size, enable_grad=enable_grad
+    )
+    return FieldPlotData(
+        _vector(x),
+        _vector(y),
+        tuple(_vector(row) for row in values.reshape(resolution, resolution)),
+        _slice_title(acq_func, points, dimensions, companions),
+        f"x{a}",
+        f"x{b}",
+        "Acquisition value",
+    )
+
+
+def plot_acquisition_surface(acq_func=None, bounds=None, *, data=None, **kwargs):
+    """Render a native acquisition field as heatmap, contour or surface."""
+    preparation = {}
+    for key in (
+        "dimensions",
+        "fixed_values",
+        "resolution",
+        "companions",
+        "chunk_size",
+        "enable_grad",
+    ):
+        if key in kwargs:
+            preparation[key] = kwargs.pop(key)
+    if data is None:
+        if acq_func is None or bounds is None:
+            raise ValueError("Provide acq_func and bounds, or prepared data.")
+        data = prepare_acquisition_surface_data(acq_func, bounds, **preparation)
+    elif acq_func is not None or bounds is not None or preparation:
+        raise ValueError("Prepared data cannot be combined with acquisition inputs.")
+    return render_field(data, **kwargs)
+
+
+def prepare_candidate_data(
+    candidates: Tensor, *, observations=None, pending=None, dimensions=(0, 1)
+):
+    """Project candidate, observation and pending input coordinates onto two axes.
+
+    Unlike an acquisition slice, this is explicitly a projection; omitted
+    coordinates are not filtered or assumed equal.
+    """
+    a, b = dimensions
+    _inputs(candidates, a)
+    _inputs(candidates, b)
+    if a == b:
+        raise ValueError("Choose two distinct dimensions.")
+    series = []
+    for name, points in (
+        ("Observations", observations),
+        ("Pending", pending),
+        ("Candidates", candidates),
+    ):
+        if points is None:
+            continue
+        _inputs(points, a)
+        if points.shape[-1] != candidates.shape[-1]:
+            raise ValueError("All groups must have matching input dimensionality.")
+        series.append(
+            PlotSeries(name, _vector(points[:, a]), _vector(points[:, b]), kind="scatter")
+        )
+    return PlotData(tuple(series), "Candidate projection", f"x{a}", f"x{b}")
+
+
+def plot_candidates(candidates=None, *, data=None, observations=None, pending=None, **kwargs):
+    """Render input-space candidates, observations and pending points."""
+    dimensions = kwargs.pop("dimensions", None)
+    if data is None:
+        if candidates is None:
+            raise ValueError("Provide candidates or prepared data.")
+        data = prepare_candidate_data(
+            candidates,
+            observations=observations,
+            pending=pending,
+            dimensions=(0, 1) if dimensions is None else dimensions,
+        )
+    elif any(v is not None for v in (candidates, observations, pending, dimensions)):
+        raise ValueError("Prepared data cannot be combined with candidate inputs.")
+    return render_plot(data, **kwargs)

@@ -1,5 +1,15 @@
 """Optional visualization helpers with native backend return objects."""
 
+from robotorchan.visualization._acquisition import (
+    plot_acquisition,
+    plot_acquisition_batches,
+    plot_acquisition_surface,
+    plot_candidates,
+    prepare_acquisition_batches_data,
+    prepare_acquisition_data,
+    prepare_acquisition_surface_data,
+    prepare_candidate_data,
+)
 from robotorchan.visualization._classification import (
     plot_class_probability,
     plot_classification_uncertainty,
@@ -44,7 +54,11 @@ __all__ = [
     "PlotData",
     "PlotSeries",
     "PlotStyle",
+    "plot_acquisition",
+    "plot_acquisition_batches",
+    "plot_acquisition_surface",
     "plot_calibration",
+    "plot_candidates",
     "plot_class_probability",
     "plot_classification_uncertainty",
     "plot_confusion_matrix",
@@ -59,7 +73,11 @@ __all__ = [
     "plot_reliability_diagram",
     "plot_residuals",
     "plot_uncertainty",
+    "prepare_acquisition_batches_data",
+    "prepare_acquisition_data",
+    "prepare_acquisition_surface_data",
     "prepare_calibration_data",
+    "prepare_candidate_data",
     "prepare_class_probability_data",
     "prepare_classification_uncertainty_data",
     "prepare_confusion_matrix_data",
