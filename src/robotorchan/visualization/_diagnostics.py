@@ -57,7 +57,9 @@ def prepare_residuals_data(actual: Tensor, predicted: Tensor) -> PlotData:
     return PlotData(
         (
             PlotSeries("Zero", (lo, hi), (0.0, 0.0)),
-            PlotSeries("Residuals", _vector(predicted), _vector(actual - predicted), kind="scatter"),
+            PlotSeries(
+                "Residuals", _vector(predicted), _vector(actual - predicted), kind="scatter"
+            ),
         ),
         "Residual diagnostics",
         "Predicted",
@@ -70,7 +72,9 @@ def _regression_plot(prepare, actual, predicted, model, X, Y, output_index, data
         if model is not None:
             if actual is not None or predicted is not None or X is None or Y is None:
                 raise ValueError("Provide model, X and Y, or actual and predicted values.")
-            actual, predicted = prepare_regression_predictions(model, X, Y, output_index=output_index)
+            actual, predicted = prepare_regression_predictions(
+                model, X, Y, output_index=output_index
+            )
         elif actual is None or predicted is None or X is not None or Y is not None:
             raise ValueError("Provide model, X and Y, or actual and predicted values.")
         data = prepare(actual, predicted)
@@ -80,7 +84,15 @@ def _regression_plot(prepare, actual, predicted, model, X, Y, output_index, data
 
 
 def plot_predicted_vs_actual(
-    actual=None, predicted=None, *, model=None, X=None, Y=None, output_index=None, data=None, **kwargs
+    actual=None,
+    predicted=None,
+    *,
+    model=None,
+    X=None,
+    Y=None,
+    output_index=None,
+    data=None,
+    **kwargs,
 ):
     """Draw a regression parity plot without fitting a model."""
     return _regression_plot(
@@ -89,7 +101,15 @@ def plot_predicted_vs_actual(
 
 
 def plot_residuals(
-    actual=None, predicted=None, *, model=None, X=None, Y=None, output_index=None, data=None, **kwargs
+    actual=None,
+    predicted=None,
+    *,
+    model=None,
+    X=None,
+    Y=None,
+    output_index=None,
+    data=None,
+    **kwargs,
 ):
     """Draw residuals from held-out or training predictions."""
     return _regression_plot(
