@@ -3,6 +3,7 @@
 from robotorchan.acquisition.active_learning import (
     BALD,
     ExpectedPredictiveInformationGain,
+    ExperimentalDesignCost,
     LatentStraddle,
     MarginUncertainty,
     PredictiveEntropy,
@@ -118,6 +119,7 @@ __all__ = [
     "BoTorchObjectiveBridge",
     "ColaBOResult",
     "ExpectedPredictiveInformationGain",
+    "ExperimentalDesignCost",
     "FeasibilityBinding",
     "LatentStraddle",
     "MarginUncertainty",

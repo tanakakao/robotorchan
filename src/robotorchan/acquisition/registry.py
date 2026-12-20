@@ -70,6 +70,18 @@ ACQUISITION_REGISTRY["qExpectedValueOfSampleInformation"] = _active_learning(
     ),
 )
 
+ACQUISITION_REGISTRY["ExperimentalDesignCost"] = _active_learning(
+    "ExperimentalDesignCost",
+    posterior_requirement=PosteriorRequirement.EXTERNAL_PARAMETER_POSTERIOR,
+    supports_multi_output=False,
+    max_q=None,
+    limitations=(
+        "requires a constructed joint linear-scale design acquisition and batch cost",
+        "pending baseline subtraction requires variable q support",
+        "rate is a heuristic; enforce a hard budget with candidate constraints",
+    ),
+)
+
 ACQUISITION_REGISTRY["qBayesianInformationGain"] = _active_learning(
     "qBayesianInformationGain",
     posterior_requirement=PosteriorRequirement.EXTERNAL_PARAMETER_POSTERIOR,
