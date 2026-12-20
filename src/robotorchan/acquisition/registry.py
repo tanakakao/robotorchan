@@ -46,6 +46,18 @@ ACQUISITION_REGISTRY["qParticleInformationGain"] = _active_learning(
     ),
 )
 
+ACQUISITION_REGISTRY["qGaussianOptimalDesign"] = _active_learning(
+    "qGaussianOptimalDesign",
+    posterior_requirement=PosteriorRequirement.EXTERNAL_PARAMETER_POSTERIOR,
+    supports_multi_output=False,
+    max_q=None,
+    limitations=(
+        "requires explicit parameter posterior covariance and observation design callbacks",
+        "c, G and I require fixed target sensitivities; G is finite-reference only",
+        "not constructible from a registered predictive model alone",
+    ),
+)
+
 ACQUISITION_REGISTRY["qGaussianParameterInformationGain"] = _active_learning(
     "qGaussianParameterInformationGain",
     posterior_requirement=PosteriorRequirement.EXTERNAL_PARAMETER_POSTERIOR,

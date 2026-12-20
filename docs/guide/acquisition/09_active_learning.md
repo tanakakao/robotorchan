@@ -305,3 +305,48 @@ python -m robotorchan.benchmarks.physics.al_report --seeds 0 1 2 3 4 --rounds 6 
 線形・等分散・単一点条件ではパラメータEIGとVarianceの順位は一致します。
 境界学習と部分観測では専用基準が比較対象を上回らない場合もあります。
 5 seedの合成問題は動作と比較手順の予備検証であり、一般的な優位性の証明ではありません。
+
+
+## ガウス型ベイズ最適実験計画（A・D・E・c・G・I）
+
+既存の qGaussianParameterInformationGain は固定のガウス事前共分散に対する
+D 最適性と同じ順序で候補を評価するため、D 専用クラスは追加しません。
+qGaussianOptimalDesign は残りの基準を一つのクラスで選択します。
+
+```python
+import torch
+from robotorchan.acquisition import qGaussianOptimalDesign
+from robotorchan.optim.dispatch import optimize_acqf
+
+prior = torch.eye(2, dtype=torch.double)
+
+
+def sensitivity(x):
+    return torch.cat((torch.ones_like(x), x), dim=-1)
+
+
+def noise(x):
+    return 0.1 * torch.eye(x.shape[-2], dtype=x.dtype, device=x.device)
+
+
+target = sensitivity(torch.linspace(0, 1, 21, dtype=prior.dtype).unsqueeze(-1))
+acq = qGaussianOptimalDesign(prior, sensitivity, noise, criterion="i", target_sensitivities=target)
+candidate, score = optimize_acqf(
+    acq, prior.new_tensor([[0.0], [1.0]]), q=2, num_restarts=2, raw_samples=16
+)
+```
+
+- criterion="a" は事後共分散のトレース、"e" は最大固有値を減らします。
+- "c" は target_sensitivities=(1, p) の一行が表す線形汎関数の分散を減らします。
+- "g" / "i" は有限参照集合 (n_targets, p) の最大 / 平均予測分散を減らします。
+  I のみ非負 target_weights を指定できます（正規化されます）。
+- 返り値は事前損失と事後損失の差で、基準によって単位が異なります。
+- Pending は既存 EIG と同じく共同観測に含めます。追加分だけのスコアではありません。
+- E/G は非滑らかな場合があり、有限候補探索なども検討してください。
+- 共分散更新は線形ガウスで厳密、固定感度の非線形モデルでは局所近似です。
+  一実験につきスカラー観測、正定値共分散、固定の潜在予測対象が前提です。
+- GP領域全体の積分分散には引き続き BoTorch native qNegIntegratedPosteriorVariance を使います。
+
+直接クラスを指定するほか create_acquisition("qGaussianOptimalDesign", ...) も使用できます。
+通常の予測モデルからの自動構築ではなく外部パラメータ共分散と設計コールバックを渡します。
+[Notebook 35](../../../examples/notebooks/35_regression_active_learning.ipynb) で基準の違いを確認できます。

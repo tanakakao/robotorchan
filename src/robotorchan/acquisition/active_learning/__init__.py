@@ -21,6 +21,7 @@ from robotorchan.acquisition.active_learning.epig import (
 from robotorchan.acquisition.active_learning.joint_entropy import qJointPosteriorEntropy
 from robotorchan.acquisition.active_learning.parameter_design import (
     make_calibration_information_gain,
+    qGaussianOptimalDesign,
     qGaussianParameterInformationGain,
 )
 from robotorchan.acquisition.active_learning.particle_information import (
@@ -47,6 +48,7 @@ __all__ = [
     "qBoundaryVariance",
     "qConditionalExpectedPredictiveInformationGain",
     "qExpectedPredictiveInformationGain",
+    "qGaussianOptimalDesign",
     "qGaussianParameterInformationGain",
     "qJointExpectedPredictiveInformationGain",
     "qJointPosteriorEntropy",

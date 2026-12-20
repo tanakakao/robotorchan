@@ -11,21 +11,12 @@ from torch.distributions import MultivariateNormal
 from robotorchan.physics.calibration import GaussianCalibration
 
 
-def gaussian_parameter_information_gain(
+def _parameter_update_factors(
     sensitivity: Tensor,
     parameter_covariance: Tensor,
     observation_covariance: Tensor,
-) -> Tensor:
-    """Return joint information in nats for each proposed observation batch.
-
-    Sensitivity has shape (..., q, p), parameter covariance (p, p), and
-    observation covariance (..., q, q), broadcastable over design batches.
-    The latter is conditional on the parameters and includes observation
-    noise and any fixed discrepancy covariance. Both covariances must be
-    positive definite. The result is exact for a linear Gaussian model and
-    a local approximation when sensitivity is a nonlinear mean Jacobian.
-    Parameter-dependent observation covariance is not modeled by this rule.
-    """
+) -> tuple[Tensor, Tensor]:
+    """Factor prior covariance and whitened posterior precision."""
     if sensitivity.ndim < 2 or not sensitivity.is_floating_point():
         raise ValueError("Sensitivity must be a floating-point (..., q, p) tensor.")
     q, p = sensitivity.shape[-2:]
@@ -52,18 +43,48 @@ def gaussian_parameter_information_gain(
     )
     identity = torch.eye(p, dtype=sensitivity.dtype, device=sensitivity.device)
     factor = torch.linalg.cholesky(identity + whitened.mT @ whitened)
+    return parameter_factor, factor
+
+
+def gaussian_parameter_information_gain(
+    sensitivity: Tensor,
+    parameter_covariance: Tensor,
+    observation_covariance: Tensor,
+) -> Tensor:
+    """Return joint information in nats for each proposed observation batch.
+
+    Sensitivity has shape (..., q, p), parameter covariance (p, p), and
+    observation covariance (..., q, q), broadcastable over design batches.
+    The latter is conditional on the parameters and includes observation
+    noise and any fixed discrepancy covariance. Both covariances must be
+    positive definite. The result is exact for a linear Gaussian model and
+    a local approximation when sensitivity is a nonlinear mean Jacobian.
+    Parameter-dependent observation covariance is not modeled by this rule.
+    """
+    _, factor = _parameter_update_factors(sensitivity, parameter_covariance, observation_covariance)
     return factor.diagonal(dim1=-2, dim2=-1).log().sum(dim=-1)
 
 
-class qGaussianParameterInformationGain(AcquisitionFunction):
-    """Joint parameter information gain with differentiable experiment sensitivities.
+def gaussian_parameter_posterior_covariance(
+    sensitivity: Tensor,
+    parameter_covariance: Tensor,
+    observation_covariance: Tensor,
+) -> Tensor:
+    """Return covariance after a joint linear Gaussian observation batch.
 
-    Unlike posterior variance of the response, the design target is the
-    parameter vector. No predictive GP model is required. The caller provides
-    sensitivities and conditional observation covariances in consistent units.
-    Pending points are treated as additional observations in the joint design.
-    Reconstruct the acquisition after updating the parameter posterior.
+    Arguments have the same contract as gaussian_parameter_information_gain.
+    No observations are needed because this covariance is outcome-independent.
+    Use Cholesky solves rather than explicitly inverting the precision matrix.
     """
+    prior_factor, precision_factor = _parameter_update_factors(
+        sensitivity, parameter_covariance, observation_covariance
+    )
+    root = torch.linalg.solve_triangular(precision_factor, prior_factor.mT, upper=False)
+    return root.mT @ root
+
+
+class _GaussianParameterDesign(AcquisitionFunction):
+    """Shared validated inputs for Gaussian parameter design criteria."""
 
     def __init__(
         self,
@@ -88,9 +109,7 @@ class qGaussianParameterInformationGain(AcquisitionFunction):
         self.observation_covariance_function = observation_covariance_function
         self.set_X_pending(X_pending)
 
-    @concatenate_pending_points
-    def forward(self, X: Tensor) -> Tensor:
-        """Evaluate joint information for inputs of shape (..., q, d)."""
+    def _design_moments(self, X: Tensor) -> tuple[Tensor, Tensor]:
         sensitivity = self.sensitivity_function(X)
         covariance = self.observation_covariance_function(X)
         p = self.parameter_covariance.shape[-1]
@@ -99,9 +118,111 @@ class qGaussianParameterInformationGain(AcquisitionFunction):
             raise ValueError("Sensitivity function must return (..., q, p).")
         if covariance.shape[-2:] != (q, q):
             raise ValueError("Observation covariance function must return (..., q, q).")
+        return sensitivity, covariance
+
+
+class qGaussianParameterInformationGain(_GaussianParameterDesign):
+    """Joint parameter information gain with differentiable experiment sensitivities.
+
+    No predictive GP model is required. Pending points are additional joint
+    observations. Reconstruct after updating the parameter posterior.
+    """
+
+    @concatenate_pending_points
+    def forward(self, X: Tensor) -> Tensor:
+        """Evaluate joint information for inputs of shape (..., q, d)."""
+        sensitivity, covariance = self._design_moments(X)
         return gaussian_parameter_information_gain(
             sensitivity, self.parameter_covariance.to(X), covariance
         )
+
+
+class qGaussianOptimalDesign(_GaussianParameterDesign):
+    """Reduce posterior uncertainty for a linear Gaussian experimental design.
+
+    A: parameter trace; E: largest parameter covariance eigenvalue;
+    c: variance of one linear functional (one reference sensitivity row);
+    G: maximum latent prediction variance on a finite reference set;
+    I: weighted mean latent prediction variance on a finite reference set.
+    Scores are prior loss minus posterior loss, in the criterion's own units.
+    Use qGaussianParameterInformationGain for D-optimal design (nats).
+    """
+
+    def __init__(
+        self,
+        parameter_covariance: Tensor,
+        sensitivity_function: Callable[[Tensor], Tensor],
+        observation_covariance_function: Callable[[Tensor], Tensor],
+        *,
+        criterion: str = "a",
+        target_sensitivities: Tensor | None = None,
+        target_weights: Tensor | None = None,
+        X_pending: Tensor | None = None,
+    ) -> None:
+        super().__init__(
+            parameter_covariance, sensitivity_function, observation_covariance_function, X_pending
+        )
+        criterion = criterion.lower()
+        if criterion not in ("a", "e", "c", "g", "i"):
+            raise ValueError("Expected criterion a, e, c, g or i; use parameter EIG for d.")
+        self.criterion = criterion
+        if criterion in ("a", "e"):
+            if target_sensitivities is not None:
+                raise ValueError("A and E criteria do not accept target sensitivities.")
+        elif (
+            target_sensitivities is None
+            or target_sensitivities.ndim != 2
+            or target_sensitivities.shape[0] < 1
+            or target_sensitivities.shape[1] != parameter_covariance.shape[0]
+            or not target_sensitivities.is_floating_point()
+            or not torch.isfinite(target_sensitivities).all()
+        ):
+            raise ValueError("Expected finite target sensitivities (n_targets, p).")
+        if criterion == "c" and target_sensitivities.shape[0] != 1:
+            raise ValueError("c-optimality requires exactly one target sensitivity row.")
+        if target_weights is not None:
+            if criterion != "i":
+                raise ValueError("Target weights are supported only for I-optimality.")
+            if (
+                target_weights.shape != (target_sensitivities.shape[0],)
+                or not target_weights.is_floating_point()
+                or not torch.isfinite(target_weights).all()
+                or (target_weights < 0).any()
+                or not (target_weights > 0).any()
+            ):
+                raise ValueError("Expected finite nonnegative target weights with positive mass.")
+            target_weights = target_weights / target_weights.max()
+            target_weights = target_weights / target_weights.sum()
+        self.register_buffer(
+            "target_sensitivities",
+            None if target_sensitivities is None else target_sensitivities.detach().clone(),
+        )
+        self.register_buffer(
+            "target_weights", None if target_weights is None else target_weights.detach().clone()
+        )
+
+    def _loss(self, covariance: Tensor) -> Tensor:
+        if self.criterion == "a":
+            return covariance.diagonal(dim1=-2, dim2=-1).sum(dim=-1)
+        if self.criterion == "e":
+            return torch.linalg.eigvalsh(covariance)[..., -1]
+        targets = self.target_sensitivities.to(covariance)
+        variances = ((targets @ covariance) * targets).sum(dim=-1)
+        if self.criterion == "c":
+            return variances.squeeze(-1)
+        if self.criterion == "g":
+            return variances.amax(dim=-1)
+        if self.target_weights is None:
+            return variances.mean(dim=-1)
+        return (variances * self.target_weights.to(covariance)).sum(dim=-1)
+
+    @concatenate_pending_points
+    def forward(self, X: Tensor) -> Tensor:
+        """Evaluate joint reduction, including pending locations, in loss units."""
+        sensitivity, covariance = self._design_moments(X)
+        prior = self.parameter_covariance.to(X)
+        posterior = gaussian_parameter_posterior_covariance(sensitivity, prior, covariance)
+        return self._loss(prior) - self._loss(posterior)
 
 
 def make_calibration_information_gain(
