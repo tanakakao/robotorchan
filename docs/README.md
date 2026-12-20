@@ -17,6 +17,10 @@
 
 モデルファミリー別の詳細は [Model guides](models/README.md) に整理しています。内容を削減せず、利用ガイド・Theory・Notebookを相互に辿れる構成を維持します。
 
+### 予測・探索結果を可視化したい
+
+[可視化API](guide/visualization.md) では GP・BO・AL・時系列・物理・因果の描画と、レポート向け設定・保存方法を説明します。
+
 ### 統一Factoryで構成を選びたい
 
 [Capability-aware workflow](capability_workflow.md) では公開名による生成、問題要件、適合判定、推薦、Study連携を説明します。

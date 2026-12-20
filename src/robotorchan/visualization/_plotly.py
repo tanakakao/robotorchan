@@ -23,15 +23,17 @@ def render(data, style, fig, series_kwargs, interval_kwargs, backend_kwargs):
         options.setdefault("mode", "lines" if item.kind == "line" else "markers")
         if item.kind == "line":
             line = dict(options.get("line", {}))
-            line.setdefault("color", color)
-            if style.line_width is not None:
+            if "line_color" not in options:
+                line.setdefault("color", color)
+            if style.line_width is not None and "line_width" not in options:
                 line.setdefault("width", style.line_width)
             options["line"] = line
-            color = line["color"]
+            color = options.get("line_color", line.get("color", color))
         else:
             marker = dict(options.get("marker", {}))
-            marker.setdefault("color", color)
-            if style.marker_size is not None:
+            if "marker_color" not in options:
+                marker.setdefault("color", color)
+            if style.marker_size is not None and "marker_size" not in options:
                 marker.setdefault("size", style.marker_size)
             options["marker"] = marker
         if item.lower is not None:

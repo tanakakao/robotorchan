@@ -78,6 +78,8 @@ python -m pip install -e ".[examples,dataframe,fully-bayesian]"
 | --- | --- |
 | `dev` | pytest、coverage、Ruffによる開発・検証 |
 | `examples` | JupyterLab、描画、Notebookの実行 |
+| `visualization` | Matplotlib可視化 |
+| `visualization-plotly` | Plotly可視化 |
 | `dataframe` | pandasによるStudy試行履歴のDataFrame出力 |
 | `fully-bayesian` | Fully Bayesian SAASのNUTS推論 |
 | `tree` | scikit-learn の回帰・分類 tree surrogate |

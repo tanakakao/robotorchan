@@ -1,0 +1,94 @@
+# 可視化 API
+
+可視化は `robotorchan.visualization` に集約しています。既存の BoTorch モデル・獲得関数、
+robotorchan の結果オブジェクトや Tensor を利用します。描画のための再学習は不要です。
+
+## インストール
+
+Matplotlib（既定）と Plotly はオプション依存です。
+
+```bash
+python -m pip install "robotorchan[visualization]"
+python -m pip install "robotorchan[visualization-plotly]"
+```
+
+開発版ではリポジトリのルートから `python -m pip install -e ".[visualization,visualization-plotly]"` を実行します。
+
+## 最初の描画
+
+学習済みの単一出力モデルと一次元入力を使う例です。
+
+```python
+from robotorchan.visualization import plot_posterior
+
+model.eval()
+ax = plot_posterior(model, test_X, train_X=train_X, train_Y=train_Y)
+ax.set_xlabel("Temperature")
+ax.figure.savefig("posterior.png", dpi=300, bbox_inches="tight")
+```
+
+戻り値は Matplotlib Axes、`backend="plotly"` の場合は Plotly Figure です。
+表示、保存、close は呼出側の責務です。既存 Axes / Figure を渡して合成できます。
+
+## レポート向け再描画
+
+```python
+from robotorchan.visualization import PlotStyle, prepare_posterior_data, render_plot
+
+data = prepare_posterior_data(model, test_X, train_X=train_X, train_Y=train_Y)
+style = PlotStyle(figsize=(8, 4), font_size=12, grid=True)
+ax = render_plot(
+    data,
+    style=style,
+    title="Posterior prediction",
+    series_kwargs={"Mean": {"color": "navy", "linewidth": 2}},
+    interval_kwargs={"Mean": {"alpha": 0.15}},
+)
+fig = render_plot(
+    data,
+    backend="plotly",
+    style=style,
+    series_kwargs={"Mean": {"line": {"color": "navy", "width": 2}}},
+)
+```
+
+共通設定は figsize、font_size、font_family、grid、legend、line_width、marker_size、
+interval_alpha、title、xlabel、ylabel、xlim、ylim、xscale、yscale です。
+個別の描画関数では適用対象が異なります（例：DAGに数値軸設定はありません）。
+呼出時の共通設定は PlotStyle を上書きします。系列別の native kwargs は対象系列の
+共通設定より優先します。Matplotlib の backend_kwargs は局所 rcParams、Plotly は layout です。
+二次元の field は render_field と field_kwargs、DAG は node_kwargs / edge_kwargs を利用します。
+準備済みデータはモデルを再評価せず再描画できます。PlotData / FieldPlotData の to_dict()
+で数値を取り出せます。
+
+## 公開関数一覧
+
+各行は目的別の公開描画関数です。引数は関数の docstring と関連実行例を参照してください。
+
+| 分類 | 関数 |
+| --- | --- |
+| GP・回帰 | `plot_posterior`、`plot_posterior_samples`、`plot_prediction_surface`、`plot_uncertainty`、`plot_covariance`、`plot_kernel`、`plot_predicted_vs_actual`、`plot_residuals`、`plot_calibration` |
+| 分類 | `plot_class_probability`、`plot_ordinal_probability`、`plot_classification_uncertainty`、`plot_decision_boundary`、`plot_confusion_matrix`、`plot_reliability_diagram` |
+| 探索・最適化 | `plot_acquisition`、`plot_acquisition_batches`、`plot_acquisition_surface`、`plot_candidates`、`plot_optimization_history`、`plot_regret`、`plot_pareto_front`、`plot_hypervolume`、`plot_mixed_slice`、`plot_partial_dependence`、`plot_feasibility`、`plot_probability_of_feasibility`、`plot_trust_region` |
+| 能動学習・実験計画 | `plot_learning_curve`、`plot_pool_scores`、`plot_uncertainty_reduction`、`plot_integrated_uncertainty`、`plot_design_scores`、`plot_parameter_information`、`plot_parameter_uncertainty`、`plot_design_covariance` |
+| 発展的BO | `plot_fidelity`、`plot_cost_history`、`plot_cost_performance`、`plot_budget`、`plot_safety`、`plot_preference_comparisons`、`plot_preference_probability`、`plot_transfer_weights`、`plot_decoupled_mask`、`plot_decoupled_observations` |
+| 時系列 | `plot_forecast`、`plot_classification_forecast`、`plot_forecast_metrics`、`plot_decomposition`、`plot_dynamic_regret`、`plot_dynamic_history`、`plot_evaluation_timeline` |
+| 物理・因果・同化 | `plot_physics_prediction`、`plot_physics_residual`、`plot_parameter_posterior`、`plot_calibration_trace`、`plot_identifiability`、`plot_causal_graph`、`plot_intervention_effect`、`plot_assimilation`、`plot_assimilation_uncertainty` |
+| ベンチマーク | `plot_benchmark`、`plot_anytime` |
+
+## 数値・入力の注意事項
+
+- posterior は学習済み eval モードのモデルを利用し、入力はモデルの dtype/device に合わせます。
+- 多出力では必要な出力を指定し、高次元の断面では省略座標を固定します。射影と断面は異なります。
+- Gaussian interval は周辺区間です。非ガウス予測には対応するサンプル区間を選びます。
+- 獲得関数の点別評価は q=1、joint batch は明示的な候補バッチを使用します。
+- Pareto・hypervolume・regret は目的方向、参照点、同時刻の oracle などの契約を守ります。
+- 欠測出力をゼロとみなさず、時系列の意思決定時刻と観測到着時刻を区別します。
+- 安全性・因果・校正の図は仮定に依存する診断であり、物理的安全や因果の発見を保証しません。
+- 準備データの系列名は `data.series` から確認できます。任意の native 設定は描画 backend に依存します。
+
+## 実行例と設計
+
+- [最初の GP / BO Notebook](../../examples/notebooks/01_single_task_gp.ipynb)
+- [Notebook 一覧](../../examples/README.md)
+- [可視化の設計・各機能の詳細](../../docs-internal/architecture/visualization-extension.md)

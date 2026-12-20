@@ -25,7 +25,7 @@ def render(data, style, ax, series_kwargs, interval_kwargs, backend_kwargs):
             options = dict(series_kwargs.get(item.name, {}))
             options.setdefault("label", item.name)
             if item.kind == "line":
-                if style.line_width is not None:
+                if style.line_width is not None and "lw" not in options:
                     options.setdefault("linewidth", style.line_width)
                 (artist,) = ax.plot(item.x, item.y, **options)
                 color = artist.get_color()
@@ -37,7 +37,8 @@ def render(data, style, ax, series_kwargs, interval_kwargs, backend_kwargs):
             if item.lower is not None:
                 band = dict(interval_kwargs.get(item.name, {}))
                 band.setdefault("alpha", style.interval_alpha)
-                band.setdefault("color", color)
+                if not {"color", "facecolor", "facecolors", "fc"}.intersection(band):
+                    band["color"] = color
                 if item.interval_label is not None:
                     band.setdefault("label", item.interval_label)
                 ax.fill_between(item.x, item.lower, item.upper, **band)
