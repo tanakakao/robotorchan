@@ -1,6 +1,9 @@
 """Active-learning acquisition functions."""
 
-from robotorchan.acquisition.active_learning.bayesian_information import qBayesianInformationGain
+from robotorchan.acquisition.active_learning.bayesian_information import (
+    qBayesianInformationGain,
+    qVariationalBayesianInformationGain,
+)
 from robotorchan.acquisition.active_learning.classification import (
     BALD,
     LatentStraddle,
@@ -63,5 +66,6 @@ __all__ = [
     "qProbabilityVariance",
     "qRandomizedStraddle",
     "qStraddle",
+    "qVariationalBayesianInformationGain",
     "update_gaussian_hypothesis_log_weights",
 ]

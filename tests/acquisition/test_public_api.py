@@ -87,6 +87,7 @@ def test_acquisition_public_api_is_intentionally_small() -> None:
         "qProbabilityVariance",
         "qRandomizedStraddle",
         "qStraddle",
+        "qVariationalBayesianInformationGain",
         "resolve_acquisition_composition",
         "select_colabo_candidates",
         "select_thompson_candidates",

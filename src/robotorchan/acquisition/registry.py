@@ -34,6 +34,18 @@ def _active_learning(
 
 
 ACQUISITION_REGISTRY: dict[str, AcquisitionRegistryEntry] = {}
+ACQUISITION_REGISTRY["qVariationalBayesianInformationGain"] = _active_learning(
+    "qVariationalBayesianInformationGain",
+    posterior_requirement=PosteriorRequirement.EXTERNAL_PARAMETER_POSTERIOR,
+    supports_multi_output=False,
+    max_q=None,
+    limitations=(
+        "requires normalized prior and amortized posterior proposal",
+        "VNMC and ACE require paired likelihood and proposal samples",
+        "proposal training is external; discrete outcomes require derivative-free search",
+    ),
+)
+
 ACQUISITION_REGISTRY["qBayesianInformationGain"] = _active_learning(
     "qBayesianInformationGain",
     posterior_requirement=PosteriorRequirement.EXTERNAL_PARAMETER_POSTERIOR,

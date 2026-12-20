@@ -28,6 +28,7 @@ from robotorchan.acquisition.active_learning import (
     qProbabilityVariance,
     qRandomizedStraddle,
     qStraddle,
+    qVariationalBayesianInformationGain,
     update_gaussian_hypothesis_log_weights,
 )
 from robotorchan.acquisition.capabilities import (
@@ -190,6 +191,7 @@ __all__ = [
     "qProbabilityVariance",
     "qRandomizedStraddle",
     "qStraddle",
+    "qVariationalBayesianInformationGain",
     "resolve_acquisition_composition",
     "select_colabo_candidates",
     "select_thompson_candidates",
