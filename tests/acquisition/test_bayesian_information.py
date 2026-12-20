@@ -36,7 +36,9 @@ def test_gaussian_information_and_gradient(estimator):
     outer = torch.randn(512, 1, generator=generator, dtype=torch.double)
     inner = torch.randn(512, 1, generator=generator, dtype=torch.double)
     noise = torch.randn(512, 2, generator=generator, dtype=torch.double)
-    acq = qBayesianInformationGain(_normal, _normal_sample, outer, inner, noise, estimator=estimator)
+    acq = qBayesianInformationGain(
+        _normal, _normal_sample, outer, inner, noise, estimator=estimator
+    )
     x = outer.new_tensor([[[0.0]], [[1.0]]]).requires_grad_()
     score = acq(x)
     torch.testing.assert_close(score[0], score.new_tensor(0.0))
