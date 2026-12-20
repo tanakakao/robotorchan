@@ -61,7 +61,9 @@ def render_field(
     if kind != "heatmap" and min(len(data.x), len(data.y)) < 2:
         raise ValueError("Contours and surfaces need at least two points per axis.")
     if settings.xscale not in (None, "linear", "log") or settings.yscale not in (
-        None, "linear", "log"
+        None,
+        "linear",
+        "log",
     ):
         raise ValueError("Only linear and log scales are supported.")
     options = dict(field_kwargs or {})
