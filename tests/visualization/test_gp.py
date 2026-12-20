@@ -64,9 +64,7 @@ def test_kernel_matches_native():
     X = torch.linspace(0, 1, 5, dtype=torch.double).unsqueeze(-1)
     kernel = RBFKernel().double()
     data = prepare_kernel_data(kernel, X)
-    torch.testing.assert_close(
-        torch.tensor(data.z, dtype=X.dtype), kernel(X).to_dense()
-    )
+    torch.testing.assert_close(torch.tensor(data.z, dtype=X.dtype), kernel(X).to_dense())
 
 
 def test_native_renderers():
