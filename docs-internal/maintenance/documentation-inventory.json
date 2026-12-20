@@ -7791,6 +7791,11 @@
       "path": "docs/guide/36_uq_active_learning_robust_bo.md",
       "category": "Guide",
       "reason": "Functional uncertainty reduction and chance constraints: implementation paths and limitations."
+    },
+    {
+      "path": "docs-internal/architecture/visualization-extension.md",
+      "category": "Engineering architecture",
+      "reason": "Visualization inventory, rendering contracts, report styling and development roadmap."
     }
   ],
   "status": "Documentation restructuring complete; local validation passed. Remote CI has not been run.",
