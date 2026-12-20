@@ -538,3 +538,7 @@ scenario_utilities(X) で集約前の各スコアも確認できます。
 既存 optimize_acqf を使用できます。
 [Notebook 35](../../../examples/notebooks/35_regression_active_learning.ipynb) で
 有限仮説更新・追加測定費用を伴う先読み・事前重みの異なる設計を比較します。
+
+## シミュレーション・物理モデルとの連携
+
+`robotorchan.acquisition.active_learning.simulation_design` の `make_simulation_likelihood` は単一設計・単一パラメータの共同 Gaussian 観測モデルを既存 BED のバッチ形式に変換します。`make_calibration_likelihood` は既存 GaussianCalibration の条件付き不一致と新規測定ノイズを利用します。`sample_gaussian_observations` にはイベント全体の固定標準正規乱数を渡します。外部デジタルツイン、介入モデル、時系列ソルバはユーザーのコールバックで接続し、非微分可能なら勾配不要の最適化を選択します。専用依存関係や自動 SBI 推論は追加しません。Notebook 35 の第25節を参照してください。
