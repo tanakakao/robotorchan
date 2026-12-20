@@ -127,7 +127,9 @@ def prepare_posterior_data(
                            _vector(values[mask.to(values.device)]), kind="scatter")
             )
     target = "Observation" if observation_noise else "Latent"
-    return PlotData(tuple(series), f"{target} posterior", f"x{dimension}", "Response")
+    fixed = ", ".join(f"x{i}={float(X[0, i]):g}" for i in range(X.shape[1]) if i != dimension)
+    title = f"{target} posterior" + (f" ({fixed})" if fixed else "")
+    return PlotData(tuple(series), title, f"x{dimension}", "Response")
 
 
 def plot_posterior(model=None, X=None, *, data=None, mean_kwargs=None,
@@ -373,8 +375,10 @@ def plot_kernel(kernel=None, X=None, *, X2=None, data=None, **kwargs):
     return render_field(data, **kwargs)
 
 
-def plot_uncertainty(model, bounds, *, statistic="std", **kwargs):
+def plot_uncertainty(model=None, bounds=None, *, data=None, statistic="std", **kwargs):
     """Draw a two-dimensional posterior uncertainty slice."""
     if statistic not in ("std", "variance"):
         raise ValueError("Uncertainty statistic must be std or variance.")
+    if data is not None:
+        return plot_prediction_surface(model, bounds, data=data, **kwargs)
     return plot_prediction_surface(model, bounds, statistic=statistic, **kwargs)
