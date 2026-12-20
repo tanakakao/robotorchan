@@ -27,10 +27,7 @@ def prepare_regression_predictions(model, X: Tensor, Y: Tensor, *, output_index=
     """Evaluate native posterior means and select one matching observed output."""
     _inputs(X, 0)
     predicted = _output(_posterior(model, X, False).mean, len(X), output_index)
-    if Y.ndim == 1:
-        actual = Y
-    else:
-        actual = _output(Y, len(X), output_index)
+    actual = Y if Y.ndim == 1 else _output(Y, len(X), output_index)
     return _paired(actual, predicted)
 
 
