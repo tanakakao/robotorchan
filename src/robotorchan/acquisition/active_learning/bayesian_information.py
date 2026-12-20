@@ -696,9 +696,7 @@ class qTwoStageExpectedValueOfSampleInformation(qExpectedValueOfSampleInformatio
         # (s2, k, generating particle, evaluated particle)
         followup = torch.stack(
             tuple(
-                self._joint_log_likelihoods(
-                    self.followup_designs.to(X), self.followup_base_samples
-                )
+                self._joint_log_likelihoods(self.followup_designs.to(X), self.followup_base_samples)
             )
         )
         scores = []

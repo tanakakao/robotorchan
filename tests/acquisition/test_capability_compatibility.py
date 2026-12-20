@@ -67,6 +67,7 @@ def test_registry_covers_public_acquisition_classes() -> None:
         "select_colabo_candidates",
         "select_thompson_candidates",
         "update_gaussian_hypothesis_log_weights",
+        "update_hypothesis_log_weights",
         "validate_non_gp_acquisition",
     }
     expected = set(acquisition.__all__) - helpers

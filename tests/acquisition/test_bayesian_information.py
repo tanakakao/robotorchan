@@ -469,13 +469,9 @@ def test_sequential_general_likelihood_weight_update():
     theta = torch.tensor([[-1.0], [1.0], [4.0]], dtype=torch.double)
     x = theta.new_tensor([[math.log(4)]])
     prior = theta.new_tensor([0.5, 0.5, 0.0]).log()
-    posterior = update_hypothesis_log_weights(
-        prior, _bernoulli(x, theta), theta.new_ones(1)
-    )
+    posterior = update_hypothesis_log_weights(prior, _bernoulli(x, theta), theta.new_ones(1))
     torch.testing.assert_close(posterior.exp(), theta.new_tensor([0.2, 0.8, 0.0]))
-    posterior = update_hypothesis_log_weights(
-        posterior, _bernoulli(x, theta), theta.new_zeros(1)
-    )
+    posterior = update_hypothesis_log_weights(posterior, _bernoulli(x, theta), theta.new_zeros(1))
     torch.testing.assert_close(posterior.exp(), prior.exp())
     with pytest.raises(ValueError, match="predictive likelihood"):
         update_hypothesis_log_weights(
@@ -490,9 +486,7 @@ def test_sequential_general_likelihood_weight_update():
 def test_two_stage_evsi_exact_binary_adaptive_choice():
     # Four equally probable states; the first experiment learns the branch.
     # The second experiment can then measure the relevant within-branch bit.
-    theta = torch.tensor(
-        [[0.0, 0.0], [0.0, 1.0], [1.0, 0.0], [1.0, 1.0]], dtype=torch.double
-    )
+    theta = torch.tensor([[0.0, 0.0], [0.0, 1.0], [1.0, 0.0], [1.0, 1.0]], dtype=torch.double)
 
     def likelihood(X, particles):
         branch, bit = particles[:, :1], particles[:, 1:]
