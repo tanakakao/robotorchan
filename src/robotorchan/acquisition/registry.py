@@ -34,6 +34,18 @@ def _active_learning(
 
 
 ACQUISITION_REGISTRY: dict[str, AcquisitionRegistryEntry] = {}
+ACQUISITION_REGISTRY["qBayesianInformationGain"] = _active_learning(
+    "qBayesianInformationGain",
+    posterior_requirement=PosteriorRequirement.EXTERNAL_PARAMETER_POSTERIOR,
+    supports_multi_output=False,
+    max_q=None,
+    limitations=(
+        "requires external posterior draws, joint likelihood and fixed observation sampler",
+        "discrete observation sampling requires derivative-free optimization",
+        "NMC and PCE are finite Monte Carlo estimates",
+    ),
+)
+
 ACQUISITION_REGISTRY["qParticleInformationGain"] = _active_learning(
     "qParticleInformationGain",
     posterior_requirement=PosteriorRequirement.EXTERNAL_PARAMETER_POSTERIOR,
