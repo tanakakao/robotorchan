@@ -546,3 +546,51 @@ values. Outputs with different units should be plotted separately or
 normalized by the caller. Explicit temporal availability-clock plots
 remain in Phase 10. All new plots use the shared preparation and rendering
 contract.
+
+
+## Phase 10: temporal forecasts and dynamic optimization
+
+Forecast plots accept native ForecastResult and ClassificationForecastResult
+objects without fitting or resampling. Select one origin and task before
+plotting, and explicitly select a channel for multi-channel regression.
+Time coordinates are numerical and supplied by the caller.
+
+```python
+from robotorchan.visualization import (
+    plot_classification_forecast,
+    plot_decomposition,
+    plot_dynamic_history,
+    plot_dynamic_regret,
+    plot_evaluation_timeline,
+    plot_forecast,
+    plot_forecast_metrics,
+)
+
+ax = plot_forecast(forecast_result, future_times, interval=0.95, trajectories=10)
+ax = plot_classification_forecast(classification_result, future_times)
+ax = plot_forecast_metrics(metrics, metric="rmse")
+ax = plot_decomposition(components, times, interval=0.95)
+ax = plot_dynamic_regret(outcomes, oracle, times=evaluation_times)
+ax = plot_dynamic_history(dynamic_result, statistic="training_counts")
+ax = plot_evaluation_timeline(history, decision_time=current_time)
+```
+
+Regression intervals default to absent. When requested, empirical marginal
+quantiles require existing joint samples; Gaussian moment intervals are an
+explicit approximation. Trajectory lines preserve the original joint draws.
+Missing observed targets are omitted rather than imputed. Native forecast
+metrics retain gaps where there are no observed targets.
+
+Additive decomposition accepts native component posterior moments or a
+fitted compatible model with explicit inputs. The total variance includes
+all cross-component covariance terms. The plots do not assume independent
+conditioned components.
+
+Dynamic regret delegates to the existing same-time oracle metric. Its
+cumulative value is a sum over evaluations, not a time integral. Dynamic
+history uses the decision clock for training counts, drift and trust-region
+lengths, the target clock for candidates, and availability for outcomes.
+Batch positions remain separate. Temporal evaluation timelines distinguish
+start, completion and output-specific arrival events; an explicit cutoff
+hides future events even when the archive contains them. All renderers
+reuse the existing styling and prepared-data contract.
