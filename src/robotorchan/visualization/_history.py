@@ -90,9 +90,7 @@ def prepare_study_history_data(study, *, direction):
     completed = [
         trial
         for trial in trials
-        if trial.state == TrialState.COMPLETE
-        and trial.value is not None
-        and isfinite(trial.value)
+        if trial.state == TrialState.COMPLETE and trial.value is not None and isfinite(trial.value)
     ]
     if not completed:
         raise ValueError("No completed scalar trials are available.")
