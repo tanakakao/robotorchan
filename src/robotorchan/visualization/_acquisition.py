@@ -135,7 +135,9 @@ def prepare_acquisition_batches_data(acq_func, batches: Tensor, *, enable_grad=F
     )
 
 
-def plot_acquisition_batches(acq_func=None, batches=None, *, data=None, enable_grad=False, **kwargs):
+def plot_acquisition_batches(
+    acq_func=None, batches=None, *, data=None, enable_grad=False, **kwargs
+):
     """Compare scalar acquisition values for explicitly supplied q-batches."""
     if data is None:
         if acq_func is None or batches is None:
@@ -254,7 +256,9 @@ def prepare_candidate_data(
         _inputs(points, a)
         if points.shape[-1] != candidates.shape[-1]:
             raise ValueError("All groups must have matching input dimensionality.")
-        series.append(PlotSeries(name, _vector(points[:, a]), _vector(points[:, b]), kind="scatter"))
+        series.append(
+            PlotSeries(name, _vector(points[:, a]), _vector(points[:, b]), kind="scatter")
+        )
     return PlotData(tuple(series), "Candidate projection", f"x{a}", f"x{b}")
 
 
