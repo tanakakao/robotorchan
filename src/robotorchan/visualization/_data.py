@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
+from itertools import pairwise
 from math import isfinite
 
 
@@ -42,7 +43,7 @@ class Series:
             raise ValueError("Intervals require aligned line coordinates.")
         if any(lo > hi for lo, hi in zip(self.lower, self.upper, strict=True)):
             raise ValueError("Interval lower bounds must not exceed upper bounds.")
-        if any(a >= b for a, b in zip(self.x, self.x[1:], strict=False)):
+        if any(a >= b for a, b in pairwise(self.x)):
             raise ValueError("Interval coordinates must be strictly increasing.")
 
 
