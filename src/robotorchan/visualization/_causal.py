@@ -153,7 +153,12 @@ def plot_causal_graph(
 
 
 def prepare_intervention_effect_data(
-    values, samples: Tensor, *, intervention_name="Intervention", outcome_name="Outcome", interval=None
+    values,
+    samples: Tensor,
+    *,
+    intervention_name="Intervention",
+    outcome_name="Outcome",
+    interval=None,
 ):
     """Summarize sampled interventional outcomes, not observational conditioning.
 
