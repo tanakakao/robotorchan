@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from itertools import pairwise
 from math import isfinite
 
 import torch
@@ -25,7 +26,7 @@ def _axis(n, evaluations):
     axis = tuple(float(v) for v in evaluations)
     if len(axis) != n or not all(isfinite(v) for v in axis):
         raise ValueError("Evaluation coordinates must be finite and aligned.")
-    if any(a >= b for a, b in zip(axis[:-1], axis[1:], strict=True)):
+    if any(a >= b for a, b in pairwise(axis)):
         raise ValueError("Evaluation coordinates must increase strictly.")
     return axis
 
