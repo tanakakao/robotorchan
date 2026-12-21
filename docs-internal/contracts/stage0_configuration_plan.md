@@ -211,15 +211,17 @@ rectangularity and finite numeric values.
 Example: a self-contained regression configuration requires no references.
 
 ```python
-model = build_component({
-    "version": 1,
-    "kind": "model",
-    "type": "SingleTaskGP",
-    "params": {
-        "train_X": [[0.0], [0.5], [1.0]],
-        "train_Y": [[0.0], [0.25], [1.0]],
-    },
-})
+model = build_component(
+    {
+        "version": 1,
+        "kind": "model",
+        "type": "SingleTaskGP",
+        "params": {
+            "train_X": [[0.0], [0.5], [1.0]],
+            "train_Y": [[0.0], [0.25], [1.0]],
+        },
+    }
+)
 ```
 
 Native Python constructors remain the preferred route for already available

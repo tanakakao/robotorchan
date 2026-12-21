@@ -449,9 +449,7 @@ def _validate_linear_constraints(value: Any, path: str) -> None:
             if not (
                 all(_valid_index(i) for i in indices)
                 or all(
-                    type(pair) is list
-                    and len(pair) == 2
-                    and all(_valid_index(i) for i in pair)
+                    type(pair) is list and len(pair) == 2 and all(_valid_index(i) for i in pair)
                     for pair in indices
                 )
             ):
