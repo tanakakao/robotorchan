@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+from types import MappingProxyType
 
 import pytest
 
@@ -88,13 +89,14 @@ def test_missing_backend(monkeypatch):
         render_plot(_data(), backend="plotly")
 
 
-def test_matplotlib_reusable_style_and_native_axes(tmp_path):
+@pytest.mark.parametrize("style_factory", [PlotStyle, dict, lambda **kw: MappingProxyType(kw)])
+def test_matplotlib_reusable_style_and_native_axes(tmp_path, style_factory):
     mpl = pytest.importorskip("matplotlib")
     import matplotlib.pyplot as plt
 
     data = _data()
     original = mpl.rcParams["font.size"]
-    style = PlotStyle(figsize=(8, 5), font_size=14, line_width=2, grid=False)
+    style = style_factory(figsize=(8, 5), font_size=14, line_width=2, grid=False)
     ax = render_plot(
         data,
         style=style,
@@ -117,10 +119,11 @@ def test_matplotlib_reusable_style_and_native_axes(tmp_path):
         plt.close(ax.figure)
 
 
-def test_plotly_reusable_style_and_native_figure():
+@pytest.mark.parametrize("style_factory", [PlotStyle, dict])
+def test_plotly_reusable_style_and_native_figure(style_factory):
     go = pytest.importorskip("plotly.graph_objects")
     fig = go.Figure()
-    style = PlotStyle(figsize=(8, 5), font_size=14, line_width=2, grid=False)
+    style = style_factory(figsize=(8, 5), font_size=14, line_width=2, grid=False)
     result = render_plot(
         _data(),
         backend="plotly",
@@ -141,3 +144,12 @@ def test_plotly_reusable_style_and_native_figure():
     assert fig.data[2].mode == "markers"
     fig.update_layout(title_text="Edited")
     assert fig.layout.title.text == "Edited"
+
+
+def test_mapping_validation():
+    with pytest.raises(TypeError, match="grdi"):
+        render_plot(_data(), style={"grdi": True})
+    with pytest.raises(TypeError, match="style must be"):
+        render_plot(_data(), style=[])
+    with pytest.raises(ValueError, match="interval_alpha"):
+        render_plot(_data(), style={"interval_alpha": 2})
