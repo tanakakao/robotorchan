@@ -200,3 +200,24 @@ def test_invalid_literal_constraints(indices, coefficients):
     )
     with pytest.raises(ConfigurationError):
         validate_config(config)
+
+
+def test_literal_bounds_weights_and_initial_conditions():
+    weights = build_component(_config("objective", "LinearMCObjective", weights=[0.3, 0.7]))
+    torch.testing.assert_close(weights.weights, torch.tensor([0.3, 0.7], dtype=torch.double))
+    bounds = [[0.0, 0.0], [1.0, 2.0]]
+    space = build_component(
+        _config("variable_space", "MixedVariableSpace", bounds=bounds, integer_dims=[1])
+    )
+    torch.testing.assert_close(space.bounds, torch.tensor(bounds, dtype=torch.double))
+    optimizer = build_component(
+        _config(
+            "optimizer",
+            "botorch",
+            bounds=bounds,
+            q=1,
+            batch_initial_conditions=[[[0.5, 1.0]]],
+        )
+    )
+    assert optimizer.keywords["batch_initial_conditions"].shape == (1, 1, 2)
+    torch.testing.assert_close(optimizer.keywords["bounds"], space.bounds)

@@ -70,7 +70,7 @@ def test_nested_component_and_runtime_reference():
         ("type", "os.system", "unsupported"),
         ("kind", "optimizer", "unsupported"),
         ("params", {}, "missing fields"),
-        ("params", {"train_X": 1, "train_Y": 2}, "expected an object"),
+        ("params", {"train_X": 1, "train_Y": 2}, "expected a numeric array"),
         ("extra", True, "unknown fields"),
     ],
 )
@@ -92,7 +92,7 @@ def test_reject_unknown_parameter_and_untrusted_objects():
         validate_config(config)
     config = _model_config()
     config["params"]["train_X"] = object()
-    with pytest.raises(ConfigurationError, match="expected an object"):
+    with pytest.raises(ConfigurationError, match="expected a numeric array"):
         validate_config(config)
 
 
@@ -236,3 +236,62 @@ def test_integer_values_are_not_booleans():
     config = _component_config("input_transform", "Normalize", d=True)
     with pytest.raises(ConfigurationError, match="expected an integer"):
         validate_config(config)
+
+
+def test_literal_training_data_and_inducing_points():
+    config = _component_config(
+        "model",
+        "SingleTaskGP",
+        train_X=[[0.0], [0.5], [1.0]],
+        train_Y=[[0.0], [0.25], [1.0]],
+    )
+    model = build_component(config)
+    X = torch.tensor(config["params"]["train_X"], dtype=torch.double)
+    Y = torch.tensor(config["params"]["train_Y"], dtype=torch.double)
+    direct = SingleTaskGP(X, Y)
+    direct.load_state_dict(model.state_dict())
+    torch.testing.assert_close(model.posterior(X).mean, direct.posterior(X).mean)
+    assert model.raw_train_X.dtype == torch.double
+    config["type"] = "SingleTaskVariationalGP"
+    config["params"]["inducing_points"] = [[0.0], [1.0]]
+    model = build_component(config)
+    assert model.raw_train_X.dtype == torch.double
+
+
+@pytest.mark.parametrize(
+    ("name", "params", "classes"),
+    [
+        ("BinarySingleTaskGPClassifier", {}, 2),
+        ("MulticlassSingleTaskGPClassifier", {"num_classes": 3}, 3),
+        ("OrdinalSingleTaskGPClassifier", {"num_classes": 3}, 3),
+    ],
+)
+def test_literal_classification_labels(name, params, classes):
+    config = _component_config(
+        "model",
+        name,
+        train_X=[[0.0], [0.25], [0.5], [0.75], [1.0]],
+        train_Y=[i % classes for i in range(5)],
+        **params,
+    )
+    model = build_component(config)
+    assert model.num_classes == classes
+    assert model.predict_proba(model.raw_train_X).shape == (5, classes)
+
+
+@pytest.mark.parametrize("value", [[[1], [2, 3]], [True], [float("inf")], ["1"], [2**54]])
+def test_invalid_literal_tensors(value):
+    config = _model_config()
+    config["params"]["train_X"] = value
+    with pytest.raises(ConfigurationError):
+        validate_config(config)
+
+
+def test_literal_tensor_schema_and_runtime_reference():
+    schema = configuration_schema("model", "SingleTaskGP")
+    assert "numeric_tensor_array" in schema["$defs"]
+    refs = _data()
+    config = _model_config()
+    config["params"]["train_Y"] = refs["Y"].tolist()
+    model = build_component(config, references=refs)
+    torch.testing.assert_close(model.raw_train_X, refs["X"])

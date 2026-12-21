@@ -192,3 +192,36 @@ constraints_config = {
 }
 constraints = build_component(constraints_config)
 ```
+
+### Cross-phase usability review: literal tensors
+
+All existing portable tensor-valued parameters now accept rectangular numeric
+JSON arrays as well as runtime references: training data, observation variance,
+bounds, inducing locations, baseline/pending points, objective weights and
+initial conditions. Integer inducing-point counts remain supported. Literal
+arrays use deterministic CPU float64, except classification targets (int64)
+and linear constraint indices (int64). No implicit reshaping or broadcasting
+is performed. Reference tensors retain their original dtype and device;
+mixing incompatible literal and referenced tensors is subject to native
+validation. For GPU or non-default precision, use runtime references.
+Malformed, ragged, nonfinite and boolean arrays are rejected. JSON Schema
+describes the recursive array structure, while Python validation enforces
+rectangularity and finite numeric values.
+
+Example: a self-contained regression configuration requires no references.
+
+```python
+model = build_component({
+    "version": 1,
+    "kind": "model",
+    "type": "SingleTaskGP",
+    "params": {
+        "train_X": [[0.0], [0.5], [1.0]],
+        "train_Y": [[0.0], [0.25], [1.0]],
+    },
+})
+```
+
+Native Python constructors remain the preferred route for already available
+Python objects when no portable configuration is needed. References remain
+useful for large datasets, fitted models and service-owned objects.
