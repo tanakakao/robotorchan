@@ -145,3 +145,55 @@ def test_pairwise_configuration():
         )
     )
     assert type(model) is PairwiseGP
+
+
+def test_nonstationary_configuration():
+    from robotorchan.models import NonstationarySingleTaskGP
+
+    model = build_component(
+        config(
+            "model",
+            "NonstationarySingleTaskGP",
+            train_X=[[0.0], [0.5], [1.0]],
+            train_Y=[[0.0], [1.0], [0.0]],
+            lengthscale_floor=0.01,
+        )
+    )
+    assert type(model) is NonstationarySingleTaskGP
+
+
+def test_deep_gp_configuration():
+    from robotorchan.models import SingleTaskDeepGP
+
+    model = build_component(
+        config(
+            "model",
+            "SingleTaskDeepGP",
+            train_X=[[0.0], [0.5], [1.0]],
+            train_Y=[[0.0], [1.0], [0.0]],
+            hidden_dims=[2],
+            num_inducing=3,
+            posterior_samples=8,
+        )
+    )
+    assert type(model) is SingleTaskDeepGP
+
+
+def test_nonlinear_constraints_reference_contract():
+    from robotorchan.configuration import ConfigurationError, validate_config
+
+    def boundary(x):
+        return x[0] - 0.2
+
+    descriptor = config(
+        "constraint",
+        "CandidateConstraints",
+        nonlinear_inequality_constraints=[{"function": {"$ref": "boundary"}, "is_intrapoint": True}],
+    )
+    constraints = build_component(descriptor, references={"boundary": boundary})
+    assert constraints.nonlinear_inequality_constraints == ((boundary, True),)
+    with pytest.raises(ConfigurationError, match="missing runtime reference"):
+        build_component(descriptor)
+    descriptor["params"]["nonlinear_inequality_constraints"][0]["is_intrapoint"] = 1
+    with pytest.raises(ConfigurationError, match="boolean"):
+        validate_config(descriptor)

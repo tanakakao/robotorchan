@@ -286,6 +286,106 @@ _CONTRACTS = {
         "weights": _TENSOR,
         "offset": _NUMBER,
     },
+    **{
+        ("model", name): {
+            **_DATA,
+            "train_Yvar": _OPTIONAL_TENSOR,
+            "lengthscale_floor": _NUMBER,
+            "initial_lengthscale": _Parameter("number", nullable=True),
+            **extra,
+        }
+        for name, extra in (
+            ("NonstationarySingleTaskGP", {}),
+            ("MixedNonstationarySingleTaskGP", {"cat_dims": _REQUIRED_INT_LIST}),
+            ("NonstationaryKroneckerMultiTaskGP", {}),
+            ("NonstationaryMultiTaskGP", {"task_feature": _REQUIRED_INT}),
+            (
+                "MixedNonstationaryMultiTaskGP",
+                {"task_feature": _REQUIRED_INT, "cat_dims": _REQUIRED_INT_LIST},
+            ),
+        )
+    },
+    **{
+        ("model", name): {
+            **_DATA,
+            "num_inducing": _INT,
+            "df": _NUMBER,
+            **extra,
+        }
+        for name, extra in (
+            ("StudentTSingleTaskGP", {"covar_module": _component("kernel")}),
+            (
+                "MixedStudentTSingleTaskGP",
+                {
+                    "cat_dims": _REQUIRED_INT_LIST,
+                    "cont_kernel_factory": _Parameter(
+                        "reference", runtime_type="callable", nullable=True
+                    ),
+                },
+            ),
+            (
+                "StudentTMultiTaskGP",
+                {
+                    "task_feature": _REQUIRED_INT,
+                    "covar_module": _component("kernel"),
+                    "learn_inducing_points": _BOOL,
+                },
+            ),
+            (
+                "MixedStudentTMultiTaskGP",
+                {
+                    "task_feature": _REQUIRED_INT,
+                    "cat_dims": _REQUIRED_INT_LIST,
+                    "covar_module": _component("kernel"),
+                    "learn_inducing_points": _BOOL,
+                },
+            ),
+        )
+    },
+    **{
+        ("model", name): {
+            **_DATA,
+            "hidden_dims": _INT_LIST,
+            "num_inducing": _INT,
+            "standardize_inputs": _BOOL,
+            "eps": _NUMBER,
+            "random_state": _INT,
+            "posterior_samples": _INT,
+            **extra,
+        }
+        for name, extra in (
+            ("SingleTaskDeepGP", {}),
+            (
+                "MultiTaskDeepGP",
+                {"task_feature": _REQUIRED_INT, "task_embedding_dim": _INT},
+            ),
+            (
+                "MixedSingleTaskDeepGP",
+                {"cat_dims": _REQUIRED_INT_LIST, "categorical_embedding_dim": _INT},
+            ),
+            (
+                "MixedMultiTaskDeepGP",
+                {
+                    "task_feature": _REQUIRED_INT,
+                    "cat_dims": _REQUIRED_INT_LIST,
+                    "task_embedding_dim": _INT,
+                    "categorical_embedding_dim": _INT,
+                },
+            ),
+        )
+    },
+    ("model", "RobustRelevancePursuitSingleTaskGP"): {
+        **_EXACT,
+        "covar_module": _component("kernel"),
+        "convex_parameterization": _BOOL,
+        "prior_mean_of_support": _Parameter("number", nullable=True),
+        "cache_model_trace": _BOOL,
+    },
+    ("model", "HeteroskedasticSingleTaskGP"): {
+        **_DATA,
+        **_TRANSFORMS,
+        "noise_floor": _NUMBER,
+    },
     ("model", "SingleTaskVariationalGP"): {
         **_VARIATIONAL,
         "likelihood": _component("likelihood"),
@@ -420,6 +520,9 @@ _CONTRACTS = {
     ("constraint", "CandidateConstraints"): {
         "inequality_constraints": _Parameter("linear_constraints"),
         "equality_constraints": _Parameter("linear_constraints"),
+        "nonlinear_inequality_constraints": _Parameter("nonlinear_constraints"),
+        "nonlinear_equality_constraints": _Parameter("nonlinear_constraints"),
+        "nonlinear_equality_tolerance": _NUMBER,
     },
     ("variable_space", "MixedVariableSpace"): {
         "bounds": _TENSOR,
@@ -766,6 +869,17 @@ def _validate_parameter(param: Any, spec: _Parameter, path: str, depth: int) -> 
         _validate_dimension_map(param, spec.kind, path)
     elif spec.kind == "linear_constraints":
         _validate_linear_constraints(param, path)
+    elif spec.kind == "nonlinear_constraints":
+        if type(param) is not list:
+            _fail(path, "expected a nonlinear constraint array")
+        for index, item in enumerate(param):
+            location = f"{path}[{index}]"
+            obj = _object(item, location)
+            keys = {"function", "is_intrapoint"}
+            _exact_keys(obj, keys, keys, location)
+            _reference(obj["function"], f"{location}.function")
+            if type(obj["is_intrapoint"]) is not bool:
+                _fail(location, "is_intrapoint must be a boolean")
     elif spec.kind == "integer_or_tensor":
         if type(param) is not int:
             _validate_tensor(param, spec, path)
@@ -1136,6 +1250,19 @@ def _parameter_schema(spec: _Parameter) -> dict[str, Any]:
             "propertyNames": {"pattern": "^(0|[1-9][0-9]*)$"},
             "additionalProperties": values,
         }
+    elif spec.kind == "nonlinear_constraints":
+        schema = {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "function": _reference_schema(),
+                    "is_intrapoint": {"type": "boolean"},
+                },
+                "required": ["function", "is_intrapoint"],
+                "additionalProperties": False,
+            },
+        }
     elif spec.kind == "linear_constraints":
         schema = {
             "type": "array",
@@ -1376,6 +1503,14 @@ def _resolve_parameter(
         return _resolve_named_space(value)
     if spec.kind in ("categorical_map", "feature_map"):
         return {int(key): item for key, item in value.items()}
+    if spec.kind == "nonlinear_constraints":
+        return tuple(
+            (
+                _resolve_reference(item["function"], _CALLABLE, references, f"{path}[{i}].function"),
+                item["is_intrapoint"],
+            )
+            for i, item in enumerate(value)
+        )
     if spec.kind == "linear_constraints":
         return tuple(
             _resolve_linear_constraint(item, references, f"{path}[{i}]")

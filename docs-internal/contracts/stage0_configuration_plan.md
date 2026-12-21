@@ -432,3 +432,17 @@ analytic and MC acquisitions that accept a posterior transform. The Study
 selection catalog remains scalar-regression-specific. Constructor tests
 cover PCA, preference and scalarization; further numerical execution
 evidence remains required.
+
+### Robust, nonstationary and deep GP expansion
+
+Add explicit contracts for five nonstationary GP variants, four Student-t
+observation GP variants, four deep GP variants, relevance pursuit and
+heteroskedastic single-task models. These preserve their native training
+and inference contracts; construction does not establish standard BO
+compatibility for non-Gaussian or specialist posteriors.
+
+Nonlinear candidate inequalities and equalities accept arrays of objects
+with a trusted callable reference named function and a boolean is_intrapoint.
+Native CandidateConstraints performs equality tolerance expansion and
+backend validation. This is not an expression parser and does not accept
+executable text. Output constraints remain a separate contract.
