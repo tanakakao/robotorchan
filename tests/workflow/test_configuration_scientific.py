@@ -16,7 +16,7 @@ from robotorchan.sensitivity.morris import morris_indices
 from robotorchan.uq.propagation import propagate_uncertainty
 
 
-def _config(kind, name, **params):
+def _config(kind, name, /, **params):
     return {"version": 1, "kind": kind, "type": name, "params": params}
 
 
