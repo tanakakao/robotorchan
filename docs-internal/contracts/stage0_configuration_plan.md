@@ -119,3 +119,26 @@ The schema does not claim to validate tensor shapes, model compatibility,
 or resource limits for deployment. Server-side authorization and limits
 belong in the future service layer. Later phases expand contracts rather than
 accepting arbitrary constructor keywords inferred from annotations.
+
+## Phase 4 — model and nested component contracts
+
+The initial model expansion covers eight classes: single-task, mixed,
+multitask, multi-fidelity, variational, binary, multiclass and ordinal GP.
+The supported parameter subset is explicit; omitted arguments preserve native
+defaults, and explicit null is accepted only for declared nullable fields.
+Advanced models, callable kernel factories, arbitrary physical functions,
+variational strategy classes and fitted state remain outside the portable
+subset; direct Python APIs remain available.
+
+Native GPyTorch kernels (RBF, Matern, Periodic, Scale, Additive, Product),
+means (Constant, Zero, Linear), likelihoods (Gaussian, Bernoulli), priors
+(Normal, Gamma, LogNormal), and BoTorch Normalize and Standardize transforms
+are resolved from fixed namespaces after allowlist validation. Kernel
+composition supports recursive descriptors and component arrays; recursive
+JSON Schema definitions replace the earlier inline-only schema. Trusted
+runtime references are checked against the expected component category.
+Constructor-specific numerical restrictions remain native validation.
+
+Coverage is intentionally bounded: this is not a claim that every discovered
+model or every constructor argument is portable. Additional model families
+and parameter contracts need explicit validation and parity evidence.
