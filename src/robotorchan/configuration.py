@@ -874,7 +874,9 @@ def _resolve_reference(
         from torch.distributions import Distribution
 
         expected = (
-            (Distribution, Tensor) if spec.runtime_type == "distribution_or_tensor" else Distribution
+            (Distribution, Tensor)
+            if spec.runtime_type == "distribution_or_tensor"
+            else Distribution
         )
         if not isinstance(result, expected):
             _fail(path, "runtime reference must match the declared distribution or tensor type")

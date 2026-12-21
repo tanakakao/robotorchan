@@ -84,7 +84,7 @@ def test_causal_and_temporal_configuration():
             "causal_graph", "CausalGraph", parents={"temperature": [], "yield": ["temperature"]}
         )
     )
-    assert graph.parents["yield"] == ("temperature",)
+    assert graph.parents_of("yield") == ("temperature",)
     intervention = build_component(
         _config("intervention", "HardIntervention", values={"temperature": 80})
     )
