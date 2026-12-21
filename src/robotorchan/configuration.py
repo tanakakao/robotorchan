@@ -386,6 +386,10 @@ def _validate_dimension_map(value: Any, kind: str, path: str) -> None:
             _fail(f"{path}.{key}", "expected a finite number")
 
 
+def _valid_index(value: Any) -> bool:
+    return type(value) is int and 0 <= value < 2**63
+
+
 def _validate_linear_constraints(value: Any, path: str) -> None:
     if type(value) is not list:
         _fail(path, "expected a linear constraint array")
@@ -394,8 +398,27 @@ def _validate_linear_constraints(value: Any, path: str) -> None:
         obj = _object(item, location)
         keys = {"indices", "coefficients", "rhs"}
         _exact_keys(obj, keys, keys, location)
-        _reference(obj["indices"], f"{location}.indices")
-        _reference(obj["coefficients"], f"{location}.coefficients")
+        indices, coefficients = obj["indices"], obj["coefficients"]
+        if type(indices) is dict and type(coefficients) is dict:
+            _reference(indices, f"{location}.indices")
+            _reference(coefficients, f"{location}.coefficients")
+        else:
+            if type(indices) is not list or type(coefficients) is not list:
+                _fail(location, "use two literal arrays or two runtime references")
+            if not indices or not coefficients or len(indices) != len(coefficients):
+                _fail(location, "indices and coefficients must have equal nonzero lengths")
+            if not all(map(_finite_number, coefficients)):
+                _fail(location, "coefficients must be finite numbers")
+            if not (
+                all(_valid_index(i) for i in indices)
+                or all(
+                    type(pair) is list
+                    and len(pair) == 2
+                    and all(_valid_index(i) for i in pair)
+                    for pair in indices
+                )
+            ):
+                _fail(location, "indices must be nonnegative integers or pairs of integers")
         if not _finite_number(obj["rhs"]):
             _fail(location, "rhs must be a finite number")
 
@@ -444,6 +467,16 @@ def _definition_key(kind: str, name: str) -> str:
     return f"{kind}.{name}"
 
 
+def _constraint_indices_schema() -> dict[str, Any]:
+    index = {"type": "integer", "minimum": 0, "maximum": 2**63 - 1}
+    pair = {"type": "array", "minItems": 2, "maxItems": 2, "items": index}
+    return {
+        "type": "array",
+        "minItems": 1,
+        "oneOf": [{"items": index}, {"items": pair}],
+    }
+
+
 def _parameter_schema(spec: _Parameter) -> dict[str, Any]:
     if spec.kind == "reference":
         schema = _reference_schema()
@@ -471,12 +504,36 @@ def _parameter_schema(spec: _Parameter) -> dict[str, Any]:
             "items": {
                 "type": "object",
                 "properties": {
-                    "indices": _reference_schema(),
-                    "coefficients": _reference_schema(),
+                    "indices": {
+                        "oneOf": [
+                            _reference_schema(),
+                            _constraint_indices_schema(),
+                        ]
+                    },
+                    "coefficients": {
+                        "oneOf": [
+                            _reference_schema(),
+                            {"type": "array", "minItems": 1, "items": {"type": "number"}},
+                        ]
+                    },
                     "rhs": {"type": "number"},
                 },
                 "required": ["indices", "coefficients", "rhs"],
                 "additionalProperties": False,
+                "oneOf": [
+                    {
+                        "properties": {
+                            "indices": {"type": "array"},
+                            "coefficients": {"type": "array"},
+                        }
+                    },
+                    {
+                        "properties": {
+                            "indices": {"type": "object"},
+                            "coefficients": {"type": "object"},
+                        }
+                    },
+                ],
             },
         }
     elif spec.kind == "integer_array":
@@ -596,13 +653,7 @@ def _resolve_parameter(
         return {int(key): item for key, item in value.items()}
     if spec.kind == "linear_constraints":
         return tuple(
-            (
-                _resolve_reference(item["indices"], _TENSOR, references, f"{path}[{i}].indices"),
-                _resolve_reference(
-                    item["coefficients"], _TENSOR, references, f"{path}[{i}].coefficients"
-                ),
-                item["rhs"],
-            )
+            _resolve_linear_constraint(item, references, f"{path}[{i}]")
             for i, item in enumerate(value)
         )
     if spec.kind == "component_array":
@@ -617,6 +668,25 @@ def _resolve_parameter(
     if spec.kind == "reference" or (spec.kind == "integer_or_reference" and type(value) is dict):
         return _resolve_reference(value, spec, references, path)
     return value
+
+
+def _resolve_linear_constraint(
+    item: dict[str, Any], references: Mapping[str, Any], path: str
+) -> tuple[Any, Any, float]:
+    import torch
+
+    if type(item["indices"]) is dict:
+        indices = _resolve_reference(item["indices"], _TENSOR, references, f"{path}.indices")
+        coefficients = _resolve_reference(
+            item["coefficients"], _TENSOR, references, f"{path}.coefficients"
+        )
+    else:
+        # Literal constants have a deterministic representation, independent
+        # of torch's global default dtype/device. Native backends align them
+        # to the candidate tensor when evaluating constraints.
+        indices = torch.tensor(item["indices"], dtype=torch.long, device="cpu")
+        coefficients = torch.tensor(item["coefficients"], dtype=torch.double, device="cpu")
+    return indices, coefficients, item["rhs"]
 
 
 def _native_constructor(kind: str, name: str) -> Any:

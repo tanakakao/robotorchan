@@ -54,7 +54,8 @@ def test_mc_acquisition_native_parity():
     torch.testing.assert_close(acq(X[:2].unsqueeze(0)), direct(X[:2].unsqueeze(0)))
 
 
-def test_mixed_constrained_optimizer_parity():
+@pytest.mark.parametrize("literal", [False, True])
+def test_mixed_constrained_optimizer_parity(literal):
     from botorch.acquisition.acquisition import AcquisitionFunction
 
     class SumAcquisition(AcquisitionFunction):
@@ -82,6 +83,10 @@ def test_mixed_constrained_optimizer_parity():
             {"indices": _ref("indices"), "coefficients": _ref("coefficients"), "rhs": 0.2}
         ],
     )
+    if literal:
+        constraints["params"]["inequality_constraints"] = [
+            {"indices": [0], "coefficients": [1.0], "rhs": 0.2}
+        ]
     config = _config(
         "optimizer",
         "sobol",
@@ -138,10 +143,60 @@ def test_invalid_constraint_and_callback():
     config = _config(
         "constraint",
         "CandidateConstraints",
-        inequality_constraints=[{"indices": [0], "coefficients": [1.0], "rhs": 0.2}],
+        inequality_constraints=[{"indices": [0, 1], "coefficients": [1.0], "rhs": 0.2}],
     )
-    with pytest.raises(ConfigurationError, match="expected an object"):
+    with pytest.raises(ConfigurationError, match="equal nonzero lengths"):
         validate_config(config)
     config = _config("optimizer", "sobol", nonlinear_inequality_constraints="eval")
     with pytest.raises(ConfigurationError, match="unknown fields"):
+        validate_config(config)
+
+
+def test_literal_linear_constraints_match_native_and_reference_forms():
+    config = _config(
+        "constraint",
+        "CandidateConstraints",
+        inequality_constraints=[
+            {"indices": [0, 1], "coefficients": [1.0, 1.0], "rhs": 0.5},
+            {"indices": [0, 1, 2], "coefficients": [-1.0, -1.0, -1.0], "rhs": -1.0},
+        ],
+        equality_constraints=[
+            {"indices": [[0, 0], [1, 0]], "coefficients": [1.0, 1.0], "rhs": 1.0},
+        ],
+    )
+    actual = build_component(json.loads(json.dumps(config)))
+    for entries, expected in (
+        (actual.inequality_constraints, config["params"]["inequality_constraints"]),
+        (actual.equality_constraints, config["params"]["equality_constraints"]),
+    ):
+        for (indices, coefficients, rhs), item in zip(entries, expected, strict=True):
+            torch.testing.assert_close(indices, torch.tensor(item["indices"], dtype=torch.long))
+            torch.testing.assert_close(
+                coefficients, torch.tensor(item["coefficients"], dtype=torch.double)
+            )
+            assert rhs == item["rhs"]
+            assert indices.device.type == coefficients.device.type == "cpu"
+
+
+@pytest.mark.parametrize(
+    ("indices", "coefficients"),
+    [
+        ([], []),
+        ([True], [1.0]),
+        ([-1], [1.0]),
+        ([0.0], [1.0]),
+        ([[0, 1], [1]], [1.0, 1.0]),
+        ([0, [1, 0]], [1.0, 1.0]),
+        ([0], [float("nan")]),
+        ([0], [True]),
+        ([0], {"$ref": "coefficients"}),
+    ],
+)
+def test_invalid_literal_constraints(indices, coefficients):
+    config = _config(
+        "constraint",
+        "CandidateConstraints",
+        equality_constraints=[{"indices": indices, "coefficients": coefficients, "rhs": 0.0}],
+    )
+    with pytest.raises(ConfigurationError):
         validate_config(config)

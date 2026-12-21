@@ -165,3 +165,30 @@ dictionaries, specialist and vector optimizers, and multi-objective acquisitions
 are not yet supported by these portable contracts. Existing native Python
 APIs remain available. The configured callable retains its native call-time
 override behavior and is not an external authorization boundary.
+
+### Literal linear constraint arrays
+
+A linear constraint may use either two runtime references or two direct JSON
+arrays for indices and coefficients. Mixing a literal and a reference within
+one triple is rejected. Direct indices support both intra-point integer
+lists and inter-point lists of [batch_index, dimension_index] pairs.
+Coefficients are finite numeric arrays of matching nonzero length. Literal
+tensors are constructed on CPU with int64 indices and float64 coefficients,
+independent of global PyTorch defaults. Existing optimizer backends handle
+candidate-device/dtype alignment according to their native contracts; callers
+requiring exact tensor placement can continue to use runtime references.
+
+```python
+constraints_config = {
+    "version": 1,
+    "kind": "constraint",
+    "type": "CandidateConstraints",
+    "params": {
+        "inequality_constraints": [
+            {"indices": [0, 1], "coefficients": [1.0, 1.0], "rhs": 0.5},
+            {"indices": [0, 1, 2], "coefficients": [-1.0, -1.0, -1.0], "rhs": -1.0},
+        ],
+    },
+}
+constraints = build_component(constraints_config)
+```
