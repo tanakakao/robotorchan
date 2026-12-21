@@ -90,7 +90,9 @@ def list_components(kind: ComponentKind) -> tuple[str, ...]:
         from robotorchan.acquisition.factory import list_acquisition_builders, list_acquisitions
 
         return tuple(
-            sorted(set(list_acquisitions(include_builders=True)) | set(list_acquisition_builders()))
+            sorted(set(list_acquisitions(include_builders=True))
+            | set(list_acquisition_builders())
+            | {"FunctionalVarianceReduction"})
         )
     if kind == "optimizer":
         from robotorchan.optim.factory import list_optimizers
@@ -154,6 +156,10 @@ def _acquisition(name: str) -> tuple[str, tuple[str, ...], Any, Any, str]:
     if name in list_acquisition_builders() or name in list_acquisition_builders(canonical=True):
         entry = get_acquisition_builder_registry_entry(name)
         return entry.public_name, (entry.name,), get_acquisition_constructor(name), entry, "builder"
+    if name == "FunctionalVarianceReduction":
+        from robotorchan.uq.active_learning import FunctionalVarianceReduction
+
+        return name, (), FunctionalVarianceReduction, None, "class"
     return name, (), get_acquisition_constructor(name), ACQUISITION_REGISTRY.get(name), "class"
 
 

@@ -1,0 +1,75 @@
+"""Final portable configuration coverage and representative execution checks."""
+
+import json
+
+import pytest
+import torch
+
+from robotorchan.configuration import (
+    build_component,
+    configuration_schema,
+    list_configurable_components,
+    list_configuration_kinds,
+)
+from robotorchan.discovery import describe_component, list_components
+
+
+def config(kind, name, **params):
+    return {"version": 1, "kind": kind, "type": name, "params": params}
+
+
+@pytest.mark.parametrize("kind", list_configuration_kinds())
+def test_all_contracts_export_schema(kind):
+    for name in list_configurable_components(kind):
+        schema = configuration_schema(kind, name)
+        assert schema["properties"]["type"]["const"] == name
+        assert f"{kind}.{name}" in schema["$defs"]
+        json.dumps(schema, allow_nan=False)
+
+
+@pytest.mark.parametrize("kind", ["model", "acquisition", "optimizer", "search_strategy"])
+def test_portable_factory_inventory(kind):
+    for name in list_configurable_components(kind):
+        assert name in list_components(kind)
+        assert describe_component(kind, name)["configuration_status"] == "supported"
+
+
+def test_multiobjective_configuration():
+    from botorch.acquisition.multi_objective.logei import (
+        qLogNoisyExpectedHypervolumeImprovement,
+    )
+
+    model = build_component(
+        config(
+            "model",
+            "SingleTaskGP",
+            train_X=[[0.0], [0.5], [1.0]],
+            train_Y=[[0.0, 1.0], [0.5, 0.5], [1.0, 0.0]],
+        )
+    )
+    model.eval()
+    acq = build_component(
+        config(
+            "acquisition",
+            "qLogNoisyExpectedHypervolumeImprovement",
+            model={"$ref": "model"},
+            ref_point=[-0.1, -0.1],
+            X_baseline=[[0.0], [0.5], [1.0]],
+            sampler=config("sampler", "SobolQMCNormalSampler", sample_shape=[16], seed=7),
+            prune_baseline=False,
+        ),
+        references={"model": model},
+    )
+    assert type(acq) is qLogNoisyExpectedHypervolumeImprovement
+    optimize = build_component(
+        config("optimizer", "sobol", bounds=[[0.0], [1.0]], q=1, raw_samples=16, seed=7)
+    )
+    points, value = optimize(acq)
+    assert points.shape == (1, 1)
+    assert torch.isfinite(value).all()
+
+
+def test_functional_variance_discovery():
+    info = describe_component("acquisition", "FunctionalVarianceReduction")
+    assert info["configuration_status"] == "supported"
+    assert info["resolution_status"] == "resolved"

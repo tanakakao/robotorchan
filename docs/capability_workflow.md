@@ -709,3 +709,36 @@ implement continuous fidelity or historical cost replay.
 5. 再起動時は同一構成と `initial_trials=previous_study.trials` で履歴を復元する。
 
 Notebook の例では GP のハイパーパラメータ学習を省略しています。実務では初期履歴も含めて判断時点までに到着したデータのみを用い、前処理と学習を各判断時点で実施してください。履歴復元は現在の台帳の再構成であり、過去時点の費用や乱数状態の厳密な再現ではありません。連続忠実度と出力別忠実度はこの Study 統合の対象外です。
+
+## Portable configuration (Stage 0)
+
+通常のPythonでは直接クラス・Factoryを利用できます。外部アプリとの連携や設定の保存には
+`robotorchan.configuration` の version 1 descriptor を使用します。
+
+```python
+from robotorchan.configuration import build_component, configuration_schema
+
+model = build_component({
+    "version": 1, "kind": "model", "type": "SingleTaskGP",
+    "params": {"train_X": [[0.0], [0.5], [1.0]], "train_Y": [[0.0], [1.0], [0.0]]},
+})
+model.fit()
+schema = configuration_schema("model", "SingleTaskGP")
+```
+
+数値配列は直接記述できます。学習済みモデル等は `{"$ref": "model"}` と
+信頼済みの references mapping で渡します。JSONの文字列をコードとして実行しません。
+
+| API | 役割 |
+| --- | --- |
+| list_configuration_kinds / list_configurable_components | 設定対応の正本 |
+| configuration_schema / validate_config | JSON Schema・構造検証 |
+| build_component | 元のモデル・部品・設定済みCallableを生成 |
+| check_workflow_config | native compatibility 判定 |
+| discovery.list_components / describe_component | Factory一覧・署名・設定対応状況 |
+| reproducibility.save_study_history / restore_study | スカラーStudy履歴の保存・復元 |
+
+設定対応と全引数対応、実行検証は別です。多目的qLogNEHVI・qKGの基本構成を追加しましたが、
+高度な目的変換、partitioning、出力制約、専用探索、全派生モデルは直接Python APIも使用します。
+履歴復元は学習済み状態や乱数状態の完全復元ではありません。FastAPI/MCPの認証・参照管理・
+資源制限は別サービスの責務です。

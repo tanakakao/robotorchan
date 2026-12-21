@@ -251,6 +251,21 @@ _CONTRACTS = {
         "prune_baseline": _BOOL,
     },
     ("acquisition", "qSimpleRegret"): _MC,
+    ("acquisition", "qKnowledgeGradient"): {
+        **_ACQ_MODEL,
+        "num_fantasies": _INT,
+        "sampler": _component("sampler"),
+        "X_pending": _OPTIONAL_TENSOR,
+        "current_value": _OPTIONAL_TENSOR,
+    },
+    ("acquisition", "qLogNoisyExpectedHypervolumeImprovement"): {
+        **_ACQ_MODEL,
+        "ref_point": _Parameter("number_array", True),
+        "X_baseline": _TENSOR,
+        "sampler": _component("sampler"),
+        "X_pending": _OPTIONAL_TENSOR,
+        "prune_baseline": _BOOL,
+    },
     ("sampler", "SobolQMCNormalSampler"): {
         "sample_shape": _REQUIRED_INT_LIST,
         "seed": _Parameter("integer", nullable=True),
@@ -865,7 +880,7 @@ def _validate_linear_constraints(value: Any, path: str) -> None:
 def validate_config(config: Any) -> dict[str, Any]:
     """Validate structure and supported parameter types; return a detached copy.
 
-    Runtime references and tensor shapes are checked during construction.
+    Literal rectangularity is checked here; runtime references and scientific\n    tensor shape requirements are checked during construction.
     No scientific computation or component construction is performed here.
     """
     _validate(config, "$", 0)
@@ -1002,6 +1017,8 @@ def _parameter_schema(spec: _Parameter) -> dict[str, Any]:
                 ],
             },
         }
+    elif spec.kind == "string":
+        schema = {"type": "string", "pattern": r"\S"}
     elif spec.kind == "integer_array":
         schema = {"type": "array", "items": {"type": "integer"}}
     elif spec.kind == "integer_or_tensor":

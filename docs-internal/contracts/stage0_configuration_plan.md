@@ -385,3 +385,27 @@ transport error mapping and durable server storage are not implemented here.
 The host controls trusted references; never accept arbitrary callable or
 object registries from a remote client. Numerical arrays are converted to
 JSON by the consumer, not by replacing native result objects.
+
+## Phase 10 — final audit and remaining coverage
+
+The final audit adds a schema export gate for every declared contract and a
+factory inventory consistency gate for model, acquisition, optimizer and search
+strategy. FunctionalVarianceReduction is explicitly discoverable because its
+native implementation is owned by UQ rather than the acquisition factory.
+Basic qKG and qLogNEHVI descriptors close prominent acquisition gaps; the
+latter has a representative candidate-generation test. Neither establishes
+coverage for all one-shot, constrained or multi-objective configurations.
+
+| Area | Evidence / remaining boundary |
+| --- | --- |
+| Regression, classification | Existing configuration parity tests; advanced model families remain unverified |
+| Mixed and linear constraints | Existing literal/reference optimizer parity tests |
+| Multi-objective | Basic qLogNEHVI candidate test; partitioning and output-constraint contracts remain |
+| Lookahead | Basic qKG descriptor; execution evidence still required |
+| BED, UQ, physics, causal, temporal | Representative scientific tests; specialized workflows remain native |
+| Study and replay | Scalar ask/tell and history tests; exact RNG/model-state checkpoint remains absent |
+| External consumer | Existing JSON consumer and installed-wheel smoke tests; server transport is Stage 1 |
+
+The configuration catalog is not exhaustive and unverified entries are not
+silently promoted to supported. Completion requires successful CI, including
+notebook execution, and review of remaining unsupported parameters and routes.
