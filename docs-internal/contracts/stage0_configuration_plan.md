@@ -227,3 +227,51 @@ model = build_component(
 Native Python constructors remain the preferred route for already available
 Python objects when no portable configuration is needed. References remain
 useful for large datasets, fitted models and service-owned objects.
+
+## Phase 6 — scientific entry points and portability boundaries
+
+The scientific subset adds regression and classification active learning,
+Gaussian and likelihood-based Bayesian experimental design, functional variance
+reduction, native probability distributions, UQ and sensitivity procedures,
+physical means and kernels, causal graphs and interventions, temporal kernels,
+autoregressive feature generation and calibration procedures.
+
+The analysis category returns a configured native callable (functools.partial);
+calling it explicitly runs the analysis and returns the original result type.
+It does not implicitly fit or evaluate a model during configuration build.
+Native procedures can still be called directly. Known constructors and
+analysis entry points resolve from fixed source modules, never from user
+supplied import strings.
+
+For example, configure a Morris analysis with a trusted Python response:
+
+```python
+run = build_component(
+    {
+        "version": 1,
+        "kind": "analysis",
+        "type": "morris_indices",
+        "params": {
+            "model": {"$ref": "response"},
+            "bounds": [[0.0, 0.0], [1.0, 1.0]],
+            "n_trajectories": 16,
+            "seed": 42,
+        },
+    },
+    references={"response": response},
+)
+result = run()
+```
+
+Physical equations, arbitrary likelihood and sampling functions, and custom
+response callables are trusted runtime references, not serialized executable
+code. CausalGraph accepts explicit parent mappings; HardIntervention accepts
+named numeric values. Neither infers a graph or performs causal optimization.
+Temporal kernel construction preserves native parameter validation. Scientific
+analysis, calibration and time-series functions retain their existing numerical
+and data-availability contracts.
+
+The phase provides representative routes, not exhaustive scientific coverage.
+Advanced BED estimators, SCM equations and causal optimization, online temporal
+state, full calibration, and remaining UQ methods need further explicit
+contracts or remain Python-only. No arbitrary callable loading is allowed.
