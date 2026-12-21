@@ -275,3 +275,47 @@ The phase provides representative routes, not exhaustive scientific coverage.
 Advanced BED estimators, SCM equations and causal optimization, online temporal
 state, full calibration, and remaining UQ methods need further explicit
 contracts or remain Python-only. No arbitrary callable loading is allowed.
+
+## Phase 7 — native workflow and scalar Study integration
+
+ProblemSpec descriptors preserve native purpose and capability validation.
+check_workflow_config delegates to check_compatibility and returns its
+original decision including reasons and conditions. A Study descriptor
+constructs the existing Study, not a second experiment manager.
+
+The initial scalar regression route accepts named continuous bounds, typed
+integer and categorical variables, explicit model/acquisition/optimizer
+selections and optional candidate constraints. Study owns training data,
+thresholds, pending points, bounds and batch size; component selections
+therefore use a short type/params object with those fields excluded. The
+existing CandidateGenerator supplies them from trial history. Incompatible
+or unknown static selections are rejected, conditional selections retain
+native runtime validation. No implicit optimization happens on construction.
+
+```python
+config = {
+    "version": 1,
+    "kind": "study",
+    "type": "Study",
+    "params": {
+        "search_space": {
+            "version": 1,
+            "kind": "search_space",
+            "type": "SearchSpace",
+            "params": {"bounds": {"x": [0.0, 1.0]}},
+        },
+        "model": {"type": "SingleTaskGP"},
+        "acquisition": {"type": "qLogExpectedImprovement"},
+        "optimizer": {"type": "sobol", "params": {"raw_samples": 128}},
+        "seed": 42,
+    },
+}
+study = build_component(config)
+trial = study.ask()
+study.tell(trial, trial.params["x"])
+```
+
+This subset is explicitly scalar regression. Classification active learning,
+multi-objective, temporal and decoupled Study paths are not claimed portable
+through this route. Existing dedicated APIs remain available. Storage and
+replay are separate Phase 8 work.
