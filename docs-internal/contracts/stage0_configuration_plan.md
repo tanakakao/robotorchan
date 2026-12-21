@@ -409,3 +409,13 @@ coverage for all one-shot, constrained or multi-objective configurations.
 The configuration catalog is not exhaustive and unverified entries are not
 silently promoted to supported. Completion requires successful CI, including
 notebook execution, and review of remaining unsupported parameters and routes.
+
+### Follow-up coverage expansion
+
+Add MixedMultiTaskGP, MixedSingleTaskMultiFidelityGP, MapSaasMultiFidelityGP
+and AdditiveMapSaasMultiFidelityGP contracts. Mixed kernel factories may
+use trusted callable references. Add qLogEHVI with a native nested
+FastNondominatedPartitioning descriptor, and scalar dispatcher options and
+optimizer_options with JSON scalar/nested-map values. Backend validation
+remains native; arbitrary callback loading and server resource authorization
+remain excluded. These contracts are not evidence of exhaustive execution.

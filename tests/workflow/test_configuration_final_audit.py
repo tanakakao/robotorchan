@@ -14,7 +14,7 @@ from robotorchan.configuration import (
 from robotorchan.discovery import describe_component, list_components
 
 
-def config(kind, name, **params):
+def config(kind, name, /, **params):
     return {"version": 1, "kind": kind, "type": name, "params": params}
 
 
@@ -73,3 +73,36 @@ def test_functional_variance_discovery():
     info = describe_component("acquisition", "FunctionalVarianceReduction")
     assert info["configuration_status"] == "supported"
     assert info["resolution_status"] == "resolved"
+
+
+def test_optimizer_options_and_partitioning():
+    from robotorchan.configuration import validate_config
+
+    options = {"maxiter": 10}
+    descriptor = config("optimizer", "botorch", options=options)
+    assert validate_config(descriptor)["params"]["options"] == options
+    partitioning = build_component(
+        config(
+            "partitioning",
+            "FastNondominatedPartitioning",
+            ref_point=[-0.1, -0.1],
+            Y=[[0.0, 1.0], [1.0, 0.0]],
+        )
+    )
+    assert partitioning.pareto_Y.shape == (2, 2)
+
+
+def test_mixed_multitask_configuration():
+    from robotorchan.models import MixedMultiTaskGP
+
+    model = build_component(
+        config(
+            "model",
+            "MixedMultiTaskGP",
+            train_X=[[0.0, 0, 0], [0.5, 1, 0], [0.0, 0, 1], [0.5, 1, 1]],
+            train_Y=[[0.0], [1.0], [0.2], [0.8]],
+            task_feature=2,
+            cat_dims=[1],
+        )
+    )
+    assert type(model) is MixedMultiTaskGP

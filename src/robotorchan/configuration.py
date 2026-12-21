@@ -104,6 +104,8 @@ _OPTIMIZER = {
     "categorical_values": _Parameter("categorical_map"),
     "fixed_features": _Parameter("feature_map"),
     "batch_initial_conditions": _OPTIONAL_TENSOR,
+    "options": _Parameter("option_map", nullable=True),
+    "optimizer_options": _Parameter("option_map", nullable=True),
     "acq_function": _component("acquisition"),
 }
 _STRATEGY = {
@@ -138,7 +140,11 @@ _PARAMETER_DESIGN = {
 
 _CONTRACTS = {
     ("model", "SingleTaskGP"): {**_EXACT, "covar_module": _component("kernel")},
-    ("model", "MixedSingleTaskGP"): {**_EXACT, "cat_dims": _REQUIRED_INT_LIST},
+    ("model", "MixedSingleTaskGP"): {
+        **_EXACT,
+        "cat_dims": _REQUIRED_INT_LIST,
+        "cont_kernel_factory": _Parameter("reference", runtime_type="callable", nullable=True),
+    },
     ("model", "MultiTaskGP"): {
         **_EXACT,
         "covar_module": _component("kernel"),
@@ -156,6 +162,46 @@ _CONTRACTS = {
         "data_fidelities": _INT_LIST,
         "linear_truncated": _BOOL,
         "nu": _NUMBER,
+    },
+    ("model", "MixedMultiTaskGP"): {
+        **_EXACT,
+        "task_feature": _REQUIRED_INT,
+        "cat_dims": _REQUIRED_INT_LIST,
+        "rank": _INT,
+        "output_tasks": _INT_LIST,
+        "all_tasks": _INT_LIST,
+        "task_covar_prior": _component("prior"),
+        "validate_task_values": _BOOL,
+        "cont_kernel_factory": _Parameter("reference", runtime_type="callable", nullable=True),
+    },
+    ("model", "MixedSingleTaskMultiFidelityGP"): {
+        **_EXACT,
+        "cat_dims": _REQUIRED_INT_LIST,
+        "iteration_fidelity": _INT,
+        "data_fidelities": _INT_LIST,
+        "linear_truncated": _BOOL,
+        "nu": _NUMBER,
+        "cont_kernel_factory": _Parameter("reference", runtime_type="callable", nullable=True),
+    },
+    ("model", "MapSaasMultiFidelityGP"): {
+        **_DATA,
+        **_TRANSFORMS,
+        "train_Yvar": _OPTIONAL_TENSOR,
+        "likelihood": _component("likelihood"),
+        "iteration_fidelity": _INT,
+        "data_fidelities": _INT_LIST,
+        "linear_truncated": _BOOL,
+        "nu": _NUMBER,
+    },
+    ("model", "AdditiveMapSaasMultiFidelityGP"): {
+        **_DATA,
+        **_TRANSFORMS,
+        "train_Yvar": _OPTIONAL_TENSOR,
+        "likelihood": _component("likelihood"),
+        "iteration_fidelity": _INT,
+        "data_fidelities": _INT_LIST,
+        "linear_truncated": _BOOL,
+        "num_taus": _INT,
     },
     ("model", "SingleTaskVariationalGP"): {
         **_VARIATIONAL,
@@ -257,6 +303,17 @@ _CONTRACTS = {
         "sampler": _component("sampler"),
         "X_pending": _OPTIONAL_TENSOR,
         "current_value": _OPTIONAL_TENSOR,
+    },
+    ("acquisition", "qLogExpectedHypervolumeImprovement"): {
+        **_ACQ_MODEL,
+        "ref_point": _Parameter("number_array", True),
+        "partitioning": _component("partitioning", required=True),
+        "sampler": _component("sampler"),
+        "X_pending": _OPTIONAL_TENSOR,
+    },
+    ("partitioning", "FastNondominatedPartitioning"): {
+        "ref_point": _TENSOR,
+        "Y": _OPTIONAL_TENSOR,
     },
     ("acquisition", "qLogNoisyExpectedHypervolumeImprovement"): {
         **_ACQ_MODEL,
@@ -595,6 +652,8 @@ def _validate_parameter(param: Any, spec: _Parameter, path: str, depth: int) -> 
             _reference(param, path)
         else:
             _validate(param, path, depth + 1, spec.component_kind)
+    elif spec.kind == "option_map":
+        _validate_option_map(param, path, depth)
     elif spec.kind == "named_space":
         _validate_named_space(param, path)
     elif spec.kind == "study_selection":
@@ -639,6 +698,17 @@ def _validate_parameter(param: Any, spec: _Parameter, path: str, depth: int) -> 
         type(param) not in (int, float) or (type(param) is float and not math.isfinite(param))
     ):
         _fail(path, "expected a finite number")
+
+
+def _validate_option_map(value: Any, path: str, depth: int) -> None:
+    if depth > _MAX_DEPTH:
+        _fail(path, "option nesting limit exceeded")
+    for key, item in _object(value, path).items():
+        location = f"{path}.{key}"
+        if type(item) is dict:
+            _validate_option_map(item, location, depth + 1)
+        elif item is not None and type(item) not in (str, bool) and not _finite_number(item):
+            _fail(location, "expected a JSON scalar or nested option object")
 
 
 def _finite_number(value: Any) -> bool:
@@ -880,7 +950,8 @@ def _validate_linear_constraints(value: Any, path: str) -> None:
 def validate_config(config: Any) -> dict[str, Any]:
     """Validate structure and supported parameter types; return a detached copy.
 
-    Literal rectangularity is checked here; runtime references and scientific\n    tensor shape requirements are checked during construction.
+    Literal rectangularity is checked here; runtime references and scientific
+    tensor shape requirements are checked during construction.
     No scientific computation or component construction is performed here.
     """
     _validate(config, "$", 0)
@@ -948,6 +1019,8 @@ def _parameter_schema(spec: _Parameter) -> dict[str, Any]:
         if spec.kind == "parent_map":
             values = {"type": "array", "items": {"type": "string", "minLength": 1}}
         schema = {"type": "object", "additionalProperties": values}
+    elif spec.kind == "option_map":
+        schema = {"$ref": "#/$defs/optimizer_option_map"}
     elif spec.kind == "named_space":
         schema = _named_space_schema()
     elif spec.kind == "study_selection":
@@ -1041,6 +1114,15 @@ def configuration_schema(kind: str, name: str, /) -> dict[str, Any]:
                 _definition_key(category, component): _schema(category, component)
                 for category, component in sorted(_CONTRACTS)
             },
+            "optimizer_option_map": {
+                "type": "object",
+                "additionalProperties": {
+                    "anyOf": [
+                        {"type": ["string", "boolean", "number", "null"]},
+                        {"$ref": "#/$defs/optimizer_option_map"},
+                    ]
+                },
+            },
             "numeric_tensor_array": {
                 "type": "array",
                 "items": {"anyOf": [{"type": "number"}, {"$ref": "#/$defs/numeric_tensor_array"}]},
@@ -1096,6 +1178,9 @@ def _resolve_reference(
         from botorch.models.transforms.input import InputTransform
         from botorch.models.transforms.outcome import OutcomeTransform
         from botorch.sampling.base import MCSampler
+        from botorch.utils.multi_objective.box_decompositions.non_dominated import (
+            FastNondominatedPartitioning,
+        )
         from gpytorch.kernels import Kernel
         from gpytorch.likelihoods import Likelihood
         from gpytorch.means import Mean
@@ -1112,6 +1197,7 @@ def _resolve_reference(
             "search_space": SearchSpace,
             "acquisition": AcquisitionFunction,
             "sampler": MCSampler,
+            "partitioning": FastNondominatedPartitioning,
             "objective": MCAcquisitionObjective,
             "constraint": CandidateConstraints,
             "variable_space": MixedVariableSpace,
@@ -1271,6 +1357,9 @@ _SCIENTIFIC_MODULES = {
             "gaussian_parameter_posterior_covariance",
         )
     },
+    ("partitioning", "FastNondominatedPartitioning"): (
+        "botorch.utils.multi_objective.box_decompositions.non_dominated"
+    ),
     ("analysis", "propagate_uncertainty"): "robotorchan.uq.propagation",
     ("analysis", "threshold_probability"): "robotorchan.uq.reliability",
     ("analysis", "sobol_indices"): "robotorchan.sensitivity.sobol",
