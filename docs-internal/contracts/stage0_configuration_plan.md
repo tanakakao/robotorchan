@@ -142,3 +142,88 @@ Constructor-specific numerical restrictions remain native validation.
 Coverage is intentionally bounded: this is not a claim that every discovered
 model or every constructor argument is portable. Additional model families
 and parameter contracts need explicit validation and parity evidence.
+
+## Phase 5 — acquisition and optimization contracts
+
+Extend the portable subset with analytic and scalar Monte Carlo acquisition
+functions, normal MC samplers, identity and linear MC objectives, all eleven
+scalar dispatcher identifiers, three original-space search strategies, mixed
+variable spaces, and linear candidate constraints. Optimizer descriptors
+return the existing configured callable; construction does not execute search.
+The caller may supply the acquisition at invocation or bind it in the descriptor.
+
+Integer dimension maps use canonical decimal string keys on the wire and
+integer keys at runtime. Candidate linear constraints preserve native
+indices/coefficient tensors and rhs, including inter-point tuples, through
+trusted runtime references. Inequality direction remains greater than or
+equal to rhs; equality constraints retain equality semantics. Bounds, dtype,
+device and constraint feasibility are checked by the existing native routes.
+Output constraints are not candidate constraints.
+
+Nonlinear callbacks, arbitrary objective functions, backend-specific option
+dictionaries, specialist and vector optimizers, and multi-objective acquisitions
+are not yet supported by these portable contracts. Existing native Python
+APIs remain available. The configured callable retains its native call-time
+override behavior and is not an external authorization boundary.
+
+### Literal linear constraint arrays
+
+A linear constraint may use either two runtime references or two direct JSON
+arrays for indices and coefficients. Mixing a literal and a reference within
+one triple is rejected. Direct indices support both intra-point integer
+lists and inter-point lists of [batch_index, dimension_index] pairs.
+Coefficients are finite numeric arrays of matching nonzero length. Literal
+tensors are constructed on CPU with int64 indices and float64 coefficients,
+independent of global PyTorch defaults. Existing optimizer backends handle
+candidate-device/dtype alignment according to their native contracts; callers
+requiring exact tensor placement can continue to use runtime references.
+
+```python
+constraints_config = {
+    "version": 1,
+    "kind": "constraint",
+    "type": "CandidateConstraints",
+    "params": {
+        "inequality_constraints": [
+            {"indices": [0, 1], "coefficients": [1.0, 1.0], "rhs": 0.5},
+            {"indices": [0, 1, 2], "coefficients": [-1.0, -1.0, -1.0], "rhs": -1.0},
+        ],
+    },
+}
+constraints = build_component(constraints_config)
+```
+
+### Cross-phase usability review: literal tensors
+
+All existing portable tensor-valued parameters now accept rectangular numeric
+JSON arrays as well as runtime references: training data, observation variance,
+bounds, inducing locations, baseline/pending points, objective weights and
+initial conditions. Integer inducing-point counts remain supported. Literal
+arrays use deterministic CPU float64, except classification targets (int64)
+and linear constraint indices (int64). No implicit reshaping or broadcasting
+is performed. Reference tensors retain their original dtype and device;
+mixing incompatible literal and referenced tensors is subject to native
+validation. For GPU or non-default precision, use runtime references.
+Malformed, ragged, nonfinite and boolean arrays are rejected. JSON Schema
+describes the recursive array structure, while Python validation enforces
+rectangularity and finite numeric values.
+
+Example: a self-contained regression configuration requires no references.
+
+```python
+model = build_component(
+    {
+        "version": 1,
+        "kind": "model",
+        "type": "SingleTaskGP",
+        "params": {
+            "train_X": [[0.0], [0.5], [1.0]],
+            "train_Y": [[0.0], [0.25], [1.0]],
+        },
+    }
+)
+```
+
+Native Python constructors remain the preferred route for already available
+Python objects when no portable configuration is needed. References remain
+useful for large datasets, fitted models and service-owned objects.

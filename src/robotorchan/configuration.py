@@ -33,11 +33,13 @@ class _Parameter:
     runtime_type: str | None = None
     component_kind: str | None = None
     nullable: bool = False
+    integer_tensor: bool = False
 
 
 # Portable contracts describe accepted arguments, not duplicate model implementations.
-_TENSOR = _Parameter("reference", True, "tensor")
-_OPTIONAL_TENSOR = _Parameter("reference", runtime_type="tensor", nullable=True)
+_TENSOR = _Parameter("tensor", True, "tensor")
+_OPTIONAL_TENSOR = _Parameter("tensor", runtime_type="tensor", nullable=True)
+_LABELS = _Parameter("tensor", True, "tensor", integer_tensor=True)
 _INT = _Parameter("integer")
 _REQUIRED_INT = _Parameter("integer", True)
 _BOOL = _Parameter("boolean")
@@ -64,11 +66,12 @@ _EXACT = {
 }
 _VARIATIONAL = {
     **_DATA,
-    "inducing_points": _Parameter("integer_or_reference", runtime_type="tensor", nullable=True),
+    "inducing_points": _Parameter("integer_or_tensor", runtime_type="tensor", nullable=True),
     "learn_inducing_points": _BOOL,
 }
 _CLASSIFIER = {
     **_VARIATIONAL,
+    "train_Y": _LABELS,
     "covar_module": _component("kernel"),
     "num_classes": _REQUIRED_INT,
 }
@@ -76,6 +79,35 @@ _KERNEL = {
     "ard_num_dims": _INT,
     "active_dims": _INT_LIST,
     "lengthscale_prior": _component("prior"),
+}
+
+_ACQ_MODEL = {"model": _component("model", required=True)}
+_ANALYTIC = {**_ACQ_MODEL, "maximize": _BOOL}
+_MC = {
+    **_ACQ_MODEL,
+    "sampler": _component("sampler"),
+    "objective": _component("objective"),
+    "X_pending": _OPTIONAL_TENSOR,
+}
+_OPTIMIZER = {
+    "bounds": _OPTIONAL_TENSOR,
+    "q": _INT,
+    "num_restarts": _INT,
+    "raw_samples": _Parameter("integer", nullable=True),
+    "seed": _Parameter("integer", nullable=True),
+    "sequential": _BOOL,
+    "constraints": _component("constraint"),
+    "variable_space": _component("variable_space"),
+    "integer_dims": _INT_LIST,
+    "categorical_values": _Parameter("categorical_map"),
+    "fixed_features": _Parameter("feature_map"),
+    "batch_initial_conditions": _OPTIONAL_TENSOR,
+    "acq_function": _component("acquisition"),
+}
+_STRATEGY = {
+    "bounds": _TENSOR,
+    "num_samples": _INT,
+    "seed": _Parameter("integer", nullable=True),
 }
 
 _CONTRACTS = {
@@ -109,6 +141,7 @@ _CONTRACTS = {
     },
     ("model", "BinarySingleTaskGPClassifier"): {
         **_VARIATIONAL,
+        "train_Y": _LABELS,
         "covar_module": _component("kernel"),
         "mean_module": _component("mean"),
         "input_transform": _component("input_transform"),
@@ -155,6 +188,88 @@ _CONTRACTS = {
         "model": _component("model", required=True),
         "best_f": _Parameter("number", True),
         "maximize": _BOOL,
+    },
+    ("acquisition", "ExpectedImprovement"): {
+        **_ANALYTIC,
+        "best_f": _Parameter("number", True),
+    },
+    ("acquisition", "ProbabilityOfImprovement"): {
+        **_ANALYTIC,
+        "best_f": _Parameter("number", True),
+    },
+    ("acquisition", "UpperConfidenceBound"): {
+        **_ANALYTIC,
+        "beta": _Parameter("number", True),
+    },
+    ("acquisition", "PosteriorMean"): _ANALYTIC,
+    ("acquisition", "qLogExpectedImprovement"): {
+        **_MC,
+        "best_f": _Parameter("number", True),
+    },
+    ("acquisition", "qLogNoisyExpectedImprovement"): {
+        **_MC,
+        "X_baseline": _TENSOR,
+        "prune_baseline": _BOOL,
+    },
+    ("acquisition", "qUpperConfidenceBound"): {
+        **_MC,
+        "beta": _Parameter("number", True),
+    },
+    ("acquisition", "qExpectedImprovement"): {
+        **_MC,
+        "best_f": _Parameter("number", True),
+    },
+    ("acquisition", "qNoisyExpectedImprovement"): {
+        **_MC,
+        "X_baseline": _TENSOR,
+        "prune_baseline": _BOOL,
+    },
+    ("acquisition", "qSimpleRegret"): _MC,
+    ("sampler", "SobolQMCNormalSampler"): {
+        "sample_shape": _REQUIRED_INT_LIST,
+        "seed": _Parameter("integer", nullable=True),
+    },
+    ("sampler", "IIDNormalSampler"): {
+        "sample_shape": _REQUIRED_INT_LIST,
+        "seed": _Parameter("integer", nullable=True),
+    },
+    ("objective", "IdentityMCObjective"): {},
+    ("objective", "LinearMCObjective"): {"weights": _TENSOR},
+    ("constraint", "CandidateConstraints"): {
+        "inequality_constraints": _Parameter("linear_constraints"),
+        "equality_constraints": _Parameter("linear_constraints"),
+    },
+    ("variable_space", "MixedVariableSpace"): {
+        "bounds": _TENSOR,
+        "integer_dims": _INT_LIST,
+        "categorical_values": _Parameter("categorical_map"),
+    },
+    ("search_strategy", "SobolSearchStrategy"): _STRATEGY,
+    ("search_strategy", "RandomSearchStrategy"): _STRATEGY,
+    ("search_strategy", "OriginalSpaceStrategy"): {
+        "bounds": _TENSOR,
+        "num_restarts": _INT,
+        "raw_samples": _Parameter("integer", nullable=True),
+        "sequential": _BOOL,
+        "constraints": _component("constraint"),
+        "fixed_features": _Parameter("feature_map"),
+        "batch_initial_conditions": _OPTIONAL_TENSOR,
+    },
+    **{
+        ("optimizer", name): _OPTIMIZER
+        for name in (
+            "botorch",
+            "sobol",
+            "random",
+            "de",
+            "ga",
+            "pso",
+            "cmaes",
+            "hybrid",
+            "torch_adam",
+            "torch_adamw",
+            "torch_sgd",
+        )
     },
 }
 _MAX_DEPTH = 32
@@ -226,6 +341,8 @@ def _validate_parameter(param: Any, spec: _Parameter, path: str, depth: int) -> 
         return
     if spec.kind == "reference":
         _reference(param, path)
+    elif spec.kind == "tensor":
+        _validate_tensor(param, spec, path)
     elif spec.kind in ("component", "component_array"):
         if spec.kind == "component_array":
             if type(param) is not list or not param:
@@ -238,9 +355,13 @@ def _validate_parameter(param: Any, spec: _Parameter, path: str, depth: int) -> 
             _reference(param, path)
         else:
             _validate(param, path, depth + 1, spec.component_kind)
-    elif spec.kind == "integer_or_reference":
+    elif spec.kind in ("categorical_map", "feature_map"):
+        _validate_dimension_map(param, spec.kind, path)
+    elif spec.kind == "linear_constraints":
+        _validate_linear_constraints(param, path)
+    elif spec.kind == "integer_or_tensor":
         if type(param) is not int:
-            _reference(param, path)
+            _validate_tensor(param, spec, path)
     elif spec.kind == "integer":
         if type(param) is not int:
             _fail(path, "expected an integer")
@@ -254,6 +375,87 @@ def _validate_parameter(param: Any, spec: _Parameter, path: str, depth: int) -> 
         type(param) not in (int, float) or (type(param) is float and not math.isfinite(param))
     ):
         _fail(path, "expected a finite number")
+
+
+def _finite_number(value: Any) -> bool:
+    return type(value) is int or (type(value) is float and math.isfinite(value))
+
+
+def _tensor_shape(value: Any, integer: bool, path: str, depth: int = 0) -> tuple[int, ...]:
+    if depth > _MAX_DEPTH:
+        _fail(path, "tensor nesting limit exceeded")
+    if type(value) is list:
+        if not value:
+            return (0,)
+        shape = _tensor_shape(value[0], integer, path, depth + 1)
+        for index, item in enumerate(value[1:], 1):
+            if _tensor_shape(item, integer, f"{path}[{index}]", depth + 1) != shape:
+                _fail(path, "tensor arrays must be rectangular")
+        return (len(value), *shape)
+    if integer:
+        if type(value) is not int or not -(2**63) <= value < 2**63:
+            _fail(path, "expected an int64 label")
+    else:
+        if not _finite_number(value):
+            _fail(path, "expected a finite numeric tensor array")
+        if type(value) is int and abs(value) > 2**53:
+            _fail(path, "integer is not safely representable as float64")
+    return ()
+
+
+def _validate_tensor(value: Any, spec: _Parameter, path: str) -> None:
+    if type(value) is dict:
+        _reference(value, path)
+    elif type(value) is list:
+        _tensor_shape(value, spec.integer_tensor, path)
+    else:
+        _fail(path, "expected a numeric array or runtime reference object")
+
+
+def _validate_dimension_map(value: Any, kind: str, path: str) -> None:
+    for key, item in _object(value, path).items():
+        if not key.isascii() or not key.isdecimal() or (len(key) > 1 and key[0] == "0"):
+            _fail(path, "dimension keys must be canonical nonnegative integer strings")
+        if kind == "categorical_map":
+            if type(item) is not list or not item or not all(map(_finite_number, item)):
+                _fail(f"{path}.{key}", "expected a nonempty finite numeric array")
+        elif not _finite_number(item):
+            _fail(f"{path}.{key}", "expected a finite number")
+
+
+def _valid_index(value: Any) -> bool:
+    return type(value) is int and 0 <= value < 2**63
+
+
+def _validate_linear_constraints(value: Any, path: str) -> None:
+    if type(value) is not list:
+        _fail(path, "expected a linear constraint array")
+    for index, item in enumerate(value):
+        location = f"{path}[{index}]"
+        obj = _object(item, location)
+        keys = {"indices", "coefficients", "rhs"}
+        _exact_keys(obj, keys, keys, location)
+        indices, coefficients = obj["indices"], obj["coefficients"]
+        if type(indices) is dict and type(coefficients) is dict:
+            _reference(indices, f"{location}.indices")
+            _reference(coefficients, f"{location}.coefficients")
+        else:
+            if type(indices) is not list or type(coefficients) is not list:
+                _fail(location, "use two literal arrays or two runtime references")
+            if not indices or not coefficients or len(indices) != len(coefficients):
+                _fail(location, "indices and coefficients must have equal nonzero lengths")
+            if not all(map(_finite_number, coefficients)):
+                _fail(location, "coefficients must be finite numbers")
+            if not (
+                all(_valid_index(i) for i in indices)
+                or all(
+                    type(pair) is list and len(pair) == 2 and all(_valid_index(i) for i in pair)
+                    for pair in indices
+                )
+            ):
+                _fail(location, "indices must be nonnegative integers or pairs of integers")
+        if not _finite_number(obj["rhs"]):
+            _fail(location, "rhs must be a finite number")
 
 
 def validate_config(config: Any) -> dict[str, Any]:
@@ -300,9 +502,26 @@ def _definition_key(kind: str, name: str) -> str:
     return f"{kind}.{name}"
 
 
+def _constraint_indices_schema() -> dict[str, Any]:
+    index = {"type": "integer", "minimum": 0, "maximum": 2**63 - 1}
+    pair = {"type": "array", "minItems": 2, "maxItems": 2, "items": index}
+    return {
+        "type": "array",
+        "minItems": 1,
+        "oneOf": [{"items": index}, {"items": pair}],
+    }
+
+
+def _tensor_array_schema(spec: _Parameter) -> dict[str, Any]:
+    key = "integer_tensor_array" if spec.integer_tensor else "numeric_tensor_array"
+    return {"$ref": f"#/$defs/{key}"}
+
+
 def _parameter_schema(spec: _Parameter) -> dict[str, Any]:
     if spec.kind == "reference":
         schema = _reference_schema()
+    elif spec.kind == "tensor":
+        schema = {"oneOf": [_reference_schema(), _tensor_array_schema(spec)]}
     elif spec.kind in ("component", "component_array"):
         choices = [_reference_schema()]
         choices.extend(
@@ -312,10 +531,57 @@ def _parameter_schema(spec: _Parameter) -> dict[str, Any]:
         schema = {"oneOf": choices}
         if spec.kind == "component_array":
             schema = {"type": "array", "minItems": 1, "items": schema}
+    elif spec.kind in ("categorical_map", "feature_map"):
+        values = {"type": "number"}
+        if spec.kind == "categorical_map":
+            values = {"type": "array", "minItems": 1, "items": values}
+        schema = {
+            "type": "object",
+            "propertyNames": {"pattern": "^(0|[1-9][0-9]*)$"},
+            "additionalProperties": values,
+        }
+    elif spec.kind == "linear_constraints":
+        schema = {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "indices": {
+                        "oneOf": [
+                            _reference_schema(),
+                            _constraint_indices_schema(),
+                        ]
+                    },
+                    "coefficients": {
+                        "oneOf": [
+                            _reference_schema(),
+                            {"type": "array", "minItems": 1, "items": {"type": "number"}},
+                        ]
+                    },
+                    "rhs": {"type": "number"},
+                },
+                "required": ["indices", "coefficients", "rhs"],
+                "additionalProperties": False,
+                "oneOf": [
+                    {
+                        "properties": {
+                            "indices": {"type": "array"},
+                            "coefficients": {"type": "array"},
+                        }
+                    },
+                    {
+                        "properties": {
+                            "indices": {"type": "object"},
+                            "coefficients": {"type": "object"},
+                        }
+                    },
+                ],
+            },
+        }
     elif spec.kind == "integer_array":
         schema = {"type": "array", "items": {"type": "integer"}}
-    elif spec.kind == "integer_or_reference":
-        schema = {"oneOf": [{"type": "integer"}, _reference_schema()]}
+    elif spec.kind == "integer_or_tensor":
+        schema = {"oneOf": [{"type": "integer"}, _reference_schema(), _tensor_array_schema(spec)]}
     else:
         schema = {"type": spec.kind}
     if spec.nullable:
@@ -330,8 +596,23 @@ def configuration_schema(kind: str, name: str, /) -> dict[str, Any]:
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         **_schema(kind, name),
         "$defs": {
-            _definition_key(category, component): _schema(category, component)
-            for category, component in sorted(_CONTRACTS)
+            **{
+                _definition_key(category, component): _schema(category, component)
+                for category, component in sorted(_CONTRACTS)
+            },
+            "numeric_tensor_array": {
+                "type": "array",
+                "items": {"anyOf": [{"type": "number"}, {"$ref": "#/$defs/numeric_tensor_array"}]},
+            },
+            "integer_tensor_array": {
+                "type": "array",
+                "items": {
+                    "anyOf": [
+                        {"type": "integer", "minimum": -(2**63), "maximum": 2**63 - 1},
+                        {"$ref": "#/$defs/integer_tensor_array"},
+                    ]
+                },
+            },
         },
     }
 
@@ -349,16 +630,27 @@ def _resolve_reference(
         if not isinstance(result, Tensor):
             _fail(path, "runtime reference must be a Tensor")
     elif spec.runtime_type is not None:
+        from botorch.acquisition.acquisition import AcquisitionFunction
+        from botorch.acquisition.objective import MCAcquisitionObjective
         from botorch.models.model import Model
         from botorch.models.transforms.input import InputTransform
         from botorch.models.transforms.outcome import OutcomeTransform
+        from botorch.sampling.base import MCSampler
         from gpytorch.kernels import Kernel
         from gpytorch.likelihoods import Likelihood
         from gpytorch.means import Mean
         from gpytorch.priors import Prior
 
+        from robotorchan.optim.constraints.contracts import CandidateConstraints
+        from robotorchan.optim.domains.variable_space import MixedVariableSpace
+
         types = {
             "model": Model,
+            "acquisition": AcquisitionFunction,
+            "sampler": MCSampler,
+            "objective": MCAcquisitionObjective,
+            "constraint": CandidateConstraints,
+            "variable_space": MixedVariableSpace,
             "kernel": Kernel,
             "mean": Mean,
             "likelihood": Likelihood,
@@ -390,10 +682,22 @@ def _build(config: dict[str, Any], references: Mapping[str, Any], path: str) -> 
         from robotorchan.acquisition.factory import get_acquisition_constructor
 
         constructor = get_acquisition_constructor(name)
+    elif kind == "optimizer":
+        from robotorchan.optim.factory import create_optimizer
+
+        return create_optimizer(name, **params)
+    elif kind == "search_strategy":
+        from robotorchan.optim.search_factory import resolve_search_strategy
+
+        constructor = resolve_search_strategy(name)
     else:
         constructor = _native_constructor(kind, name)
     if kind == "kernel" and name in ("AdditiveKernel", "ProductKernel"):
         return constructor(*params["kernels"])
+    if kind == "sampler":
+        from torch import Size
+
+        params["sample_shape"] = Size(params["sample_shape"])
     return constructor(**params)
 
 
@@ -402,6 +706,13 @@ def _resolve_parameter(
 ) -> Any:
     if value is None:
         return None
+    if spec.kind in ("categorical_map", "feature_map"):
+        return {int(key): item for key, item in value.items()}
+    if spec.kind == "linear_constraints":
+        return tuple(
+            _resolve_linear_constraint(item, references, f"{path}[{i}]")
+            for i, item in enumerate(value)
+        )
     if spec.kind == "component_array":
         return [
             _resolve_parameter(item, _component(spec.component_kind), references, f"{path}[{i}]")
@@ -411,19 +722,59 @@ def _resolve_parameter(
         if "$ref" not in value:
             return _build(value, references, path)
         return _resolve_reference(value, spec, references, path)
-    if spec.kind == "reference" or (spec.kind == "integer_or_reference" and type(value) is dict):
+    if spec.kind == "reference":
         return _resolve_reference(value, spec, references, path)
+    if spec.kind in ("tensor", "integer_or_tensor"):
+        if type(value) is dict:
+            return _resolve_reference(value, spec, references, path)
+        if type(value) is list:
+            return _literal_tensor(value, integer=spec.integer_tensor)
     return value
+
+
+def _literal_tensor(value: list, *, integer: bool = False) -> Any:
+    import torch
+
+    return torch.tensor(value, dtype=torch.long if integer else torch.double, device="cpu")
+
+
+def _resolve_linear_constraint(
+    item: dict[str, Any], references: Mapping[str, Any], path: str
+) -> tuple[Any, Any, float]:
+    if type(item["indices"]) is dict:
+        indices = _resolve_reference(item["indices"], _TENSOR, references, f"{path}.indices")
+        coefficients = _resolve_reference(
+            item["coefficients"], _TENSOR, references, f"{path}.coefficients"
+        )
+    else:
+        # Literal constants have a deterministic representation, independent
+        # of torch's global default dtype/device. Native backends align them
+        # to the candidate tensor when evaluating constraints.
+        indices = _literal_tensor(item["indices"], integer=True)
+        coefficients = _literal_tensor(item["coefficients"])
+    return indices, coefficients, item["rhs"]
 
 
 def _native_constructor(kind: str, name: str) -> Any:
     # Static namespaces, not module paths from user input. The contract
     # allowlist has already checked both identifiers.
+    from botorch.acquisition import objective
     from botorch.models.transforms import input as input_transforms
     from botorch.models.transforms import outcome as outcome_transforms
+    from botorch.sampling import normal
     from gpytorch import kernels, likelihoods, means, priors
 
+    from robotorchan.optim.constraints.contracts import CandidateConstraints
+    from robotorchan.optim.domains.variable_space import MixedVariableSpace
+
+    if kind == "constraint":
+        return CandidateConstraints
+    if kind == "variable_space":
+        return MixedVariableSpace
+
     namespaces = {
+        "sampler": normal,
+        "objective": objective,
         "kernel": kernels,
         "mean": means,
         "likelihood": likelihoods,
@@ -437,6 +788,9 @@ def _native_constructor(kind: str, name: str) -> Any:
 def build_component(config: Any, *, references: Mapping[str, Any] | None = None) -> Any:
     """Build the original native component using trusted runtime objects.
 
+    Literal numeric arrays use CPU float64; classification labels use int64.
+    Runtime references retain their identity, dtype and device. Mixed literal
+    and referenced tensors must satisfy native compatibility requirements.
     Does not implicitly fit models or run optimization. Native constructor
     errors remain visible (e.g. invalid tensor shapes or incompatible models).
     """
