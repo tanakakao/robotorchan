@@ -13,7 +13,13 @@ from enum import Enum
 from typing import Any, Literal
 
 ComponentKind = Literal["model", "acquisition", "optimizer", "search_strategy", "model_proposal"]
-__all__ = ["ComponentKind", "configuration_coverage", "describe_component", "list_components"]
+__all__ = [
+    "ComponentKind",
+    "configuration_coverage",
+    "configuration_parameter_audit",
+    "describe_component",
+    "list_components",
+]
 
 
 def _data(value: Any) -> Any:
@@ -274,3 +280,55 @@ def configuration_coverage(kind: ComponentKind, /) -> dict[str, Any]:
         "import_unavailable": unavailable,
         "configuration_only": sorted(supported - names),
     }
+
+
+def configuration_parameter_audit(kind: ComponentKind, name: str, /) -> dict[str, Any]:
+    """Compare a direct configuration contract with its public Python signature.
+
+    Variadic keywords can accept additional parameters but do not prove their
+    semantics. Required runtime inputs of deferred optimizers and proposals
+    may intentionally remain unbound. This is static evidence, not execution.
+    """
+    from robotorchan.configuration import configuration_schema, list_configurable_components
+
+    metadata = describe_component(kind, name)
+    result = {
+        "kind": kind,
+        "name": name,
+        "route": metadata["route"],
+        "configuration_status": metadata["configuration_status"],
+        "signature_status": metadata["signature_status"],
+        "matched": [],
+        "native_only": [],
+        "native_required_only": [],
+        "config_only": [],
+        "variadic_keyword_candidates": [],
+        "required_at_runtime": [],
+        "config_required_native_optional": [],
+    }
+    if name not in list_configurable_components(kind):
+        return result
+    if metadata["signature_status"] != "available":
+        return result
+    schema = configuration_schema(kind, name)["properties"]["params"]
+    configured = set(schema["properties"])
+    required = set(schema["required"])
+    parameters = metadata["parameters"]
+    native = {
+        row["name"]: row
+        for row in parameters
+        if row["kind"] in ("positional_or_keyword", "keyword_only")
+    }
+    native_required = {name for name, row in native.items() if row["required"]}
+    variadic = any(row["kind"] == "var_keyword" for row in parameters)
+    extra = configured - native.keys()
+    missing_required = native_required - configured
+    result["matched"] = sorted(configured & native.keys())
+    result["native_only"] = sorted(native.keys() - configured)
+    if kind in ("optimizer", "model_proposal"):
+        result["required_at_runtime"] = sorted(missing_required)
+    else:
+        result["native_required_only"] = sorted(missing_required)
+    result["config_required_native_optional"] = sorted(required & (native.keys() - native_required))
+    result["variadic_keyword_candidates" if variadic else "config_only"] = sorted(extra)
+    return result

@@ -746,3 +746,11 @@ schema = configuration_schema("model", "SingleTaskGP")
 高度な目的変換、partitioning、出力制約、専用探索、全派生モデルは直接Python APIも使用します。
 履歴復元は学習済み状態や乱数状態の完全復元ではありません。FastAPI/MCPの認証・参照管理・
 資源制限は別サービスの責務です。
+
+### Configuration coverage and signature audit
+
+`python scripts/audit_configuration.py --output configuration-audit.json`
+で登録識別子の対応率と引数差分を出力できます。CIでも同名のartifactを保存します。
+`discovery.configuration_parameter_audit(kind, name)` は単一部品の差分を返します。
+可変長キーワードで受け取る引数は未検証候補として区別します。
+対応率は識別子ベースであり、全引数対応率や数値的な実行成功率ではありません。

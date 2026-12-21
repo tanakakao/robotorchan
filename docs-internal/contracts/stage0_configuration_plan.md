@@ -516,3 +516,13 @@ augmented initial conditions or the corresponding native initializer.
 Representative tests cover multifidelity KG construction and multistep
 evaluation. Full numerical validation of every added combination remains
 separate from contract availability.
+
+### Quantitative signature audit
+
+Add public configuration_parameter_audit and a CI-generated JSON report
+covering all five factory categories. The report distinguishes matched
+parameters, native-only parameters, required native inputs missing from
+a descriptor, deferred runtime inputs and variadic keyword candidates.
+Print coverage counts and explicit review items in CI, upload the complete
+report rather than committing a stale snapshot. Static signature matches
+are not a substitute for construction and numerical execution evidence.
