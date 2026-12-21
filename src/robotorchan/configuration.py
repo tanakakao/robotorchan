@@ -253,7 +253,10 @@ _CONTRACTS = {
             ("EnsembleMapSaasSingleTaskGP", {"taus": _OPTIONAL_TENSOR}),
             (
                 "MixedAdditiveMapSaasSingleTaskGP",
-                {"cat_dims": _REQUIRED_INT_LIST, "categorical_values": _Parameter("categorical_map")},
+                {
+                    "cat_dims": _REQUIRED_INT_LIST,
+                    "categorical_values": _Parameter("categorical_map"),
+                },
             ),
             (
                 "MixedEnsembleMapSaasSingleTaskGP",
