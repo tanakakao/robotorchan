@@ -246,8 +246,7 @@ def save_study_history(
 
 def _validate_reference_versions(value: Any, names: tuple[str, ...]) -> None:
     if type(value) is not dict or any(
-        key not in names or type(item) is not str or not item.strip()
-        for key, item in value.items()
+        key not in names or type(item) is not str or not item.strip() for key, item in value.items()
     ):
         raise ConfigurationError("Invalid reference versions")
 
@@ -289,8 +288,10 @@ def load_study_history(path: str | Path) -> dict[str, Any]:
     if any(type(environment[key]) is not str for key in ("python", "system", "machine")):
         raise ConfigurationError("Invalid environment provenance")
     packages = environment["packages"]
-    if type(packages) is not dict or set(packages) != set(_PACKAGES) or any(
-        item is not None and type(item) is not str for item in packages.values()
+    if (
+        type(packages) is not dict
+        or set(packages) != set(_PACKAGES)
+        or any(item is not None and type(item) is not str for item in packages.values())
     ):
         raise ConfigurationError("Invalid package provenance")
     _scalar_history(record["trials"])
