@@ -619,6 +619,88 @@ _CONTRACTS = {
     },
     ("search_strategy", "SobolSearchStrategy"): _STRATEGY,
     ("search_strategy", "RandomSearchStrategy"): _STRATEGY,
+    ("multi_region_state", "TuRBOMultiRegionState"): {
+        "bounds": _TENSOR,
+        "centers": _TENSOR,
+        "batch_size": _INT,
+        "states": _Parameter("component_array", runtime_type="state", component_kind="state"),
+    },
+    ("budget", "CostBudget"): {
+        "total": _Parameter("number", True),
+        "spent": _NUMBER,
+    },
+    ("optimizer", "ContextualOptimizer"): {
+        "decision_indices": _REQUIRED_INT_LIST,
+        "context_indices": _REQUIRED_INT_LIST,
+        "bounds": _TENSOR,
+        "optimizer": _STRING,
+        "variable_space": _component("variable_space"),
+        "constraints": _component("constraint"),
+    },
+    ("optimizer", "optimize_acqf_decoupled"): {
+        "acq_function": _component("acquisition", required=True),
+        "bounds": _TENSOR,
+        "evaluation_masks": _Parameter("boolean_tensor", True, "tensor"),
+        "q": _INT,
+        "num_restarts": _INT,
+        "raw_samples": _INT,
+        "options": _Parameter("option_map", nullable=True),
+        "batch_initial_conditions": _OPTIONAL_TENSOR,
+        "output_costs": _OPTIONAL_TENSOR,
+        "mask_costs": _OPTIONAL_TENSOR,
+        "budget": _component("budget"),
+        "cost_function": _Parameter("reference", runtime_type="callable", nullable=True),
+        "constraints": _component("constraint"),
+        "fixed_features": _Parameter("feature_map"),
+        "max_mask_assignments": _INT,
+        "variable_space": _component("variable_space"),
+        "max_discrete_assignments": _INT,
+        "strategy": _STRING,
+        "optimizer": _STRING,
+        "optimizer_options": _Parameter("option_map", nullable=True),
+        "seed": _Parameter("integer", nullable=True),
+        "mask_constraint": _Parameter("reference", runtime_type="callable", nullable=True),
+    },
+    **{
+        ("optimizer", name): {
+            "objective": _CALLABLE,
+            "bounds": _TENSOR,
+            "population_size": _INT,
+            "generations": _INT,
+            "crossover_rate": _NUMBER,
+            "mutation_rate": _NUMBER,
+            "mutation_scale": _NUMBER,
+            "seed": _Parameter("integer", nullable=True),
+            "constraints": _component("constraint"),
+            **extra,
+        }
+        for name, extra in (
+            ("optimize_vector_nsga2", {}),
+            (
+                "optimize_vector_nsga2_mixed",
+                {"variable_space": _component("variable_space", required=True)},
+            ),
+        )
+    },
+    ("outcome_constraint", "ContinuousConstraint"): {
+        "output": _Parameter("integer_or_string", True),
+        "threshold": _Parameter("number", True),
+        "direction": _Parameter("constraint_direction"),
+    },
+    ("optimizer", "optimize_safe_acqf"): {
+        "acq_function": _component("acquisition", required=True),
+        "safety_model": _component("model", required=True),
+        "bounds": _TENSOR,
+        "constraints": _Parameter(
+            "component_array", True, "outcome_constraint", "outcome_constraint"
+        ),
+        "beta": _NUMBER,
+        "tolerance": _NUMBER,
+        "num_samples": _INT,
+        "seed": _Parameter("integer", nullable=True),
+        "variable_space": _component("variable_space"),
+        "q": _INT,
+    },
     ("state", "TuRBOState"): {
         "dim": _INT,
         "batch_size": _INT,
@@ -1024,6 +1106,23 @@ def _validate_parameter(param: Any, spec: _Parameter, path: str, depth: int) -> 
             _fail(path, "expected an array of callable references")
         for index, item in enumerate(param):
             _reference(item, f"{path}[{index}]")
+    elif spec.kind == "boolean_tensor":
+        if type(param) is dict:
+            _reference(param, path)
+        elif (
+            type(param) is not list
+            or not param
+            or any(type(row) is not list or not row for row in param)
+            or any(len(row) != len(param[0]) for row in param)
+            or any(type(item) is not bool for row in param for item in row)
+        ):
+            _fail(path, "expected a nonempty rectangular boolean matrix")
+    elif spec.kind == "integer_or_string":
+        if type(param) is not int and (type(param) is not str or not param.strip()):
+            _fail(path, "expected an integer or nonempty string")
+    elif spec.kind == "constraint_direction":
+        if param not in ("less_than_or_equal", "greater_than_or_equal"):
+            _fail(path, "unknown constraint direction")
     elif spec.kind == "tensor":
         _validate_tensor(param, spec, path)
     elif spec.kind == "number_or_tensor":
@@ -1421,6 +1520,25 @@ def _parameter_schema(spec: _Parameter) -> dict[str, Any]:
         schema = {"type": "object", "additionalProperties": _reference_schema()}
     elif spec.kind == "callable_array":
         schema = {"type": "array", "items": _reference_schema()}
+    elif spec.kind == "boolean_tensor":
+        schema = {
+            "oneOf": [
+                _reference_schema(),
+                {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "type": "array",
+                        "minItems": 1,
+                        "items": {"type": "boolean"},
+                    },
+                },
+            ]
+        }
+    elif spec.kind == "integer_or_string":
+        schema = {"oneOf": [{"type": "integer"}, {"type": "string", "pattern": r"\S"}]}
+    elif spec.kind == "constraint_direction":
+        schema = {"enum": ["less_than_or_equal", "greater_than_or_equal"]}
     elif spec.kind == "tensor":
         schema = {"oneOf": [_reference_schema(), _tensor_array_schema(spec)]}
     elif spec.kind == "number_or_tensor":
@@ -1615,13 +1733,17 @@ def _resolve_reference(
         from robotorchan.optim.domains.variable_space import MixedVariableSpace
         from robotorchan.optim.trust_region.turbo import TuRBOState
         from robotorchan.physics.coordinates import AffinePhysicsCoordinates
+        from robotorchan.semantics.constraints import ContinuousConstraint
         from robotorchan.study.search_space import SearchSpace
+        from robotorchan.workflow.cost_budget import CostBudget
 
         types = {
             "model": Model,
             "coordinates": AffinePhysicsCoordinates,
             "causal_graph": CausalGraph,
             "state": TuRBOState,
+            "budget": CostBudget,
+            "outcome_constraint": ContinuousConstraint,
             "search_space": SearchSpace,
             "acquisition": AcquisitionFunction,
             "sampler": MCSampler,
@@ -1760,6 +1882,19 @@ def _resolve_parameter(
             _resolve_reference(item, _CALLABLE, references, f"{path}[{i}]")
             for i, item in enumerate(value)
         ]
+    if spec.kind == "boolean_tensor":
+        import torch
+
+        if type(value) is dict:
+            result = _resolve_reference(value, spec, references, path)
+            if result.dtype != torch.bool:
+                _fail(path, "runtime reference must be a boolean tensor")
+            return result
+        return torch.tensor(value, dtype=torch.bool)
+    if spec.kind == "constraint_direction":
+        from robotorchan.semantics.direction import ConstraintDirection
+
+        return ConstraintDirection(value)
     if spec.kind == "reference":
         return _resolve_reference(value, spec, references, path)
     if spec.kind in ("tensor", "integer_or_tensor", "number_or_tensor"):
@@ -1813,6 +1948,9 @@ _SCIENTIFIC_MODULES = {
     ("partitioning", "FastNondominatedPartitioning"): (
         "botorch.utils.multi_objective.box_decompositions.non_dominated"
     ),
+    ("multi_region_state", "TuRBOMultiRegionState"): "robotorchan.optim.trust_region.turbo_multi",
+    ("budget", "CostBudget"): "robotorchan.workflow.cost_budget",
+    ("outcome_constraint", "ContinuousConstraint"): "robotorchan.semantics.constraints",
     ("state", "TuRBOState"): "robotorchan.optim.trust_region.turbo",
     ("analysis", "quadrature_propagate"): "robotorchan.uq.quadrature",
     ("analysis", "polynomial_chaos"): "robotorchan.uq.polynomial_chaos",

@@ -288,3 +288,44 @@ def test_structural_causal_configuration():
     )
     assert type(scm) is StructuralCausalModel
     assert scm.evaluate() == {"x": 2.0, "y": 6.0}
+
+
+def test_multi_region_state_configuration():
+    state = build_component(
+        config(
+            "multi_region_state",
+            "TuRBOMultiRegionState",
+            bounds=[[0.0], [1.0]],
+            centers=[[0.2], [0.8]],
+        )
+    )
+    assert state.n_trust_regions == 2
+
+
+def test_contextual_optimizer_configuration():
+    from robotorchan.optim.contextual import ContextualOptimizer
+
+    factory = build_component(
+        config(
+            "optimizer",
+            "ContextualOptimizer",
+            bounds=[[0.0, 0.0], [1.0, 1.0]],
+            decision_indices=[0],
+            context_indices=[1],
+        )
+    )
+    assert type(factory()) is ContextualOptimizer
+
+
+def test_configuration_coverage():
+    from robotorchan.discovery import configuration_coverage
+
+    for kind in ("model", "acquisition", "optimizer", "search_strategy", "model_proposal"):
+        report = configuration_coverage(kind)
+        assert report["total_identifiers"] == sum(
+            len(report[key])
+            for key in ("direct", "alias_only", "unverified", "import_unavailable")
+        )
+        assert not report["configuration_only"]
+        assert 0 <= report["direct_fraction"] <= 1
+        json.dumps(report, allow_nan=False)

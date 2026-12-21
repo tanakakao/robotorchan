@@ -475,3 +475,19 @@ structural causal model construction. Structural equations are named trusted
 callable references. These routes preserve native result types and require
 explicit invocation for analysis and proposals. Full TuRBO-m state replay,
 specialist optimizers and other scientific variants remain separate gaps.
+
+### Specialist optimizer and coverage inventory
+
+Add initial multi-region TuRBO state construction, contextual optimizer,
+decoupled optimizer with boolean evaluation masks and a cost budget,
+continuous and mixed NSGA-II, and posterior-safe acquisition optimization
+with typed continuous outcome constraints. Budget configuration does not
+restore pending reservations. Safe selection is not a physical guarantee;
+custom vector objectives and cost functions require trusted callable
+references. Full multi-region history and model state remain separate.
+
+The public discovery.configuration_coverage(kind) reports direct contract
+IDs, alias-only IDs, unverified IDs, unresolved optional imports and
+configuration-only IDs. Its denominator counts accepted identifiers, not
+unique algorithms or complete argument coverage. It is a discovery audit,
+not a numerical validation claim.

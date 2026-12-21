@@ -13,7 +13,7 @@ from enum import Enum
 from typing import Any, Literal
 
 ComponentKind = Literal["model", "acquisition", "optimizer", "search_strategy", "model_proposal"]
-__all__ = ["ComponentKind", "describe_component", "list_components"]
+__all__ = ["ComponentKind", "configuration_coverage", "describe_component", "list_components"]
 
 
 def _data(value: Any) -> Any:
@@ -242,4 +242,35 @@ def describe_component(kind: ComponentKind, name: str, /) -> dict[str, Any]:
         "parameters": parameters,
         "metadata": metadata if isinstance(metadata, dict) else _data(metadata),
         "configuration_status": configuration_status,
+    }
+
+
+def configuration_coverage(kind: ComponentKind, /) -> dict[str, Any]:
+    """Count accepted factory identifiers, distinguishing aliases from direct contracts."""
+    from robotorchan.configuration import list_configurable_components
+
+    names = set(list_components(kind))
+    supported = set(list_configurable_components(kind))
+    direct = sorted(names & supported)
+    aliases = []
+    unverified = []
+    unavailable = []
+    for name in sorted(names - supported):
+        metadata = describe_component(kind, name)
+        if metadata["configuration_status"] == "alias_only":
+            aliases.append(name)
+        elif metadata["resolution_status"] == "import_unavailable":
+            unavailable.append(name)
+        else:
+            unverified.append(name)
+    return {
+        "kind": kind,
+        "total_identifiers": len(names),
+        "direct_count": len(direct),
+        "direct_fraction": len(direct) / len(names) if names else None,
+        "direct": direct,
+        "alias_only": aliases,
+        "unverified": unverified,
+        "import_unavailable": unavailable,
+        "configuration_only": sorted(supported - names),
     }
