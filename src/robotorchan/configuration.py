@@ -16,6 +16,7 @@ from typing import Any
 __all__ = [
     "ConfigurationError",
     "build_component",
+    "check_workflow_config",
     "configuration_schema",
     "list_configurable_components",
     "validate_config",
@@ -442,6 +443,39 @@ _CONTRACTS = {
     },
     ("causal_graph", "CausalGraph"): {"parents": _Parameter("parent_map", True)},
     ("intervention", "HardIntervention"): {"values": _Parameter("named_numbers", True)},
+    ("problem", "ProblemSpec"): {
+        "purpose": _REQUIRED_STRING,
+        "input_type": _STRING,
+        "task_type": _STRING,
+        "output_type": _STRING,
+        "objective_type": _Parameter("string", nullable=True),
+        "observation_kind": _STRING,
+        "q": _INT,
+        "multi_fidelity": _BOOL,
+        "structured_output": _BOOL,
+        "high_dimensional": _BOOL,
+        "robust": _BOOL,
+        "preference": _BOOL,
+        "constrained": _BOOL,
+        "candidate_constrained": _BOOL,
+        "decoupled": _BOOL,
+        "masked_pending": _BOOL,
+        "temporal": _BOOL,
+        "deadline_aware": _BOOL,
+        "forecast_context": _BOOL,
+        "fidelity_granularity": _Parameter("string", nullable=True),
+    },
+    ("search_space", "SearchSpace"): {"bounds": _Parameter("named_space", True)},
+    ("study", "Study"): {
+        "search_space": _component("search_space", required=True),
+        "model": _Parameter("study_selection", True, component_kind="model"),
+        "acquisition": _Parameter("study_selection", True, component_kind="acquisition"),
+        "optimizer": _Parameter("study_selection", True, component_kind="optimizer"),
+        "direction": _STRING,
+        "n_initial_trials": _INT,
+        "seed": _Parameter("integer", nullable=True),
+        "constraints": _component("constraint"),
+    },
     **{
         ("optimizer", name): _OPTIMIZER
         for name in (
@@ -540,6 +574,10 @@ def _validate_parameter(param: Any, spec: _Parameter, path: str, depth: int) -> 
             _reference(param, path)
         else:
             _validate(param, path, depth + 1, spec.component_kind)
+    elif spec.kind == "named_space":
+        _validate_named_space(param, path)
+    elif spec.kind == "study_selection":
+        _validate_study_selection(param, spec.component_kind, path, depth)
     elif spec.kind == "string":
         if type(param) is not str or not param.strip():
             _fail(path, "expected a nonempty string")
@@ -615,6 +653,147 @@ def _validate_tensor(value: Any, spec: _Parameter, path: str) -> None:
         _tensor_shape(value, spec.integer_tensor, path)
     else:
         _fail(path, "expected a numeric array or runtime reference object")
+
+
+# Study owns training observations, thresholds, pending points and domain inputs.
+# Restrict this first workflow route to native scalar regression components.
+_STUDY_NAMES = {
+    "model": ("SingleTaskGP", "MixedSingleTaskGP", "SingleTaskVariationalGP"),
+    "acquisition": (
+        "LogExpectedImprovement",
+        "ExpectedImprovement",
+        "ProbabilityOfImprovement",
+        "UpperConfidenceBound",
+        "PosteriorMean",
+        "qLogExpectedImprovement",
+        "qLogNoisyExpectedImprovement",
+        "qUpperConfidenceBound",
+        "qExpectedImprovement",
+        "qNoisyExpectedImprovement",
+        "qSimpleRegret",
+    ),
+    "optimizer": tuple(sorted(name for kind, name in _CONTRACTS if kind == "optimizer")),
+}
+_STUDY_OWNED = {
+    "model": {"train_X", "train_Y", "train_Yvar", "cat_dims"},
+    "acquisition": {"model", "best_f", "X_baseline", "X_pending", "maximize"},
+    "optimizer": {
+        "acq_function",
+        "bounds",
+        "q",
+        "variable_space",
+        "constraints",
+        "integer_dims",
+        "categorical_values",
+        "fixed_features",
+        "batch_initial_conditions",
+    },
+}
+
+
+def _study_contract(kind: str, name: str, path: str) -> dict[str, _Parameter]:
+    if name not in _STUDY_NAMES[kind]:
+        _fail(path, f"unsupported scalar Study {kind}: {name!r}")
+    return {
+        key: spec
+        for key, spec in _contract(kind, name, path).items()
+        if key not in _STUDY_OWNED[kind]
+    }
+
+
+def _validate_study_selection(value: Any, kind: str, path: str, depth: int) -> None:
+    obj = _object(value, path)
+    _exact_keys(obj, {"type"}, {"type", "params"}, path)
+    name = obj["type"]
+    if type(name) is not str:
+        _fail(path, "type must be a string")
+    contract = _study_contract(kind, name, path)
+    params = _object(obj.get("params", {}), f"{path}.params")
+    required = {key for key, spec in contract.items() if spec.required}
+    _exact_keys(params, required, set(contract), f"{path}.params")
+    for key, param in params.items():
+        _validate_parameter(param, contract[key], f"{path}.params.{key}", depth)
+
+
+def _validate_named_space(value: Any, path: str) -> None:
+    obj = _object(value, path)
+    if not obj:
+        _fail(path, "search space must not be empty")
+    for name, definition in obj.items():
+        location = f"{path}.{name}"
+        if not name.strip():
+            _fail(location, "parameter name must not be empty")
+        if type(definition) is list:
+            if len(definition) != 2 or not all(map(_finite_number, definition)):
+                _fail(location, "expected two finite bounds")
+        else:
+            spec = _object(definition, location)
+            kind = spec.get("type")
+            if kind == "categorical":
+                _exact_keys(spec, {"type", "values"}, {"type", "values"}, location)
+                values = spec["values"]
+                if type(values) is not list or not all(map(_finite_number, values)):
+                    _fail(location, "expected numeric category values")
+            elif kind in ("continuous", "integer"):
+                keys = {"type", "lower", "upper"}
+                _exact_keys(spec, keys, keys, location)
+                for key in ("lower", "upper"):
+                    if kind == "integer":
+                        if type(spec[key]) is not int:
+                            _fail(location, "integer bounds must be integers")
+                    elif not _finite_number(spec[key]):
+                        _fail(location, "expected finite bounds")
+            else:
+                _fail(location, "unknown variable type")
+
+
+def _named_space_schema() -> dict[str, Any]:
+    pair = {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number"}}
+    choices = [pair]
+    for kind in ("continuous", "integer"):
+        number = {"type": "integer" if kind == "integer" else "number"}
+        choices.append(
+            {
+                "type": "object",
+                "properties": {"type": {"const": kind}, "lower": number, "upper": number},
+                "required": ["type", "lower", "upper"],
+                "additionalProperties": False,
+            }
+        )
+    choices.append(
+        {
+            "type": "object",
+            "properties": {
+                "type": {"const": "categorical"},
+                "values": {"type": "array", "items": {"type": "number"}},
+            },
+            "required": ["type", "values"],
+            "additionalProperties": False,
+        }
+    )
+    return {"type": "object", "minProperties": 1, "additionalProperties": {"oneOf": choices}}
+
+
+def _study_selection_schema(kind: str) -> dict[str, Any]:
+    choices = []
+    for name in _STUDY_NAMES[kind]:
+        contract = _study_contract(kind, name, "$")
+        required = sorted(key for key, spec in contract.items() if spec.required)
+        choices.append({
+            "type": "object",
+            "properties": {
+                "type": {"const": name},
+                "params": {
+                    "type": "object",
+                    "properties": {key: _parameter_schema(spec) for key, spec in contract.items()},
+                    "required": required,
+                    "additionalProperties": False,
+                },
+            },
+            "required": ["type", "params"] if required else ["type"],
+            "additionalProperties": False,
+        })
+    return {"oneOf": choices}
 
 
 def _validate_named_map(value: Any, kind: str, path: str) -> None:
@@ -745,6 +924,10 @@ def _parameter_schema(spec: _Parameter) -> dict[str, Any]:
         if spec.kind == "parent_map":
             values = {"type": "array", "items": {"type": "string", "minLength": 1}}
         schema = {"type": "object", "additionalProperties": values}
+    elif spec.kind == "named_space":
+        schema = _named_space_schema()
+    elif spec.kind == "study_selection":
+        schema = _study_selection_schema(spec.component_kind)
     elif spec.kind == "number_array":
         schema = {"type": "array", "items": {"type": "number"}}
     elif spec.kind in (
@@ -895,10 +1078,12 @@ def _resolve_reference(
         from robotorchan.optim.constraints.contracts import CandidateConstraints
         from robotorchan.optim.domains.variable_space import MixedVariableSpace
         from robotorchan.physics.coordinates import AffinePhysicsCoordinates
+        from robotorchan.study.search_space import SearchSpace
 
         types = {
             "model": Model,
             "coordinates": AffinePhysicsCoordinates,
+            "search_space": SearchSpace,
             "acquisition": AcquisitionFunction,
             "sampler": MCSampler,
             "objective": MCAcquisitionObjective,
@@ -927,6 +1112,8 @@ def _build(config: dict[str, Any], references: Mapping[str, Any], path: str) -> 
     }
     # Resolve only fixed categories and names validated against explicit
     # contracts. Never import a module path supplied by the configuration.
+    if kind == "study":
+        return _build_study(params)
     if kind == "model":
         from robotorchan.models.factory import get_model_constructor
 
@@ -977,6 +1164,17 @@ def _resolve_parameter(
 ) -> Any:
     if value is None:
         return None
+    if spec.kind == "study_selection":
+        contract = _study_contract(spec.component_kind, value["type"], path)
+        return (
+            value["type"],
+            {
+                key: _resolve_parameter(item, contract[key], references, f"{path}.params.{key}")
+                for key, item in value.get("params", {}).items()
+            },
+        )
+    if spec.kind == "named_space":
+        return _resolve_named_space(value)
     if spec.kind in ("categorical_map", "feature_map"):
         return {int(key): item for key, item in value.items()}
     if spec.kind == "linear_constraints":
@@ -1063,6 +1261,8 @@ _SCIENTIFIC_MODULES = {
     },
     ("kernel", "make_temporal_kernel"): "robotorchan.temporal.kernels",
     ("causal_graph", "CausalGraph"): "robotorchan.causal.graph",
+    ("problem", "ProblemSpec"): "robotorchan.workflow.problem",
+    ("search_space", "SearchSpace"): "robotorchan.study.search_space",
     ("intervention", "HardIntervention"): "robotorchan.causal.intervention",
     **{
         ("distribution", name): "torch.distributions"
@@ -1106,6 +1306,68 @@ def _native_constructor(kind: str, name: str) -> Any:
         "outcome_transform": outcome_transforms,
     }
     return getattr(namespaces[kind], name)
+
+
+def _resolve_named_space(value: dict[str, Any]) -> dict[str, Any]:
+    from robotorchan.study.search_space import Categorical, Continuous, Integer
+
+    result = {}
+    for name, spec in value.items():
+        if type(spec) is list:
+            result[name] = tuple(spec)
+        elif spec["type"] == "categorical":
+            result[name] = Categorical(spec["values"])
+        else:
+            constructor = Integer if spec["type"] == "integer" else Continuous
+            result[name] = constructor(spec["lower"], spec["upper"])
+    return result
+
+
+def check_workflow_config(
+    problem: Any, *, model: str, acquisition: str, optimizer: str
+) -> Any:
+    """Run native static compatibility rules on a ProblemSpec or its descriptor."""
+    from robotorchan.workflow.problem import ProblemSpec
+    from robotorchan.workflow.recommendation import check_compatibility
+
+    if not isinstance(problem, ProblemSpec):
+        validated = validate_config(problem)
+        if validated["kind"] != "problem":
+            _fail("$", "expected a ProblemSpec configuration")
+        problem = build_component(validated)
+    return check_compatibility(problem, model=model, acquisition=acquisition, optimizer=optimizer)
+
+
+def _build_study(params: dict[str, Any]) -> Any:
+    from robotorchan.study.study import create_study
+    from robotorchan.workflow.components import SelectionStatus
+    from robotorchan.workflow.problem import ProblemSpec
+
+    model, model_kwargs = params.pop("model")
+    acquisition, acquisition_kwargs = params.pop("acquisition")
+    optimizer, optimizer_kwargs = params.pop("optimizer")
+    space = params["search_space"]
+    variable_space = space.resolve_variable_space()
+    constraints = params.get("constraints")
+    spec = ProblemSpec.from_variable_space(
+        purpose="bayesian_optimization",
+        variable_space=variable_space,
+        candidate_constrained=constraints is not None and constraints.has_constraints,
+    )
+    decision = check_workflow_config(
+        spec, model=model, acquisition=acquisition, optimizer=optimizer
+    )
+    if decision.status not in (SelectionStatus.COMPATIBLE, SelectionStatus.CONDITIONAL):
+        _fail("$", f"Study selection {decision.status}: {decision.reasons or decision.conditions}")
+    return create_study(
+        **params,
+        model=model,
+        model_kwargs=model_kwargs,
+        acquisition=acquisition,
+        acquisition_kwargs=acquisition_kwargs,
+        optimizer=optimizer,
+        optimizer_kwargs=optimizer_kwargs,
+    )
 
 
 def build_component(config: Any, *, references: Mapping[str, Any] | None = None) -> Any:
