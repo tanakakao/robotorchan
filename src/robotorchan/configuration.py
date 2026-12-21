@@ -645,6 +645,78 @@ _CONTRACTS = {
         "prune_baseline": _BOOL,
     },
     ("acquisition", "qSimpleRegret"): _MC,
+    ("acquisition", "qMultiFidelityKnowledgeGradient"): {
+        **_ACQ_MODEL,
+        "num_fantasies": _INT,
+        "sampler": _component("sampler"),
+        "X_pending": _OPTIONAL_TENSOR,
+        "current_value": _OPTIONAL_TENSOR,
+        "cost_aware_utility": _component("cost_utility"),
+        "project": _Parameter("reference", runtime_type="callable", nullable=True),
+        "expand": _Parameter("reference", runtime_type="callable", nullable=True),
+    },
+    ("cost_model", "AffineFidelityCostModel"): {
+        "fidelity_weights": _Parameter("feature_map", True),
+        "fixed_cost": _NUMBER,
+    },
+    ("cost_utility", "InverseCostWeightedUtility"): {
+        "cost_model": _component("cost_model", required=True),
+        "use_mean": _BOOL,
+    },
+    ("acquisition", "qMultiStepLookahead"): {
+        **_ACQ_MODEL,
+        "batch_sizes": _REQUIRED_INT_LIST,
+        "num_fantasies": _INT_LIST,
+        "samplers": _Parameter("component_array", component_kind="sampler"),
+        "X_pending": _OPTIONAL_TENSOR,
+        "objective": _component("objective"),
+        "posterior_transform": _component("posterior_transform"),
+    },
+    **{
+        ("acquisition", name): {**_ACQ_MODEL, "beta": _NUMBER}
+        for name in ("LatentStraddle", "qLatentStraddle")
+    },
+    ("acquisition", "qStraddle"): {
+        **_ACQ_MODEL,
+        "target": _REQUIRED_NUMBER_OR_TENSOR,
+        "beta": _NUMBER,
+        "output_index": _Parameter("integer", nullable=True),
+    },
+    ("acquisition", "qBoundaryVariance"): {
+        **_ACQ_MODEL,
+        "target": _REQUIRED_NUMBER_OR_TENSOR,
+        "output_index": _Parameter("integer", nullable=True),
+    },
+    ("acquisition", "qRandomizedStraddle"): {
+        **_ACQ_MODEL,
+        "target": _REQUIRED_NUMBER_OR_TENSOR,
+        "output_index": _Parameter("integer", nullable=True),
+    },
+    ("acquisition", "qJointPosteriorEntropy"): {**_ACQ_MODEL, "jitter": _NUMBER},
+    ("acquisition", "TemporalClassificationAcquisition"): {
+        **_ACQ_MODEL,
+        "method": _STRING,
+        "q": _INT,
+        "num_samples": _INT,
+        "beta": _NUMBER,
+    },
+    ("acquisition", "TemporalClassificationInformationGain"): {
+        **_ACQ_MODEL,
+        "reference_X": _TENSOR,
+        "num_samples": _INT,
+        "weights": _OPTIONAL_TENSOR,
+        "X_pending": _OPTIONAL_TENSOR,
+    },
+    ("acquisition", "DynamicAcquisition"): {
+        **_ACQ_MODEL,
+        "method": _STRING,
+        "q": _INT,
+        "beta": _NUMBER,
+        "best_f": _Parameter("number_or_tensor", runtime_type="tensor", nullable=True),
+        "reference_X": _OPTIONAL_TENSOR,
+        "maximize": _BOOL,
+        "sampler": _component("sampler"),
+    },
     ("acquisition", "qKnowledgeGradient"): {
         **_ACQ_MODEL,
         "num_fantasies": _INT,
@@ -1793,6 +1865,7 @@ def _resolve_reference(
             _fail(path, "runtime reference must match the declared distribution or tensor type")
     elif spec.runtime_type is not None:
         from botorch.acquisition.acquisition import AcquisitionFunction
+        from botorch.acquisition.cost_aware import CostAwareUtility
         from botorch.acquisition.objective import MCAcquisitionObjective, PosteriorTransform
         from botorch.models.model import Model
         from botorch.models.transforms.input import InputTransform
@@ -1818,6 +1891,8 @@ def _resolve_reference(
 
         types = {
             "model": Model,
+            "cost_model": Model,
+            "cost_utility": CostAwareUtility,
             "coordinates": AffinePhysicsCoordinates,
             "causal_graph": CausalGraph,
             "state": TuRBOState,
@@ -2011,6 +2086,8 @@ def _resolve_linear_constraint(
 # Fixed source modules for scientific entry points absent from the generic
 # factories. User-supplied module paths are never used.
 _SCIENTIFIC_MODULES = {
+    ("cost_model", "AffineFidelityCostModel"): "botorch.models.cost",
+    ("cost_utility", "InverseCostWeightedUtility"): "botorch.acquisition.cost_aware",
     ("acquisition", "qBayesianInformationGain"): (
         "robotorchan.acquisition.active_learning.bayesian_information"
     ),

@@ -503,3 +503,16 @@ The estimator arguments are an explicit subset rather than unrestricted
 keyword forwarding. Transfer functions preserve source/target model roles.
 Discrete state remains caller-managed. Excluded-point histories and richer
 transfer datasets are not yet portable through these contracts.
+
+### Multifidelity, lookahead and classification acquisitions
+
+Add native multifidelity KG with nested affine fidelity cost and inverse
+cost utility contracts, multistep lookahead with nested samplers, latent
+and regression straddle variants, joint posterior entropy, temporal
+classification acquisitions, and dynamic acquisition builders. Projection
+and expansion are trusted callable references; no arbitrary expression
+evaluation is introduced. One-shot optimization continues to require
+augmented initial conditions or the corresponding native initializer.
+Representative tests cover multifidelity KG construction and multistep
+evaluation. Full numerical validation of every added combination remains
+separate from contract availability.

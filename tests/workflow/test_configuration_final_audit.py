@@ -367,3 +367,79 @@ def test_discrete_trust_region_configuration():
     )
     assert type(strategy) is DiscreteTrustRegionStrategy
     assert strategy.state.max_radius == 2
+
+
+def test_multifidelity_knowledge_gradient_configuration():
+    from botorch.acquisition.knowledge_gradient import qMultiFidelityKnowledgeGradient
+
+    model = build_component(
+        config(
+            "model",
+            "SingleTaskMultiFidelityGP",
+            train_X=[[0.0, 0.5], [1.0, 0.5], [0.0, 1.0], [1.0, 1.0]],
+            train_Y=[[0.1], [0.9], [0.0], [1.0]],
+            data_fidelities=[1],
+        )
+    )
+
+    def project(X):
+        projected = X.clone()
+        projected[..., 1] = 1.0
+        return projected
+
+    acq = build_component(
+        config(
+            "acquisition",
+            "qMultiFidelityKnowledgeGradient",
+            model={"$ref": "model"},
+            num_fantasies=2,
+            current_value={"$ref": "current"},
+            project={"$ref": "project"},
+            cost_aware_utility=config(
+                "cost_utility",
+                "InverseCostWeightedUtility",
+                cost_model=config(
+                    "cost_model",
+                    "AffineFidelityCostModel",
+                    fidelity_weights={"1": 1.0},
+                    fixed_cost=0.1,
+                ),
+            ),
+        ),
+        references={
+            "model": model,
+            "project": project,
+            "current": torch.tensor(0.5, dtype=torch.double),
+        },
+    )
+    assert type(acq) is qMultiFidelityKnowledgeGradient
+    assert acq.get_augmented_q_batch_size(q=1) == 3
+
+
+def test_multistep_configuration():
+    from botorch.acquisition.multi_step_lookahead import qMultiStepLookahead
+
+    model = build_component(
+        config(
+            "model",
+            "SingleTaskGP",
+            train_X=[[0.0], [0.5], [1.0]],
+            train_Y=[[0.0], [1.0], [0.0]],
+        )
+    )
+    acq = build_component(
+        config(
+            "acquisition",
+            "qMultiStepLookahead",
+            model={"$ref": "model"},
+            batch_sizes=[1, 1],
+            samplers=[
+                config("sampler", "SobolQMCNormalSampler", sample_shape=[2], seed=7),
+                config("sampler", "SobolQMCNormalSampler", sample_shape=[2], seed=8),
+            ],
+        ),
+        references={"model": model},
+    )
+    assert type(acq) is qMultiStepLookahead
+    X = torch.full((1, acq.get_augmented_q_batch_size(q=1), 1), 0.4, dtype=torch.double)
+    assert torch.isfinite(acq(X)).all()
