@@ -1106,7 +1106,9 @@ def _resolve_reference(
     return result
 
 
-def _build(config: dict[str, Any], references: Mapping[str, Any], path: str) -> Any:
+def _build(
+    config: dict[str, Any], references: Mapping[str, Any], path: str, *, initial_trials: tuple = ()
+) -> Any:
     kind, name = config["kind"], config["type"]
     contract = _contract(kind, name, path)
     params = {
@@ -1116,7 +1118,7 @@ def _build(config: dict[str, Any], references: Mapping[str, Any], path: str) -> 
     # Resolve only fixed categories and names validated against explicit
     # contracts. Never import a module path supplied by the configuration.
     if kind == "study":
-        return _build_study(params)
+        return _build_study(params, initial_trials=initial_trials)
     if kind == "model":
         from robotorchan.models.factory import get_model_constructor
 
@@ -1339,7 +1341,7 @@ def check_workflow_config(problem: Any, *, model: str, acquisition: str, optimiz
     return check_compatibility(problem, model=model, acquisition=acquisition, optimizer=optimizer)
 
 
-def _build_study(params: dict[str, Any]) -> Any:
+def _build_study(params: dict[str, Any], *, initial_trials: tuple = ()) -> Any:
     from robotorchan.study.study import create_study
     from robotorchan.workflow.components import SelectionStatus
     from robotorchan.workflow.problem import ProblemSpec
@@ -1362,6 +1364,7 @@ def _build_study(params: dict[str, Any]) -> Any:
         _fail("$", f"Study selection {decision.status}: {decision.reasons or decision.conditions}")
     return create_study(
         **params,
+        initial_trials=initial_trials,
         model=model,
         model_kwargs=model_kwargs,
         acquisition=acquisition,
@@ -1371,14 +1374,22 @@ def _build_study(params: dict[str, Any]) -> Any:
     )
 
 
-def build_component(config: Any, *, references: Mapping[str, Any] | None = None) -> Any:
+def build_component(
+    config: Any, *, references: Mapping[str, Any] | None = None, initial_trials: tuple = ()
+) -> Any:
     """Build the original native component using trusted runtime objects.
 
     Literal numeric arrays use CPU float64; classification labels use int64.
     Runtime references retain their identity, dtype and device. Mixed literal
     and referenced tensors must satisfy native compatibility requirements.
+    initial_trials optionally restores native Trial snapshots for Study only;
+    random number generator and optimizer state are not restored.
     Does not implicitly fit models or run optimization. Native constructor
     errors remain visible (e.g. invalid tensor shapes or incompatible models).
     """
     validated = validate_config(config)
-    return _build(validated, {} if references is None else references, "$")
+    if initial_trials and validated["kind"] != "study":
+        _fail("$", "initial_trials are only supported for Study")
+    return _build(
+        validated, {} if references is None else references, "$", initial_trials=initial_trials
+    )

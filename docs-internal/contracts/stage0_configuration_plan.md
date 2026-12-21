@@ -319,3 +319,35 @@ This subset is explicitly scalar regression. Classification active learning,
 multi-objective, temporal and decoupled Study paths are not claimed portable
 through this route. Existing dedicated APIs remain available. Storage and
 replay are separate Phase 8 work.
+
+## Phase 8 — reproducibility and observation replay
+
+Existing benchmark storage, trajectory persistence and checkpoint formats
+remain independent: they include benchmark-specific tensor schemas, budgets
+and generator checkpoints. Study uses the existing native Trial and
+create_study(initial_trials=...) contracts instead. The new reproducibility
+module stores validated descriptors and untimed scalar trial histories as
+non-executable JSON. Configuration hashes preserve insertion order because
+named search-space dimension order is scientifically meaningful.
+
+The artifact records its schema version, configuration and SHA-256,
+required runtime reference names, optional caller-provided reference
+versions, Python/platform/dependency versions and trial snapshots. Loading
+does not resolve external objects or fit models. Restore uses the native
+Study constructor and historical trial snapshots. It is observation replay,
+not a bitwise continuation checkpoint: the configured seed is retained
+but RNG progress, fitted state, optimizer state and historical joint batch
+membership are not restored. Reference versions are caller assertions, not
+automatic content verification. The caller must supply the actual Study
+descriptor and trusted references. Environment provenance is informational,
+not an automatic dependency installer or compatibility guarantee.
+
+```python
+from robotorchan.reproducibility import restore_study, save_study_history
+
+save_study_history("history.json", config, study)
+restored = restore_study("history.json")
+trial = restored.ask()
+```
+
+No pickle, arbitrary code loading, server SDK or new dependency is used.
