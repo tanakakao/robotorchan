@@ -619,6 +619,107 @@ _CONTRACTS = {
     },
     ("search_strategy", "SobolSearchStrategy"): _STRATEGY,
     ("search_strategy", "RandomSearchStrategy"): _STRATEGY,
+    ("state", "TuRBOState"): {
+        "dim": _INT,
+        "batch_size": _INT,
+        "length": _NUMBER,
+        "length_min": _NUMBER,
+        "length_max": _NUMBER,
+        "success_counter": _INT,
+        "failure_counter": _INT,
+        "success_tolerance": _INT,
+        "failure_tolerance": _Parameter("integer", nullable=True),
+        "best_value": _NUMBER,
+        "observed_best_value": _NUMBER,
+        "restart_triggered": _BOOL,
+        "restart_count": _INT,
+    },
+    ("search_strategy", "TuRBOStrategy"): {
+        "bounds": _TENSOR,
+        "center": _TENSOR,
+        "state": _component("state"),
+        "num_restarts": _INT,
+        "raw_samples": _INT,
+        "options": _Parameter("option_map", nullable=True),
+        "sequential": _BOOL,
+        "dimension_weights": _OPTIONAL_TENSOR,
+        "optimizer": _STRING,
+        "seed": _Parameter("integer", nullable=True),
+        "optimizer_options": _Parameter("option_map", nullable=True),
+    },
+    ("optimizer", "optimize_acqf_at_time"): {
+        "acq_function": _component("acquisition", required=True),
+        "bounds": _TENSOR,
+        "target_time": _Parameter("number", True),
+        "decision_time": _Parameter("number", True),
+        "time_dim": _INT,
+        "context_indices": _INT_LIST,
+        "context": _OPTIONAL_TENSOR,
+        "q": _INT,
+        "optimizer": _STRING,
+        "variable_space": _component("variable_space"),
+        "constraints": _component("constraint"),
+        "num_restarts": _INT,
+        "raw_samples": _INT,
+        "seed": _INT,
+        "options": _Parameter("option_map", nullable=True),
+    },
+    ("model_proposal", "select_dynamic_thompson_candidates"): {
+        **_ACQ_MODEL,
+        "choices": _TENSOR,
+        "decision_time": _Parameter("number", True),
+        "target_time": _Parameter("number", True),
+        "time_dim": _INT,
+        "q": _INT,
+        "maximize": _BOOL,
+        "constraints": _component("constraint"),
+    },
+    ("analysis", "quadrature_propagate"): {
+        **_ANALYSIS,
+        "input_distribution": _DISTRIBUTION,
+        "order": _INT,
+        "max_nodes": _INT,
+        "include_model_uncertainty": _BOOL,
+        "observation_noise": _BOOL,
+        "quantile_levels": _Parameter("number_array"),
+    },
+    ("analysis", "polynomial_chaos"): {
+        **_ANALYSIS,
+        "input_distribution": _DISTRIBUTION,
+        "degree": _INT,
+        "order": _Parameter("integer", nullable=True),
+        "max_nodes": _INT,
+        "max_terms": _INT,
+    },
+    ("analysis", "shapley_effects"): {
+        **_ANALYSIS,
+        **_SAMPLING,
+        "input_distribution": _DISTRIBUTION,
+        "max_evaluations": _INT,
+    },
+    ("analysis", "gaussian_mixture_information_gain"): {
+        "means": _TENSOR,
+        "covariances": _TENSOR,
+        "base_samples": _TENSOR,
+        "weights": _OPTIONAL_TENSOR,
+        "groups": _Parameter("tensor", runtime_type="tensor", nullable=True, integer_tensor=True),
+    },
+    ("analysis", "ensemble_assimilation"): {
+        "times": _TENSOR,
+        "observations": _TENSOR,
+        "initial_mean": _TENSOR,
+        "initial_covariance": _TENSOR,
+        "transition": _CALLABLE,
+        "observation": _CALLABLE,
+        "process_covariance": _CALLABLE,
+        "observation_covariance": _TENSOR,
+        "ensemble_size": _Parameter("integer", nullable=True),
+        "unscented_parameters": _Parameter("number_array", nullable=True),
+    },
+    ("causal_model", "StructuralCausalModel"): {
+        "graph": _component("causal_graph", required=True),
+        "equations": _Parameter("callable_map", True),
+    },
     ("search_strategy", "OriginalSpaceStrategy"): {
         "bounds": _TENSOR,
         "num_restarts": _INT,
@@ -915,6 +1016,9 @@ def _validate_parameter(param: Any, spec: _Parameter, path: str, depth: int) -> 
         return
     if spec.kind == "reference":
         _reference(param, path)
+    elif spec.kind == "callable_map":
+        for key, item in _object(param, path).items():
+            _reference(item, f"{path}.{key}")
     elif spec.kind == "callable_array":
         if type(param) is not list:
             _fail(path, "expected an array of callable references")
@@ -1054,7 +1158,19 @@ _STUDY_NAMES = {
         "qNoisyExpectedImprovement",
         "qSimpleRegret",
     ),
-    "optimizer": tuple(sorted(name for kind, name in _CONTRACTS if kind == "optimizer")),
+    "optimizer": (
+        "botorch",
+        "cmaes",
+        "de",
+        "ga",
+        "hybrid",
+        "pso",
+        "random",
+        "sobol",
+        "torch_adam",
+        "torch_adamw",
+        "torch_sgd",
+    ),
 }
 _STUDY_OWNED = {
     "model": {"train_X", "train_Y", "train_Yvar", "cat_dims"},
@@ -1301,6 +1417,8 @@ def _tensor_array_schema(spec: _Parameter) -> dict[str, Any]:
 def _parameter_schema(spec: _Parameter) -> dict[str, Any]:
     if spec.kind == "reference":
         schema = _reference_schema()
+    elif spec.kind == "callable_map":
+        schema = {"type": "object", "additionalProperties": _reference_schema()}
     elif spec.kind == "callable_array":
         schema = {"type": "array", "items": _reference_schema()}
     elif spec.kind == "tensor":
@@ -1492,14 +1610,18 @@ def _resolve_reference(
         from gpytorch.means import Mean
         from gpytorch.priors import Prior
 
+        from robotorchan.causal.graph import CausalGraph
         from robotorchan.optim.constraints.contracts import CandidateConstraints
         from robotorchan.optim.domains.variable_space import MixedVariableSpace
+        from robotorchan.optim.trust_region.turbo import TuRBOState
         from robotorchan.physics.coordinates import AffinePhysicsCoordinates
         from robotorchan.study.search_space import SearchSpace
 
         types = {
             "model": Model,
             "coordinates": AffinePhysicsCoordinates,
+            "causal_graph": CausalGraph,
+            "state": TuRBOState,
             "search_space": SearchSpace,
             "acquisition": AcquisitionFunction,
             "sampler": MCSampler,
@@ -1549,6 +1671,10 @@ def _build(
         from robotorchan.optim.factory import create_optimizer
 
         return create_optimizer(name, **params)
+    elif kind == "model_proposal":
+        from robotorchan.optim.factory import create_model_proposal
+
+        return create_model_proposal(name, **params)
     elif kind == "search_strategy":
         from robotorchan.optim.search_factory import resolve_search_strategy
 
@@ -1624,6 +1750,11 @@ def _resolve_parameter(
         if "$ref" not in value:
             return _build(value, references, path)
         return _resolve_reference(value, spec, references, path)
+    if spec.kind == "callable_map":
+        return {
+            key: _resolve_reference(item, _CALLABLE, references, f"{path}.{key}")
+            for key, item in value.items()
+        }
     if spec.kind == "callable_array":
         return [
             _resolve_reference(item, _CALLABLE, references, f"{path}[{i}]")
@@ -1682,6 +1813,15 @@ _SCIENTIFIC_MODULES = {
     ("partitioning", "FastNondominatedPartitioning"): (
         "botorch.utils.multi_objective.box_decompositions.non_dominated"
     ),
+    ("state", "TuRBOState"): "robotorchan.optim.trust_region.turbo",
+    ("analysis", "quadrature_propagate"): "robotorchan.uq.quadrature",
+    ("analysis", "polynomial_chaos"): "robotorchan.uq.polynomial_chaos",
+    ("analysis", "shapley_effects"): "robotorchan.sensitivity.shapley",
+    ("analysis", "gaussian_mixture_information_gain"): (
+        "robotorchan.acquisition.active_learning.particle_information"
+    ),
+    ("analysis", "ensemble_assimilation"): "robotorchan.physics.data_assimilation.ensemble",
+    ("causal_model", "StructuralCausalModel"): "robotorchan.causal.scm",
     ("analysis", "propagate_uncertainty"): "robotorchan.uq.propagation",
     ("analysis", "threshold_probability"): "robotorchan.uq.reliability",
     ("analysis", "sobol_indices"): "robotorchan.sensitivity.sobol",

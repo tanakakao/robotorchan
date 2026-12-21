@@ -462,3 +462,16 @@ constraint(samples) <= 0, distinct from candidate-space inequalities >= 0.
 No expression evaluation is introduced. Tests cover a scalar constrained
 acquisition evaluation and representative uncertain-input and state-space
 construction. Other variants require their own numerical evidence.
+
+### Dedicated optimization and scientific analysis
+
+Add TuRBOStrategy and TuRBOState, fixed-time acquisition optimization and
+dynamic Thompson proposals using the native factory routes. Scalar Study
+keeps its original dispatcher-only optimizer scope. Initial TuRBO infinite
+best-value sentinels are represented by omitted fields, not JSON Infinity.
+Add quadrature propagation, polynomial chaos, Shapley sensitivity,
+Gaussian mixture information gain, ensemble assimilation, and deterministic
+structural causal model construction. Structural equations are named trusted
+callable references. These routes preserve native result types and require
+explicit invocation for analysis and proposals. Full TuRBO-m state replay,
+specialist optimizers and other scientific variants remain separate gaps.

@@ -257,3 +257,34 @@ def test_uncertain_input_configuration():
         )
     )
     assert type(model) is UncertainInputSingleTaskGP
+
+
+def test_turbo_configuration():
+    from robotorchan.optim.trust_region.turbo import TuRBOStrategy
+
+    strategy = build_component(
+        config(
+            "search_strategy",
+            "TuRBOStrategy",
+            bounds=[[0.0], [1.0]],
+            center=[0.5],
+            state=config("state", "TuRBOState", dim=1, batch_size=1),
+        )
+    )
+    assert type(strategy) is TuRBOStrategy
+
+
+def test_structural_causal_configuration():
+    from robotorchan.causal.scm import StructuralCausalModel
+
+    descriptor = config(
+        "causal_model",
+        "StructuralCausalModel",
+        graph=config("causal_graph", "CausalGraph", parents={"x": [], "y": ["x"]}),
+        equations={"x": {"$ref": "source"}, "y": {"$ref": "response"}},
+    )
+    scm = build_component(
+        descriptor, references={"source": lambda _: 2.0, "response": lambda p: p["x"] * 3.0}
+    )
+    assert type(scm) is StructuralCausalModel
+    assert scm.evaluate() == {"x": 2.0, "y": 6.0}
