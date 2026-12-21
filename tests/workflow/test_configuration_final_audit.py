@@ -106,3 +106,42 @@ def test_mixed_multitask_configuration():
         )
     )
     assert type(model) is MixedMultiTaskGP
+
+
+def test_reduced_gp_configuration():
+    from robotorchan.models import PCAGP
+
+    model = build_component(
+        config(
+            "model",
+            "PCAGP",
+            train_X=[[0.0, 0.2], [0.5, 0.4], [1.0, 0.8]],
+            train_Y=[[0.0], [1.0], [0.0]],
+            n_components=1,
+        )
+    )
+    assert type(model) is PCAGP
+
+
+def test_scalarized_posterior_configuration():
+    from botorch.acquisition.objective import ScalarizedPosteriorTransform
+
+    transform = build_component(
+        config("posterior_transform", "ScalarizedPosteriorTransform", weights=[0.3, 0.7])
+    )
+    assert type(transform) is ScalarizedPosteriorTransform
+    torch.testing.assert_close(transform.weights, torch.tensor([0.3, 0.7], dtype=torch.double))
+
+
+def test_pairwise_configuration():
+    from robotorchan.models import PairwiseGP
+
+    model = build_component(
+        config(
+            "model",
+            "PairwiseGP",
+            datapoints=[[0.0], [0.5], [1.0]],
+            comparisons=[[1, 0], [1, 2]],
+        )
+    )
+    assert type(model) is PairwiseGP

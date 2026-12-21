@@ -84,12 +84,17 @@ _KERNEL = {
 }
 
 _ACQ_MODEL = {"model": _component("model", required=True)}
-_ANALYTIC = {**_ACQ_MODEL, "maximize": _BOOL}
+_ANALYTIC = {
+    **_ACQ_MODEL,
+    "maximize": _BOOL,
+    "posterior_transform": _component("posterior_transform"),
+}
 _MC = {
     **_ACQ_MODEL,
     "sampler": _component("sampler"),
     "objective": _component("objective"),
     "X_pending": _OPTIONAL_TENSOR,
+    "posterior_transform": _component("posterior_transform"),
 }
 _OPTIMIZER = {
     "bounds": _OPTIONAL_TENSOR,
@@ -203,6 +208,81 @@ _CONTRACTS = {
         "linear_truncated": _BOOL,
         "num_taus": _INT,
     },
+    **{
+        ("model", name): {
+            **_DATA,
+            "n_estimators": _INT,
+            "random_state": _Parameter("integer", nullable=True),
+            "cat_dims": _INT_LIST,
+        }
+        for name in ("RandomForestSurrogate", "ExtraTreesSurrogate")
+    },
+    **{
+        ("model", name): {
+            **_DATA,
+            "n_members": _INT,
+            "random_state": _Parameter("integer", nullable=True),
+        }
+        for name in ("GradientBoostingSurrogate", "HistGradientBoostingSurrogate")
+    },
+    **{
+        ("model", name): {
+            **_EXACT,
+            "covar_module": _component("kernel"),
+            "n_components": _REQUIRED_INT,
+            **extra,
+        }
+        for name, extra in (
+            ("PCAGP", {"center": _BOOL}),
+            ("PLSGP", {"center": _BOOL, "eps": _NUMBER}),
+            ("RandomProjectionGP", {"random_state": _INT}),
+            ("OutputPCAGP", {"center": _BOOL}),
+            ("OutputPLSGP", {"center": _BOOL, "eps": _NUMBER}),
+        )
+    },
+    **{
+        ("model", name): {
+            **_DATA,
+            **_TRANSFORMS,
+            "train_Yvar": _OPTIONAL_TENSOR,
+            "num_taus": _INT,
+            **extra,
+        }
+        for name, extra in (
+            ("AdditiveMapSaasSingleTaskGP", {}),
+            ("EnsembleMapSaasSingleTaskGP", {"taus": _OPTIONAL_TENSOR}),
+            (
+                "MixedAdditiveMapSaasSingleTaskGP",
+                {"cat_dims": _REQUIRED_INT_LIST, "categorical_values": _Parameter("categorical_map")},
+            ),
+            (
+                "MixedEnsembleMapSaasSingleTaskGP",
+                {
+                    "cat_dims": _REQUIRED_INT_LIST,
+                    "categorical_values": _Parameter("categorical_map"),
+                    "taus": _OPTIONAL_TENSOR,
+                },
+            ),
+        )
+    },
+    ("model", "PairwiseGP"): {
+        "datapoints": _TENSOR,
+        "comparisons": _LABELS,
+        "covar_module": _component("kernel"),
+        "input_transform": _component("input_transform"),
+        "jitter": _NUMBER,
+        "xtol": _Parameter("number", nullable=True),
+        "consolidate_rtol": _NUMBER,
+        "consolidate_atol": _NUMBER,
+        "maxfev": _Parameter("integer", nullable=True),
+    },
+    ("acquisition", "AnalyticExpectedUtilityOfBestOption"): {
+        "pref_model": _component("model", required=True),
+    },
+    ("posterior_transform", "ScalarizedPosteriorTransform"): {
+        "weights": _TENSOR,
+        "offset": _NUMBER,
+    },
     ("model", "SingleTaskVariationalGP"): {
         **_VARIATIONAL,
         "likelihood": _component("likelihood"),
@@ -260,6 +340,7 @@ _CONTRACTS = {
         "model": _component("model", required=True),
         "best_f": _Parameter("number", True),
         "maximize": _BOOL,
+        "posterior_transform": _component("posterior_transform"),
     },
     ("acquisition", "ExpectedImprovement"): {
         **_ANALYTIC,
@@ -1173,7 +1254,7 @@ def _resolve_reference(
             _fail(path, "runtime reference must match the declared distribution or tensor type")
     elif spec.runtime_type is not None:
         from botorch.acquisition.acquisition import AcquisitionFunction
-        from botorch.acquisition.objective import MCAcquisitionObjective
+        from botorch.acquisition.objective import MCAcquisitionObjective, PosteriorTransform
         from botorch.models.model import Model
         from botorch.models.transforms.input import InputTransform
         from botorch.models.transforms.outcome import OutcomeTransform
@@ -1199,6 +1280,7 @@ def _resolve_reference(
             "sampler": MCSampler,
             "partitioning": FastNondominatedPartitioning,
             "objective": MCAcquisitionObjective,
+            "posterior_transform": PosteriorTransform,
             "constraint": CandidateConstraints,
             "variable_space": MixedVariableSpace,
             "kernel": Kernel,
@@ -1415,6 +1497,7 @@ def _native_constructor(kind: str, name: str) -> Any:
     namespaces = {
         "sampler": normal,
         "objective": objective,
+        "posterior_transform": objective,
         "kernel": kernels,
         "mean": means,
         "likelihood": likelihoods,

@@ -419,3 +419,16 @@ FastNondominatedPartitioning descriptor, and scalar dispatcher options and
 optimizer_options with JSON scalar/nested-map values. Backend validation
 remains native; arbitrary callback loading and server resource authorization
 remain excluded. These contracts are not evidence of exhaustive execution.
+
+### Additional model and posterior coverage
+
+Add explicit contracts for four tree/ensemble regression models, five
+linear dimension-reduction GP variants, four single-task MAP-SAAS variants,
+PairwiseGP and analytic expected utility, and ScalarizedPosteriorTransform.
+Native defaults and direct constructors remain authoritative. Tree models
+require their existing optional dependencies; arbitrary estimator kwargs
+are not automatically exposed. Scalarization is available for scalar
+analytic and MC acquisitions that accept a posterior transform. The Study
+selection catalog remains scalar-regression-specific. Constructor tests
+cover PCA, preference and scalarization; further numerical execution
+evidence remains required.
