@@ -32,20 +32,129 @@ class _Parameter:
     required: bool = False
     runtime_type: str | None = None
     component_kind: str | None = None
+    nullable: bool = False
 
 
-# These are portable parameter contracts, not copies of constructor registries.
-# Extend only after verifying native semantics and execution parity.
+# Portable contracts describe accepted arguments, not duplicate model implementations.
+_TENSOR = _Parameter("reference", True, "tensor")
+_OPTIONAL_TENSOR = _Parameter("reference", runtime_type="tensor", nullable=True)
+_INT = _Parameter("integer")
+_REQUIRED_INT = _Parameter("integer", True)
+_BOOL = _Parameter("boolean")
+_NUMBER = _Parameter("number")
+_INT_LIST = _Parameter("integer_array")
+_REQUIRED_INT_LIST = _Parameter("integer_array", True)
+
+
+def _component(kind: str, *, required: bool = False) -> _Parameter:
+    return _Parameter("component", required, kind, kind, nullable=not required)
+
+
+_DATA = {"train_X": _TENSOR, "train_Y": _TENSOR}
+_TRANSFORMS = {
+    "input_transform": _component("input_transform"),
+    "outcome_transform": _component("outcome_transform"),
+}
+_EXACT = {
+    **_DATA,
+    "train_Yvar": _OPTIONAL_TENSOR,
+    "likelihood": _component("likelihood"),
+    "mean_module": _component("mean"),
+    **_TRANSFORMS,
+}
+_VARIATIONAL = {
+    **_DATA,
+    "inducing_points": _Parameter("integer_or_reference", runtime_type="tensor", nullable=True),
+    "learn_inducing_points": _BOOL,
+}
+_CLASSIFIER = {
+    **_VARIATIONAL,
+    "covar_module": _component("kernel"),
+    "num_classes": _REQUIRED_INT,
+}
+_KERNEL = {
+    "ard_num_dims": _INT,
+    "active_dims": _INT_LIST,
+    "lengthscale_prior": _component("prior"),
+}
+
 _CONTRACTS = {
-    ("model", "SingleTaskGP"): {
-        "train_X": _Parameter("reference", True, "tensor"),
-        "train_Y": _Parameter("reference", True, "tensor"),
-        "train_Yvar": _Parameter("reference", runtime_type="tensor"),
+    ("model", "SingleTaskGP"): {**_EXACT, "covar_module": _component("kernel")},
+    ("model", "MixedSingleTaskGP"): {**_EXACT, "cat_dims": _REQUIRED_INT_LIST},
+    ("model", "MultiTaskGP"): {
+        **_EXACT,
+        "covar_module": _component("kernel"),
+        "task_feature": _REQUIRED_INT,
+        "rank": _INT,
+        "output_tasks": _INT_LIST,
+        "all_tasks": _INT_LIST,
+        "task_covar_prior": _component("prior"),
+        "validate_task_values": _BOOL,
     },
+    ("model", "SingleTaskMultiFidelityGP"): {
+        **_EXACT,
+        "covar_module": _component("kernel"),
+        "iteration_fidelity": _INT,
+        "data_fidelities": _INT_LIST,
+        "linear_truncated": _BOOL,
+        "nu": _NUMBER,
+    },
+    ("model", "SingleTaskVariationalGP"): {
+        **_VARIATIONAL,
+        "likelihood": _component("likelihood"),
+        "num_outputs": _INT,
+        "covar_module": _component("kernel"),
+        "mean_module": _component("mean"),
+        **_TRANSFORMS,
+    },
+    ("model", "BinarySingleTaskGPClassifier"): {
+        **_VARIATIONAL,
+        "covar_module": _component("kernel"),
+        "mean_module": _component("mean"),
+        "input_transform": _component("input_transform"),
+    },
+    ("model", "MulticlassSingleTaskGPClassifier"): _CLASSIFIER,
+    ("model", "OrdinalSingleTaskGPClassifier"): _CLASSIFIER,
+    ("kernel", "RBFKernel"): _KERNEL,
+    ("kernel", "MaternKernel"): {**_KERNEL, "nu": _NUMBER},
+    ("kernel", "PeriodicKernel"): {**_KERNEL, "period_length_prior": _component("prior")},
+    ("kernel", "ScaleKernel"): {
+        "base_kernel": _component("kernel", required=True),
+        "outputscale_prior": _component("prior"),
+    },
+    ("kernel", "AdditiveKernel"): {
+        "kernels": _Parameter("component_array", True, "kernel", "kernel"),
+    },
+    ("kernel", "ProductKernel"): {
+        "kernels": _Parameter("component_array", True, "kernel", "kernel"),
+    },
+    ("mean", "ConstantMean"): {"constant_prior": _component("prior")},
+    ("mean", "ZeroMean"): {},
+    ("mean", "LinearMean"): {"input_size": _REQUIRED_INT, "bias": _BOOL},
+    ("likelihood", "GaussianLikelihood"): {"noise_prior": _component("prior")},
+    ("likelihood", "BernoulliLikelihood"): {},
+    ("prior", "NormalPrior"): {
+        "loc": _Parameter("number", True),
+        "scale": _Parameter("number", True),
+    },
+    ("prior", "GammaPrior"): {
+        "concentration": _Parameter("number", True),
+        "rate": _Parameter("number", True),
+    },
+    ("prior", "LogNormalPrior"): {
+        "loc": _Parameter("number", True),
+        "scale": _Parameter("number", True),
+    },
+    ("input_transform", "Normalize"): {
+        "d": _REQUIRED_INT,
+        "bounds": _OPTIONAL_TENSOR,
+        "indices": _INT_LIST,
+    },
+    ("outcome_transform", "Standardize"): {"m": _REQUIRED_INT, "min_stdv": _NUMBER},
     ("acquisition", "LogExpectedImprovement"): {
-        "model": _Parameter("component", True, "model", "model"),
+        "model": _component("model", required=True),
         "best_f": _Parameter("number", True),
-        "maximize": _Parameter("boolean"),
+        "maximize": _BOOL,
     },
 }
 _MAX_DEPTH = 32
@@ -109,22 +218,42 @@ def _validate(value: Any, path: str, depth: int, expected_kind: str | None = Non
     required = {key for key, spec in contract.items() if spec.required}
     _exact_keys(params, required, set(contract), f"{path}.params")
     for key, param in params.items():
-        spec = contract[key]
-        location = f"{path}.params.{key}"
-        if spec.kind == "reference":
-            _reference(param, location)
-        elif spec.kind == "component":
-            if type(param) is dict and "$ref" in param:
-                _reference(param, location)
-            else:
-                _validate(param, location, depth + 1, spec.component_kind)
-        elif spec.kind == "boolean":
-            if type(param) is not bool:
-                _fail(location, "expected a boolean")
-        elif spec.kind == "number" and (
-            type(param) not in (int, float) or (type(param) is float and not math.isfinite(param))
-        ):
-            _fail(location, "expected a finite number")
+        _validate_parameter(param, contract[key], f"{path}.params.{key}", depth)
+
+
+def _validate_parameter(param: Any, spec: _Parameter, path: str, depth: int) -> None:
+    if param is None and spec.nullable:
+        return
+    if spec.kind == "reference":
+        _reference(param, path)
+    elif spec.kind in ("component", "component_array"):
+        if spec.kind == "component_array":
+            if type(param) is not list or not param:
+                _fail(path, "expected a nonempty component array")
+            for index, item in enumerate(param):
+                _validate_parameter(
+                    item, _component(spec.component_kind, required=True), f"{path}[{index}]", depth
+                )
+        elif type(param) is dict and "$ref" in param:
+            _reference(param, path)
+        else:
+            _validate(param, path, depth + 1, spec.component_kind)
+    elif spec.kind == "integer_or_reference":
+        if type(param) is not int:
+            _reference(param, path)
+    elif spec.kind == "integer":
+        if type(param) is not int:
+            _fail(path, "expected an integer")
+    elif spec.kind == "integer_array":
+        if type(param) is not list or any(type(item) is not int for item in param):
+            _fail(path, "expected an integer array")
+    elif spec.kind == "boolean":
+        if type(param) is not bool:
+            _fail(path, "expected a boolean")
+    elif spec.kind == "number" and (
+        type(param) not in (int, float) or (type(param) is float and not math.isfinite(param))
+    ):
+        _fail(path, "expected a finite number")
 
 
 def validate_config(config: Any) -> dict[str, Any]:
@@ -146,21 +275,9 @@ def _reference_schema() -> dict[str, Any]:
     }
 
 
-def _schema(kind: str, name: str, active: frozenset[tuple[str, str]]) -> dict[str, Any]:
+def _schema(kind: str, name: str) -> dict[str, Any]:
     contract = _contract(kind, name, "$")
-    properties = {}
-    for key, spec in contract.items():
-        if spec.kind == "reference":
-            properties[key] = _reference_schema()
-        elif spec.kind == "component":
-            choices = [_reference_schema()]
-            for nested_name in list_configurable_components(spec.component_kind):
-                pair = (spec.component_kind, nested_name)
-                if pair not in active:
-                    choices.append(_schema(*pair, active | {pair}))
-            properties[key] = {"oneOf": choices}
-        else:
-            properties[key] = {"type": spec.kind}
+    properties = {key: _parameter_schema(spec) for key, spec in contract.items()}
     return {
         "type": "object",
         "properties": {
@@ -179,16 +296,43 @@ def _schema(kind: str, name: str, active: frozenset[tuple[str, str]]) -> dict[st
     }
 
 
-def configuration_schema(kind: str, name: str, /) -> dict[str, Any]:
-    """Return the JSON Schema for an explicitly supported component.
+def _definition_key(kind: str, name: str) -> str:
+    return f"{kind}.{name}"
 
-    JSON Schema describes the wire format; runtime validation also enforces
-    Python type distinctions, finite numbers and reference availability.
-    """
+
+def _parameter_schema(spec: _Parameter) -> dict[str, Any]:
+    if spec.kind == "reference":
+        schema = _reference_schema()
+    elif spec.kind in ("component", "component_array"):
+        choices = [_reference_schema()]
+        choices.extend(
+            {"$ref": f"#/$defs/{_definition_key(spec.component_kind, name)}"}
+            for name in list_configurable_components(spec.component_kind)
+        )
+        schema = {"oneOf": choices}
+        if spec.kind == "component_array":
+            schema = {"type": "array", "minItems": 1, "items": schema}
+    elif spec.kind == "integer_array":
+        schema = {"type": "array", "items": {"type": "integer"}}
+    elif spec.kind == "integer_or_reference":
+        schema = {"oneOf": [{"type": "integer"}, _reference_schema()]}
+    else:
+        schema = {"type": spec.kind}
+    if spec.nullable:
+        return {"anyOf": [schema, {"type": "null"}]}
+    return schema
+
+
+def configuration_schema(kind: str, name: str, /) -> dict[str, Any]:
+    """Export a JSON Schema including recursive definitions for nested components."""
     _contract(kind, name, "$")
     return {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
-        **_schema(kind, name, frozenset({(kind, name)})),
+        **_schema(kind, name),
+        "$defs": {
+            _definition_key(category, component): _schema(category, component)
+            for category, component in sorted(_CONTRACTS)
+        },
     }
 
 
@@ -204,27 +348,38 @@ def _resolve_reference(
 
         if not isinstance(result, Tensor):
             _fail(path, "runtime reference must be a Tensor")
-    elif spec.runtime_type == "model":
+    elif spec.runtime_type is not None:
         from botorch.models.model import Model
+        from botorch.models.transforms.input import InputTransform
+        from botorch.models.transforms.outcome import OutcomeTransform
+        from gpytorch.kernels import Kernel
+        from gpytorch.likelihoods import Likelihood
+        from gpytorch.means import Mean
+        from gpytorch.priors import Prior
 
-        if not isinstance(result, Model):
-            _fail(path, "runtime reference must be a BoTorch Model")
+        types = {
+            "model": Model,
+            "kernel": Kernel,
+            "mean": Mean,
+            "likelihood": Likelihood,
+            "prior": Prior,
+            "input_transform": InputTransform,
+            "outcome_transform": OutcomeTransform,
+        }
+        expected = types[spec.runtime_type]
+        if not isinstance(result, expected):
+            label = "BoTorch Model" if spec.runtime_type == "model" else expected.__name__
+            _fail(path, f"runtime reference must be a {label}")
     return result
 
 
 def _build(config: dict[str, Any], references: Mapping[str, Any], path: str) -> Any:
     kind, name = config["kind"], config["type"]
     contract = _contract(kind, name, path)
-    params = {}
-    for key, value in config["params"].items():
-        spec = contract[key]
-        location = f"{path}.params.{key}"
-        if spec.kind == "reference" or (spec.kind == "component" and "$ref" in value):
-            params[key] = _resolve_reference(value, spec, references, location)
-        elif spec.kind == "component":
-            params[key] = _build(value, references, location)
-        else:
-            params[key] = value
+    params = {
+        key: _resolve_parameter(value, contract[key], references, f"{path}.params.{key}")
+        for key, value in config["params"].items()
+    }
     # Resolve only fixed categories and names validated against explicit
     # contracts. Never import a module path supplied by the configuration.
     if kind == "model":
@@ -236,8 +391,47 @@ def _build(config: dict[str, Any], references: Mapping[str, Any], path: str) -> 
 
         constructor = get_acquisition_constructor(name)
     else:
-        _fail(path, f"no construction route for {kind!r}")
+        constructor = _native_constructor(kind, name)
+    if kind == "kernel" and name in ("AdditiveKernel", "ProductKernel"):
+        return constructor(*params["kernels"])
     return constructor(**params)
+
+
+def _resolve_parameter(
+    value: Any, spec: _Parameter, references: Mapping[str, Any], path: str
+) -> Any:
+    if value is None:
+        return None
+    if spec.kind == "component_array":
+        return [
+            _resolve_parameter(item, _component(spec.component_kind), references, f"{path}[{i}]")
+            for i, item in enumerate(value)
+        ]
+    if spec.kind == "component":
+        if "$ref" not in value:
+            return _build(value, references, path)
+        return _resolve_reference(value, spec, references, path)
+    if spec.kind == "reference" or (spec.kind == "integer_or_reference" and type(value) is dict):
+        return _resolve_reference(value, spec, references, path)
+    return value
+
+
+def _native_constructor(kind: str, name: str) -> Any:
+    # Static namespaces, not module paths from user input. The contract
+    # allowlist has already checked both identifiers.
+    from botorch.models.transforms import input as input_transforms
+    from botorch.models.transforms import outcome as outcome_transforms
+    from gpytorch import kernels, likelihoods, means, priors
+
+    namespaces = {
+        "kernel": kernels,
+        "mean": means,
+        "likelihood": likelihoods,
+        "prior": priors,
+        "input_transform": input_transforms,
+        "outcome_transform": outcome_transforms,
+    }
+    return getattr(namespaces[kind], name)
 
 
 def build_component(config: Any, *, references: Mapping[str, Any] | None = None) -> Any:

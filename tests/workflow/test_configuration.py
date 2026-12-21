@@ -83,7 +83,7 @@ def test_invalid_config(field, value, message):
 
 def test_reject_unknown_parameter_and_untrusted_objects():
     config = _model_config()
-    config["params"]["mean_module"] = {"type": "os.system"}
+    config["params"]["unknown_module"] = {"type": "os.system"}
     with pytest.raises(ConfigurationError, match="unknown fields"):
         validate_config(config)
     config = _model_config()
@@ -114,12 +114,125 @@ def test_wrong_nested_kind_and_schema():
     config = _acquisition_config(_acquisition_config({"$ref": "model"}))
     with pytest.raises(ConfigurationError, match="expected component kind"):
         validate_config(config)
-    assert list_configurable_components("model") == ("SingleTaskGP",)
+    assert "SingleTaskGP" in list_configurable_components("model")
     schema = configuration_schema("acquisition", "LogExpectedImprovement")
     json.dumps(schema, allow_nan=False)
     params = schema["properties"]["params"]
     assert params["additionalProperties"] is False
     assert params["required"] == ["best_f", "model"]
-    assert len(params["properties"]["model"]["oneOf"]) == 2
+    assert len(params["properties"]["model"]["oneOf"]) == 1 + len(
+        list_configurable_components("model")
+    )
     with pytest.raises(ConfigurationError, match="unsupported"):
         configuration_schema("model", "unknown")
+
+
+def _component_config(kind, name, **params):
+    return {"version": 1, "kind": kind, "type": name, "params": params}
+
+
+def test_nested_kernel_mean_prior_and_transforms():
+    from botorch.models.transforms.input import Normalize
+    from botorch.models.transforms.outcome import Standardize
+    from gpytorch.kernels import AdditiveKernel, MaternKernel, RBFKernel, ScaleKernel
+    from gpytorch.likelihoods import GaussianLikelihood
+    from gpytorch.means import ConstantMean
+    from gpytorch.priors import GammaPrior
+
+    prior = _component_config("prior", "GammaPrior", concentration=2.0, rate=1.0)
+    kernel = _component_config(
+        "kernel",
+        "ScaleKernel",
+        base_kernel=_component_config(
+            "kernel",
+            "AdditiveKernel",
+            kernels=[
+                _component_config("kernel", "MaternKernel", nu=2.5, lengthscale_prior=prior),
+                _component_config("kernel", "RBFKernel"),
+            ],
+        ),
+    )
+    config = _model_config()
+    config["params"].update(
+        covar_module=kernel,
+        mean_module=_component_config("mean", "ConstantMean"),
+        likelihood=_component_config("likelihood", "GaussianLikelihood"),
+        input_transform=_component_config("input_transform", "Normalize", d=1),
+        outcome_transform=_component_config("outcome_transform", "Standardize", m=1),
+    )
+    refs = _data()
+    model = build_component(config, references=refs)
+    assert isinstance(model.covar_module, ScaleKernel)
+    assert isinstance(model.covar_module.base_kernel, AdditiveKernel)
+    first, second = model.covar_module.base_kernel.kernels
+    assert isinstance(first, MaternKernel)
+    assert isinstance(first.lengthscale_prior, GammaPrior)
+    assert isinstance(second, RBFKernel)
+    assert isinstance(model.mean_module, ConstantMean)
+    assert isinstance(model.likelihood, GaussianLikelihood)
+    assert isinstance(model.input_transform, Normalize)
+    assert isinstance(model.outcome_transform, Standardize)
+    assert torch.isfinite(model.posterior(refs["X"]).mean).all()
+
+
+@pytest.mark.parametrize(
+    ("name", "params", "classes"),
+    [
+        ("BinarySingleTaskGPClassifier", {}, 2),
+        ("MulticlassSingleTaskGPClassifier", {"num_classes": 3}, 3),
+        ("OrdinalSingleTaskGPClassifier", {"num_classes": 3}, 3),
+    ],
+)
+def test_classification_native_types(name, params, classes):
+    from robotorchan.models import get_model_class
+
+    refs = _data()
+    refs["Y"] = torch.arange(5) % classes
+    config = _component_config(
+        "model", name, train_X={"$ref": "X"}, train_Y={"$ref": "Y"}, **params
+    )
+    model = build_component(config, references=refs)
+    assert type(model) is get_model_class(name)
+    assert model.num_classes == classes
+    assert model.predict_proba(refs["X"]).shape == (5, classes)
+
+
+def test_mixed_model_and_explicit_null():
+    from robotorchan.models import MixedSingleTaskGP
+
+    refs = _data()
+    refs["X"] = torch.cat((refs["X"], (torch.arange(5) % 2).double().unsqueeze(-1)), dim=-1)
+    config = _component_config(
+        "model",
+        "MixedSingleTaskGP",
+        train_X={"$ref": "X"},
+        train_Y={"$ref": "Y"},
+        cat_dims=[1],
+        outcome_transform=None,
+    )
+    model = build_component(config, references=refs)
+    assert type(model) is MixedSingleTaskGP
+    assert model.cat_dims == (1,)
+    assert getattr(model, "outcome_transform", None) is None
+
+
+def test_recursive_schema_and_invalid_composition():
+    schema = configuration_schema("kernel", "ScaleKernel")
+    assert "kernel.ScaleKernel" in schema["$defs"]
+    json.dumps(schema, allow_nan=False)
+    config = _component_config("kernel", "AdditiveKernel", kernels=[])
+    with pytest.raises(ConfigurationError, match="nonempty component array"):
+        validate_config(config)
+    config["params"]["kernels"] = [_component_config("mean", "ZeroMean")]
+    with pytest.raises(ConfigurationError, match="expected component kind"):
+        validate_config(config)
+    config = _model_config()
+    config["params"]["covar_module"] = {"$ref": "wrong"}
+    with pytest.raises(ConfigurationError, match="Kernel"):
+        build_component(config, references={**_data(), "wrong": object()})
+
+
+def test_integer_values_are_not_booleans():
+    config = _component_config("input_transform", "Normalize", d=True)
+    with pytest.raises(ConfigurationError, match="expected an integer"):
+        validate_config(config)
