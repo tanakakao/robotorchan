@@ -1,0 +1,68 @@
+# Stage 0 — Factory, Registry and Configuration
+
+## Phase 1 audit (2026-12-21)
+
+Baseline: main at 2f9ad2afbc3653f909475cb6ee40f516c52f6311.
+
+This is a static architecture audit, not a runtime certification. The recursive tree was not truncated. Major source files and the previous unified factory contract were inspected.
+
+| Area | Evidence (under src/robotorchan unless specified) | Finding |
+|---|---|---|
+| Model creation | models/__init__.py, models/factory.py | String and Callable resolution already exist; reuse exact public names and builder aliases. |
+| Model capabilities | models/registry.py, models/capabilities.py | Existing typed capability and documentation metadata; do not duplicate. |
+| Acquisition | acquisition/factory.py, registry.py, capabilities.py | Existing constructors, builders and capability records. |
+| Optimizers | optim/factory.py | Existing configured Callables, specialist and temporal entries. |
+| Search strategies | optim/search_factory.py | File and contract tests exist; detailed configuration coverage not yet verified. |
+| Workflow | workflow/problem.py, components.py | ProblemSpec and component selection already exist; preserve their semantics. |
+| Study | study/study.py, generation.py | Existing lifecycle and candidate generation; verify persistence and configuration support separately. |
+| Benchmark configuration | benchmarks/config.py, storage.py | Existing specialized files; assess reusable contracts before introducing general configuration. |
+| Dependencies | pyproject.toml | Keep core independent of server/LLM SDKs. |
+| Historical contract | docs-internal/contracts/unified_factory_design.md | Preserve positional-only identifiers, class/Callable identity, explicit failures, no implicit fit/fallback or dropped arguments. |
+
+No dedicated general-purpose schema/serialization package was identified in the inspected paths. This does not prove absence of individual helpers. Kernel/mean/likelihood/prior/transform coverage, complete public inventory and persistence behavior require additional targeted inspection in implementation phases.
+
+## Development plan
+
+Goal: make supported scientific workflows discoverable, constructible and reproducible via validated data-only configuration while preserving native Python use.
+
+### Proposed contract
+
+- Existing create/get/list APIs remain the primary constructor resolution mechanism.
+- A configuration descriptor has a stable component category, canonical existing identifier and typed parameters; nested component references are explicit and contextual.
+- Separate runtime data (tensors, fitted models, callbacks) from portable configuration. Do not silently convert or serialize arbitrary Python objects.
+- Expose constructor metadata, argument schema, defaults, required runtime references, capabilities, limitations and portability status. Derive from existing registries and signatures where reliable; use explicit schemas for ambiguous or complex arguments.
+- Validate unknown names, extra keys, required inputs, types and nested categories; distinguish static compatibility, conditional requirements and runtime validation.
+- Remote-safe resolution must be allowlisted: no arbitrary imports, eval, executable expressions, pickle or untrusted callable loading.
+- Keep direct Python classes, custom Callables and native BoTorch objects usable without configuration. No wrapper solely to make a class configurable.
+- Use versioned JSON-compatible contracts first. YAML is optional and only safe data loading is permitted. Configuration replay is not equivalent to fitted model checkpoint restoration.
+- Keep FastAPI, MCP, authentication, job orchestration and LLM dependencies outside the core package.
+
+### Implementation phases
+
+| Phase | Scope | Gate |
+|---|---|---|
+| 2 | Canonical identifiers and discovery metadata | Mechanically compare public exports and existing registry entries; classify every scoped entry, preserve aliases, prevent duplicates. |
+| 3 | Configuration contracts and validation | Versioned JSON-compatible descriptors, runtime references, deterministic errors, safe resolution; test malformed and unknown inputs. |
+| 4 | Model and nested components | GP regression/classification plus representative advanced models, kernel composition, mean, likelihood, prior and transforms; native vs config construction parity. |
+| 5 | Acquisition and optimization | Acquisition, sampler/objective/constraint, optimizer and search strategy configuration; mixed, batch, constrained, specialist routes tested. |
+| 6 | Broader scientific workflows | BED, AL, UQ, physics, causal, temporal and calibration entry points classified by actual portability; no forced factory for arbitrary procedures. |
+| 7 | Compatibility and workflow | Reuse ProblemSpec, selector, recommendation and Study; validate explicit selections and representative ask/tell loops. |
+| 8 | Reproducibility | JSON round trips, schema version, data references, seeds, dependency provenance; distinguish configuration, trial history and model state. Verify existing storage before extending. |
+| 9 | External consumer proof | Pure Python consumer using serialized requests and schema discovery; small optional FastAPI/MCP proof only outside core dependencies. |
+| 10 | Final verification and documentation | Coverage matrix, negative and parity tests, representative end-to-end notebooks, implementation guide/API references, CI and final audit. |
+
+Each phase should normally be one coherent PR. Test relevant existing contracts plus new behavior; do not create exhaustive Cartesian-product runtime tests. Mark entries supported, conditional, Python-only, dedicated route, unsupported or unverified with reason. Do not reclassify missing required support as out of scope merely to pass a gate.
+
+### Acceptance
+
+- Existing public signatures, canonical identifiers and direct class/Callable usage remain supported.
+- All scoped entries have explicit discoverability and portability status.
+- Supported configurations round-trip without silent parameter loss and construct the same native component type.
+- Representative regression, classification, mixed/constrained BO, BED and Study workflows execute; advanced routes are documented and tested according to their contracts.
+- Invalid configurations fail explicitly; untrusted input cannot resolve arbitrary Python code.
+- No mandatory server/LLM dependency is added.
+- Documentation clearly distinguishes portable config, live runtime objects and fitted state.
+
+## Phase 1 limitations
+
+No runtime tests were executed during this audit; full per-component constructor coverage, existing storage semantics, and current CI are not certified. This PR changes documentation only. The proposed schema shape and module placement remain design decisions to validate in Phase 2/3, not promises of existing API.

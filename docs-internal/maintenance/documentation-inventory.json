@@ -7801,6 +7801,11 @@
       "path": "docs-internal/architecture/visualization-extension.md",
       "category": "Engineering architecture",
       "reason": "Visualization inventory, rendering contracts, report styling and development roadmap."
+    },
+    {
+      "path": "docs-internal/contracts/stage0_configuration_plan.md",
+      "category": "Engineering architecture",
+      "reason": "Factory and registry audit, portable configuration contracts and Stage 0 development roadmap."
     }
   ],
   "status": "Documentation restructuring complete; local validation passed. Remote CI has not been run.",
