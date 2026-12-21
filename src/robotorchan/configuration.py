@@ -779,6 +779,7 @@ def _study_selection_schema(kind: str) -> dict[str, Any]:
     for name in _STUDY_NAMES[kind]:
         contract = _study_contract(kind, name, "$")
         required = sorted(key for key, spec in contract.items() if spec.required)
+        properties = {key: _parameter_schema(spec) for key, spec in contract.items()}
         choices.append(
             {
                 "type": "object",
@@ -786,7 +787,7 @@ def _study_selection_schema(kind: str) -> dict[str, Any]:
                     "type": {"const": name},
                     "params": {
                         "type": "object",
-                        "properties": {key: _parameter_schema(spec) for key, spec in contract.items()},
+                        "properties": properties,
                         "required": required,
                         "additionalProperties": False,
                     },
