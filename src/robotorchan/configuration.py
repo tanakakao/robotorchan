@@ -1506,7 +1506,9 @@ def _resolve_parameter(
     if spec.kind == "nonlinear_constraints":
         return tuple(
             (
-                _resolve_reference(item["function"], _CALLABLE, references, f"{path}[{i}].function"),
+                _resolve_reference(
+                    item["function"], _CALLABLE, references, f"{path}[{i}].function"
+                ),
                 item["is_intrapoint"],
             )
             for i, item in enumerate(value)

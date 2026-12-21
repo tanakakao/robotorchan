@@ -188,7 +188,9 @@ def test_nonlinear_constraints_reference_contract():
     descriptor = config(
         "constraint",
         "CandidateConstraints",
-        nonlinear_inequality_constraints=[{"function": {"$ref": "boundary"}, "is_intrapoint": True}],
+        nonlinear_inequality_constraints=[
+            {"function": {"$ref": "boundary"}, "is_intrapoint": True}
+        ],
     )
     constraints = build_component(descriptor, references={"boundary": boundary})
     assert constraints.nonlinear_inequality_constraints == ((boundary, True),)
