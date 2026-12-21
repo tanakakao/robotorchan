@@ -85,3 +85,37 @@ by discovery. Unknown names fail rather than triggering arbitrary imports.
 The inventory is scoped to existing factory-supported names. Nested component
 families and other scientific procedure entry points are assessed in Phases
 4–6, not falsely marked portable in this phase.
+
+## Phase 3 — portable configuration foundation
+
+Public module: `robotorchan.configuration`. The version-1 descriptor contains
+exactly `version`, `kind`, `type` and `params`. Runtime references use an
+explicit object with a single `$ref` key, resolved only against a trusted
+caller-supplied mapping. Nested component descriptors use the same versioned
+format and must match the declared category.
+
+```python
+from robotorchan.configuration import build_component
+
+config = {
+    "version": 1,
+    "kind": "model",
+    "type": "SingleTaskGP",
+    "params": {"train_X": {"$ref": "X"}, "train_Y": {"$ref": "Y"}},
+}
+model = build_component(config, references={"X": train_X, "Y": train_Y})
+```
+
+The initial explicit contracts cover SingleTaskGP and LogExpectedImprovement
+as representative model and nested acquisition routes. Discovery continues
+to list other factory names, but does not grant configuration support.
+`list_configurable_components` reports the smaller verified contract scope;
+`configuration_schema` exports JSON Schema for that scope and
+`validate_config` returns a detached validated JSON-compatible descriptor.
+No arbitrary module names, expressions, callables or pickle payloads are
+accepted. No fitting or optimization runs implicitly. Runtime object type
+checks and native constructor validation remain separate from wire validation.
+The schema does not claim to validate tensor shapes, model compatibility,
+or resource limits for deployment. Server-side authorization and limits
+belong in the future service layer. Later phases expand contracts rather than
+accepting arbitrary constructor keywords inferred from annotations.
