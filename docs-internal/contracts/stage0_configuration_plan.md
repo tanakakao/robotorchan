@@ -351,3 +351,37 @@ trial = restored.ask()
 ```
 
 No pickle, arbitrary code loading, server SDK or new dependency is used.
+
+## Phase 9 — external consumer proof
+
+An external Python consumer uses the public catalog and JSON Schema, sends
+JSON-roundtripped descriptors, constructs a model, explicitly fits it,
+supplies a trusted fitted-model reference to an acquisition, and obtains
+JSON-compatible candidate responses from a configured optimizer. A second
+test exercises serialized Study ask/tell messages, history persistence and
+resumption. The installed-wheel smoke test also constructs a model from
+JSON rather than relying solely on an editable checkout.
+
+```python
+from robotorchan.configuration import (
+    configuration_schema,
+    list_configurable_components,
+    list_configuration_kinds,
+)
+
+catalog = {kind: list_configurable_components(kind) for kind in list_configuration_kinds()}
+schema = configuration_schema("model", "SingleTaskGP")
+```
+
+Discovery now distinguishes exact supported configuration IDs, aliases with
+a supported canonical ID (use that canonical ID), and unverified entries.
+Support means an explicit parameter contract exists, not that every native
+argument is portable or every scientific combination is valid.
+
+The proof uses no web framework. FastAPI and MCP may consume these public
+contracts in a separate service package; authentication, authorization,
+reference ownership, input/resource limits, concurrent job execution,
+transport error mapping and durable server storage are not implemented here.
+The host controls trusted references; never accept arbitrary callable or
+object registries from a remote client. Numerical arrays are converted to
+JSON by the consumer, not by replacing native result objects.

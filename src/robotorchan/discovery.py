@@ -187,6 +187,9 @@ def describe_component(kind: ComponentKind, name: str, /) -> dict[str, Any]:
     No model construction, fitting or optimization is performed. Optional
     dependency failures are reported separately from configuration support.
     """
+    from robotorchan.configuration import list_configurable_components
+
+    supported = list_configurable_components(kind)
     try:
         if name not in list_components(kind):
             raise KeyError(f"Unknown {kind} {name!r}")
@@ -208,13 +211,18 @@ def describe_component(kind: ComponentKind, name: str, /) -> dict[str, Any]:
             "signature_status": "unavailable",
             "parameters": [],
             "metadata": None,
-            "configuration_status": "unverified",
+            "configuration_status": "supported" if name in supported else "unverified",
         }
     status, parameters = _parameters(constructor)
     if route == "dispatcher":
         # The selected backend is already bound by the factory; it is not
         # another independent configuration parameter.
         parameters = [row for row in parameters if row["name"] != "optimizer"]
+    configuration_status = "unverified"
+    if name in supported:
+        configuration_status = "supported"
+    elif canonical in supported:
+        configuration_status = "alias_only"
     return {
         "kind": kind,
         "name": name,
@@ -225,5 +233,5 @@ def describe_component(kind: ComponentKind, name: str, /) -> dict[str, Any]:
         "signature_status": status,
         "parameters": parameters,
         "metadata": metadata if isinstance(metadata, dict) else _data(metadata),
-        "configuration_status": "unverified",
+        "configuration_status": configuration_status,
     }
