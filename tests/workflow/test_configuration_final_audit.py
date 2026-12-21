@@ -230,7 +230,7 @@ def test_output_constraints_configuration():
 
 
 def test_state_space_configuration():
-    from robotorchan.models import StateSpaceMaternGP
+    from robotorchan.models.temporal import StateSpaceMaternGP
 
     model = build_component(
         config(
