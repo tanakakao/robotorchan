@@ -142,3 +142,26 @@ Constructor-specific numerical restrictions remain native validation.
 Coverage is intentionally bounded: this is not a claim that every discovered
 model or every constructor argument is portable. Additional model families
 and parameter contracts need explicit validation and parity evidence.
+
+## Phase 5 — acquisition and optimization contracts
+
+Extend the portable subset with analytic and scalar Monte Carlo acquisition
+functions, normal MC samplers, identity and linear MC objectives, all eleven
+scalar dispatcher identifiers, three original-space search strategies, mixed
+variable spaces, and linear candidate constraints. Optimizer descriptors
+return the existing configured callable; construction does not execute search.
+The caller may supply the acquisition at invocation or bind it in the descriptor.
+
+Integer dimension maps use canonical decimal string keys on the wire and
+integer keys at runtime. Candidate linear constraints preserve native
+indices/coefficient tensors and rhs, including inter-point tuples, through
+trusted runtime references. Inequality direction remains greater than or
+equal to rhs; equality constraints retain equality semantics. Bounds, dtype,
+device and constraint feasibility are checked by the existing native routes.
+Output constraints are not candidate constraints.
+
+Nonlinear callbacks, arbitrary objective functions, backend-specific option
+dictionaries, specialist and vector optimizers, and multi-objective acquisitions
+are not yet supported by these portable contracts. Existing native Python
+APIs remain available. The configured callable retains its native call-time
+override behavior and is not an external authorization boundary.

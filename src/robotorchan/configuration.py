@@ -78,6 +78,35 @@ _KERNEL = {
     "lengthscale_prior": _component("prior"),
 }
 
+_ACQ_MODEL = {"model": _component("model", required=True)}
+_ANALYTIC = {**_ACQ_MODEL, "maximize": _BOOL}
+_MC = {
+    **_ACQ_MODEL,
+    "sampler": _component("sampler"),
+    "objective": _component("objective"),
+    "X_pending": _OPTIONAL_TENSOR,
+}
+_OPTIMIZER = {
+    "bounds": _OPTIONAL_TENSOR,
+    "q": _INT,
+    "num_restarts": _INT,
+    "raw_samples": _Parameter("integer", nullable=True),
+    "seed": _Parameter("integer", nullable=True),
+    "sequential": _BOOL,
+    "constraints": _component("constraint"),
+    "variable_space": _component("variable_space"),
+    "integer_dims": _INT_LIST,
+    "categorical_values": _Parameter("categorical_map"),
+    "fixed_features": _Parameter("feature_map"),
+    "batch_initial_conditions": _OPTIONAL_TENSOR,
+    "acq_function": _component("acquisition"),
+}
+_STRATEGY = {
+    "bounds": _TENSOR,
+    "num_samples": _INT,
+    "seed": _Parameter("integer", nullable=True),
+}
+
 _CONTRACTS = {
     ("model", "SingleTaskGP"): {**_EXACT, "covar_module": _component("kernel")},
     ("model", "MixedSingleTaskGP"): {**_EXACT, "cat_dims": _REQUIRED_INT_LIST},
@@ -155,6 +184,88 @@ _CONTRACTS = {
         "model": _component("model", required=True),
         "best_f": _Parameter("number", True),
         "maximize": _BOOL,
+    },
+    ("acquisition", "ExpectedImprovement"): {
+        **_ANALYTIC,
+        "best_f": _Parameter("number", True),
+    },
+    ("acquisition", "ProbabilityOfImprovement"): {
+        **_ANALYTIC,
+        "best_f": _Parameter("number", True),
+    },
+    ("acquisition", "UpperConfidenceBound"): {
+        **_ANALYTIC,
+        "beta": _Parameter("number", True),
+    },
+    ("acquisition", "PosteriorMean"): _ANALYTIC,
+    ("acquisition", "qLogExpectedImprovement"): {
+        **_MC,
+        "best_f": _Parameter("number", True),
+    },
+    ("acquisition", "qLogNoisyExpectedImprovement"): {
+        **_MC,
+        "X_baseline": _TENSOR,
+        "prune_baseline": _BOOL,
+    },
+    ("acquisition", "qUpperConfidenceBound"): {
+        **_MC,
+        "beta": _Parameter("number", True),
+    },
+    ("acquisition", "qExpectedImprovement"): {
+        **_MC,
+        "best_f": _Parameter("number", True),
+    },
+    ("acquisition", "qNoisyExpectedImprovement"): {
+        **_MC,
+        "X_baseline": _TENSOR,
+        "prune_baseline": _BOOL,
+    },
+    ("acquisition", "qSimpleRegret"): _MC,
+    ("sampler", "SobolQMCNormalSampler"): {
+        "sample_shape": _REQUIRED_INT_LIST,
+        "seed": _Parameter("integer", nullable=True),
+    },
+    ("sampler", "IIDNormalSampler"): {
+        "sample_shape": _REQUIRED_INT_LIST,
+        "seed": _Parameter("integer", nullable=True),
+    },
+    ("objective", "IdentityMCObjective"): {},
+    ("objective", "LinearMCObjective"): {"weights": _TENSOR},
+    ("constraint", "CandidateConstraints"): {
+        "inequality_constraints": _Parameter("linear_constraints"),
+        "equality_constraints": _Parameter("linear_constraints"),
+    },
+    ("variable_space", "MixedVariableSpace"): {
+        "bounds": _TENSOR,
+        "integer_dims": _INT_LIST,
+        "categorical_values": _Parameter("categorical_map"),
+    },
+    ("search_strategy", "SobolSearchStrategy"): _STRATEGY,
+    ("search_strategy", "RandomSearchStrategy"): _STRATEGY,
+    ("search_strategy", "OriginalSpaceStrategy"): {
+        "bounds": _TENSOR,
+        "num_restarts": _INT,
+        "raw_samples": _Parameter("integer", nullable=True),
+        "sequential": _BOOL,
+        "constraints": _component("constraint"),
+        "fixed_features": _Parameter("feature_map"),
+        "batch_initial_conditions": _OPTIONAL_TENSOR,
+    },
+    **{
+        ("optimizer", name): _OPTIMIZER
+        for name in (
+            "botorch",
+            "sobol",
+            "random",
+            "de",
+            "ga",
+            "pso",
+            "cmaes",
+            "hybrid",
+            "torch_adam",
+            "torch_adamw",
+            "torch_sgd",
+        )
     },
 }
 _MAX_DEPTH = 32
@@ -238,6 +349,10 @@ def _validate_parameter(param: Any, spec: _Parameter, path: str, depth: int) -> 
             _reference(param, path)
         else:
             _validate(param, path, depth + 1, spec.component_kind)
+    elif spec.kind in ("categorical_map", "feature_map"):
+        _validate_dimension_map(param, spec.kind, path)
+    elif spec.kind == "linear_constraints":
+        _validate_linear_constraints(param, path)
     elif spec.kind == "integer_or_reference":
         if type(param) is not int:
             _reference(param, path)
@@ -254,6 +369,35 @@ def _validate_parameter(param: Any, spec: _Parameter, path: str, depth: int) -> 
         type(param) not in (int, float) or (type(param) is float and not math.isfinite(param))
     ):
         _fail(path, "expected a finite number")
+
+
+def _finite_number(value: Any) -> bool:
+    return type(value) is int or (type(value) is float and math.isfinite(value))
+
+
+def _validate_dimension_map(value: Any, kind: str, path: str) -> None:
+    for key, item in _object(value, path).items():
+        if not key.isascii() or not key.isdecimal() or (len(key) > 1 and key[0] == "0"):
+            _fail(path, "dimension keys must be canonical nonnegative integer strings")
+        if kind == "categorical_map":
+            if type(item) is not list or not item or not all(map(_finite_number, item)):
+                _fail(f"{path}.{key}", "expected a nonempty finite numeric array")
+        elif not _finite_number(item):
+            _fail(f"{path}.{key}", "expected a finite number")
+
+
+def _validate_linear_constraints(value: Any, path: str) -> None:
+    if type(value) is not list:
+        _fail(path, "expected a linear constraint array")
+    for index, item in enumerate(value):
+        location = f"{path}[{index}]"
+        obj = _object(item, location)
+        keys = {"indices", "coefficients", "rhs"}
+        _exact_keys(obj, keys, keys, location)
+        _reference(obj["indices"], f"{location}.indices")
+        _reference(obj["coefficients"], f"{location}.coefficients")
+        if not _finite_number(obj["rhs"]):
+            _fail(location, "rhs must be a finite number")
 
 
 def validate_config(config: Any) -> dict[str, Any]:
@@ -312,6 +456,29 @@ def _parameter_schema(spec: _Parameter) -> dict[str, Any]:
         schema = {"oneOf": choices}
         if spec.kind == "component_array":
             schema = {"type": "array", "minItems": 1, "items": schema}
+    elif spec.kind in ("categorical_map", "feature_map"):
+        values = {"type": "number"}
+        if spec.kind == "categorical_map":
+            values = {"type": "array", "minItems": 1, "items": values}
+        schema = {
+            "type": "object",
+            "propertyNames": {"pattern": "^(0|[1-9][0-9]*)$"},
+            "additionalProperties": values,
+        }
+    elif spec.kind == "linear_constraints":
+        schema = {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "indices": _reference_schema(),
+                    "coefficients": _reference_schema(),
+                    "rhs": {"type": "number"},
+                },
+                "required": ["indices", "coefficients", "rhs"],
+                "additionalProperties": False,
+            },
+        }
     elif spec.kind == "integer_array":
         schema = {"type": "array", "items": {"type": "integer"}}
     elif spec.kind == "integer_or_reference":
@@ -349,16 +516,27 @@ def _resolve_reference(
         if not isinstance(result, Tensor):
             _fail(path, "runtime reference must be a Tensor")
     elif spec.runtime_type is not None:
+        from botorch.acquisition.acquisition import AcquisitionFunction
+        from botorch.acquisition.objective import MCAcquisitionObjective
         from botorch.models.model import Model
         from botorch.models.transforms.input import InputTransform
         from botorch.models.transforms.outcome import OutcomeTransform
+        from botorch.sampling.base import MCSampler
         from gpytorch.kernels import Kernel
         from gpytorch.likelihoods import Likelihood
         from gpytorch.means import Mean
         from gpytorch.priors import Prior
 
+        from robotorchan.optim.constraints.contracts import CandidateConstraints
+        from robotorchan.optim.domains.variable_space import MixedVariableSpace
+
         types = {
             "model": Model,
+            "acquisition": AcquisitionFunction,
+            "sampler": MCSampler,
+            "objective": MCAcquisitionObjective,
+            "constraint": CandidateConstraints,
+            "variable_space": MixedVariableSpace,
             "kernel": Kernel,
             "mean": Mean,
             "likelihood": Likelihood,
@@ -390,10 +568,22 @@ def _build(config: dict[str, Any], references: Mapping[str, Any], path: str) -> 
         from robotorchan.acquisition.factory import get_acquisition_constructor
 
         constructor = get_acquisition_constructor(name)
+    elif kind == "optimizer":
+        from robotorchan.optim.factory import create_optimizer
+
+        return create_optimizer(name, **params)
+    elif kind == "search_strategy":
+        from robotorchan.optim.search_factory import resolve_search_strategy
+
+        constructor = resolve_search_strategy(name)
     else:
         constructor = _native_constructor(kind, name)
     if kind == "kernel" and name in ("AdditiveKernel", "ProductKernel"):
         return constructor(*params["kernels"])
+    if kind == "sampler":
+        from torch import Size
+
+        params["sample_shape"] = Size(params["sample_shape"])
     return constructor(**params)
 
 
@@ -402,6 +592,19 @@ def _resolve_parameter(
 ) -> Any:
     if value is None:
         return None
+    if spec.kind in ("categorical_map", "feature_map"):
+        return {int(key): item for key, item in value.items()}
+    if spec.kind == "linear_constraints":
+        return tuple(
+            (
+                _resolve_reference(item["indices"], _TENSOR, references, f"{path}[{i}].indices"),
+                _resolve_reference(
+                    item["coefficients"], _TENSOR, references, f"{path}[{i}].coefficients"
+                ),
+                item["rhs"],
+            )
+            for i, item in enumerate(value)
+        )
     if spec.kind == "component_array":
         return [
             _resolve_parameter(item, _component(spec.component_kind), references, f"{path}[{i}]")
@@ -419,11 +622,23 @@ def _resolve_parameter(
 def _native_constructor(kind: str, name: str) -> Any:
     # Static namespaces, not module paths from user input. The contract
     # allowlist has already checked both identifiers.
+    from botorch.acquisition import objective
     from botorch.models.transforms import input as input_transforms
     from botorch.models.transforms import outcome as outcome_transforms
+    from botorch.sampling import normal
     from gpytorch import kernels, likelihoods, means, priors
 
+    from robotorchan.optim.constraints.contracts import CandidateConstraints
+    from robotorchan.optim.domains.variable_space import MixedVariableSpace
+
+    if kind == "constraint":
+        return CandidateConstraints
+    if kind == "variable_space":
+        return MixedVariableSpace
+
     namespaces = {
+        "sampler": normal,
+        "objective": objective,
         "kernel": kernels,
         "mean": means,
         "likelihood": likelihoods,
