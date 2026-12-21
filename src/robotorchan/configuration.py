@@ -386,6 +386,88 @@ _CONTRACTS = {
         **_TRANSFORMS,
         "noise_floor": _NUMBER,
     },
+    ("model", "UncertainInputSingleTaskGP"): {
+        **_DATA,
+        "train_X_std": _OPTIONAL_TENSOR,
+        "train_X_covar": _OPTIONAL_TENSOR,
+    },
+    ("model", "MixedUncertainInputSingleTaskGP"): {
+        **_DATA,
+        "cat_dims": _REQUIRED_INT_LIST,
+        "train_X_std": _OPTIONAL_TENSOR,
+        "train_X_covar": _OPTIONAL_TENSOR,
+    },
+    ("model", "UncertainCategoricalSingleTaskGP"): {
+        "train_X_cont": _TENSOR,
+        "train_category_probabilities": _TENSOR,
+        "train_Y": _TENSOR,
+        "train_Yvar": _OPTIONAL_TENSOR,
+    },
+    **{
+        ("model", name): {
+            **_DATA,
+            "latent_dim": _REQUIRED_INT,
+            "hidden_dims": _INT_LIST,
+            "activation": _STRING,
+            "standardize": _BOOL,
+            "eps": _NUMBER,
+            "random_state": _INT,
+            "train_Yvar": _OPTIONAL_TENSOR,
+            "likelihood": _component("likelihood"),
+            "outcome_transform": _component("outcome_transform"),
+            **extra,
+        }
+        for name, extra in (
+            ("JointEncoderGP", {}),
+            ("HybridAutoEncoderGP", {"reconstruction_weight": _NUMBER}),
+            ("MixedJointEncoderGP", {"cat_dims": _REQUIRED_INT_LIST}),
+            (
+                "MixedHybridAutoEncoderGP",
+                {"cat_dims": _REQUIRED_INT_LIST, "reconstruction_weight": _NUMBER},
+            ),
+        )
+    },
+    ("model", "SpectralMixtureGP"): {
+        **_DATA,
+        **_TRANSFORMS,
+        "train_Yvar": _OPTIONAL_TENSOR,
+        "num_mixtures": _INT,
+        "initialization": _STRING,
+        "likelihood": _component("likelihood"),
+    },
+    ("model", "StateSpaceMaternGP"): {
+        **_DATA,
+        "train_Yvar": _OPTIONAL_TENSOR,
+        "nu": _NUMBER,
+        "lengthscale": _Parameter("number", nullable=True),
+        "outputscale": _Parameter("number", nullable=True),
+        "noise_variance": _Parameter("number", nullable=True),
+        "mean": _Parameter("number", nullable=True),
+    },
+    ("model", "DynamicGP"): {
+        **_DATA,
+        "decision_time": _Parameter("number", True),
+        "time_dim": _INT,
+        "available_times": _OPTIONAL_TENSOR,
+        "train_Yvar": _OPTIONAL_TENSOR,
+        "time_lengthscale": _NUMBER,
+        "max_count": _Parameter("integer", nullable=True),
+        "max_age": _Parameter("number", nullable=True),
+        "restart_time": _Parameter("number", nullable=True),
+        "half_life": _Parameter("number", nullable=True),
+        "cat_dims": _INT_LIST,
+        "mean_module": _component("mean"),
+        "outcome_transform": _component("outcome_transform"),
+        "covar_module": _component("kernel"),
+        "cont_kernel_factory": _Parameter("reference", runtime_type="callable", nullable=True),
+    },
+    ("model", "TemporalSKI"): {
+        **_DATA,
+        "grid_size": _REQUIRED_INT,
+        "grid_bounds": _Parameter("number_array", True),
+        "time_dim": _INT,
+        "base_kernel": _component("kernel"),
+    },
     ("model", "SingleTaskVariationalGP"): {
         **_VARIATIONAL,
         "likelihood": _component("likelihood"),
@@ -460,10 +542,12 @@ _CONTRACTS = {
     ("acquisition", "PosteriorMean"): _ANALYTIC,
     ("acquisition", "qLogExpectedImprovement"): {
         **_MC,
+        "constraints": _Parameter("callable_array", nullable=True),
         "best_f": _Parameter("number", True),
     },
     ("acquisition", "qLogNoisyExpectedImprovement"): {
         **_MC,
+        "constraints": _Parameter("callable_array", nullable=True),
         "X_baseline": _TENSOR,
         "prune_baseline": _BOOL,
     },
@@ -473,10 +557,12 @@ _CONTRACTS = {
     },
     ("acquisition", "qExpectedImprovement"): {
         **_MC,
+        "constraints": _Parameter("callable_array", nullable=True),
         "best_f": _Parameter("number", True),
     },
     ("acquisition", "qNoisyExpectedImprovement"): {
         **_MC,
+        "constraints": _Parameter("callable_array", nullable=True),
         "X_baseline": _TENSOR,
         "prune_baseline": _BOOL,
     },
@@ -490,6 +576,7 @@ _CONTRACTS = {
     },
     ("acquisition", "qLogExpectedHypervolumeImprovement"): {
         **_ACQ_MODEL,
+        "constraints": _Parameter("callable_array", nullable=True),
         "ref_point": _Parameter("number_array", True),
         "partitioning": _component("partitioning", required=True),
         "sampler": _component("sampler"),
@@ -501,6 +588,7 @@ _CONTRACTS = {
     },
     ("acquisition", "qLogNoisyExpectedHypervolumeImprovement"): {
         **_ACQ_MODEL,
+        "constraints": _Parameter("callable_array", nullable=True),
         "ref_point": _Parameter("number_array", True),
         "X_baseline": _TENSOR,
         "sampler": _component("sampler"),
@@ -827,6 +915,11 @@ def _validate_parameter(param: Any, spec: _Parameter, path: str, depth: int) -> 
         return
     if spec.kind == "reference":
         _reference(param, path)
+    elif spec.kind == "callable_array":
+        if type(param) is not list:
+            _fail(path, "expected an array of callable references")
+        for index, item in enumerate(param):
+            _reference(item, f"{path}[{index}]")
     elif spec.kind == "tensor":
         _validate_tensor(param, spec, path)
     elif spec.kind == "number_or_tensor":
@@ -1208,6 +1301,8 @@ def _tensor_array_schema(spec: _Parameter) -> dict[str, Any]:
 def _parameter_schema(spec: _Parameter) -> dict[str, Any]:
     if spec.kind == "reference":
         schema = _reference_schema()
+    elif spec.kind == "callable_array":
+        schema = {"type": "array", "items": _reference_schema()}
     elif spec.kind == "tensor":
         schema = {"oneOf": [_reference_schema(), _tensor_array_schema(spec)]}
     elif spec.kind == "number_or_tensor":
@@ -1529,6 +1624,11 @@ def _resolve_parameter(
         if "$ref" not in value:
             return _build(value, references, path)
         return _resolve_reference(value, spec, references, path)
+    if spec.kind == "callable_array":
+        return [
+            _resolve_reference(item, _CALLABLE, references, f"{path}[{i}]")
+            for i, item in enumerate(value)
+        ]
     if spec.kind == "reference":
         return _resolve_reference(value, spec, references, path)
     if spec.kind in ("tensor", "integer_or_tensor", "number_or_tensor"):

@@ -446,3 +446,19 @@ with a trusted callable reference named function and a boolean is_intrapoint.
 Native CandidateConstraints performs equality tolerance expansion and
 backend validation. This is not an expression parser and does not accept
 executable text. Output constraints remain a separate contract.
+
+### Output constraints and temporal/uncertain model expansion
+
+Add uncertain-input and uncertain-categorical models, four joint neural
+encoder variants, spectral mixture GP, state-space Matern GP and the
+canonical DynamicGP and TemporalSKI builder identifiers. Native constructor
+semantics apply, including the decision-time availability filter. Missing
+observations represented by NaN require trusted runtime tensors rather than
+nonfinite JSON arrays.
+
+Six MC improvement acquisitions accept output constraints as an array of
+trusted callable references. Their native sample feasibility convention is
+constraint(samples) <= 0, distinct from candidate-space inequalities >= 0.
+No expression evaluation is introduced. Tests cover a scalar constrained
+acquisition evaluation and representative uncertain-input and state-space
+construction. Other variants require their own numerical evidence.

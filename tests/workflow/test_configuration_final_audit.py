@@ -199,3 +199,61 @@ def test_nonlinear_constraints_reference_contract():
     descriptor["params"]["nonlinear_inequality_constraints"][0]["is_intrapoint"] = 1
     with pytest.raises(ConfigurationError, match="boolean"):
         validate_config(descriptor)
+
+
+def test_output_constraints_configuration():
+    from botorch.acquisition.logei import qLogExpectedImprovement
+
+    model = build_component(
+        config(
+            "model",
+            "SingleTaskGP",
+            train_X=[[0.0], [0.5], [1.0]],
+            train_Y=[[0.0], [1.0], [0.0]],
+        )
+    )
+    model.eval()
+
+    def outcome_constraint(samples):
+        return samples[..., 0] - 0.8
+
+    descriptor = config(
+        "acquisition",
+        "qLogExpectedImprovement",
+        model={"$ref": "model"},
+        best_f=0.0,
+        constraints=[{"$ref": "limit"}],
+    )
+    acq = build_component(descriptor, references={"model": model, "limit": outcome_constraint})
+    assert isinstance(acq, qLogExpectedImprovement)
+    assert torch.isfinite(acq(torch.tensor([[[0.4]]], dtype=torch.double))).all()
+
+
+def test_state_space_configuration():
+    from robotorchan.models import StateSpaceMaternGP
+
+    model = build_component(
+        config(
+            "model",
+            "StateSpaceMaternGP",
+            train_X=[[0.0], [0.5], [1.0]],
+            train_Y=[[0.0], [1.0], [0.0]],
+            nu=1.5,
+        )
+    )
+    assert type(model) is StateSpaceMaternGP
+
+
+def test_uncertain_input_configuration():
+    from robotorchan.models import UncertainInputSingleTaskGP
+
+    model = build_component(
+        config(
+            "model",
+            "UncertainInputSingleTaskGP",
+            train_X=[[0.0], [0.5], [1.0]],
+            train_Y=[[0.0], [1.0], [0.0]],
+            train_X_std=[[0.01], [0.01], [0.01]],
+        )
+    )
+    assert type(model) is UncertainInputSingleTaskGP
