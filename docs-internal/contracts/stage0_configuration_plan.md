@@ -491,3 +491,15 @@ IDs, alias-only IDs, unverified IDs, unresolved optional imports and
 configuration-only IDs. Its denominator counts accepted identifiers, not
 unique algorithms or complete argument coverage. It is a discovery audit,
 not a numerical validation claim.
+
+### Classification, transfer and discrete search
+
+Add twelve tree classifier contracts (binary, multiclass and ordinal), three
+deep GP classifier contracts, RGPE model construction and deferred weight
+and warm-start selection analyses, plus discrete trust-region state and
+two Hamming search strategies. Tree classifiers retain probability-only
+semantics; ordinal tree classifiers do not implement an ordinal likelihood.
+The estimator arguments are an explicit subset rather than unrestricted
+keyword forwarding. Transfer functions preserve source/target model roles.
+Discrete state remains caller-managed. Excluded-point histories and richer
+transfer datasets are not yet portable through these contracts.

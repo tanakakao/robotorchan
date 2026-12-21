@@ -468,6 +468,84 @@ _CONTRACTS = {
         "time_dim": _INT,
         "base_kernel": _component("kernel"),
     },
+    **{
+        ("model", f"{family}{task}Classifier"): {
+            **_DATA,
+            "train_Y": _LABELS,
+            "random_state": _Parameter("integer", nullable=True),
+            **({"num_classes": _REQUIRED_INT} if task != "Binary" else {}),
+            **({"n_estimators": _INT} if family != "HistGradientBoosting" else {}),
+            **({"max_iter": _INT} if family == "HistGradientBoosting" else {}),
+        }
+        for family in (
+            "RandomForest",
+            "ExtraTrees",
+            "GradientBoosting",
+            "HistGradientBoosting",
+        )
+        for task in ("Binary", "Multiclass", "Ordinal")
+    },
+    **{
+        ("model", f"{task}SingleTaskDeepGPClassifier"): {
+            **_DATA,
+            "train_Y": _LABELS,
+            "hidden_dims": _INT_LIST,
+            "num_inducing": _INT,
+            "standardize_inputs": _BOOL,
+            "random_state": _INT,
+            "posterior_samples": _INT,
+            **({"num_classes": _REQUIRED_INT} if task != "Binary" else {}),
+        }
+        for task in ("Binary", "Multiclass", "Ordinal")
+    },
+    ("model", "RGPEModel"): {
+        "source_models": _Parameter("component_array", True, "model", "model"),
+        "target_model": _component("model", required=True),
+        "weights": _TENSOR,
+    },
+    ("analysis", "rgpe_weights"): {
+        "source_models": _Parameter("component_array", True, "model", "model"),
+        "target_x": _TENSOR,
+        "target_y": _TENSOR,
+        "target_loo_predictions": _TENSOR,
+        "n_bootstrap": _INT,
+        "seed": _INT,
+    },
+    ("analysis", "select_warm_start_points"): {
+        "bounds": _TENSOR,
+        "n": _REQUIRED_INT,
+        "source_x": _OPTIONAL_TENSOR,
+        "source_y": _OPTIONAL_TENSOR,
+        "source_model": _component("model"),
+        "maximize": _BOOL,
+        "seed": _Parameter("integer", nullable=True),
+    },
+    ("discrete_state", "DiscreteTrustRegionState"): {
+        "radius": _INT,
+        "min_radius": _INT,
+        "max_radius": _INT,
+        "success_tolerance": _INT,
+        "failure_tolerance": _INT,
+        "successes": _INT,
+        "failures": _INT,
+        "restart_triggered": _BOOL,
+    },
+    ("search_strategy", "HammingLocalSearchStrategy"): {
+        "space": _component("variable_space", required=True),
+        "initial_points": _TENSOR,
+        "constraints": _component("constraint"),
+        "max_steps": _INT,
+        "trust_region_center": _OPTIONAL_TENSOR,
+        "trust_region_radius": _Parameter("integer", nullable=True),
+    },
+    ("search_strategy", "DiscreteTrustRegionStrategy"): {
+        "space": _component("variable_space", required=True),
+        "center": _TENSOR,
+        "state": _component("discrete_state", required=True),
+        "initial_points": _OPTIONAL_TENSOR,
+        "constraints": _component("constraint"),
+        "max_steps": _INT,
+    },
     ("model", "SingleTaskVariationalGP"): {
         **_VARIATIONAL,
         "likelihood": _component("likelihood"),
@@ -1731,6 +1809,7 @@ def _resolve_reference(
         from robotorchan.causal.graph import CausalGraph
         from robotorchan.optim.constraints.contracts import CandidateConstraints
         from robotorchan.optim.domains.variable_space import MixedVariableSpace
+        from robotorchan.optim.trust_region.discrete import DiscreteTrustRegionState
         from robotorchan.optim.trust_region.turbo import TuRBOState
         from robotorchan.physics.coordinates import AffinePhysicsCoordinates
         from robotorchan.semantics.constraints import ContinuousConstraint
@@ -1742,6 +1821,7 @@ def _resolve_reference(
             "coordinates": AffinePhysicsCoordinates,
             "causal_graph": CausalGraph,
             "state": TuRBOState,
+            "discrete_state": DiscreteTrustRegionState,
             "budget": CostBudget,
             "outcome_constraint": ContinuousConstraint,
             "search_space": SearchSpace,
@@ -1951,6 +2031,9 @@ _SCIENTIFIC_MODULES = {
     ("multi_region_state", "TuRBOMultiRegionState"): "robotorchan.optim.trust_region.turbo_multi",
     ("budget", "CostBudget"): "robotorchan.workflow.cost_budget",
     ("outcome_constraint", "ContinuousConstraint"): "robotorchan.semantics.constraints",
+    ("discrete_state", "DiscreteTrustRegionState"): "robotorchan.optim.trust_region.discrete",
+    ("analysis", "rgpe_weights"): "robotorchan.optim.transfer.rgpe",
+    ("analysis", "select_warm_start_points"): "robotorchan.optim.transfer.warm_start",
     ("state", "TuRBOState"): "robotorchan.optim.trust_region.turbo",
     ("analysis", "quadrature_propagate"): "robotorchan.uq.quadrature",
     ("analysis", "polynomial_chaos"): "robotorchan.uq.polynomial_chaos",

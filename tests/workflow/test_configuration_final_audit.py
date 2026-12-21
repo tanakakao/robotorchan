@@ -328,3 +328,42 @@ def test_configuration_coverage():
         assert not report["configuration_only"]
         assert 0 <= report["direct_fraction"] <= 1
         json.dumps(report, allow_nan=False)
+
+
+def test_configured_tree_classifier():
+    pytest.importorskip("sklearn")
+    model = build_component(
+        config(
+            "model",
+            "RandomForestBinaryClassifier",
+            train_X=[[0.0], [0.2], [0.8], [1.0]],
+            train_Y=[0, 0, 1, 1],
+            n_estimators=8,
+            random_state=7,
+        )
+    )
+    model.fit()
+    probabilities = model.predict_proba(torch.tensor([[0.5]], dtype=torch.double))
+    assert probabilities.shape == (1, 2)
+    torch.testing.assert_close(probabilities.sum(dim=-1), torch.ones(1, dtype=torch.double))
+
+
+def test_discrete_trust_region_configuration():
+    from robotorchan.optim.trust_region.discrete import DiscreteTrustRegionStrategy
+
+    strategy = build_component(
+        config(
+            "search_strategy",
+            "DiscreteTrustRegionStrategy",
+            space=config(
+                "variable_space",
+                "MixedVariableSpace",
+                bounds=[[0.0, 0.0], [1.0, 1.0]],
+                integer_dims=[0, 1],
+            ),
+            center=[0.0, 0.0],
+            state=config("discrete_state", "DiscreteTrustRegionState", max_radius=2),
+        )
+    )
+    assert type(strategy) is DiscreteTrustRegionStrategy
+    assert strategy.state.max_radius == 2
