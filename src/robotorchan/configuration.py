@@ -110,6 +110,30 @@ _STRATEGY = {
     "seed": _Parameter("integer", nullable=True),
 }
 
+_CALLABLE = _Parameter("reference", True, "callable")
+_MODEL_OR_CALLABLE = _Parameter("model_or_callable", True, "model_or_callable", "model")
+_STRING = _Parameter("string")
+_REQUIRED_STRING = _Parameter("string", True)
+_NUMBER_OR_TENSOR = _Parameter("number_or_tensor", runtime_type="tensor")
+_REQUIRED_NUMBER_OR_TENSOR = _Parameter("number_or_tensor", True, "tensor")
+_DISTRIBUTION = _component("distribution", required=True)
+_ANALYSIS = {
+    "model": _MODEL_OR_CALLABLE,
+    "output_index": _INT,
+    "batch_size": _INT,
+}
+_SAMPLING = {
+    "n_samples": _INT,
+    "method": _STRING,
+    "seed": _INT,
+}
+_PARAMETER_DESIGN = {
+    "parameter_covariance": _TENSOR,
+    "sensitivity_function": _CALLABLE,
+    "observation_covariance_function": _CALLABLE,
+    "X_pending": _OPTIONAL_TENSOR,
+}
+
 _CONTRACTS = {
     ("model", "SingleTaskGP"): {**_EXACT, "covar_module": _component("kernel")},
     ("model", "MixedSingleTaskGP"): {**_EXACT, "cat_dims": _REQUIRED_INT_LIST},
@@ -255,6 +279,169 @@ _CONTRACTS = {
         "fixed_features": _Parameter("feature_map"),
         "batch_initial_conditions": _OPTIONAL_TENSOR,
     },
+    ("acquisition", "FunctionalVarianceReduction"): {
+        **_ACQ_MODEL,
+        "points": _TENSOR,
+        "coefficients": _TENSOR,
+    },
+    ("acquisition", "qPosteriorVariance"): {**_ACQ_MODEL, "output_index": _INT},
+    ("acquisition", "qPosteriorStd"): {**_ACQ_MODEL, "output_index": _INT},
+    ("acquisition", "qGaussianParameterInformationGain"): _PARAMETER_DESIGN,
+    ("acquisition", "qGaussianOptimalDesign"): {
+        **_PARAMETER_DESIGN,
+        "criterion": _STRING,
+        "target_sensitivities": _OPTIONAL_TENSOR,
+        "target_weights": _OPTIONAL_TENSOR,
+    },
+    ("acquisition", "qBayesianInformationGain"): {
+        "distribution_function": _CALLABLE,
+        "sample_function": _CALLABLE,
+        "outer_samples": _TENSOR,
+        "contrast_samples": _TENSOR,
+        "base_samples": _TENSOR,
+        "estimator": _STRING,
+        "X_pending": _OPTIONAL_TENSOR,
+    },
+    **{
+        ("acquisition", name): _ACQ_MODEL
+        for name in (
+            "PredictiveEntropy",
+            "qPredictiveEntropy",
+            "MarginUncertainty",
+            "qMarginUncertainty",
+        )
+    },
+    **{
+        ("acquisition", name): {**_ACQ_MODEL, "num_samples": _INT}
+        for name in ("BALD", "qBALD", "ProbabilityVariance", "qProbabilityVariance")
+    },
+    ("distribution", "Normal"): {
+        "loc": _REQUIRED_NUMBER_OR_TENSOR,
+        "scale": _REQUIRED_NUMBER_OR_TENSOR,
+    },
+    ("distribution", "Uniform"): {
+        "low": _REQUIRED_NUMBER_OR_TENSOR,
+        "high": _REQUIRED_NUMBER_OR_TENSOR,
+    },
+    ("distribution", "MultivariateNormal"): {
+        "loc": _TENSOR,
+        "covariance_matrix": _TENSOR,
+    },
+    ("distribution", "Independent"): {
+        "base_distribution": _DISTRIBUTION,
+        "reinterpreted_batch_ndims": _REQUIRED_INT,
+    },
+    ("analysis", "propagate_uncertainty"): {
+        **_ANALYSIS,
+        **_SAMPLING,
+        "input_distribution": _Parameter(
+            "distribution_or_tensor", True, "distribution", "distribution"
+        ),
+        "include_model_uncertainty": _BOOL,
+        "observation_noise": _BOOL,
+        "quantile_levels": _Parameter("number_array"),
+        "weights": _OPTIONAL_TENSOR,
+    },
+    ("analysis", "threshold_probability"): {
+        **_ANALYSIS,
+        "input_distribution": _DISTRIBUTION,
+        "threshold": _Parameter("number", True),
+        "n_samples": _INT,
+        "seed": _INT,
+        "upper": _BOOL,
+        "predictive": _BOOL,
+        "observation_noise": _BOOL,
+        "proposal": _component("distribution"),
+        "confidence_level": _NUMBER,
+    },
+    ("analysis", "sobol_indices"): {
+        **_ANALYSIS,
+        **_SAMPLING,
+        "input_distribution": _DISTRIBUTION,
+    },
+    ("analysis", "morris_indices"): {
+        **_ANALYSIS,
+        "bounds": _TENSOR,
+        "n_trajectories": _INT,
+        "num_levels": _INT,
+        "seed": _INT,
+    },
+    ("analysis", "local_sensitivity"): {
+        **_ANALYSIS,
+        "X": _TENSOR,
+        "dims": _INT_LIST,
+        "method": _STRING,
+        "step": _NUMBER,
+    },
+    ("analysis", "gaussian_parameter_information_gain"): {
+        "sensitivity": _TENSOR,
+        "parameter_covariance": _TENSOR,
+        "observation_covariance": _TENSOR,
+    },
+    ("analysis", "gaussian_parameter_posterior_covariance"): {
+        "sensitivity": _TENSOR,
+        "parameter_covariance": _TENSOR,
+        "observation_covariance": _TENSOR,
+    },
+    ("analysis", "fit_calibration_map"): {
+        "log_density": _CALLABLE,
+        "initial": _TENSOR,
+        "max_iter": _INT,
+    },
+    ("analysis", "rolling_temperature_calibration"): {
+        "probabilities": _TENSOR,
+        "targets": _LABELS,
+        "origin_times": _TENSOR,
+        "target_times": _TENSOR,
+        "available_times": _OPTIONAL_TENSOR,
+        "min_count": _INT,
+        "max_count": _INT,
+        "max_iter": _INT,
+    },
+    ("analysis", "autoregressive_features"): {
+        "times": _TENSOR,
+        "values": _TENSOR,
+        "response_lags": _REQUIRED_INT_LIST,
+        "exogenous": _OPTIONAL_TENSOR,
+        "exogenous_lags": _INT_LIST,
+        "available_times": _OPTIONAL_TENSOR,
+        "exogenous_available_times": _OPTIONAL_TENSOR,
+    },
+    ("coordinates", "AffinePhysicsCoordinates"): {
+        "input_offset": _NUMBER_OR_TENSOR,
+        "input_scale": _NUMBER_OR_TENSOR,
+        "output_offset": _NUMBER_OR_TENSOR,
+        "output_scale": _NUMBER_OR_TENSOR,
+    },
+    ("mean", "PhysicsMean"): {
+        "physical_model": _CALLABLE,
+        "coordinates": _component("coordinates"),
+    },
+    ("kernel", "PhysicalFeatureKernel"): {
+        "base_kernel": _component("kernel", required=True),
+        "feature_map": _CALLABLE,
+        "coordinates": _component("coordinates"),
+    },
+    ("kernel", "FiniteGroupInvariantKernel"): {
+        "base_kernel": _component("kernel", required=True),
+        "matrices": _TENSOR,
+        "coordinates": _component("coordinates"),
+    },
+    ("kernel", "PhysicalGibbsKernel"): {
+        "local_lengthscale": _CALLABLE,
+        "coordinates": _component("coordinates"),
+    },
+    ("kernel", "make_temporal_kernel"): {
+        "kind": _REQUIRED_STRING,
+        "time_dim": _INT,
+        "period_length": _NUMBER,
+        "lengthscale": _NUMBER,
+        "local_lengthscale": _NUMBER,
+        "nu": _NUMBER,
+        "num_mixtures": _INT,
+    },
+    ("causal_graph", "CausalGraph"): {"parents": _Parameter("parent_map", True)},
+    ("intervention", "HardIntervention"): {"values": _Parameter("named_numbers", True)},
     **{
         ("optimizer", name): _OPTIMIZER
         for name in (
@@ -343,6 +530,24 @@ def _validate_parameter(param: Any, spec: _Parameter, path: str, depth: int) -> 
         _reference(param, path)
     elif spec.kind == "tensor":
         _validate_tensor(param, spec, path)
+    elif spec.kind == "number_or_tensor":
+        if not _finite_number(param):
+            _validate_tensor(param, spec, path)
+    elif spec.kind in ("model_or_callable", "distribution_or_tensor"):
+        if spec.kind == "distribution_or_tensor" and type(param) is list:
+            _validate_tensor(param, spec, path)
+        elif type(param) is dict and "$ref" in param:
+            _reference(param, path)
+        else:
+            _validate(param, path, depth + 1, spec.component_kind)
+    elif spec.kind == "string":
+        if type(param) is not str or not param.strip():
+            _fail(path, "expected a nonempty string")
+    elif spec.kind == "number_array":
+        if type(param) is not list or not all(map(_finite_number, param)):
+            _fail(path, "expected a finite numeric array")
+    elif spec.kind in ("parent_map", "named_numbers"):
+        _validate_named_map(param, spec.kind, path)
     elif spec.kind in ("component", "component_array"):
         if spec.kind == "component_array":
             if type(param) is not list or not param:
@@ -410,6 +615,17 @@ def _validate_tensor(value: Any, spec: _Parameter, path: str) -> None:
         _tensor_shape(value, spec.integer_tensor, path)
     else:
         _fail(path, "expected a numeric array or runtime reference object")
+
+
+def _validate_named_map(value: Any, kind: str, path: str) -> None:
+    for key, item in _object(value, path).items():
+        if not key.strip():
+            _fail(path, "names must be nonempty")
+        if kind == "parent_map":
+            if type(item) is not list or any(type(v) is not str or not v.strip() for v in item):
+                _fail(f"{path}.{key}", "expected an array of parent names")
+        elif not _finite_number(item):
+            _fail(f"{path}.{key}", "expected a finite number")
 
 
 def _validate_dimension_map(value: Any, kind: str, path: str) -> None:
@@ -522,8 +738,19 @@ def _parameter_schema(spec: _Parameter) -> dict[str, Any]:
         schema = _reference_schema()
     elif spec.kind == "tensor":
         schema = {"oneOf": [_reference_schema(), _tensor_array_schema(spec)]}
-    elif spec.kind in ("component", "component_array"):
+    elif spec.kind == "number_or_tensor":
+        schema = {"oneOf": [{"type": "number"}, _reference_schema(), _tensor_array_schema(spec)]}
+    elif spec.kind in ("parent_map", "named_numbers"):
+        values = {"type": "number"}
+        if spec.kind == "parent_map":
+            values = {"type": "array", "items": {"type": "string", "minLength": 1}}
+        schema = {"type": "object", "additionalProperties": values}
+    elif spec.kind == "number_array":
+        schema = {"type": "array", "items": {"type": "number"}}
+    elif spec.kind in ("component", "component_array", "model_or_callable", "distribution_or_tensor"):
         choices = [_reference_schema()]
+        if spec.kind == "distribution_or_tensor":
+            choices.append(_tensor_array_schema(spec))
         choices.extend(
             {"$ref": f"#/$defs/{_definition_key(spec.component_kind, name)}"}
             for name in list_configurable_components(spec.component_kind)
@@ -629,6 +856,19 @@ def _resolve_reference(
 
         if not isinstance(result, Tensor):
             _fail(path, "runtime reference must be a Tensor")
+    elif spec.runtime_type == "callable":
+        if not callable(result):
+            _fail(path, "runtime reference must be callable")
+    elif spec.runtime_type == "model_or_callable":
+        from botorch.models.model import Model
+
+        if not isinstance(result, Model) and not callable(result):
+            _fail(path, "runtime reference must be a Model or callable")
+    elif spec.runtime_type == "distribution":
+        from torch.distributions import Distribution
+
+        if not isinstance(result, Distribution):
+            _fail(path, "runtime reference must be a Distribution")
     elif spec.runtime_type is not None:
         from botorch.acquisition.acquisition import AcquisitionFunction
         from botorch.acquisition.objective import MCAcquisitionObjective
@@ -643,9 +883,11 @@ def _resolve_reference(
 
         from robotorchan.optim.constraints.contracts import CandidateConstraints
         from robotorchan.optim.domains.variable_space import MixedVariableSpace
+        from robotorchan.physics.coordinates import AffinePhysicsCoordinates
 
         types = {
             "model": Model,
+            "coordinates": AffinePhysicsCoordinates,
             "acquisition": AcquisitionFunction,
             "sampler": MCSampler,
             "objective": MCAcquisitionObjective,
@@ -679,9 +921,11 @@ def _build(config: dict[str, Any], references: Mapping[str, Any], path: str) -> 
 
         constructor = get_model_constructor(name)
     elif kind == "acquisition":
-        from robotorchan.acquisition.factory import get_acquisition_constructor
+        constructor = _scientific_constructor(kind, name)
+        if constructor is None:
+            from robotorchan.acquisition.factory import get_acquisition_constructor
 
-        constructor = get_acquisition_constructor(name)
+            constructor = get_acquisition_constructor(name)
     elif kind == "optimizer":
         from robotorchan.optim.factory import create_optimizer
 
@@ -691,7 +935,23 @@ def _build(config: dict[str, Any], references: Mapping[str, Any], path: str) -> 
 
         constructor = resolve_search_strategy(name)
     else:
-        constructor = _native_constructor(kind, name)
+        constructor = _scientific_constructor(kind, name)
+        if constructor is None:
+            constructor = _native_constructor(kind, name)
+    if kind == "analysis":
+        from functools import partial
+
+        return partial(constructor, **params)
+    if kind == "distribution":
+        # Distribution scalar parameters use the same deterministic dtype as arrays.
+        from torch import double, tensor
+
+        params = {
+            key: tensor(value, dtype=double, device="cpu")
+            if type(value) in (int, float) and key != "reinterpreted_batch_ndims"
+            else value
+            for key, value in params.items()
+        }
     if kind == "kernel" and name in ("AdditiveKernel", "ProductKernel"):
         return constructor(*params["kernels"])
     if kind == "sampler":
@@ -718,13 +978,15 @@ def _resolve_parameter(
             _resolve_parameter(item, _component(spec.component_kind), references, f"{path}[{i}]")
             for i, item in enumerate(value)
         ]
-    if spec.kind == "component":
+    if spec.kind == "distribution_or_tensor" and type(value) is list:
+        return _literal_tensor(value)
+    if spec.kind in ("component", "model_or_callable", "distribution_or_tensor"):
         if "$ref" not in value:
             return _build(value, references, path)
         return _resolve_reference(value, spec, references, path)
     if spec.kind == "reference":
         return _resolve_reference(value, spec, references, path)
-    if spec.kind in ("tensor", "integer_or_tensor"):
+    if spec.kind in ("tensor", "integer_or_tensor", "number_or_tensor"):
         if type(value) is dict:
             return _resolve_reference(value, spec, references, path)
         if type(value) is list:
@@ -753,6 +1015,53 @@ def _resolve_linear_constraint(
         indices = _literal_tensor(item["indices"], integer=True)
         coefficients = _literal_tensor(item["coefficients"])
     return indices, coefficients, item["rhs"]
+
+
+# Fixed source modules for scientific entry points absent from the generic
+# factories. User-supplied module paths are never used.
+_SCIENTIFIC_MODULES = {
+    ("acquisition", "qBayesianInformationGain"): (
+        "robotorchan.acquisition.active_learning.bayesian_information"
+    ),
+    **{
+        ("acquisition", name): "robotorchan.uq.active_learning"
+        for name in ("FunctionalVarianceReduction",)
+    },
+    **{
+        ("analysis", name): "robotorchan.acquisition.active_learning.parameter_design"
+        for name in ("gaussian_parameter_information_gain", "gaussian_parameter_posterior_covariance")
+    },
+    ("analysis", "propagate_uncertainty"): "robotorchan.uq.propagation",
+    ("analysis", "threshold_probability"): "robotorchan.uq.reliability",
+    ("analysis", "sobol_indices"): "robotorchan.sensitivity.sobol",
+    ("analysis", "morris_indices"): "robotorchan.sensitivity.morris",
+    ("analysis", "local_sensitivity"): "robotorchan.sensitivity.local",
+    ("analysis", "fit_calibration_map"): "robotorchan.physics.calibration",
+    ("analysis", "rolling_temperature_calibration"): (
+        "robotorchan.temporal.classification.calibration"
+    ),
+    ("analysis", "autoregressive_features"): "robotorchan.temporal.autoregression",
+    ("coordinates", "AffinePhysicsCoordinates"): "robotorchan.physics.coordinates",
+    ("mean", "PhysicsMean"): "robotorchan.physics.means",
+    **{
+        ("kernel", name): "robotorchan.physics.kernels"
+        for name in ("PhysicalFeatureKernel", "FiniteGroupInvariantKernel", "PhysicalGibbsKernel")
+    },
+    ("kernel", "make_temporal_kernel"): "robotorchan.temporal.kernels",
+    ("causal_graph", "CausalGraph"): "robotorchan.causal.graph",
+    ("intervention", "HardIntervention"): "robotorchan.causal.intervention",
+    **{
+        ("distribution", name): "torch.distributions"
+        for name in ("Normal", "Uniform", "MultivariateNormal", "Independent")
+    },
+}
+
+
+def _scientific_constructor(kind: str, name: str) -> Any:
+    from importlib import import_module
+
+    module = _SCIENTIFIC_MODULES.get((kind, name))
+    return None if module is None else getattr(import_module(module), name)
 
 
 def _native_constructor(kind: str, name: str) -> Any:
