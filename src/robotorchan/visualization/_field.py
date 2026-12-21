@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, replace
+from collections.abc import Mapping
+from dataclasses import asdict, dataclass
 from itertools import pairwise
 from math import isfinite, log10
+from typing import Any
 
-from robotorchan.visualization._render import PlotStyle
+from robotorchan.visualization._render import PlotStyle, _resolve_style
 
 
 @dataclass(frozen=True, slots=True)
@@ -46,7 +48,7 @@ def render_field(
     *,
     backend="matplotlib",
     kind="heatmap",
-    style=None,
+    style: PlotStyle | Mapping[str, Any] | None = None,
     ax=None,
     fig=None,
     field_kwargs=None,
@@ -54,8 +56,11 @@ def render_field(
     colorbar=True,
     **style_overrides,
 ):
-    """Draw a heatmap, filled contour or 3D surface from prepared data."""
-    settings = replace(style or PlotStyle(), **style_overrides)
+    """Draw a heatmap, filled contour or 3D surface from prepared data.
+
+    Pass a PlotStyle or mapping as style; per-call style fields override it.
+    """
+    settings = _resolve_style(style, **style_overrides)
     if kind not in ("heatmap", "contour", "surface"):
         raise ValueError("Unknown field kind.")
     if kind != "heatmap" and min(len(data.x), len(data.y)) < 2:
