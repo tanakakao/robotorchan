@@ -369,9 +369,7 @@ from robotorchan.configuration import (
     list_configuration_kinds,
 )
 
-catalog = {
-    kind: list_configurable_components(kind) for kind in list_configuration_kinds()
-}
+catalog = {kind: list_configurable_components(kind) for kind in list_configuration_kinds()}
 schema = configuration_schema("model", "SingleTaskGP")
 ```
 

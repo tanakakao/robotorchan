@@ -32,9 +32,7 @@ def _descriptor(kind, name, /, **params):
 
 def test_external_schema_catalog():
     catalog = _wire(
-        {
-            kind: list_configurable_components(kind) for kind in list_configuration_kinds()
-        }
+        {kind: list_configurable_components(kind) for kind in list_configuration_kinds()}
     )
     assert "Study" in catalog["study"]
     assert "SingleTaskGP" in catalog["model"]
@@ -71,9 +69,7 @@ def test_external_model_and_optimizer_messages():
     acq = build_component(acq_request, references=references)
     optimizer = build_component(
         _wire(
-            _descriptor(
-                "optimizer", "sobol", bounds=[[0.0], [1.0]], q=2, seed=17, raw_samples=16
-            )
+            _descriptor("optimizer", "sobol", bounds=[[0.0], [1.0]], q=2, seed=17, raw_samples=16)
         )
     )
     candidates, scores = optimizer(acq_function=acq)
@@ -115,9 +111,7 @@ def test_external_request_rejects_unknown_component_and_reference():
     with pytest.raises(ConfigurationError):
         build_component(_wire(_descriptor("model", "os.system")))
     request = _wire(
-        _descriptor(
-            "acquisition", "LogExpectedImprovement", model={"$ref": "missing"}, best_f=0.0
-        )
+        _descriptor("acquisition", "LogExpectedImprovement", model={"$ref": "missing"}, best_f=0.0)
     )
     with pytest.raises(ConfigurationError, match="missing runtime reference"):
         build_component(request)
