@@ -323,8 +323,7 @@ def test_configuration_coverage():
     for kind in ("model", "acquisition", "optimizer", "search_strategy", "model_proposal"):
         report = configuration_coverage(kind)
         assert report["total_identifiers"] == sum(
-            len(report[key])
-            for key in ("direct", "alias_only", "unverified", "import_unavailable")
+            len(report[key]) for key in ("direct", "alias_only", "unverified", "import_unavailable")
         )
         assert not report["configuration_only"]
         assert 0 <= report["direct_fraction"] <= 1
