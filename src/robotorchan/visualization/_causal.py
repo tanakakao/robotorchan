@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import replace
+from collections.abc import Mapping
+from typing import Any
 
 import torch
 from torch import Tensor
@@ -10,7 +11,7 @@ from torch import Tensor
 from robotorchan.visualization._data import PlotData, PlotSeries
 from robotorchan.visualization._gp import _vector
 from robotorchan.visualization._history import _axis
-from robotorchan.visualization._render import PlotStyle, render_plot
+from robotorchan.visualization._render import PlotStyle, _resolve_style, render_plot
 
 
 def prepare_causal_graph_data(graph):
@@ -38,7 +39,7 @@ def plot_causal_graph(
     backend="matplotlib",
     ax=None,
     fig=None,
-    style=None,
+    style: PlotStyle | Mapping[str, Any] | None = None,
     node_kwargs=None,
     edge_kwargs=None,
     backend_kwargs=None,
@@ -48,6 +49,7 @@ def plot_causal_graph(
 
     Returns Matplotlib Axes or Plotly Figure. No NetworkX dependency is
     needed. Graph layout is intentionally simple and deterministic.
+    Pass a PlotStyle or mapping as style; per-call style fields override it.
     """
     if data is None:
         if graph is None:
@@ -55,7 +57,7 @@ def plot_causal_graph(
         data = prepare_causal_graph_data(graph)
     elif graph is not None:
         raise ValueError("Prepared data cannot be combined with a graph.")
-    settings = replace(style or PlotStyle(), **style_overrides)
+    settings = _resolve_style(style, **style_overrides)
     positions = data["positions"]
     edges = data["edges"]
     names = tuple(positions)

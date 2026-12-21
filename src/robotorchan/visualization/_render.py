@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
+from typing import Any
 
 from robotorchan.visualization._data import PlotData
 
@@ -29,11 +30,22 @@ class PlotStyle:
     yscale: str | None = None
 
 
+def _resolve_style(style: PlotStyle | Mapping[str, Any] | None, **style_overrides) -> PlotStyle:
+    """Normalize reusable style without modifying the caller's settings."""
+    if style is None:
+        style = PlotStyle()
+    elif isinstance(style, Mapping):
+        style = PlotStyle(**style)
+    elif not isinstance(style, PlotStyle):
+        raise TypeError("style must be a PlotStyle, mapping, or None.")
+    return replace(style, **style_overrides)
+
+
 def render_plot(
     data: PlotData,
     *,
     backend: str = "matplotlib",
-    style: PlotStyle | None = None,
+    style: PlotStyle | Mapping[str, Any] | None = None,
     ax=None,
     fig=None,
     series_kwargs: Mapping[str, Mapping] | None = None,
@@ -43,11 +55,12 @@ def render_plot(
 ):
     """Render prepared data; return native Axes or Figure without showing it.
 
+    Pass a PlotStyle or a mapping of its fields as style.
     Per-call style fields override reusable style. Series and interval mappings
     are keyed by series name and contain native artist or trace options.
     backend_kwargs contains Matplotlib rcParams or Plotly layout options.
     """
-    settings = replace(style or PlotStyle(), **style_overrides)
+    settings = _resolve_style(style, **style_overrides)
     if not 0 <= settings.interval_alpha <= 1:
         raise ValueError("interval_alpha must lie between zero and one.")
     if any(scale not in (None, "linear", "log") for scale in (settings.xscale, settings.yscale)):

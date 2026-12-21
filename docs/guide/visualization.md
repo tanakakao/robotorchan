@@ -30,6 +30,22 @@ ax.figure.savefig("posterior.png", dpi=300, bbox_inches="tight")
 戻り値は Matplotlib Axes、`backend="plotly"` の場合は Plotly Figure です。
 表示、保存、close は呼出側の責務です。既存 Axes / Figure を渡して合成できます。
 
+## 描画スタイルの指定
+
+共通スタイルは直接指定、辞書、または `PlotStyle` の3方式で指定できます。
+
+```python
+from robotorchan.visualization import PlotStyle, plot_posterior
+
+plot_posterior(model, test_X, figsize=(8, 4), grid=True)
+plot_posterior(model, test_X, style={"figsize": (8, 4), "grid": True})
+plot_posterior(model, test_X, style=PlotStyle(figsize=(8, 4), grid=True))
+```
+
+辞書は専用クラスを import せず利用でき、PlotStyle は入力補完や型情報を利用したい場合に便利です。
+辞書と PlotStyle はすべての共通描画経路で利用でき、直接指定した項目が優先されます。
+元の辞書や PlotStyle は変更されません。未知の共通設定名はエラーになります。
+
 ## レポート向け再描画
 
 ```python
@@ -55,7 +71,7 @@ fig = render_plot(
 共通設定は figsize、font_size、font_family、grid、legend、line_width、marker_size、
 interval_alpha、title、xlabel、ylabel、xlim、ylim、xscale、yscale です。
 個別の描画関数では適用対象が異なります（例：DAGに数値軸設定はありません）。
-呼出時の共通設定は PlotStyle を上書きします。系列別の native kwargs は対象系列の
+呼出時の共通設定は style（辞書または PlotStyle）の設定より優先されます。系列別の native kwargs は対象系列の
 共通設定より優先します。Matplotlib の backend_kwargs は局所 rcParams、Plotly は layout です。
 二次元の field は render_field と field_kwargs、DAG は node_kwargs / edge_kwargs を利用します。
 準備済みデータはモデルを再評価せず再描画できます。PlotData / FieldPlotData の to_dict()
