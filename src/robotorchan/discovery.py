@@ -83,7 +83,7 @@ def _literal(value: Any) -> Any:
 def list_components(kind: ComponentKind) -> tuple[str, ...]:
     """List existing accepted names, including legacy builder and classification IDs."""
     if kind == "model":
-        from robotorchan.models import list_model_builders, list_models
+        from robotorchan.models.factory import list_model_builders, list_models
 
         return tuple(sorted(set(list_models(include_builders=True)) | set(list_model_builders())))
     if kind == "acquisition":
@@ -108,9 +108,12 @@ def list_components(kind: ComponentKind) -> tuple[str, ...]:
 
 
 def _model(name: str) -> tuple[str, tuple[str, ...], Any, Any, str]:
-    from robotorchan.models import get_model_constructor, list_model_builders
     from robotorchan.models.classification.registry import CLASSIFICATION_MODEL_REGISTRY
-    from robotorchan.models.factory import get_model_builder_registry_entry
+    from robotorchan.models.factory import (
+        get_model_builder_registry_entry,
+        get_model_constructor,
+        list_model_builders,
+    )
     from robotorchan.models.registry import MODEL_REGISTRY
 
     if name in list_model_builders() or name in list_model_builders(canonical=True):
@@ -123,7 +126,9 @@ def _model(name: str) -> tuple[str, tuple[str, ...], Any, Any, str]:
         for entry in CLASSIFICATION_MODEL_REGISTRY.values()
         if entry.model_class is constructor
     ]
-    aliases = tuple(sorted(entry.model_id for entry in classification if entry.model_id != canonical))
+    aliases = tuple(
+        sorted(entry.model_id for entry in classification if entry.model_id != canonical)
+    )
     if classification:
         # Preserve the selected registry ID's metadata rather than guessing
         # that distinct IDs with the same constructor have identical semantics.
@@ -182,9 +187,9 @@ def describe_component(kind: ComponentKind, name: str, /) -> dict[str, Any]:
     No model construction, fitting or optimization is performed. Optional
     dependency failures are reported separately from configuration support.
     """
-    if name not in list_components(kind):
-        raise KeyError(f"Unknown {kind} {name!r}")
     try:
+        if name not in list_components(kind):
+            raise KeyError(f"Unknown {kind} {name!r}")
         if kind == "model":
             canonical, aliases, constructor, metadata, route = _model(name)
         elif kind == "acquisition":

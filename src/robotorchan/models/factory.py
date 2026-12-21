@@ -5,6 +5,7 @@ from __future__ import annotations
 import inspect
 from collections.abc import Callable
 from dataclasses import dataclass
+from functools import cache
 from importlib import import_module
 from types import ModuleType
 from typing import Any
@@ -309,3 +310,32 @@ def get_model_builder(name: str, /) -> Callable[..., Any]:
     except KeyError as error:
         raise KeyError(f"Unknown model builder {name!r}. Use list_model_builders().") from error
     return getattr(import_module(entry.module), entry.name)
+
+
+@cache
+def _factory_constructors() -> dict[str, type]:
+    # Discovery belongs at the public facade, not in implementation modules.
+    return public_constructors(
+        import_module("robotorchan.models"),
+        import_module("robotorchan.models.classification"),
+    )
+
+
+def list_models(*, include_builders: bool = False) -> tuple[str, ...]:
+    """List concrete model names; optionally include registered builder names."""
+    names = list_model_names(_factory_constructors())
+    if include_builders:
+        return tuple(sorted(set(names) | set(list_model_builders(canonical=True))))
+    return names
+
+
+def get_model_class(name: str, /) -> type:
+    """Resolve a public model constructor by exact name or registry ID."""
+    return resolve_model_class(name, _factory_constructors())
+
+
+def get_model_constructor(name: str, /) -> Callable[..., Any]:
+    """Resolve the original class or builder, retaining its actual signature."""
+    if name in list_model_builders() or name in list_model_builders(canonical=True):
+        return get_model_builder(name)
+    return get_model_class(name)

@@ -4,6 +4,7 @@ import json
 
 import pytest
 
+from robotorchan import discovery
 from robotorchan.discovery import describe_component, list_components
 from robotorchan.models import list_models
 from robotorchan.optim.factory import list_model_proposals, list_optimizers
@@ -64,3 +65,23 @@ def test_unknown_identifiers():
         list_components("unknown")
     with pytest.raises(KeyError, match="Unknown model"):
         describe_component("model", "os.system")
+
+
+def test_inventory_import_failure_is_reported(monkeypatch):
+    def unavailable(kind):
+        raise ModuleNotFoundError("missing optional dependency", name="sklearn")
+
+    monkeypatch.setattr(discovery, "list_components", unavailable)
+    info = describe_component("model", "SingleTaskGP")
+    assert info["resolution_status"] == "import_unavailable"
+    assert info["missing_dependency"] == "sklearn"
+    assert info["canonical_name"] is None
+    assert info["parameters"] == []
+    json.dumps(info, allow_nan=False)
+
+
+def test_model_factory_facade_identity():
+    from robotorchan.models import get_model_constructor
+    from robotorchan.models.factory import get_model_constructor as owner_constructor
+
+    assert get_model_constructor is owner_constructor
