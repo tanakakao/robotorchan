@@ -1326,9 +1326,7 @@ def _resolve_named_space(value: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
-def check_workflow_config(
-    problem: Any, *, model: str, acquisition: str, optimizer: str
-) -> Any:
+def check_workflow_config(problem: Any, *, model: str, acquisition: str, optimizer: str) -> Any:
     """Run native static compatibility rules on a ProblemSpec or its descriptor."""
     from robotorchan.workflow.problem import ProblemSpec
     from robotorchan.workflow.recommendation import check_compatibility
