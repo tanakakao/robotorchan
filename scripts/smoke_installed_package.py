@@ -19,6 +19,11 @@ from botorch.sampling.normal import SobolQMCNormalSampler
 from torch.distributions import Uniform
 
 import robotorchan
+from robotorchan.configuration import (
+    build_component,
+    configuration_schema,
+    list_configuration_kinds,
+)
 from robotorchan.models import SingleTaskGP
 from robotorchan.optim import optimize_acqf
 from robotorchan.sensitivity import sobol_indices
@@ -115,6 +120,19 @@ def main() -> None:
     assert torch.isfinite(sensitivity.first_order).all()
     torch.testing.assert_close(sensitivity.total_order, train_X.new_ones(1), rtol=0.15, atol=0.0)
 
+    # Exercise the installed wheel as an external JSON configuration consumer.
+    descriptor = {
+        "version": 1,
+        "kind": "model",
+        "type": "SingleTaskGP",
+        "params": {"train_X": train_X.tolist(), "train_Y": train_Y.tolist()},
+    }
+    assert "model" in list_configuration_kinds()
+    json.dumps(configuration_schema("model", "SingleTaskGP"), allow_nan=False)
+    configured = build_component(json.loads(json.dumps(descriptor)))
+    assert type(configured) is type(model)
+    torch.testing.assert_close(configured.raw_train_X, train_X)
+
     if args.tree or args.runtime_extras:
         from robotorchan.models import RandomForestSurrogate
 
@@ -175,6 +193,7 @@ def main() -> None:
             "botorch": version("botorch"),
             "gpytorch": version("gpytorch"),
             "extras": sorted(extras),
+            "configuration_smoke": True,
             "tree_smoke": args.tree or args.runtime_extras,
             "runtime_extras_smoke": args.runtime_extras,
             "optional_versions": optional_versions,

@@ -5,6 +5,7 @@ import json
 import pytest
 
 from robotorchan import discovery
+from robotorchan.configuration import list_configurable_components
 from robotorchan.discovery import describe_component, list_components
 from robotorchan.models import list_models
 from robotorchan.optim.factory import list_model_proposals, list_optimizers
@@ -21,7 +22,10 @@ def test_discovery_inventory(kind):
     for name in names:
         info = describe_component(kind, name)
         assert info["name"] == name
-        assert info["configuration_status"] == "unverified"
+        if name in list_configurable_components(kind):
+            assert info["configuration_status"] == "supported"
+        else:
+            assert info["configuration_status"] in ("alias_only", "unverified")
         json.dumps(info, allow_nan=False)
         if info["resolution_status"] == "resolved":
             assert info["canonical_name"]

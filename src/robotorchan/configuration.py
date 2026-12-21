@@ -19,6 +19,7 @@ __all__ = [
     "check_workflow_config",
     "configuration_schema",
     "list_configurable_components",
+    "list_configuration_kinds",
     "validate_config",
 ]
 
@@ -522,6 +523,11 @@ def _contract(kind: Any, name: Any, path: str) -> dict[str, _Parameter]:
     if contract is None:
         _fail(path, f"unsupported configuration component {kind!r}/{name!r}")
     return contract
+
+
+def list_configuration_kinds() -> tuple[str, ...]:
+    """List categories with explicit portable configuration contracts."""
+    return tuple(sorted({kind for kind, _ in _CONTRACTS}))
 
 
 def list_configurable_components(kind: str) -> tuple[str, ...]:
