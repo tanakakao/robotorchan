@@ -61,9 +61,7 @@ def _object(value: Any, path: str) -> dict[str, Any]:
     return value
 
 
-def _exact_keys(
-    value: dict[str, Any], required: set[str], allowed: set[str], path: str
-) -> None:
+def _exact_keys(value: dict[str, Any], required: set[str], allowed: set[str], path: str) -> None:
     unknown = value.keys() - allowed
     if unknown:
         _fail(path, f"unknown fields: {sorted(unknown)}")
@@ -124,8 +122,7 @@ def _validate(value: Any, path: str, depth: int, expected_kind: str | None = Non
             if type(param) is not bool:
                 _fail(location, "expected a boolean")
         elif spec.kind == "number" and (
-            type(param) not in (int, float)
-            or (type(param) is float and not math.isfinite(param))
+            type(param) not in (int, float) or (type(param) is float and not math.isfinite(param))
         ):
             _fail(location, "expected a finite number")
 
@@ -243,9 +240,7 @@ def _build(config: dict[str, Any], references: Mapping[str, Any], path: str) -> 
     return constructor(**params)
 
 
-def build_component(
-    config: Any, *, references: Mapping[str, Any] | None = None
-) -> Any:
+def build_component(config: Any, *, references: Mapping[str, Any] | None = None) -> Any:
     """Build the original native component using trusted runtime objects.
 
     Does not implicitly fit models or run optimization. Native constructor
