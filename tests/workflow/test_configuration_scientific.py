@@ -80,7 +80,9 @@ def test_gaussian_design_is_deferred():
 
 def test_causal_and_temporal_configuration():
     graph = build_component(
-        _config("causal_graph", "CausalGraph", parents={"temperature": [], "yield": ["temperature"]})
+        _config(
+            "causal_graph", "CausalGraph", parents={"temperature": [], "yield": ["temperature"]}
+        )
     )
     assert graph.parents["yield"] == ("temperature",)
     intervention = build_component(

@@ -335,7 +335,7 @@ _CONTRACTS = {
         **_ANALYSIS,
         **_SAMPLING,
         "input_distribution": _Parameter(
-            "distribution_or_tensor", True, "distribution", "distribution"
+            "distribution_or_tensor", True, "distribution_or_tensor", "distribution"
         ),
         "include_model_uncertainty": _BOOL,
         "observation_noise": _BOOL,
@@ -747,7 +747,12 @@ def _parameter_schema(spec: _Parameter) -> dict[str, Any]:
         schema = {"type": "object", "additionalProperties": values}
     elif spec.kind == "number_array":
         schema = {"type": "array", "items": {"type": "number"}}
-    elif spec.kind in ("component", "component_array", "model_or_callable", "distribution_or_tensor"):
+    elif spec.kind in (
+        "component",
+        "component_array",
+        "model_or_callable",
+        "distribution_or_tensor",
+    ):
         choices = [_reference_schema()]
         if spec.kind == "distribution_or_tensor":
             choices.append(_tensor_array_schema(spec))
@@ -864,11 +869,15 @@ def _resolve_reference(
 
         if not isinstance(result, Model) and not callable(result):
             _fail(path, "runtime reference must be a Model or callable")
-    elif spec.runtime_type == "distribution":
+    elif spec.runtime_type in ("distribution", "distribution_or_tensor"):
+        from torch import Tensor
         from torch.distributions import Distribution
 
-        if not isinstance(result, Distribution):
-            _fail(path, "runtime reference must be a Distribution")
+        expected = (
+            (Distribution, Tensor) if spec.runtime_type == "distribution_or_tensor" else Distribution
+        )
+        if not isinstance(result, expected):
+            _fail(path, "runtime reference must match the declared distribution or tensor type")
     elif spec.runtime_type is not None:
         from botorch.acquisition.acquisition import AcquisitionFunction
         from botorch.acquisition.objective import MCAcquisitionObjective
@@ -1029,7 +1038,10 @@ _SCIENTIFIC_MODULES = {
     },
     **{
         ("analysis", name): "robotorchan.acquisition.active_learning.parameter_design"
-        for name in ("gaussian_parameter_information_gain", "gaussian_parameter_posterior_covariance")
+        for name in (
+            "gaussian_parameter_information_gain",
+            "gaussian_parameter_posterior_covariance",
+        )
     },
     ("analysis", "propagate_uncertainty"): "robotorchan.uq.propagation",
     ("analysis", "threshold_probability"): "robotorchan.uq.reliability",
