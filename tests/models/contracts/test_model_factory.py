@@ -7,12 +7,12 @@ import torch
 
 from robotorchan import models
 from robotorchan.models import (
-    _factory_constructors,
     classification,
     create_model,
     get_model_class,
     list_models,
 )
+from robotorchan.models.factory import _factory_constructors
 from robotorchan.models.registry import MODEL_REGISTRY
 
 

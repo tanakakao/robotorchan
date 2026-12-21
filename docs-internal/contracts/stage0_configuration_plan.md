@@ -66,3 +66,22 @@ Each phase should normally be one coherent PR. Test relevant existing contracts 
 ## Phase 1 limitations
 
 No runtime tests were executed during this audit; full per-component constructor coverage, existing storage semantics, and current CI are not certified. This PR changes documentation only. The proposed schema shape and module placement remain design decisions to validate in Phase 2/3, not promises of existing API.
+
+## Phase 2 — discovery contract
+
+Use `robotorchan.discovery.list_components(kind)` and
+`describe_component(kind, name)` for existing model, acquisition, optimizer,
+search strategy and model proposal factory names. Legacy identifiers remain
+accepted. Builder metadata and classification IDs are sourced from their
+existing registries; dispatch and dedicated optimizer routes stay distinct.
+
+Discovery reports original signature parameter kinds, requiredness, annotations
+and literal versus opaque defaults. It does not execute the component or
+promise JSON configuration compatibility. All configuration statuses remain
+unverified until the relevant implementation phases. Import errors and
+uninspectable signatures are explicit; optional dependencies are not installed
+by discovery. Unknown names fail rather than triggering arbitrary imports.
+
+The inventory is scoped to existing factory-supported names. Nested component
+families and other scientific procedure entry points are assessed in Phases
+4–6, not falsely marked portable in this phase.

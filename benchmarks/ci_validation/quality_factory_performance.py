@@ -6,7 +6,7 @@ from collections.abc import Callable
 from time import perf_counter
 
 from robotorchan.acquisition.factory import _constructors, get_acquisition_class
-from robotorchan.models import _factory_constructors, get_model_class
+from robotorchan.models.factory import _factory_constructors, get_model_class
 
 
 def measure(discover: Callable, resolve: Callable, name: str) -> dict:

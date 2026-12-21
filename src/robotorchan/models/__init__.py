@@ -1,8 +1,6 @@
 """Surrogate-model extensions and BoTorch-compatible wrappers."""
 
 from collections.abc import Callable
-from functools import cache
-from importlib import import_module
 from typing import Any, TypeVar, overload
 
 from robotorchan.models.base import UnsupportedModelOperationError
@@ -41,10 +39,10 @@ from robotorchan.models.expressive.spectral_mixture import (
 )
 from robotorchan.models.factory import (
     get_model_builder,
+    get_model_class,
+    get_model_constructor,
     list_model_builders,
-    list_model_names,
-    public_constructors,
-    resolve_model_class,
+    list_models,
 )
 from robotorchan.models.heterogeneous import HeterogeneousModel
 from robotorchan.models.high_dimensional.alebo import ALEBOGP
@@ -372,35 +370,6 @@ __all__ = [
 
 
 T = TypeVar("T")
-
-
-@cache
-def _factory_constructors() -> dict[str, type]:
-    # Discovery belongs at the public facade, not in implementation modules.
-    return public_constructors(
-        import_module(__name__),
-        import_module("robotorchan.models.classification"),
-    )
-
-
-def list_models(*, include_builders: bool = False) -> tuple[str, ...]:
-    """List concrete model names; optionally include registered builder names."""
-    names = list_model_names(_factory_constructors())
-    if include_builders:
-        return tuple(sorted(set(names) | set(list_model_builders(canonical=True))))
-    return names
-
-
-def get_model_class(name: str, /) -> type:
-    """Resolve a public model constructor by exact name or registry ID."""
-    return resolve_model_class(name, _factory_constructors())
-
-
-def get_model_constructor(name: str, /) -> Callable[..., Any]:
-    """Resolve the original class or builder, retaining its actual signature."""
-    if name in list_model_builders() or name in list_model_builders(canonical=True):
-        return get_model_builder(name)
-    return get_model_class(name)
 
 
 @overload
