@@ -90,9 +90,11 @@ def list_components(kind: ComponentKind) -> tuple[str, ...]:
         from robotorchan.acquisition.factory import list_acquisition_builders, list_acquisitions
 
         return tuple(
-            sorted(set(list_acquisitions(include_builders=True))
-            | set(list_acquisition_builders())
-            | {"FunctionalVarianceReduction"})
+            sorted(
+                set(list_acquisitions(include_builders=True))
+                | set(list_acquisition_builders())
+                | {"FunctionalVarianceReduction"}
+            )
         )
     if kind == "optimizer":
         from robotorchan.optim.factory import list_optimizers

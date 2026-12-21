@@ -718,10 +718,14 @@ Notebook の例では GP のハイパーパラメータ学習を省略してい�
 ```python
 from robotorchan.configuration import build_component, configuration_schema
 
-model = build_component({
-    "version": 1, "kind": "model", "type": "SingleTaskGP",
-    "params": {"train_X": [[0.0], [0.5], [1.0]], "train_Y": [[0.0], [1.0], [0.0]]},
-})
+model = build_component(
+    {
+        "version": 1,
+        "kind": "model",
+        "type": "SingleTaskGP",
+        "params": {"train_X": [[0.0], [0.5], [1.0]], "train_Y": [[0.0], [1.0], [0.0]]},
+    }
+)
 model.fit()
 schema = configuration_schema("model", "SingleTaskGP")
 ```
