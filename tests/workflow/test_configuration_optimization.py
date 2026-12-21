@@ -93,7 +93,9 @@ def test_mixed_constrained_optimizer_parity():
     )
     optimizer = build_component(config, references=refs)
     direct_space = MixedVariableSpace(bounds, categorical_values={1: [0, 2]})
-    direct_constraints = CandidateConstraints(inequality_constraints=((indices, coefficients, 0.2),))
+    direct_constraints = CandidateConstraints(
+        inequality_constraints=((indices, coefficients, 0.2),)
+    )
     expected = optimize_acqf(
         acq,
         q=2,
