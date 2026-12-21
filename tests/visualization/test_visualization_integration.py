@@ -74,3 +74,35 @@ def test_plotly_report_native_aliases():
     assert fig.data[2].marker.color == "green"
     assert fig.data[2].marker.size == 8
     assert data.to_dict() == before
+
+
+@pytest.mark.parametrize("backend", ["matplotlib", "plotly"])
+@pytest.mark.parametrize("kind", ["line", "field", "dag"])
+@pytest.mark.parametrize("style_factory", [dict, viz.PlotStyle])
+def test_shared_style_forms(backend, kind, style_factory):
+    pytest.importorskip(backend)
+    style = style_factory(figsize=(8, 4), title="Original", grid=True)
+    if kind == "line":
+        result = viz.plot_posterior(data=_prepared(), backend=backend, style=style, title="New")
+    elif kind == "field":
+        data = viz.FieldPlotData((0, 1), (0, 1), ((0, 1), (2, 3)))
+        result = viz.render_field(data, backend=backend, style=style, title="New")
+    else:
+        data = {"positions": {"A": (0, 0), "B": (1, 0)}, "edges": (("A", "B"),)}
+        result = viz.plot_causal_graph(data=data, backend=backend, style=style, title="New")
+    if backend == "matplotlib":
+        import matplotlib.pyplot as plt
+
+        try:
+            assert result.get_title() == "New"
+            assert tuple(result.figure.get_size_inches()) == (8, 4)
+        finally:
+            plt.close(result.figure)
+    else:
+        assert result.layout.title.text == "New"
+        assert result.layout.width == 768
+        assert result.layout.height == 384
+    if isinstance(style, dict):
+        assert style == {"figsize": (8, 4), "title": "Original", "grid": True}
+    else:
+        assert style.title == "Original"
