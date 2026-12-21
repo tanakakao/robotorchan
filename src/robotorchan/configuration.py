@@ -779,20 +779,22 @@ def _study_selection_schema(kind: str) -> dict[str, Any]:
     for name in _STUDY_NAMES[kind]:
         contract = _study_contract(kind, name, "$")
         required = sorted(key for key, spec in contract.items() if spec.required)
-        choices.append({
-            "type": "object",
-            "properties": {
-                "type": {"const": name},
-                "params": {
-                    "type": "object",
-                    "properties": {key: _parameter_schema(spec) for key, spec in contract.items()},
-                    "required": required,
-                    "additionalProperties": False,
+        choices.append(
+            {
+                "type": "object",
+                "properties": {
+                    "type": {"const": name},
+                    "params": {
+                        "type": "object",
+                        "properties": {key: _parameter_schema(spec) for key, spec in contract.items()},
+                        "required": required,
+                        "additionalProperties": False,
+                    },
                 },
-            },
-            "required": ["type", "params"] if required else ["type"],
-            "additionalProperties": False,
-        })
+                "required": ["type", "params"] if required else ["type"],
+                "additionalProperties": False,
+            }
+        )
     return {"oneOf": choices}
 
 
