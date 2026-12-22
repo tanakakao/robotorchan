@@ -260,6 +260,124 @@ def _reduced_family_contract(name: str) -> dict[str, _Parameter]:
 _CONTRACTS = {
     **{
         ("model", name): {
+            **_DATA,
+            **_TRANSFORMS,
+            "train_Yvar": _OPTIONAL_TENSOR,
+            **(
+                {
+                    "task_feature": _REQUIRED_INT,
+                    "output_tasks": _Parameter("integer_array", nullable=True),
+                    "rank": _Parameter("integer", nullable=True),
+                    "all_tasks": _Parameter("integer_array", nullable=True),
+                    "validate_task_values": _BOOL,
+                }
+                if "MultiTask" in name
+                else {
+                    "use_input_warping": _BOOL,
+                    "indices_to_warp": _Parameter("integer_array", nullable=True),
+                }
+            ),
+            **(
+                {
+                    "cat_dims": _REQUIRED_INT_LIST,
+                    "categorical_values": _Parameter("categorical_map", nullable=True),
+                }
+                if name.startswith("Mixed")
+                else {}
+            ),
+        }
+        for name in (
+            "SaasFullyBayesianSingleTaskGP",
+            "SaasFullyBayesianMultiTaskGP",
+            "MixedSaasFullyBayesianSingleTaskGP",
+            "MixedSaasFullyBayesianMultiTaskGP",
+        )
+    },
+    ("model", "ALEBOGP"): {
+        **_DATA,
+        "train_Yvar": _TENSOR,
+        "projection": _OPTIONAL_TENSOR,
+    },
+    **{
+        ("model", name): {
+            **_DATA,
+            "train_Y": _LABELS,
+            **({"tau": _NUMBER} if name.startswith("MapSaas") else {"global_scale": _NUMBER}),
+            **(
+                {"input_transform": _component("input_transform")}
+                if "Binary" in name
+                else {"num_classes": _REQUIRED_INT}
+            ),
+        }
+        for name in (
+            "MapSaasBinarySingleTaskGPClassifier",
+            "SaasBinarySingleTaskGPClassifier",
+            "MapSaasMulticlassGPClassifier",
+            "MapSaasOrdinalGPClassifier",
+            "SaasMulticlassGPClassifier",
+            "SaasOrdinalGPClassifier",
+        )
+    },
+    **{
+        ("model", name): {
+            **_VARIATIONAL,
+            "train_Y": _LABELS,
+            "iteration_fidelity": _Parameter("integer", nullable=True),
+            "data_fidelities": _Parameter("integer_array", nullable=True),
+            "linear_truncated": _BOOL,
+            "nu": _NUMBER,
+            **(
+                {
+                    "cat_dims": _REQUIRED_INT_LIST,
+                    "cont_kernel_factory": _Parameter(
+                        "reference", runtime_type="callable", nullable=True
+                    ),
+                }
+                if name.startswith("Mixed")
+                else {"covar_module": _component("kernel")}
+            ),
+            **(
+                {
+                    "mean_module": _component("mean"),
+                    "input_transform": _component("input_transform"),
+                }
+                if "Binary" in name
+                else {"num_classes": _REQUIRED_INT}
+            ),
+        }
+        for name in (
+            "MultiFidelityBinaryGPClassifier",
+            "MixedMultiFidelityBinaryGPClassifier",
+            "MultiFidelityMulticlassGPClassifier",
+            "MixedMultiFidelityMulticlassGPClassifier",
+            "MultiFidelityOrdinalGPClassifier",
+            "MixedMultiFidelityOrdinalGPClassifier",
+        )
+    },
+    **{
+        ("model", name): {
+            **_DATA,
+            **_TRANSFORMS,
+            "train_T": _TENSOR,
+            "likelihood": _component("likelihood"),
+            "mean_module_X": _component("mean"),
+            "mean_module_T": _component("mean"),
+            "covar_module_T": _component("kernel"),
+            **(
+                {
+                    "cat_dims": _REQUIRED_INT_LIST,
+                    "cont_kernel_factory": _Parameter(
+                        "reference", runtime_type="callable", nullable=True
+                    ),
+                }
+                if name.startswith("Mixed")
+                else {"covar_module_X": _component("kernel")}
+            ),
+        }
+        for name in ("LatentKroneckerGP", "MixedLatentKroneckerGP")
+    },
+    **{
+        ("model", name): {
             **_reduced_family_contract(name),
             "n_components": _REQUIRED_INT,
             **({"random_state": _INT} if "RandomProjection" in name else {"center": _BOOL}),
