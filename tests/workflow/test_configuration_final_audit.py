@@ -769,3 +769,47 @@ def test_configured_label_noise_ordinal():
         )
     )
     assert type(model) is get_model_constructor(name)
+
+
+@pytest.mark.parametrize(
+    "name,extra",
+    [
+        ("PCABinarySingleTaskGPClassifier", {"n_components": 1}),
+        ("MixedBinarySingleTaskGPClassifier", {"cat_dims": [1]}),
+        ("ContinuousUncertainInputBinarySingleTaskGPClassifier", {}),
+        (
+            "UncertainCategoricalBinarySingleTaskGPClassifier",
+            {"cat_dims": [1], "uncertain_cat_dim": 1},
+        ),
+    ],
+)
+def test_configured_specialized_binary_classifier(name, extra):
+    from robotorchan.models.factory import get_model_constructor
+
+    model = build_component(
+        config(
+            "model",
+            name,
+            train_X=[[0.0, 0.0], [0.3, 1.0], [0.7, 0.0], [1.0, 1.0]],
+            train_Y=[0, 0, 1, 1],
+            **extra,
+        )
+    )
+    assert type(model) is get_model_constructor(name)
+
+
+def test_configured_multitask_ordinal_classifier():
+    from robotorchan.models.factory import get_model_constructor
+
+    name = "MultiTaskOrdinalGPClassifier"
+    model = build_component(
+        config(
+            "model",
+            name,
+            train_X=[[0.0, 0], [0.5, 0], [1.0, 0], [0.0, 1], [0.5, 1], [1.0, 1]],
+            train_Y=[0, 1, 2, 0, 1, 2],
+            num_classes=3,
+            task_feature=1,
+        )
+    )
+    assert type(model) is get_model_constructor(name)

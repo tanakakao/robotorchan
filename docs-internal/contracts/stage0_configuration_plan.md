@@ -649,3 +649,19 @@ Uncertain-input classifiers and remaining reduced classification families
 require separate contracts. Construction checks cover label-noise binary,
 contaminated binary and ordinal classifiers; optional NGBoost execution
 and full fitting parity remain unverified.
+
+### Reduced, uncertain-input and multitask classification
+
+CI run 50984514552 passed the preceding robust classification contracts.
+Add 28 publicly exported model contracts: nine linear dimensionality
+reduction classifiers, one joint encoder, six uncertain-input classifiers,
+three mixed single-task classifiers, six multitask classifiers (including
+block-design Kronecker variants), and three ALEBO classifiers.
+Candidate-input uncertainty is a prediction-time operation, not an
+implicit uncertainty distribution over training inputs. Keep candidate
+uncertainty parameters outside constructor descriptors. Preserve
+categorical indices, task features and class counts. Custom feature
+extractors and variational components remain outside these contracts.
+Representative construction checks cover reduced, mixed, uncertain-input
+and multitask ordinal classifiers. Full fitting and posterior parity
+remain unverified.
