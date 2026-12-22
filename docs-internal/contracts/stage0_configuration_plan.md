@@ -678,3 +678,14 @@ the native constructor; no fitting is triggered by configuration.
 Representative construction tests cover five regression and binary
 classification routes. Custom variational components and full fitting
 parity remain unverified.
+
+
+### Predictive information gain acquisitions
+
+Add four public EPIG acquisition contracts, including joint and
+conditional variants. Preserve target tensor literals and typed
+references, scalar or tensor observation noise, and optional target
+weights. Joint noise functions require trusted callable references;
+conditional pending points remain explicit. Representative construction
+and forward checks cover all four names with literal and referenced
+target points. CI verification remains pending.

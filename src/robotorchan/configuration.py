@@ -2322,6 +2322,33 @@ _CONTRACTS = {
     },
     ("acquisition", "qPosteriorVariance"): {**_ACQ_MODEL, "output_index": _INT},
     ("acquisition", "qPosteriorStd"): {**_ACQ_MODEL, "output_index": _INT},
+    **{
+        ("acquisition", name): {
+            **_ACQ_MODEL,
+            "target_X": _TENSOR,
+            "observation_noise": _NUMBER_OR_TENSOR,
+            "target_weights": _OPTIONAL_TENSOR,
+        }
+        for name in (
+            "ExpectedPredictiveInformationGain",
+            "qExpectedPredictiveInformationGain",
+        )
+    },
+    ("acquisition", "qJointExpectedPredictiveInformationGain"): {
+        **_ACQ_MODEL,
+        "target_X": _TENSOR,
+        "observation_noise": _NUMBER_OR_TENSOR,
+        "target_weights": _OPTIONAL_TENSOR,
+        "candidate_noise_function": _Parameter("reference", runtime_type="callable", nullable=True),
+        "target_noise_function": _Parameter("reference", runtime_type="callable", nullable=True),
+    },
+    ("acquisition", "qConditionalExpectedPredictiveInformationGain"): {
+        **_ACQ_MODEL,
+        "target_X": _TENSOR,
+        "observation_noise": _NUMBER_OR_TENSOR,
+        "target_weights": _OPTIONAL_TENSOR,
+        "X_pending": _OPTIONAL_TENSOR,
+    },
     ("acquisition", "qGaussianParameterInformationGain"): _PARAMETER_DESIGN,
     ("acquisition", "qGaussianOptimalDesign"): {
         **_PARAMETER_DESIGN,

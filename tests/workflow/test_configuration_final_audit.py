@@ -858,3 +858,41 @@ def test_configured_expressive_binary(name, extra):
         )
     )
     assert type(model) is get_model_constructor(name)
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "ExpectedPredictiveInformationGain",
+        "qExpectedPredictiveInformationGain",
+        "qJointExpectedPredictiveInformationGain",
+        "qConditionalExpectedPredictiveInformationGain",
+    ],
+)
+@pytest.mark.parametrize("use_reference", [False, True])
+def test_configured_predictive_information_gain(name, use_reference):
+    from robotorchan.acquisition.factory import get_acquisition_constructor
+
+    model = build_component(
+        config(
+            "model",
+            "SingleTaskGP",
+            train_X=[[0.0], [0.5], [1.0]],
+            train_Y=[[0.0], [1.0], [0.0]],
+        )
+    )
+    model.eval()
+    target = [[0.2], [0.8]]
+    acq = build_component(
+        config(
+            "acquisition",
+            name,
+            model={"$ref": "model"},
+            target_X={"$ref": "target"} if use_reference else target,
+            observation_noise=0.01,
+            target_weights=[0.5, 0.5],
+        ),
+        references={"model": model, "target": torch.tensor(target, dtype=torch.double)},
+    )
+    assert type(acq) is get_acquisition_constructor(name)
+    assert torch.isfinite(acq(torch.tensor([[[0.4]]], dtype=torch.double))).all()
