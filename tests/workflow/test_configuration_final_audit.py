@@ -592,3 +592,44 @@ def test_configured_pca_multitask_gp():
         )
     )
     assert type(model) is PCAMultiTaskGP
+
+
+def test_configured_multifidelity_multiclass_gp():
+    from robotorchan.models.factory import get_model_constructor
+
+    name = "MultiFidelityMulticlassGPClassifier"
+    model = build_component(
+        config(
+            "model",
+            name,
+            train_X=[[0.0, 0.5], [0.5, 0.5], [1.0, 1.0]],
+            train_Y=[0, 1, 2],
+            num_classes=3,
+            data_fidelities=[1],
+            inducing_points=3,
+        )
+    )
+    assert type(model) is get_model_constructor(name)
+
+
+def test_configured_map_saas_binary_gp():
+    from robotorchan.models.factory import get_model_constructor
+
+    name = "MapSaasBinarySingleTaskGPClassifier"
+    model = build_component(
+        config(
+            "model",
+            name,
+            train_X=[[0.0, 0.1], [0.5, 0.4], [1.0, 0.9]],
+            train_Y=[0, 1, 1],
+            tau=0.1,
+        )
+    )
+    assert type(model) is get_model_constructor(name)
+
+
+def test_fully_bayesian_configuration_contract():
+    schema = configuration_schema("model", "MixedSaasFullyBayesianMultiTaskGP")
+    params = schema["properties"]["params"]
+    assert {"train_X", "train_Y", "task_feature", "cat_dims"} <= set(params["required"])
+    assert "use_input_warping" not in params["properties"]

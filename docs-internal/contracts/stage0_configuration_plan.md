@@ -589,3 +589,16 @@ no separate fitting step. Custom reducer and feature-extractor objects
 remain outside this batch. Representative PCA construction tests and
 registry checks supplement the static contracts; full numerical and
 inherited keyword argument verification remain open.
+
+### Fully Bayesian, sparse and multifidelity classification models
+
+CI run 50955097844 confirmed 118/395 direct model identifiers.
+Add 19 public model contracts: four fully Bayesian SAAS variants,
+ALEBO, six sparse SAAS/MAP-SAAS classifiers, six multifidelity classifiers,
+and two latent Kronecker variants. Keep MCMC fitting outside descriptor
+construction and distinguish sparse classifier priors from fully Bayesian
+regression. Preserve fidelity, categorical and task-specific arguments.
+Specialized Pyro models and custom variational strategy/allocator objects
+remain outside this batch. Binary and multiclass construction tests and
+a fully Bayesian schema test complement registry checks; MCMC execution
+and all numerical combinations are not verified by these tests.
