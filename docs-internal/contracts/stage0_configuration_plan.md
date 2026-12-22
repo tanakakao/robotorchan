@@ -665,3 +665,16 @@ extractors and variational components remain outside these contracts.
 Representative construction checks cover reduced, mixed, uncertain-input
 and multitask ordinal classifiers. Full fitting and posterior parity
 remain unverified.
+
+### Expressive kernel model families
+
+CI run 50993874428 passed the preceding classifier contracts.
+Add 23 public model contracts across Infinite Width BNN and Spectral
+Mixture regression and classification, including mixed, multitask and
+Kronecker regression variants. Preserve constructor-specific arguments;
+in particular, do not expose inducing-point controls for multiclass BNN
+constructors that do not accept them. Spectral initialization follows
+the native constructor; no fitting is triggered by configuration.
+Representative construction tests cover five regression and binary
+classification routes. Custom variational components and full fitting
+parity remain unverified.

@@ -813,3 +813,48 @@ def test_configured_multitask_ordinal_classifier():
         )
     )
     assert type(model) is get_model_constructor(name)
+
+
+@pytest.mark.parametrize(
+    "name,extra",
+    [
+        ("InfiniteWidthBNNGP", {"depth": 2}),
+        ("MixedInfiniteWidthBNNGP", {"cat_dims": [1]}),
+        ("MixedSpectralMixtureGP", {"cat_dims": [1], "num_mixtures": 2}),
+    ],
+)
+def test_configured_expressive_regression(name, extra):
+    from robotorchan.models.factory import get_model_constructor
+
+    model = build_component(
+        config(
+            "model",
+            name,
+            train_X=[[0.0, 0.0], [0.3, 1.0], [0.7, 0.0], [1.0, 1.0]],
+            train_Y=[[0.0], [0.3], [0.7], [1.0]],
+            **extra,
+        )
+    )
+    assert type(model) is get_model_constructor(name)
+
+
+@pytest.mark.parametrize(
+    "name,extra",
+    [
+        ("InfiniteWidthBNNBinaryGPClassifier", {"depth": 2}),
+        ("MixedSpectralMixtureBinaryGPClassifier", {"cat_dims": [1], "num_mixtures": 2}),
+    ],
+)
+def test_configured_expressive_binary(name, extra):
+    from robotorchan.models.factory import get_model_constructor
+
+    model = build_component(
+        config(
+            "model",
+            name,
+            train_X=[[0.0, 0.0], [0.3, 1.0], [0.7, 0.0], [1.0, 1.0]],
+            train_Y=[0, 0, 1, 1],
+            **extra,
+        )
+    )
+    assert type(model) is get_model_constructor(name)
