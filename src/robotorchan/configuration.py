@@ -2713,7 +2713,7 @@ def _resolve_reference(
         from gpytorch.priors import Prior
 
         from robotorchan.causal.graph import CausalGraph
-        from robotorchan.models import SingleTaskVariationalGP
+        from robotorchan.models.standard.variational import SingleTaskVariationalGP
         from robotorchan.optim.constraints.contracts import CandidateConstraints
         from robotorchan.optim.domains.variable_space import MixedVariableSpace
         from robotorchan.optim.embedding.baxus import BAxUSState
