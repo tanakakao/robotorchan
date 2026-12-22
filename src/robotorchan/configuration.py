@@ -259,7 +259,87 @@ def _reduced_family_contract(name: str) -> dict[str, _Parameter]:
 
 _HIERARCHICAL_TASK = {**_REDUCED_TASK, "likelihood": _component("likelihood")}
 
+_ROBUST_BINARY = {
+    **_VARIATIONAL,
+    "train_Y": _LABELS,
+    "mean_module": _component("mean"),
+    "input_transform": _component("input_transform"),
+}
 _CONTRACTS = {
+    ("model", "ContaminatedBinarySingleTaskGPClassifier"): {
+        **_ROBUST_BINARY,
+        "covar_module": _component("kernel"),
+        "contamination_probability": _NUMBER,
+        "contaminant_positive_probability": _NUMBER,
+        "learn_contamination_probability": _BOOL,
+    },
+    ("model", "InputDependentLabelNoiseBinarySingleTaskGPClassifier"): {
+        **_ROBUST_BINARY,
+        "covar_module": _component("kernel"),
+        "noise_rate_model": _CALLABLE,
+        "max_flip_probability": _NUMBER,
+    },
+    ("model", "LabelNoiseBinarySingleTaskGPClassifier"): {
+        **_ROBUST_BINARY,
+        "covar_module": _component("kernel"),
+        "flip_probability": _Parameter("number", nullable=True),
+        "false_positive_rate": _NUMBER,
+        "false_negative_rate": _NUMBER,
+        "learn_flip_probabilities": _BOOL,
+    },
+    ("model", "NonstationaryBinarySingleTaskGPClassifier"): {
+        **_ROBUST_BINARY,
+        "lengthscale_floor": _NUMBER,
+    },
+    ("model", "MixedNonstationaryBinarySingleTaskGPClassifier"): {
+        **_ROBUST_BINARY,
+        "cat_dims": _REQUIRED_INT_LIST,
+        "lengthscale_floor": _NUMBER,
+    },
+    ("model", "NonstationaryMultiTaskBinaryGPClassifier"): {
+        **_VARIATIONAL,
+        "train_Y": _LABELS,
+        "task_feature": _REQUIRED_INT,
+        "rank": _Parameter("integer", nullable=True),
+        "lengthscale_floor": _NUMBER,
+    },
+    ("model", "ReplicateLabelBinarySingleTaskGPClassifier"): {
+        **_ROBUST_BINARY,
+        "covar_module": _component("kernel"),
+    },
+    **{
+        ("model", name): {
+            **_DATA,
+            "train_Y": _LABELS,
+            "num_classes": _REQUIRED_INT,
+            **(
+                {
+                    "contamination_probability": _NUMBER,
+                    "contaminant_distribution": _OPTIONAL_TENSOR,
+                }
+                if name.startswith("Contaminated")
+                else {
+                    "flip_probability": _NUMBER,
+                    "transition_matrix": _OPTIONAL_TENSOR,
+                }
+            ),
+        }
+        for name in (
+            "LabelNoiseOrdinalGPClassifier",
+            "LabelNoiseMulticlassGPClassifier",
+            "ContaminatedMulticlassGPClassifier",
+            "ContaminatedOrdinalGPClassifier",
+        )
+    },
+    ("model", "NGBoostSurrogate"): {
+        **_DATA,
+        "random_state": _Parameter("integer", nullable=True),
+        "n_estimators": _INT,
+        "learning_rate": _NUMBER,
+        "minibatch_frac": _NUMBER,
+        "col_sample": _NUMBER,
+        "verbose": _BOOL,
+    },
     **{
         ("model", name): {
             **_DATA,
