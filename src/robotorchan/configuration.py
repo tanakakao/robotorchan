@@ -961,11 +961,7 @@ _CONTRACTS = {
             "options": _Parameter("option_map", nullable=True),
             "sequential": _BOOL,
             "constraints": _component("constraint"),
-            **(
-                {"embedded_bound": _NUMBER, "raw_samples": _INT}
-                if name != "ALEBOStrategy"
-                else {}
-            ),
+            **({"embedded_bound": _NUMBER, "raw_samples": _INT} if name != "ALEBOStrategy" else {}),
         }
         for name in ("ALEBOStrategy", "HeSBOStrategy", "REMBOStrategy")
     },
