@@ -616,3 +616,20 @@ runtime tensor references. Streaming initialization explicitly requires
 an evaluated compatible variational GP reference; no implicit fit or
 eval is performed. Representative construction tests cover finite
 censored observations and multi-output state space.
+
+### Structured models and physical kernels
+
+CI run 50971104438 confirmed the preceding 14 structured-model contracts.
+Add four more public models (SACGP, LCEAGP, HeterogeneousMTGP and its
+mixed variant), and six physical kernel contracts (modulated residual,
+physical covariance, anisotropic, Green function, curl-free and
+divergence-free). Physical kernels remain native composable components
+rather than new model wrappers. Callable physical laws must be provided
+as trusted runtime references. Heterogeneous training datasets use
+lists of independently validated tensor literals or references, and
+feature index lists remain explicit. Context decompositions use named
+index lists. Hierarchical branch keys are converted to numeric keys
+with duplicate numeric levels rejected. Regression checks cover
+hierarchy validation, heterogeneous descriptors, BOCS construction and
+a physical anisotropic kernel reference. Full fitting and posterior
+parity for every new combination remains unverified.

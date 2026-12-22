@@ -666,3 +666,66 @@ def test_configured_censored_gp():
         )
     )
     assert type(model) is CensoredSingleTaskGP
+
+
+def test_structured_model_contracts():
+    from robotorchan.configuration import ConfigurationError, validate_config
+
+    descriptor = config(
+        "model",
+        "HierarchicalConditionalKernelGP",
+        train_X=[[0.0, 0.2, 0.0], [1.0, 0.0, 0.7]],
+        train_Y=[[0.1], [0.8]],
+        hierarchical_dependencies={"0": {"0": [1], "1": [2]}},
+    )
+    assert validate_config(descriptor) == descriptor
+    descriptor["params"]["hierarchical_dependencies"]["0"]["0.0"] = [1]
+    with pytest.raises(ConfigurationError):
+        validate_config(descriptor)
+
+
+def test_heterogeneous_model_configuration_schema():
+    from robotorchan.configuration import ConfigurationError, validate_config
+
+    descriptor = config(
+        "model",
+        "HeterogeneousMTGP",
+        train_Xs=[[[0.1, 0.2], [0.3, 0.4]], [[0.1], [0.5], [0.9]]],
+        train_Ys=[[[1.0], [1.5]], [[0.8], [1.2], [1.8]]],
+        train_Yvars=None,
+        feature_indices=[[0, 1], [0]],
+        full_feature_dim=2,
+    )
+    assert validate_config(descriptor) == descriptor
+    descriptor["params"]["feature_indices"] = [[0, -1], [0]]
+    with pytest.raises(ConfigurationError):
+        validate_config(descriptor)
+
+
+def test_configured_physical_anisotropic_kernel():
+    from robotorchan.physics.anisotropic import PhysicalAnisotropicKernel
+
+    def local_factor(X):
+        return torch.eye(X.shape[-1], dtype=X.dtype, device=X.device).expand(
+            *X.shape[:-1], X.shape[-1], X.shape[-1]
+        )
+
+    kernel = build_component(
+        config("kernel", "PhysicalAnisotropicKernel", local_factor={"$ref": "factor"}),
+        references={"factor": local_factor},
+    )
+    assert type(kernel) is PhysicalAnisotropicKernel
+
+
+def test_configured_bocs():
+    from robotorchan.models.standard.bocs import BOCSSurrogate
+
+    model = build_component(
+        config(
+            "model",
+            "BOCSSurrogate",
+            train_X=[[0.0, 0.0], [0.0, 1.0], [1.0, 0.0], [1.0, 1.0]],
+            train_Y=[[0.0], [1.0], [0.5], [0.2]],
+        )
+    )
+    assert type(model) is BOCSSurrogate
