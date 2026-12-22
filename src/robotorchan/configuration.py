@@ -143,7 +143,274 @@ _PARAMETER_DESIGN = {
     "X_pending": _OPTIONAL_TENSOR,
 }
 
+_DIRECT_OPTIMIZER = {
+    "acq_function": _component("acquisition"),
+    "bounds": _OPTIONAL_TENSOR,
+    "q": _INT,
+    "constraints": _component("constraint"),
+    "inequality_constraints": _Parameter("linear_constraints", nullable=True),
+    "equality_constraints": _Parameter("linear_constraints", nullable=True),
+    "nonlinear_inequality_constraints": _Parameter("nonlinear_constraints", nullable=True),
+    "nonlinear_equality_constraints": _Parameter("nonlinear_constraints", nullable=True),
+    "nonlinear_equality_tolerance": _NUMBER,
+}
+_DIRECT_RESTARTS = {
+    "num_restarts": _INT,
+    "raw_samples": _Parameter("integer", nullable=True),
+    "options": _Parameter("option_map", nullable=True),
+    "batch_initial_conditions": _OPTIONAL_TENSOR,
+}
+_DIRECT_SEED = {"seed": _Parameter("integer", nullable=True)}
+_DIRECT_FIXED = {"fixed_features": _Parameter("feature_map", nullable=True)}
+_DIRECT_SPACE = {"variable_space": _component("variable_space")}
+_DIRECT_DISCRETE = {
+    "integer_dims": _INT_LIST,
+    "categorical_values": _Parameter("categorical_map", nullable=True),
+}
+_DIRECT_INITIALIZER = {
+    "ic_generator": _Parameter("reference", runtime_type="callable", nullable=True),
+    "ic_gen_kwargs": _Parameter("option_map", nullable=True),
+}
+_DIRECT_GA = {
+    "population_size": _INT,
+    "generations": _INT,
+    "elite_fraction": _NUMBER,
+    "tournament_size": _INT,
+    "crossover_rate": _NUMBER,
+    "mutation_rate": _NUMBER,
+    "mutation_scale": _NUMBER,
+    "equality_tolerance": _NUMBER,
+}
+_DIRECT_CMA = {
+    "population_size": _Parameter("integer", nullable=True),
+    "max_generations": _INT,
+    "constraint_penalty": _NUMBER,
+    "equality_tolerance": _NUMBER,
+}
+_TEMPORAL_CLOCK = {
+    "decision_time": _Parameter("number", True),
+    "target_time": _Parameter("number", True),
+    "time_dim": _INT,
+    "context_indices": _INT_LIST,
+    "context": _OPTIONAL_TENSOR,
+    "constraints": _component("constraint"),
+}
+_TEMPORAL_HISTORY = {
+    "evaluated_X": _OPTIONAL_TENSOR,
+    "pending_X": _OPTIONAL_TENSOR,
+    "exclude_previous_times": _BOOL,
+}
+
 _CONTRACTS = {
+    ("optimizer", "optimize_acqf_botorch"): {
+        **_DIRECT_OPTIMIZER,
+        **_DIRECT_RESTARTS,
+        **_DIRECT_FIXED,
+        **_DIRECT_INITIALIZER,
+        "sequential": _BOOL,
+    },
+    ("optimizer", "optimize_acqf_mixed_botorch"): {
+        **_DIRECT_OPTIMIZER,
+        **_DIRECT_RESTARTS,
+        **_DIRECT_INITIALIZER,
+        "fixed_features_list": _Parameter("feature_map_array"),
+    },
+    ("optimizer", "optimize_acqf_cmaes"): {
+        **_DIRECT_OPTIMIZER,
+        **_DIRECT_CMA,
+        **_DIRECT_SEED,
+        "sigma": _NUMBER,
+        "options": _Parameter("option_map", nullable=True),
+    },
+    ("optimizer", "optimize_acqf_mixed_cmaes"): {
+        **_DIRECT_OPTIMIZER,
+        **_DIRECT_CMA,
+        **_DIRECT_SEED,
+        **_DIRECT_FIXED,
+        **_DIRECT_SPACE,
+    },
+    ("optimizer", "optimize_acqf_de"): {
+        **_DIRECT_OPTIMIZER,
+        **_DIRECT_SEED,
+        **_DIRECT_FIXED,
+        **_DIRECT_SPACE,
+        **_DIRECT_DISCRETE,
+        "options": _Parameter("option_map", nullable=True),
+        "constraint_penalty": _NUMBER,
+        "equality_tolerance": _NUMBER,
+    },
+    ("optimizer", "optimize_acqf_ga"): {
+        **_DIRECT_OPTIMIZER,
+        **_DIRECT_GA,
+        **_DIRECT_SEED,
+        **_DIRECT_FIXED,
+    },
+    ("optimizer", "optimize_acqf_mixed_ga"): {
+        **_DIRECT_OPTIMIZER,
+        **_DIRECT_GA,
+        **_DIRECT_SEED,
+        **_DIRECT_FIXED,
+        **_DIRECT_SPACE,
+        **_DIRECT_DISCRETE,
+    },
+    ("optimizer", "optimize_acqf_pso"): {
+        **_DIRECT_OPTIMIZER,
+        **_DIRECT_SEED,
+        **_DIRECT_FIXED,
+        **_DIRECT_SPACE,
+        "integer_dims": _INT_LIST,
+        "swarm_size": _INT,
+        "iterations": _INT,
+        "inertia": _NUMBER,
+        "cognitive": _NUMBER,
+        "social": _NUMBER,
+        "constraint_penalty": _NUMBER,
+        "equality_tolerance": _NUMBER,
+    },
+    ("optimizer", "optimize_acqf_hybrid"): {
+        **_DIRECT_OPTIMIZER,
+        **_DIRECT_SEED,
+        **_DIRECT_FIXED,
+        **_DIRECT_SPACE,
+        "global_optimizer": _STRING,
+        "global_options": _Parameter("option_map", nullable=True),
+        "local_options": _Parameter("option_map", nullable=True),
+        "num_restarts": _INT,
+        "mixed_fixed_features_list": _Parameter("feature_map_array", nullable=True),
+    },
+    ("optimizer", "optimize_acqf_sampling"): {
+        **_DIRECT_OPTIMIZER,
+        **_DIRECT_SEED,
+        **_DIRECT_FIXED,
+        **_DIRECT_SPACE,
+        "num_samples": _INT,
+        "batch_limit": _Parameter("integer", nullable=True),
+        "method": _STRING,
+    },
+    ("optimizer", "optimize_acqf_torch"): {
+        **_DIRECT_OPTIMIZER,
+        **_DIRECT_RESTARTS,
+        **_DIRECT_FIXED,
+        "optimizer": _STRING,
+        "timeout_sec": _Parameter("number", nullable=True),
+        "constraint_mode": _STRING,
+    },
+    ("optimizer", "optimize_mixed_one_shot_acqf"): {
+        "acq_function": _component("acquisition"),
+        "bounds": _OPTIONAL_TENSOR,
+        "categorical_features": _Parameter("categorical_map"),
+        "q": _INT,
+        "num_restarts": _INT,
+        "raw_samples": _INT,
+        "max_assignments": _INT,
+        "constraints": _component("constraint"),
+        "batch_initial_conditions": _OPTIONAL_TENSOR,
+        "options": _Parameter("option_map", nullable=True),
+        **_DIRECT_FIXED,
+    },
+    ("optimizer", "optimize_temporal_alternating"): {
+        **_TEMPORAL_CLOCK,
+        "acquisition": _component("acquisition", required=True),
+        "initial_points": _TENSOR,
+        "space": _component("variable_space", required=True),
+        "max_steps": _INT,
+        "num_samples": _INT,
+        "seed": _INT,
+    },
+    ("optimizer", "optimize_temporal_discrete"): {
+        **_TEMPORAL_CLOCK,
+        **_TEMPORAL_HISTORY,
+        **_DIRECT_SPACE,
+        "acquisition": _component("acquisition", required=True),
+        "designs": _TENSOR,
+        "bounds": _TENSOR,
+        "q": _INT,
+        "max_batches": _INT,
+        "chunk_size": _INT,
+    },
+    ("optimizer", "optimize_temporal_hamming"): {
+        **_TEMPORAL_CLOCK,
+        **_TEMPORAL_HISTORY,
+        "acquisition": _component("acquisition", required=True),
+        "initial_points": _TENSOR,
+        "space": _component("variable_space", required=True),
+        "max_steps": _INT,
+        "trust_region_center": _OPTIONAL_TENSOR,
+        "trust_region_radius": _Parameter("integer", nullable=True),
+    },
+    ("optimizer", "optimize_temporal_safe_acqf"): {
+        **_TEMPORAL_CLOCK,
+        **_DIRECT_SPACE,
+        "acquisition": _component("acquisition", required=True),
+        "safety_model": _component("model", required=True),
+        "bounds": _TENSOR,
+        "safety_constraints": _Parameter(
+            "component_array", True, "outcome_constraint", "outcome_constraint"
+        ),
+        "forecast_scenarios": _OPTIONAL_TENSOR,
+        "q": _INT,
+        "beta": _NUMBER,
+        "num_samples": _INT,
+        **_DIRECT_SEED,
+    },
+    ("optimizer", "optimize_temporal_decoupled"): {
+        "acquisition": _component("acquisition", required=True),
+        "bounds": _TENSOR,
+        "evaluation_masks": _Parameter("boolean_tensor", True, "tensor"),
+        "decision_time": _Parameter("number", True),
+        "evaluation_time": _Parameter("number", True),
+        "time_dim": _INT,
+        "fidelity_dim": _Parameter("integer", nullable=True),
+        "fidelity_levels": _OPTIONAL_TENSOR,
+        "output_costs": _TENSOR,
+        "budget": _component("budget", required=True),
+        "q": _INT,
+        **_DIRECT_FIXED,
+    },
+    **{
+        ("optimizer", name): {
+            "acquisition": _component("acquisition", required=True),
+            "bounds": _TENSOR,
+            "masks": _Parameter("boolean_tensor", True, "tensor"),
+            "decision_time": _Parameter("number", True),
+            "evaluation_time": _Parameter("number", True),
+            "fidelity_dim": _REQUIRED_INT,
+            "fidelity_levels": _TENSOR,
+            "output_costs": _OPTIONAL_TENSOR,
+            "budget": _component("budget", required=True),
+            "time_dim": _INT,
+            "context_indices": _INT_LIST,
+            "context": _OPTIONAL_TENSOR,
+            "q": _INT,
+            "num_samples": _INT,
+            "max_assignments": _INT,
+            **_DIRECT_SEED,
+            "constraints": _component("constraint"),
+            **_DIRECT_SPACE,
+        }
+        for name in ("optimize_temporal_mixed_fidelity", "optimize_temporal_output_fidelity")
+    },
+    ("dynamic_region_state", "DynamicMultiRegionState"): {
+        "regions": _Parameter("component_array", True, "state", "state"),
+        "restart_lengths": _Parameter("number_array", True),
+        "clock": _Parameter("number", nullable=True),
+    },
+    ("model_proposal", "propose_dynamic_multi_region"): {
+        **_ACQ_MODEL,
+        **_TEMPORAL_CLOCK,
+        **_DIRECT_SPACE,
+        "state": _component("dynamic_region_state", required=True),
+        "bounds": _TENSOR,
+        "forecast_scenarios": _OPTIONAL_TENSOR,
+        "forecast_weights": _OPTIONAL_TENSOR,
+        "previous_centers": _OPTIONAL_TENSOR,
+        "previous_generations": _INT_LIST,
+        "excluded_X": _OPTIONAL_TENSOR,
+        "num_candidates": _INT,
+        "seed": _INT,
+        "maximize": _BOOL,
+        "acquisition_factory": _Parameter("reference", runtime_type="callable", nullable=True),
+    },
     ("model", "SingleTaskGP"): {**_EXACT, "covar_module": _component("kernel")},
     ("model", "MixedSingleTaskGP"): {
         **_EXACT,
@@ -1969,6 +2236,7 @@ def _resolve_reference(
         from robotorchan.optim.embedding.baxus import BAxUSState
         from robotorchan.optim.latent.reconstruction import LatentReconstruction
         from robotorchan.optim.trust_region.discrete import DiscreteTrustRegionState
+        from robotorchan.optim.trust_region.dynamic_multi import DynamicMultiRegionState
         from robotorchan.optim.trust_region.turbo import TuRBOState
         from robotorchan.physics.coordinates import AffinePhysicsCoordinates
         from robotorchan.semantics.constraints import ContinuousConstraint
@@ -1982,6 +2250,7 @@ def _resolve_reference(
             "coordinates": AffinePhysicsCoordinates,
             "causal_graph": CausalGraph,
             "state": TuRBOState,
+            "dynamic_region_state": DynamicMultiRegionState,
             "baxus_state": BAxUSState,
             "latent_reconstruction": LatentReconstruction,
             "discrete_state": DiscreteTrustRegionState,
@@ -2039,6 +2308,10 @@ def _build(
     elif kind == "model_proposal":
         from robotorchan.optim.factory import create_model_proposal
 
+        if name == "propose_dynamic_multi_region":
+            for key in ("context_indices", "previous_generations"):
+                if key in params:
+                    params[key] = tuple(params[key])
         return create_model_proposal(name, **params)
     elif kind == "search_strategy":
         from robotorchan.optim.search_factory import resolve_search_strategy
@@ -2068,6 +2341,9 @@ def _build(
         from torch import Size
 
         params["sample_shape"] = Size(params["sample_shape"])
+    if kind == "dynamic_region_state":
+        params["regions"] = tuple(params["regions"])
+        params["restart_lengths"] = tuple(params["restart_lengths"])
     return constructor(**params)
 
 
@@ -2176,6 +2452,9 @@ def _resolve_linear_constraint(
 # Fixed source modules for scientific entry points absent from the generic
 # factories. User-supplied module paths are never used.
 _SCIENTIFIC_MODULES = {
+    ("dynamic_region_state", "DynamicMultiRegionState"): (
+        "robotorchan.optim.trust_region.dynamic_multi"
+    ),
     ("baxus_state", "BAxUSState"): "robotorchan.optim.embedding.baxus",
     ("cost_model", "AffineFidelityCostModel"): "botorch.models.cost",
     ("cost_utility", "InverseCostWeightedUtility"): "botorch.acquisition.cost_aware",

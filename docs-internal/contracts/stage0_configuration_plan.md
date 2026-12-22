@@ -542,3 +542,16 @@ A fitted latent reconstruction remains an explicitly typed trusted
 reference; configuration does not fit a reducer. Preserve native
 constraint limitations and distinguish initial state from full replay.
 Enforce exact search-strategy registry coverage in the regression suite.
+
+### Complete optimizer and model proposal registry coverage
+
+CI run 50936780297 confirmed all 14 search strategies are configurable.
+Add the remaining 19 optimizer identifiers (direct backend APIs, mixed
+one-shot and temporal specialists), and the remaining dynamic multi-region
+proposal plus its initial state. Dedicated backend functions remain
+deferred native callables, with execution-time arguments allowed.
+The dynamic state descriptor initializes counters; pending and completed
+reservations are not restored. Scenario-dependent cost objects and custom
+optimizer implementations require further explicit contracts; full
+argument coverage is not claimed. Exact optimizer and proposal inventory
+tests prevent silent omission of registered names.

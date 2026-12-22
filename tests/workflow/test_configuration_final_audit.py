@@ -485,3 +485,45 @@ def test_mixed_search_strategy_configuration():
     )
     assert type(strategy) is MixedSpaceStrategy
     assert strategy.fixed_features_list == [{1: 0.0}, {1: 1.0}]
+
+
+@pytest.mark.parametrize("kind", ["optimizer", "model_proposal"])
+def test_complete_optimizer_configuration_inventory(kind):
+    assert set(list_configurable_components(kind)) == set(list_components(kind))
+
+
+def test_direct_sampling_optimizer_configuration():
+    from robotorchan.optim.backends.sampling import optimize_acqf_sampling
+
+    optimizer = build_component(
+        config(
+            "optimizer",
+            "optimize_acqf_sampling",
+            bounds=[[0.0], [1.0]],
+            q=1,
+            num_samples=16,
+            method="sobol",
+            seed=7,
+        )
+    )
+    assert optimizer.func is optimize_acqf_sampling
+    assert optimizer.keywords["num_samples"] == 16
+
+
+def test_dynamic_region_state_configuration():
+    from robotorchan.optim.trust_region.dynamic_multi import DynamicMultiRegionState
+
+    state = build_component(
+        config(
+            "dynamic_region_state",
+            "DynamicMultiRegionState",
+            regions=[
+                config("state", "TuRBOState", dim=1, batch_size=1),
+                config("state", "TuRBOState", dim=1, batch_size=1),
+            ],
+            restart_lengths=[0.8, 0.8],
+        )
+    )
+    assert type(state) is DynamicMultiRegionState
+    assert isinstance(state.regions, tuple)
+    assert state.restart_lengths == (0.8, 0.8)
