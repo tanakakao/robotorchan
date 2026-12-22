@@ -1112,6 +1112,78 @@ _CONTRACTS = {
         "initialization": _STRING,
         "likelihood": _component("likelihood"),
     },
+    ("model", "CensoredSingleTaskGP"): {
+        "train_X": _TENSOR,
+        "lower": _TENSOR,
+        "upper": _TENSOR,
+        "noise_scale": _Parameter("number", True),
+        "covar_module": _component("kernel"),
+        "num_inducing": _INT,
+        "cat_dims": _Parameter("integer_array", nullable=True),
+        "cont_kernel_factory": _Parameter("reference", runtime_type="callable", nullable=True),
+    },
+    ("model", "ColoredNoiseStateSpaceGP"): {
+        **_DATA,
+        "train_Yvar": _OPTIONAL_TENSOR,
+        "nu": _NUMBER,
+        "lengthscale": _Parameter("number", nullable=True),
+        "outputscale": _Parameter("number", nullable=True),
+        "noise_variance": _Parameter("number", nullable=True),
+        "mean": _Parameter("number", nullable=True),
+        "error_lengthscale": _Parameter("number", True),
+        "error_variance": _Parameter("number", True),
+        "error_nu": _NUMBER,
+        "learn_error": _BOOL,
+    },
+    **{
+        ("model", name): {
+            **_DATA,
+            "train_Yvar": _OPTIONAL_TENSOR,
+            "nus": _Parameter("number_array"),
+            "lengthscales": _OPTIONAL_TENSOR,
+            "mixing": _OPTIONAL_TENSOR,
+            "learn_mixing": _BOOL,
+            "shared_lengthscale": _BOOL,
+            "noise_factor": _OPTIONAL_TENSOR,
+            "learn_noise_factor": _BOOL,
+            **(
+                {
+                    "error_lengthscales": _TENSOR,
+                    "error_mixing": _TENSOR,
+                    "error_nus": _Parameter("number_array", True),
+                    "learn_error": _BOOL,
+                }
+                if name == "MultiOutputColoredNoiseStateSpaceGP"
+                else {}
+            ),
+        }
+        for name in ("MultiOutputStateSpaceMaternGP", "MultiOutputColoredNoiseStateSpaceGP")
+    },
+    ("model", "TemporalBinaryGraphGP"): {
+        **_DATA,
+        "time_dim": _INT,
+        "train_Yvar": _OPTIONAL_TENSOR,
+        "time_lengthscale": _NUMBER,
+    },
+    ("model", "GPStateSpaceModel"): {
+        "transition_model": _component("model", required=True),
+        "observation_matrix": _TENSOR,
+        "observation_variance": _TENSOR,
+        "process_variance": _TENSOR,
+    },
+    ("model", "LongFormatMultiOutputGP"): {
+        **_ACQ_MODEL,
+        "task_ids": _TENSOR,
+    },
+    ("model", "ScenarioMomentGP"): {
+        **_ACQ_MODEL,
+        "offsets": _TENSOR,
+        "weights": _OPTIONAL_TENSOR,
+        "covariance_layout": _Parameter("string", nullable=True),
+    },
+    ("model", "StreamingVariationalGP"): {
+        "model": _Parameter("reference", True, "streaming_base_model"),
+    },
     ("model", "StateSpaceMaternGP"): {
         **_DATA,
         "train_Yvar": _OPTIONAL_TENSOR,
@@ -2641,6 +2713,7 @@ def _resolve_reference(
         from gpytorch.priors import Prior
 
         from robotorchan.causal.graph import CausalGraph
+        from robotorchan.models import SingleTaskVariationalGP
         from robotorchan.optim.constraints.contracts import CandidateConstraints
         from robotorchan.optim.domains.variable_space import MixedVariableSpace
         from robotorchan.optim.embedding.baxus import BAxUSState
@@ -2655,6 +2728,7 @@ def _resolve_reference(
 
         types = {
             "model": Model,
+            "streaming_base_model": SingleTaskVariationalGP,
             "cost_model": Model,
             "cost_utility": CostAwareUtility,
             "coordinates": AffinePhysicsCoordinates,
