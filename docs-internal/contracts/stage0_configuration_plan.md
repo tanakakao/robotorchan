@@ -633,3 +633,19 @@ with duplicate numeric levels rejected. Regression checks cover
 hierarchy validation, heterogeneous descriptors, BOCS construction and
 a physical anisotropic kernel reference. Full fitting and posterior
 parity for every new combination remains unverified.
+
+### Robust classification and probabilistic boosting
+
+CI run 50975830290 confirmed 164/395 direct model identifiers, with
+32 alias-only identifiers. Add 12 public model contracts: seven binary
+robust classification variants (contamination, asymmetric/input-dependent
+label noise, nonstationarity and replicate labels), four multiclass or
+ordinal robust classification variants, and NGBoostSurrogate.
+Noise-rate functions use trusted callable references, and transition
+matrices and contaminant distributions use native tensor arguments.
+NGBoost configuration covers common explicit scalar hyperparameters,
+not arbitrary estimator constructors or arbitrary keyword forwarding.
+Uncertain-input classifiers and remaining reduced classification families
+require separate contracts. Construction checks cover label-noise binary,
+contaminated binary and ordinal classifiers; optional NGBoost execution
+and full fitting parity remain unverified.

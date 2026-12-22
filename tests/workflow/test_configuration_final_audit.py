@@ -729,3 +729,43 @@ def test_configured_bocs():
         )
     )
     assert type(model) is BOCSSurrogate
+
+
+@pytest.mark.parametrize(
+    "name,params",
+    [
+        ("LabelNoiseBinarySingleTaskGPClassifier", {"flip_probability": 0.05}),
+        ("ContaminatedBinarySingleTaskGPClassifier", {"contamination_probability": 0.1}),
+    ],
+)
+def test_configured_robust_binary_classifier(name, params):
+    from robotorchan.models.factory import get_model_constructor
+
+    model = build_component(
+        config(
+            "model",
+            name,
+            train_X=[[0.0], [0.4], [0.6], [1.0]],
+            train_Y=[0, 0, 1, 1],
+            inducing_points=3,
+            **params,
+        )
+    )
+    assert type(model) is get_model_constructor(name)
+
+
+def test_configured_label_noise_ordinal():
+    from robotorchan.models.factory import get_model_constructor
+
+    name = "LabelNoiseOrdinalGPClassifier"
+    model = build_component(
+        config(
+            "model",
+            name,
+            train_X=[[0.0], [0.5], [1.0]],
+            train_Y=[0, 1, 2],
+            num_classes=3,
+            transition_matrix=[[0.9, 0.1, 0.0], [0.05, 0.9, 0.05], [0.0, 0.1, 0.9]],
+        )
+    )
+    assert type(model) is get_model_constructor(name)
