@@ -443,3 +443,45 @@ def test_multistep_configuration():
     assert type(acq) is qMultiStepLookahead
     X = torch.full((1, acq.get_augmented_q_batch_size(q=1), 1), 0.4, dtype=torch.double)
     assert torch.isfinite(acq(X)).all()
+
+
+def test_all_search_strategies_have_configuration_contracts():
+    assert set(list_configurable_components("search_strategy")) == set(
+        list_components("search_strategy")
+    )
+
+
+def test_embedding_and_baxus_configuration():
+    from robotorchan.optim.embedding.baxus import BAxUSStrategy
+    from robotorchan.optim.embedding.rembo import REMBOStrategy
+
+    bounds = [[0.0, 0.0, 0.0, 0.0], [1.0, 1.0, 1.0, 1.0]]
+    rembo = build_component(
+        config("search_strategy", "REMBOStrategy", bounds=bounds, embedding_dim=2, seed=7)
+    )
+    assert type(rembo) is REMBOStrategy
+    baxus = build_component(
+        config(
+            "search_strategy",
+            "BAxUSStrategy",
+            bounds=bounds,
+            state=config("baxus_state", "BAxUSState", dim=4, eval_budget=32),
+            seed=7,
+        )
+    )
+    assert type(baxus) is BAxUSStrategy
+
+
+def test_mixed_search_strategy_configuration():
+    from robotorchan.optim.strategies.mixed import MixedSpaceStrategy
+
+    strategy = build_component(
+        config(
+            "search_strategy",
+            "MixedSpaceStrategy",
+            bounds=[[0.0, 0.0], [1.0, 1.0]],
+            fixed_features_list=[{"1": 0.0}, {"1": 1.0}],
+        )
+    )
+    assert type(strategy) is MixedSpaceStrategy
+    assert strategy.fixed_features_list == [{1: 0.0}, {1: 1.0}]

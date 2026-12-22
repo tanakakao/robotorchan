@@ -952,6 +952,83 @@ _CONTRACTS = {
         "graph": _component("causal_graph", required=True),
         "equations": _Parameter("callable_map", True),
     },
+    **{
+        ("search_strategy", name): {
+            "bounds": _TENSOR,
+            "embedding_dim": _REQUIRED_INT,
+            "seed": _Parameter("integer", nullable=True),
+            "num_restarts": _INT,
+            "options": _Parameter("option_map", nullable=True),
+            "sequential": _BOOL,
+            "constraints": _component("constraint"),
+            **(
+                {"embedded_bound": _NUMBER, "raw_samples": _INT}
+                if name != "ALEBOStrategy"
+                else {}
+            ),
+        }
+        for name in ("ALEBOStrategy", "HeSBOStrategy", "REMBOStrategy")
+    },
+    ("baxus_state", "BAxUSState"): {
+        "dim": _REQUIRED_INT,
+        "eval_budget": _REQUIRED_INT,
+        "new_bins_on_split": _INT,
+        "target_dim": _Parameter("integer", nullable=True),
+        "length": _NUMBER,
+        "length_init": _NUMBER,
+        "length_min": _NUMBER,
+        "length_max": _NUMBER,
+        "success_counter": _INT,
+        "failure_counter": _INT,
+        "success_tolerance": _INT,
+        "best_value": _NUMBER,
+        "restart_triggered": _BOOL,
+    },
+    **{
+        ("search_strategy", name): {
+            "bounds": _TENSOR,
+            "state": _component("baxus_state", required=True),
+            "seed": _Parameter("integer", nullable=True),
+            "num_restarts": _INT,
+            "raw_samples": _INT,
+            "options": _Parameter("option_map", nullable=True),
+            "sequential": _BOOL,
+            "constraints": _component("constraint"),
+            **extra,
+        }
+        for name, extra in (
+            ("BAxUSStrategy", {}),
+            (
+                "BAxUSThompsonSamplingStrategy",
+                {"n_candidates": _Parameter("integer", nullable=True)},
+            ),
+        )
+    },
+    ("search_strategy", "MixedSpaceStrategy"): {
+        "bounds": _TENSOR,
+        "fixed_features_list": _Parameter("feature_map_array", True),
+        "num_restarts": _INT,
+        "raw_samples": _Parameter("integer", nullable=True),
+        "options": _Parameter("option_map", nullable=True),
+        "constraints": _component("constraint"),
+        "batch_initial_conditions": _OPTIONAL_TENSOR,
+        "ic_generator": _Parameter("reference", runtime_type="callable", nullable=True),
+        "ic_gen_kwargs": _Parameter("option_map", nullable=True),
+    },
+    ("search_strategy", "TreeEnsembleSearchStrategy"): {
+        **_STRATEGY,
+        "integer_dims": _INT_LIST,
+        "categorical_values": _Parameter("categorical_map", nullable=True),
+    },
+    ("search_strategy", "LatentSpaceStrategy"): {
+        "bounds": _TENSOR,
+        "reconstruction": _Parameter("reference", True, "latent_reconstruction"),
+        "num_restarts": _INT,
+        "raw_samples": _INT,
+        "options": _Parameter("option_map", nullable=True),
+        "sequential": _BOOL,
+        "constraints": _component("constraint"),
+    },
     ("search_strategy", "OriginalSpaceStrategy"): {
         "bounds": _TENSOR,
         "num_restarts": _INT,
@@ -1311,6 +1388,11 @@ def _validate_parameter(param: Any, spec: _Parameter, path: str, depth: int) -> 
             _reference(param, path)
         else:
             _validate(param, path, depth + 1, spec.component_kind)
+    elif spec.kind == "feature_map_array":
+        if type(param) is not list or not param:
+            _fail(path, "expected a nonempty fixed feature array")
+        for index, item in enumerate(param):
+            _validate_dimension_map(item, "feature_map", f"{path}[{index}]")
     elif spec.kind in ("categorical_map", "feature_map"):
         _validate_dimension_map(param, spec.kind, path)
     elif spec.kind == "linear_constraints":
@@ -1722,6 +1804,12 @@ def _parameter_schema(spec: _Parameter) -> dict[str, Any]:
         schema = {"oneOf": choices}
         if spec.kind == "component_array":
             schema = {"type": "array", "minItems": 1, "items": schema}
+    elif spec.kind == "feature_map_array":
+        schema = {
+            "type": "array",
+            "minItems": 1,
+            "items": _parameter_schema(_Parameter("feature_map")),
+        }
     elif spec.kind in ("categorical_map", "feature_map"):
         values = {"type": "number"}
         if spec.kind == "categorical_map":
@@ -1882,6 +1970,8 @@ def _resolve_reference(
         from robotorchan.causal.graph import CausalGraph
         from robotorchan.optim.constraints.contracts import CandidateConstraints
         from robotorchan.optim.domains.variable_space import MixedVariableSpace
+        from robotorchan.optim.embedding.baxus import BAxUSState
+        from robotorchan.optim.latent.reconstruction import LatentReconstruction
         from robotorchan.optim.trust_region.discrete import DiscreteTrustRegionState
         from robotorchan.optim.trust_region.turbo import TuRBOState
         from robotorchan.physics.coordinates import AffinePhysicsCoordinates
@@ -1896,6 +1986,8 @@ def _resolve_reference(
             "coordinates": AffinePhysicsCoordinates,
             "causal_graph": CausalGraph,
             "state": TuRBOState,
+            "baxus_state": BAxUSState,
+            "latent_reconstruction": LatentReconstruction,
             "discrete_state": DiscreteTrustRegionState,
             "budget": CostBudget,
             "outcome_constraint": ContinuousConstraint,
@@ -1999,6 +2091,8 @@ def _resolve_parameter(
         )
     if spec.kind == "named_space":
         return _resolve_named_space(value)
+    if spec.kind == "feature_map_array":
+        return [{int(key): item for key, item in row.items()} for row in value]
     if spec.kind in ("categorical_map", "feature_map"):
         return {int(key): item for key, item in value.items()}
     if spec.kind == "nonlinear_constraints":
@@ -2086,6 +2180,7 @@ def _resolve_linear_constraint(
 # Fixed source modules for scientific entry points absent from the generic
 # factories. User-supplied module paths are never used.
 _SCIENTIFIC_MODULES = {
+    ("baxus_state", "BAxUSState"): "robotorchan.optim.embedding.baxus",
     ("cost_model", "AffineFidelityCostModel"): "botorch.models.cost",
     ("cost_utility", "InverseCostWeightedUtility"): "botorch.acquisition.cost_aware",
     ("acquisition", "qBayesianInformationGain"): (

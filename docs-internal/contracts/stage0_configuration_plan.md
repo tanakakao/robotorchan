@@ -526,3 +526,19 @@ a descriptor, deferred runtime inputs and variadic keyword candidates.
 Print coverage counts and explicit review items in CI, upload the complete
 report rather than committing a stale snapshot. Static signature matches
 are not a substitute for construction and numerical execution evidence.
+
+### First measured coverage and search strategy completion
+
+CI run 50928898476 reported direct coverage of 68/395 model identifiers,
+40/124 acquisitions, 17/36 optimizers, 6/14 strategies and 1/2 proposals.
+Overall direct coverage was 132/571; 22 more identifiers were alias-only.
+No REVIEW lines were printed for explicit configuration-only parameters
+or missing required native parameters. This is static evidence only.
+
+Add the remaining eight search strategies: ALEBO, HeSBO, REMBO, BAxUS,
+BAxUS Thompson sampling, mixed-space, tree ensemble and latent-space.
+Add BAxUS initial state and literal fixed-feature assignment arrays.
+A fitted latent reconstruction remains an explicitly typed trusted
+reference; configuration does not fit a reducer. Preserve native
+constraint limitations and distinguish initial state from full replay.
+Enforce exact search-strategy registry coverage in the regression suite.
