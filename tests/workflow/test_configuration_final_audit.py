@@ -633,3 +633,36 @@ def test_fully_bayesian_configuration_contract():
     params = schema["properties"]["params"]
     assert {"train_X", "train_Y", "task_feature", "cat_dims"} <= set(params["required"])
     assert "use_input_warping" not in params["properties"]
+
+
+def test_configured_multioutput_state_space():
+    from robotorchan.models.temporal.multivariate_state import MultiOutputStateSpaceMaternGP
+
+    model = build_component(
+        config(
+            "model",
+            "MultiOutputStateSpaceMaternGP",
+            train_X=[[0.0], [0.5], [1.0]],
+            train_Y=[[0.0, 1.0], [0.5, 0.5], [1.0, 0.0]],
+            nus=[1.5, 0.5],
+        )
+    )
+    assert type(model) is MultiOutputStateSpaceMaternGP
+    assert model.num_outputs == 2
+
+
+def test_configured_censored_gp():
+    from robotorchan.models.temporal.censored import CensoredSingleTaskGP
+
+    model = build_component(
+        config(
+            "model",
+            "CensoredSingleTaskGP",
+            train_X=[[0.0], [0.5], [1.0]],
+            lower=[[0.0], [0.4], [0.9]],
+            upper=[[0.1], [0.6], [1.0]],
+            noise_scale=0.1,
+            num_inducing=3,
+        )
+    )
+    assert type(model) is CensoredSingleTaskGP

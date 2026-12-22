@@ -602,3 +602,17 @@ Specialized Pyro models and custom variational strategy/allocator objects
 remain outside this batch. Binary and multiclass construction tests and
 a fully Bayesian schema test complement registry checks; MCMC execution
 and all numerical combinations are not verified by these tests.
+
+### Temporal state-space and streaming models
+
+CI run 50965780443 confirmed 137/395 direct model identifiers, plus
+32 alias-only identifiers. Add nine existing special-model contracts:
+censored observations, scalar and multi-output colored noise, multi-output
+Matern state space, temporal binary graph, GP state space, long-format
+multi-output, scenario moment and streaming variational GP. Preserve
+native initial-state and observation semantics. JSON arrays remain finite;
+NaN observations and one-sided infinite censoring bounds require trusted
+runtime tensor references. Streaming initialization explicitly requires
+an evaluated compatible variational GP reference; no implicit fit or
+eval is performed. Representative construction tests cover finite
+censored observations and multi-output state space.
