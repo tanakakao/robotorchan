@@ -201,7 +201,135 @@ _TEMPORAL_HISTORY = {
     "exclude_previous_times": _BOOL,
 }
 
+_REDUCED_TASK = {
+    "task_feature": _REQUIRED_INT,
+    "task_covar_prior": _component("prior"),
+    "output_tasks": _Parameter("integer_array", nullable=True),
+    "all_tasks": _Parameter("integer_array", nullable=True),
+    "rank": _Parameter("integer", nullable=True),
+    "validate_task_values": _BOOL,
+}
+_REDUCED_KRONECKER = {
+    **_DATA,
+    **_TRANSFORMS,
+    "likelihood": _component("likelihood"),
+    "data_covar_module": _component("kernel"),
+    "task_covar_prior": _component("prior"),
+    "rank": _Parameter("integer", nullable=True),
+}
+_REDUCED_MIXED = {
+    **_DATA,
+    **_TRANSFORMS,
+    "cat_dims": _REQUIRED_INT_LIST,
+    "train_Yvar": _OPTIONAL_TENSOR,
+    "likelihood": _component("likelihood"),
+    "cont_kernel_factory": _Parameter("reference", runtime_type="callable", nullable=True),
+}
+_NEURAL_REDUCER = {
+    "latent_dim": _REQUIRED_INT,
+    "hidden_dims": _INT_LIST,
+    "activation": _STRING,
+    "standardize": _BOOL,
+    "eps": _NUMBER,
+    "random_state": _INT,
+}
+_NEURAL_PRETRAIN = {
+    **_NEURAL_REDUCER,
+    "epochs": _INT,
+    "learning_rate": _NUMBER,
+    "weight_decay": _NUMBER,
+    "batch_size": _Parameter("integer", nullable=True),
+}
+
+
+def _reduced_family_contract(name: str) -> dict[str, _Parameter]:
+    if "Kronecker" in name:
+        return dict(_REDUCED_KRONECKER)
+    if name.startswith("Mixed"):
+        contract = dict(_REDUCED_MIXED)
+        if "MultiTask" in name:
+            contract.update(_REDUCED_TASK)
+            contract["mean_module"] = _component("mean")
+        return contract
+    contract = {**_EXACT, "covar_module": _component("kernel")}
+    if "MultiTask" in name:
+        contract.update(_REDUCED_TASK)
+    return contract
+
+
 _CONTRACTS = {
+    **{
+        ("model", name): {
+            **_reduced_family_contract(name),
+            "n_components": _REQUIRED_INT,
+            **({"random_state": _INT} if "RandomProjection" in name else {"center": _BOOL}),
+            **({"eps": _NUMBER} if "PLS" in name else {}),
+        }
+        for name in (
+            "MixedPCAGP",
+            "MixedPLSGP",
+            "MixedRandomProjectionGP",
+            "PCAMultiTaskGP",
+            "PCAKroneckerMultiTaskGP",
+            "PLSMultiTaskGP",
+            "PLSKroneckerMultiTaskGP",
+            "RandomProjectionMultiTaskGP",
+            "RandomProjectionKroneckerMultiTaskGP",
+        )
+    },
+    **{
+        ("model", name): {
+            **_reduced_family_contract(name),
+            **_NEURAL_PRETRAIN,
+            **({"beta": _NUMBER} if "VAE" in name else {}),
+            **(
+                {"supervised_weight": _NUMBER, "standardize_y": _BOOL}
+                if "Supervised" in name
+                else {}
+            ),
+        }
+        for name in (
+            "AutoEncoderGP",
+            "MixedAutoEncoderGP",
+            "AutoEncoderMultiTaskGP",
+            "AutoEncoderKroneckerMultiTaskGP",
+            "VAEGP",
+            "MixedVAEGP",
+            "VAEMultiTaskGP",
+            "VAEKroneckerMultiTaskGP",
+            "SupervisedAutoEncoderGP",
+            "MixedSupervisedAutoEncoderGP",
+            "SupervisedAutoEncoderMultiTaskGP",
+            "SupervisedAutoEncoderKroneckerMultiTaskGP",
+            "SupervisedVAEGP",
+            "MixedSupervisedVAEGP",
+            "SupervisedVAEMultiTaskGP",
+            "SupervisedVAEKroneckerMultiTaskGP",
+        )
+    },
+    **{
+        ("model", name): {
+            **_reduced_family_contract(name),
+            **_NEURAL_REDUCER,
+            **(
+                {"reconstruction_weight": _NUMBER}
+                if "HybridAutoEncoder" in name or "JointVAE" in name
+                else {}
+            ),
+            **({"beta": _NUMBER} if "JointVAE" in name else {}),
+        }
+        for name in (
+            "JointEncoderMultiTaskGP",
+            "JointEncoderKroneckerMultiTaskGP",
+            "MixedJointEncoderMultiTaskGP",
+            "HybridAutoEncoderMultiTaskGP",
+            "HybridAutoEncoderKroneckerMultiTaskGP",
+            "JointVAEMultiTaskGP",
+            "JointVAEKroneckerMultiTaskGP",
+            "JointVAEGP",
+            "MixedJointVAEGP",
+        )
+    },
     ("optimizer", "optimize_acqf_botorch"): {
         **_DIRECT_OPTIMIZER,
         **_DIRECT_RESTARTS,
