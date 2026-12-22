@@ -263,6 +263,69 @@ _CONTRACTS = {
     **{
         ("model", name): {
             **_DATA,
+            "train_Yvar": _Parameter("tensor", True, "tensor", nullable=True),
+            "decomposition": _Parameter("index_map", True),
+            **(
+                {
+                    "train_embedding": _BOOL,
+                    "cat_feature_dict": _Parameter("option_map", nullable=True),
+                    "embs_feature_dict": _Parameter("option_map", nullable=True),
+                    "embs_dim_list": _Parameter("integer_array", nullable=True),
+                    "context_weight_dict": _Parameter("option_map", nullable=True),
+                }
+                if name == "LCEAGP"
+                else {}
+            ),
+        }
+        for name in ("SACGP", "LCEAGP")
+    },
+    **{
+        ("model", name): {
+            **_TRANSFORMS,
+            "train_Xs": _Parameter("tensor_list", True),
+            "train_Ys": _Parameter("tensor_list", True),
+            "train_Yvars": _Parameter("tensor_list", True, nullable=True),
+            "feature_indices": _Parameter("index_lists", True),
+            "full_feature_dim": _REQUIRED_INT,
+            "rank": _Parameter("integer", nullable=True),
+            "use_saas_prior": _BOOL,
+            "use_combinatorial_kernel": _BOOL,
+            "all_tasks": _Parameter("integer_array", nullable=True),
+            "validate_task_values": _BOOL,
+            **({"cat_dims": _REQUIRED_INT_LIST} if name.startswith("Mixed") else {}),
+        }
+        for name in ("HeterogeneousMTGP", "MixedHeterogeneousMTGP")
+    },
+    ("kernel", "ModulatedResidualKernel"): {
+        "base_kernel": _component("kernel", required=True),
+        "weight": _CALLABLE,
+        "coordinates": _component("coordinates"),
+    },
+    ("kernel", "PhysicalCovarianceKernel"): {
+        "covariance": _CALLABLE,
+        "coordinates": _component("coordinates"),
+    },
+    ("kernel", "PhysicalAnisotropicKernel"): {
+        "local_factor": _CALLABLE,
+        "coordinates": _component("coordinates"),
+    },
+    ("kernel", "GreenFunctionKernel"): {
+        "forcing_kernel": _component("kernel", required=True),
+        "response": _CALLABLE,
+        "nodes": _TENSOR,
+        "weights": _TENSOR,
+        "coordinates": _component("coordinates"),
+    },
+    **{
+        ("kernel", name): {
+            "spatial_dim": _REQUIRED_INT,
+            "coordinates": _component("coordinates"),
+        }
+        for name in ("CurlFreeRBFKernel", "DivergenceFreeRBFKernel")
+    },
+    **{
+        ("model", name): {
+            **_DATA,
             **_TRANSFORMS,
             "covar_module": _component("kernel"),
             "likelihood": _component("likelihood"),
@@ -2245,6 +2308,19 @@ def _validate_parameter(param: Any, spec: _Parameter, path: str, depth: int) -> 
                 seen.add(number)
                 if type(children) is not list or not all(map(_valid_index, children)):
                     _fail(path, "hierarchy children must be nonnegative integer arrays")
+    elif spec.kind in ("index_map", "index_lists", "tensor_list"):
+        if spec.kind == "index_map":
+            rows = list(_object(param, path).values())
+        else:
+            if type(param) is not list or not param:
+                _fail(path, "expected a nonempty array")
+            rows = param
+        for index, row in enumerate(rows):
+            location = f"{path}[{index}]"
+            if spec.kind == "tensor_list":
+                _validate_tensor(row, _TENSOR, location)
+            elif type(row) is not list or not all(map(_valid_index, row)):
+                _fail(location, "expected nonnegative integer indices")
     elif spec.kind == "feature_map_array":
         if type(param) is not list or not param:
             _fail(path, "expected a nonempty fixed feature array")
@@ -2673,6 +2749,17 @@ def _parameter_schema(spec: _Parameter) -> dict[str, Any]:
                 },
             },
         }
+    elif spec.kind in ("index_map", "index_lists", "tensor_list"):
+        row_schema = {
+            "type": "array",
+            "items": {"type": "integer", "minimum": 0},
+        }
+        if spec.kind == "tensor_list":
+            row_schema = _parameter_schema(_TENSOR)
+        if spec.kind == "index_map":
+            schema = {"type": "object", "additionalProperties": row_schema}
+        else:
+            schema = {"type": "array", "minItems": 1, "items": row_schema}
     elif spec.kind == "feature_map_array":
         schema = {
             "type": "array",
@@ -2971,6 +3058,11 @@ def _resolve_parameter(
         )
     if spec.kind == "named_space":
         return _resolve_named_space(value)
+    if spec.kind == "tensor_list":
+        return [
+            _resolve_parameter(row, _TENSOR, references, f"{path}[{index}]")
+            for index, row in enumerate(value)
+        ]
     if spec.kind == "hierarchy_map":
         return {
             int(parent): {float(level): children for level, children in branches.items()}
@@ -3065,6 +3157,12 @@ def _resolve_linear_constraint(
 # Fixed source modules for scientific entry points absent from the generic
 # factories. User-supplied module paths are never used.
 _SCIENTIFIC_MODULES = {
+    ("kernel", "ModulatedResidualKernel"): "robotorchan.physics.discrepancy",
+    ("kernel", "PhysicalCovarianceKernel"): "robotorchan.physics.discrepancy",
+    ("kernel", "PhysicalAnisotropicKernel"): "robotorchan.physics.anisotropic",
+    ("kernel", "GreenFunctionKernel"): "robotorchan.physics.green",
+    ("kernel", "CurlFreeRBFKernel"): "robotorchan.physics.vector_kernels",
+    ("kernel", "DivergenceFreeRBFKernel"): "robotorchan.physics.vector_kernels",
     ("dynamic_region_state", "DynamicMultiRegionState"): (
         "robotorchan.optim.trust_region.dynamic_multi"
     ),
