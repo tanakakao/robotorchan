@@ -641,6 +641,179 @@ _CONTRACTS = {
             ),
         )
     },
+    **{
+        ("model", name): {
+            **_EXACT,
+            "convex_parameterization": _BOOL,
+            "prior_mean_of_support": _Parameter("number", nullable=True),
+            "cache_model_trace": _BOOL,
+            **(
+                {
+                    "task_feature": _REQUIRED_INT,
+                    "task_covar_prior": _component("prior"),
+                    "output_tasks": _Parameter("integer_array", nullable=True),
+                    "all_tasks": _Parameter("integer_array", nullable=True),
+                    "rank": _Parameter("integer", nullable=True),
+                    "validate_task_values": _BOOL,
+                }
+                if "MultiTask" in name
+                else {}
+            ),
+            **(
+                {
+                    "cat_dims": _REQUIRED_INT_LIST,
+                    "cont_kernel_factory": _Parameter(
+                        "reference", runtime_type="callable", nullable=True
+                    ),
+                }
+                if name.startswith("Mixed")
+                else {"covar_module": _component("kernel")}
+            ),
+        }
+        for name in (
+            "RobustRelevancePursuitMultiTaskGP",
+            "MixedRobustRelevancePursuitMultiTaskGP",
+            "MixedRobustRelevancePursuitSingleTaskGP",
+        )
+    },
+    **{
+        ("model", name): {
+            **_DATA,
+            "noise_floor": _NUMBER,
+            **(
+                {
+                    "train_Yvar": _OPTIONAL_TENSOR,
+                    "rank": _Parameter("integer", nullable=True),
+                }
+                if "Kronecker" in name
+                else _TRANSFORMS
+            ),
+            **(
+                {
+                    "task_feature": _REQUIRED_INT,
+                    "task_covar_prior": _component("prior"),
+                    "output_tasks": _Parameter("integer_array", nullable=True),
+                    "all_tasks": _Parameter("integer_array", nullable=True),
+                    "rank": _Parameter("integer", nullable=True),
+                    "validate_task_values": _BOOL,
+                }
+                if "MultiTask" in name and "Kronecker" not in name
+                else {}
+            ),
+            **(
+                {
+                    "iteration_fidelity": _Parameter("integer", nullable=True),
+                    "data_fidelities": _Parameter("integer_array", nullable=True),
+                }
+                if "MultiFidelity" in name
+                else {}
+            ),
+            **(
+                {
+                    "cat_dims": _REQUIRED_INT_LIST,
+                    "cont_kernel_factory": _Parameter(
+                        "reference", runtime_type="callable", nullable=True
+                    ),
+                }
+                if name.startswith("Mixed")
+                else {}
+            ),
+        }
+        for name in (
+            "HeteroskedasticMultiFidelityGP",
+            "HeteroskedasticKroneckerMultiTaskGP",
+            "MixedHeteroskedasticKroneckerMultiTaskGP",
+            "HeteroskedasticMultiTaskGP",
+            "MixedHeteroskedasticMultiTaskGP",
+            "MixedHeteroskedasticSingleTaskGP",
+        )
+    },
+    **{
+        ("model", name): {
+            **_DATA,
+            "contamination_probability": _NUMBER,
+            "inlier_scale": _NUMBER,
+            "outlier_scale": _NUMBER,
+            "num_inducing": _INT,
+            "num_likelihood_samples": _INT,
+            "beta": _NUMBER,
+            **(
+                {"task_feature": _REQUIRED_INT, "learn_inducing_points": _BOOL}
+                if "MultiTask" in name
+                else {}
+            ),
+            **({"cat_dims": _REQUIRED_INT_LIST} if name.startswith("Mixed") else {}),
+            **(
+                {
+                    "cont_kernel_factory": _Parameter(
+                        "reference", runtime_type="callable", nullable=True
+                    )
+                }
+                if name == "MixedContaminatedSingleTaskGP"
+                else {"covar_module": _component("kernel")}
+            ),
+        }
+        for name in (
+            "ContaminatedSingleTaskGP",
+            "MixedContaminatedSingleTaskGP",
+            "ContaminatedMultiTaskGP",
+            "MixedContaminatedMultiTaskGP",
+        )
+    },
+    **{
+        ("model", name): {
+            **_DATA,
+            "num_inducing": _INT,
+            "noise_floor": _NUMBER,
+            "num_mc_samples": _INT,
+            "beta_response": _NUMBER,
+            "beta_noise": _NUMBER,
+            **(
+                {
+                    "cat_dims": _REQUIRED_INT_LIST,
+                    "cont_kernel_factory": _Parameter(
+                        "reference", runtime_type="callable", nullable=True
+                    ),
+                    "noise_cont_kernel_factory": _Parameter(
+                        "reference", runtime_type="callable", nullable=True
+                    ),
+                }
+                if name.startswith("Mixed")
+                else {
+                    "covar_module": _component("kernel"),
+                    "noise_covar_module": _component("kernel"),
+                }
+            ),
+        }
+        for name in (
+            "JointHeteroskedasticSingleTaskGP",
+            "MixedJointHeteroskedasticSingleTaskGP",
+        )
+    },
+    **{
+        ("model", name): {
+            **_DATA,
+            "train_Yvar": _TENSOR,
+            "raw_replicate_X": _TENSOR,
+            "raw_replicate_Y": _TENSOR,
+            "replicate_counts": _LABELS,
+            "replicate_variance": _TENSOR,
+            **({"cat_dims": _REQUIRED_INT_LIST} if name.startswith("Mixed") else {}),
+            **(
+                {
+                    "iteration_fidelity": _Parameter("integer", nullable=True),
+                    "data_fidelities": _Parameter("integer_array", nullable=True),
+                }
+                if "MultiFidelity" in name
+                else {}
+            ),
+        }
+        for name in (
+            "ReplicateNoiseSingleTaskGP",
+            "MixedReplicateNoiseSingleTaskGP",
+            "ReplicateNoiseMultiFidelityGP",
+        )
+    },
     ("model", "RobustRelevancePursuitSingleTaskGP"): {
         **_EXACT,
         "covar_module": _component("kernel"),

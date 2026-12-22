@@ -527,3 +527,36 @@ def test_dynamic_region_state_configuration():
     assert type(state) is DynamicMultiRegionState
     assert isinstance(state.regions, tuple)
     assert state.restart_lengths == (0.8, 0.8)
+
+
+def test_configured_heteroskedastic_multifidelity():
+    from robotorchan.models.factory import get_model_constructor
+
+    name = "HeteroskedasticMultiFidelityGP"
+    model = build_component(
+        config(
+            "model",
+            name,
+            train_X=[[0.0, 0.5], [1.0, 0.5], [0.0, 1.0], [1.0, 1.0]],
+            train_Y=[[0.1], [0.9], [0.0], [1.0]],
+            data_fidelities=[1],
+        )
+    )
+    assert type(model) is get_model_constructor(name)
+
+
+def test_configured_contaminated_gp():
+    from robotorchan.models.factory import get_model_constructor
+
+    name = "ContaminatedSingleTaskGP"
+    model = build_component(
+        config(
+            "model",
+            name,
+            train_X=[[0.0], [0.5], [1.0]],
+            train_Y=[[0.0], [1.0], [0.0]],
+            num_inducing=3,
+            contamination_probability=0.1,
+        )
+    )
+    assert type(model) is get_model_constructor(name)

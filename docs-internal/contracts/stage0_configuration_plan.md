@@ -555,3 +555,15 @@ reservations are not restored. Scenario-dependent cost objects and custom
 optimizer implementations require further explicit contracts; full
 argument coverage is not claimed. Exact optimizer and proposal inventory
 tests prevent silent omission of registered names.
+
+### Robust and observation-noise model families
+
+CI run 50938980411 confirmed 36/36 optimizer, 14/14 search strategy and
+2/2 model proposal identifiers directly configurable. Extend model
+coverage with 18 explicitly named robust and noise-aware GP contracts:
+relevance pursuit, heteroskedastic, contaminated likelihood, joint
+heteroskedastic and replicate-noise variants. Share arguments within
+families while preserving the distinct multitask, mixed and fidelity
+signatures. Replicate counts use integer tensors; raw replicate data
+and observed variance remain explicit inputs. No implicit estimation
+or fitting is performed by configuration.
