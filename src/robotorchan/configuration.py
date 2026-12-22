@@ -257,7 +257,104 @@ def _reduced_family_contract(name: str) -> dict[str, _Parameter]:
     return contract
 
 
+_HIERARCHICAL_TASK = {**_REDUCED_TASK, "likelihood": _component("likelihood")}
+
 _CONTRACTS = {
+    **{
+        ("model", name): {
+            **_DATA,
+            **_TRANSFORMS,
+            "covar_module": _component("kernel"),
+            "likelihood": _component("likelihood"),
+            "mean_module": _component("mean"),
+            "second_order": _BOOL,
+            **(
+                {
+                    "cat_dims": _REQUIRED_INT_LIST,
+                    "categorical_values": _Parameter("categorical_map", nullable=True),
+                }
+                if name.startswith("Mixed")
+                else {}
+            ),
+        }
+        for name in ("OrthogonalAdditiveGP", "MixedOrthogonalAdditiveGP")
+    },
+    **{
+        ("model", name): {
+            **_EXACT,
+            "covar_module": _component("kernel"),
+            "task_feature": _REQUIRED_INT,
+            "context_cat_feature": _OPTIONAL_TENSOR,
+            "context_emb_feature": _OPTIONAL_TENSOR,
+            "embs_dim_list": _Parameter("integer_array", nullable=True),
+            "output_tasks": _Parameter("integer_array", nullable=True),
+            "all_tasks": _Parameter("integer_array", nullable=True),
+            **({"cat_dims": _REQUIRED_INT_LIST} if name.startswith("Mixed") else {}),
+        }
+        for name in ("LCEMGP", "MixedLCEMGP")
+    },
+    **{
+        ("model", name): {
+            **_DATA,
+            **_TRANSFORMS,
+            "train_Yvar": _OPTIONAL_TENSOR,
+            "hierarchical_dependencies": _Parameter("hierarchy_map", True),
+            "eval_hierarchical_features": _BOOL,
+            "separate_hierarchical_features": _BOOL,
+            "use_saas_prior": _BOOL,
+            "use_outputscale": _BOOL,
+            **(_HIERARCHICAL_TASK if "MultiTask" in name else {}),
+            **({"cat_dims": _REQUIRED_INT_LIST} if name.startswith("Mixed") else {}),
+        }
+        for name in (
+            "HierarchicalConditionalKernelGP",
+            "MixedHierarchicalConditionalKernelGP",
+            "HierarchicalConditionalKernelMultiTaskGP",
+            "MixedHierarchicalConditionalKernelMultiTaskGP",
+        )
+    },
+    **{
+        ("model", name): {
+            **_DATA,
+            **_TRANSFORMS,
+            "likelihood": _component("likelihood"),
+            "covar_modules": _Parameter("component_array", False, "kernel", "kernel", True),
+            "num_latent_dims": _Parameter("integer_array", nullable=True),
+            "learn_latent_pars": _BOOL,
+            "latent_init": _STRING,
+            **(
+                {
+                    "cat_dims": _REQUIRED_INT_LIST,
+                    "cont_kernel_factory": _Parameter(
+                        "reference", runtime_type="callable", nullable=True
+                    ),
+                }
+                if name.startswith("Mixed")
+                else {}
+            ),
+        }
+        for name in ("HigherOrderGP", "MixedHigherOrderGP")
+    },
+    ("model", "KroneckerMultiTaskGP"): {
+        **_REDUCED_KRONECKER,
+        "posterior_mode": _STRING,
+    },
+    ("model", "MixedKroneckerMultiTaskGP"): {
+        **_DATA,
+        **_TRANSFORMS,
+        "cat_dims": _REQUIRED_INT_LIST,
+        "likelihood": _component("likelihood"),
+        "task_covar_prior": _component("prior"),
+        "rank": _Parameter("integer", nullable=True),
+        "posterior_mode": _STRING,
+        "cont_kernel_factory": _Parameter("reference", runtime_type="callable", nullable=True),
+    },
+    ("model", "BOCSSurrogate"): {
+        **_DATA,
+        "prior_precision": _NUMBER,
+        "noise_variance": _NUMBER,
+    },
+    ("model", "COMBOSurrogate"): {**_DATA, "train_Yvar": _OPTIONAL_TENSOR},
     **{
         ("model", name): {
             **_DATA,
@@ -2133,6 +2230,21 @@ def _validate_parameter(param: Any, spec: _Parameter, path: str, depth: int) -> 
             _reference(param, path)
         else:
             _validate(param, path, depth + 1, spec.component_kind)
+    elif spec.kind == "hierarchy_map":
+        for parent, branches in _object(param, path).items():
+            if not parent.isascii() or not parent.isdecimal() or str(int(parent)) != parent:
+                _fail(path, "parent keys must be canonical nonnegative integer strings")
+            seen = set()
+            for level, children in _object(branches, f"{path}.{parent}").items():
+                try:
+                    number = float(level)
+                except ValueError:
+                    _fail(path, "hierarchy levels must be finite numeric strings")
+                if not math.isfinite(number) or number in seen:
+                    _fail(path, "hierarchy levels must be finite and numerically distinct")
+                seen.add(number)
+                if type(children) is not list or not all(map(_valid_index, children)):
+                    _fail(path, "hierarchy children must be nonnegative integer arrays")
     elif spec.kind == "feature_map_array":
         if type(param) is not list or not param:
             _fail(path, "expected a nonempty fixed feature array")
@@ -2549,6 +2661,18 @@ def _parameter_schema(spec: _Parameter) -> dict[str, Any]:
         schema = {"oneOf": choices}
         if spec.kind == "component_array":
             schema = {"type": "array", "minItems": 1, "items": schema}
+    elif spec.kind == "hierarchy_map":
+        schema = {
+            "type": "object",
+            "propertyNames": {"pattern": "^(0|[1-9][0-9]*)$"},
+            "additionalProperties": {
+                "type": "object",
+                "additionalProperties": {
+                    "type": "array",
+                    "items": {"type": "integer", "minimum": 0},
+                },
+            },
+        }
     elif spec.kind == "feature_map_array":
         schema = {
             "type": "array",
@@ -2847,6 +2971,11 @@ def _resolve_parameter(
         )
     if spec.kind == "named_space":
         return _resolve_named_space(value)
+    if spec.kind == "hierarchy_map":
+        return {
+            int(parent): {float(level): children for level, children in branches.items()}
+            for parent, branches in value.items()
+        }
     if spec.kind == "feature_map_array":
         return [{int(key): item for key, item in row.items()} for row in value]
     if spec.kind in ("categorical_map", "feature_map"):
