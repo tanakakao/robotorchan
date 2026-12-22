@@ -680,14 +680,7 @@ _CONTRACTS = {
         ("model", name): {
             **_DATA,
             "noise_floor": _NUMBER,
-            **(
-                {
-                    "train_Yvar": _OPTIONAL_TENSOR,
-                    "rank": _Parameter("integer", nullable=True),
-                }
-                if "Kronecker" in name
-                else _TRANSFORMS
-            ),
+            **_TRANSFORMS,
             **(
                 {
                     "task_feature": _REQUIRED_INT,
@@ -697,7 +690,7 @@ _CONTRACTS = {
                     "rank": _Parameter("integer", nullable=True),
                     "validate_task_values": _BOOL,
                 }
-                if "MultiTask" in name and "Kronecker" not in name
+                if "MultiTask" in name
                 else {}
             ),
             **(
@@ -721,8 +714,6 @@ _CONTRACTS = {
         }
         for name in (
             "HeteroskedasticMultiFidelityGP",
-            "HeteroskedasticKroneckerMultiTaskGP",
-            "MixedHeteroskedasticKroneckerMultiTaskGP",
             "HeteroskedasticMultiTaskGP",
             "MixedHeteroskedasticMultiTaskGP",
             "MixedHeteroskedasticSingleTaskGP",

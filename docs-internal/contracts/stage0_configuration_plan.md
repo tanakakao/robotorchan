@@ -560,10 +560,17 @@ tests prevent silent omission of registered names.
 
 CI run 50938980411 confirmed 36/36 optimizer, 14/14 search strategy and
 2/2 model proposal identifiers directly configurable. Extend model
-coverage with 18 explicitly named robust and noise-aware GP contracts:
+coverage with 16 explicitly named robust and noise-aware GP contracts:
 relevance pursuit, heteroskedastic, contaminated likelihood, joint
 heteroskedastic and replicate-noise variants. Share arguments within
 families while preserving the distinct multitask, mixed and fidelity
 signatures. Replicate counts use integer tensors; raw replicate data
 and observed variance remain explicit inputs. No implicit estimation
 or fitting is performed by configuration.
+
+CI run 50942244018 identified two non-public prototype classes in the
+heteroskedastic Kronecker family. They are not exported by the model facade
+or registered by the factory. Remove their configuration entries rather
+than silently promoting prototypes to public APIs. Their publication and
+configuration require a separate model capability review. Retain the 16
+public model contracts and strict inventory regression tests.
