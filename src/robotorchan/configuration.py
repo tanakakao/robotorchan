@@ -265,7 +265,125 @@ _ROBUST_BINARY = {
     "mean_module": _component("mean"),
     "input_transform": _component("input_transform"),
 }
+_CLASSIFICATION_DATA = {**_DATA, "train_Y": _LABELS}
+_CLASSIFICATION_MIXED = {
+    "cat_dims": _REQUIRED_INT_LIST,
+    "cont_kernel_factory": _Parameter("reference", runtime_type="callable", nullable=True),
+}
+
 _CONTRACTS = {
+    **{
+        ("model", name): {
+            **_CLASSIFICATION_DATA,
+            "n_components": _REQUIRED_INT,
+            **({"num_classes": _REQUIRED_INT} if "Binary" not in name else {}),
+            **(
+                {"random_state": _INT} if name.startswith("RandomProjection") else {"center": _BOOL}
+            ),
+            **({"eps": _NUMBER} if name.startswith("PLS") else {}),
+        }
+        for name in (
+            "PCABinarySingleTaskGPClassifier",
+            "PLSBinarySingleTaskGPClassifier",
+            "RandomProjectionBinarySingleTaskGPClassifier",
+            "PCAMulticlassGPClassifier",
+            "PCAOrdinalGPClassifier",
+            "PLSMulticlassGPClassifier",
+            "PLSOrdinalGPClassifier",
+            "RandomProjectionMulticlassGPClassifier",
+            "RandomProjectionOrdinalGPClassifier",
+        )
+    },
+    ("model", "JointEncoderBinaryGPClassifier"): {
+        **_CLASSIFICATION_DATA,
+        **_NEURAL_REDUCER,
+    },
+    **{
+        ("model", name): {
+            **(
+                {**_ROBUST_BINARY, "covar_module": _component("kernel")}
+                if "Binary" in name
+                else _CLASSIFIER
+            ),
+        }
+        for name in (
+            "ContinuousUncertainInputBinarySingleTaskGPClassifier",
+            "ContinuousUncertainInputMulticlassGPClassifier",
+            "ContinuousUncertainInputOrdinalGPClassifier",
+        )
+    },
+    **{
+        ("model", name): {
+            **_VARIATIONAL,
+            "train_Y": _LABELS,
+            **_CLASSIFICATION_MIXED,
+            **(
+                {
+                    "mean_module": _component("mean"),
+                    "input_transform": _component("input_transform"),
+                }
+                if "Binary" in name
+                else {"num_classes": _REQUIRED_INT}
+            ),
+            **(
+                {"uncertain_cat_dim": _REQUIRED_INT}
+                if name.startswith("UncertainCategorical")
+                else {}
+            ),
+        }
+        for name in (
+            "MixedBinarySingleTaskGPClassifier",
+            "MixedMulticlassSingleTaskGPClassifier",
+            "MixedOrdinalSingleTaskGPClassifier",
+            "UncertainCategoricalBinarySingleTaskGPClassifier",
+            "UncertainCategoricalMulticlassGPClassifier",
+            "UncertainCategoricalOrdinalGPClassifier",
+        )
+    },
+    **{
+        ("model", name): {
+            **_CLASSIFICATION_DATA,
+            "rank": _Parameter("integer", nullable=True),
+            **({"num_classes": _REQUIRED_INT} if "Binary" not in name else {}),
+            **(
+                {
+                    "task_feature": _REQUIRED_INT,
+                    "learn_inducing_points": _BOOL,
+                }
+                if not name.startswith("Kronecker")
+                else {}
+            ),
+            **(
+                {
+                    "inducing_points": _VARIATIONAL["inducing_points"],
+                    "mean_module": _component("mean"),
+                    "input_transform": _component("input_transform"),
+                }
+                if name == "MultiTaskBinaryGPClassifier"
+                else {}
+            ),
+        }
+        for name in (
+            "MultiTaskBinaryGPClassifier",
+            "MultiTaskMulticlassGPClassifier",
+            "MultiTaskOrdinalGPClassifier",
+            "KroneckerMultiTaskBinaryGPClassifier",
+            "KroneckerMultiTaskMulticlassGPClassifier",
+            "KroneckerMultiTaskOrdinalGPClassifier",
+        )
+    },
+    **{
+        ("model", name): {
+            **_CLASSIFICATION_DATA,
+            "projection": _OPTIONAL_TENSOR,
+            **({"num_classes": _REQUIRED_INT} if "Binary" not in name else {}),
+        }
+        for name in (
+            "ALEBOBinarySingleTaskGPClassifier",
+            "ALEBOMulticlassGPClassifier",
+            "ALEBOOrdinalGPClassifier",
+        )
+    },
     ("model", "ContaminatedBinarySingleTaskGPClassifier"): {
         **_ROBUST_BINARY,
         "covar_module": _component("kernel"),
