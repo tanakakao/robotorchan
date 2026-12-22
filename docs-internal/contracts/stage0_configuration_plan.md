@@ -574,3 +574,18 @@ or registered by the factory. Remove their configuration entries rather
 than silently promoting prototypes to public APIs. Their publication and
 configuration require a separate model capability review. Retain the 16
 public model contracts and strict inventory regression tests.
+
+### Reduced and neural latent model families
+
+CI run 50945332865 verified 84/395 direct model identifiers after the
+prototype correction. Add 34 explicitly registered and publicly exported
+model contracts covering mixed PCA/PLS/random projection, long-format
+and Kronecker multitask reduction, pretrained autoencoders and VAEs
+(including supervised variants), and joint encoder/autoencoder/VAE
+families. Share explicit constructor argument groups, preserving the
+different mixed, Kronecker and long-format task semantics. Native
+constructors may fit reducers during initialization; configuration adds
+no separate fitting step. Custom reducer and feature-extractor objects
+remain outside this batch. Representative PCA construction tests and
+registry checks supplement the static contracts; full numerical and
+inherited keyword argument verification remain open.

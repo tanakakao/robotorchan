@@ -560,3 +560,35 @@ def test_configured_contaminated_gp():
         )
     )
     assert type(model) is get_model_constructor(name)
+
+
+def test_configured_mixed_pca_gp():
+    from robotorchan.models import MixedPCAGP
+
+    model = build_component(
+        config(
+            "model",
+            "MixedPCAGP",
+            train_X=[[0.0, 0.1, 0], [0.3, 0.4, 1], [0.7, 0.6, 0], [1.0, 0.9, 1]],
+            train_Y=[[0.0], [0.4], [0.7], [1.0]],
+            n_components=1,
+            cat_dims=[2],
+        )
+    )
+    assert type(model) is MixedPCAGP
+
+
+def test_configured_pca_multitask_gp():
+    from robotorchan.models import PCAMultiTaskGP
+
+    model = build_component(
+        config(
+            "model",
+            "PCAMultiTaskGP",
+            train_X=[[0.0, 0.1, 0], [1.0, 0.9, 0], [0.0, 0.1, 1], [1.0, 0.9, 1]],
+            train_Y=[[0.0], [1.0], [0.2], [0.8]],
+            task_feature=2,
+            n_components=1,
+        )
+    )
+    assert type(model) is PCAMultiTaskGP
