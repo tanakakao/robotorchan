@@ -689,3 +689,17 @@ weights. Joint noise functions require trusted callable references;
 conditional pending points remain explicit. Representative construction
 and forward checks cover all four names with literal and referenced
 target points. CI verification remains pending.
+
+
+### Temporal cost and robust acquisition wrappers
+
+Add portable contracts for temporal cost adjustment and continuous
+and binary scenario aggregation. Nested acquisitions or typed
+acquisition references retain their native implementations. Costs,
+delays and optional risk aggregation use trusted callable references;
+the default risk remains native worst-case aggregation. Scenario
+offsets and boolean flip masks accept literals or typed tensor
+references. Normalize dimension lists to native tuples. Tests compare
+wrapper values against explicit scenario aggregation and cost scaling.
+Categorical tensor maps and decoupled history contracts remain open;
+CI verification is pending.

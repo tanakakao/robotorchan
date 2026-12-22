@@ -1974,6 +1974,29 @@ _CONTRACTS = {
         "output_index": _Parameter("integer", nullable=True),
     },
     ("acquisition", "qJointPosteriorEntropy"): {**_ACQ_MODEL, "jitter": _NUMBER},
+    ("acquisition", "TemporalCostAwareAcquisition"): {
+        "acquisition": _component("acquisition", required=True),
+        "cost": _CALLABLE,
+        "delay": _Parameter("reference", runtime_type="callable", nullable=True),
+        "discount_rate": _NUMBER,
+        "log_utility": _BOOL,
+    },
+    ("acquisition", "TemporalRobustAcquisition"): {
+        "acquisition": _component("acquisition", required=True),
+        "offsets": _TENSOR,
+        "dimensions": _REQUIRED_INT_LIST,
+        "time_dim": _INT,
+        "risk": _Parameter("reference", runtime_type="callable", nullable=True),
+        "log_worst_case": _BOOL,
+    },
+    ("acquisition", "TemporalBinaryRobustAcquisition"): {
+        "acquisition": _component("acquisition", required=True),
+        "flip_masks": _Parameter("boolean_tensor", True, "tensor"),
+        "dimensions": _REQUIRED_INT_LIST,
+        "time_dim": _INT,
+        "risk": _Parameter("reference", runtime_type="callable", nullable=True),
+        "log_worst_case": _BOOL,
+    },
     ("acquisition", "TemporalClassificationAcquisition"): {
         **_ACQ_MODEL,
         "method": _STRING,
@@ -3381,6 +3404,11 @@ def _build(
         key: _resolve_parameter(value, contract[key], references, f"{path}.params.{key}")
         for key, value in config["params"].items()
     }
+    if kind == "acquisition" and name in (
+        "TemporalRobustAcquisition",
+        "TemporalBinaryRobustAcquisition",
+    ):
+        params["dimensions"] = tuple(params["dimensions"])
     # Resolve only fixed categories and names validated against explicit
     # contracts. Never import a module path supplied by the configuration.
     if kind == "study":

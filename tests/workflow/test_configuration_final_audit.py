@@ -896,3 +896,78 @@ def test_configured_predictive_information_gain(name, use_reference):
     )
     assert type(acq) is get_acquisition_constructor(name)
     assert torch.isfinite(acq(torch.tensor([[[0.4]]], dtype=torch.double))).all()
+
+
+@pytest.mark.parametrize("name", ["TemporalRobustAcquisition", "TemporalBinaryRobustAcquisition"])
+@pytest.mark.parametrize("use_reference", [False, True])
+def test_configured_temporal_robust_acquisition(name, use_reference):
+    from robotorchan.acquisition.factory import get_acquisition_constructor
+    from robotorchan.objectives.risk import Expectation
+
+    model = build_component(
+        config(
+            "model",
+            "SingleTaskGP",
+            train_X=[[0.0, 0.0], [0.5, 1.0], [1.0, 0.0]],
+            train_Y=[[0.0], [1.0], [0.0]],
+        )
+    )
+    model.eval()
+    base = build_component(
+        config("acquisition", "qPosteriorVariance", model={"$ref": "model"}),
+        references={"model": model},
+    )
+    binary = name == "TemporalBinaryRobustAcquisition"
+    key = "flip_masks" if binary else "offsets"
+    values = [[False], [True]] if binary else [[0.0], [0.1]]
+    tensor = torch.tensor(values, dtype=torch.bool if binary else torch.double)
+    acq = build_component(
+        config(
+            "acquisition",
+            name,
+            acquisition={"$ref": "base"},
+            dimensions=[1],
+            risk={"$ref": "risk"},
+            **{key: {"$ref": "scenarios"} if use_reference else values},
+        ),
+        references={"base": base, "risk": Expectation(), "scenarios": tensor},
+    )
+    assert type(acq) is get_acquisition_constructor(name)
+    assert acq.dimensions == (1,)
+    X = torch.tensor([[[0.4, 0.0]]], dtype=torch.double)
+    expected = torch.stack([base(z) for z in acq.scenario_inputs(X)]).mean(dim=0)
+    torch.testing.assert_close(acq(X), expected)
+
+
+def test_configured_temporal_cost_acquisition():
+    from robotorchan.acquisition.temporal.cost import TemporalCostAwareAcquisition
+
+    model = build_component(
+        config(
+            "model",
+            "SingleTaskGP",
+            train_X=[[0.0], [0.5], [1.0]],
+            train_Y=[[0.0], [1.0], [0.0]],
+        )
+    )
+    model.eval()
+    base = build_component(
+        config("acquisition", "qPosteriorVariance", model={"$ref": "model"}),
+        references={"model": model},
+    )
+
+    def cost(X):
+        return torch.full_like(X[..., 0], 2.0)
+
+    acq = build_component(
+        config(
+            "acquisition",
+            "TemporalCostAwareAcquisition",
+            acquisition={"$ref": "base"},
+            cost={"$ref": "cost"},
+        ),
+        references={"base": base, "cost": cost},
+    )
+    assert type(acq) is TemporalCostAwareAcquisition
+    X = torch.tensor([[[0.4]]], dtype=torch.double)
+    torch.testing.assert_close(acq(X), base(X) / 2)
