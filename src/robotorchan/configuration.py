@@ -2749,8 +2749,10 @@ def _validate_parameter(param: Any, spec: _Parameter, path: str, depth: int) -> 
                 _fail(path, "dimension keys must be canonical nonnegative integer strings")
             _validate_tensor(item, _TENSOR, f"{path}.{key}")
     elif spec.kind == "nullable_number_array":
-        if type(param) is not list or not param or not all(
-            item is None or _finite_number(item) for item in param
+        if (
+            type(param) is not list
+            or not param
+            or not all(item is None or _finite_number(item) for item in param)
         ):
             _fail(path, "expected a nonempty array of finite numbers or null")
     elif spec.kind == "callable_map":
