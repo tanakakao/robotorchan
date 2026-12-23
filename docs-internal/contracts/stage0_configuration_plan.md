@@ -789,3 +789,11 @@ are represented by nullable trusted references; masks remain boolean tensors.
 Regression tests cover classifier feasibility and three decoupled forward routes.
 The heterogeneous component-array route still requires positive execution audit.
 CI verification remains pending.
+
+
+### Decoupled active learning execution and lint correction
+
+Correct the three Ruff diagnostics from CI run 51250815872. Add configured
+versus native heterogeneous active learning evaluation with four output-specific
+components, a referenced boolean mask and literal output weights. Training in
+this regression remains explicit and external to configuration.

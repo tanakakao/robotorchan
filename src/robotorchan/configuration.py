@@ -3807,9 +3807,12 @@ def _build(
         "ForecastLogEHVI",
     ):
         params["context_indices"] = tuple(params["context_indices"])
-    if kind == "acquisition" and name == "qDecoupledKnowledgeGradient":
-        if "constraint_indices" in params:
-            params["constraint_indices"] = tuple(params["constraint_indices"])
+    if (
+        kind == "acquisition"
+        and name == "qDecoupledKnowledgeGradient"
+        and "constraint_indices" in params
+    ):
+        params["constraint_indices"] = tuple(params["constraint_indices"])
     # Resolve only fixed categories and names validated against explicit
     # contracts. Never import a module path supplied by the configuration.
     if kind == "study":
@@ -3938,7 +3941,9 @@ def _resolve_parameter(
         }
     if spec.kind == "nullable_callable_array":
         return [
-            None if item is None else _resolve_reference(item, _CALLABLE, references, f"{path}[{i}]")
+            None
+            if item is None
+            else _resolve_reference(item, _CALLABLE, references, f"{path}[{i}]")
             for i, item in enumerate(value)
         ]
     if spec.kind == "reference_array":

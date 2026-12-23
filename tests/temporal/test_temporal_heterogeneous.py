@@ -3,11 +3,16 @@ from dataclasses import replace
 import pytest
 import torch
 
-from robotorchan.acquisition.decoupled import qDecoupledParticleKnowledgeGradient
+from robotorchan.acquisition.decoupled import (
+    qDecoupledActiveLearning,
+    qDecoupledParticleKnowledgeGradient,
+)
+from robotorchan.acquisition.temporal.classification import TemporalClassificationInformationGain
 from robotorchan.acquisition.temporal.decoupled import (
     TemporalDecoupledParticleKnowledgeGradient,
     TemporalHeterogeneousInformationGain,
 )
+from robotorchan.acquisition.temporal.information import TemporalConditionalInformationGain
 from robotorchan.configuration import build_component
 from robotorchan.models.temporal.heterogeneous import make_temporal_heterogeneous_model
 from robotorchan.optim.domains.variable_space import MixedVariableSpace
@@ -422,3 +427,48 @@ def test_temporal_al_validates_full_schedule_before_callbacks(invalid):
             variable_space=space,
             forecast_scenarios=X.new_tensor([[[0], [1]], [[0], [1]]]),
         )
+
+
+def test_configured_decoupled_active_learning():
+    history = archive()
+    torch.manual_seed(19)
+    model = build(history)
+    model[0].fit(optimizer_kwargs={"options": {"maxiter": 2}})
+    for child in model.entries[1:]:
+        child.fit(epochs=2)
+    model.eval()
+    target = history.X.new_tensor([[0.95, 0.2], [0.95, 0.8]])
+    components = [
+        TemporalConditionalInformationGain(model[0], target, observation_variance=0.01),
+        *[
+            TemporalClassificationInformationGain(child, target, num_samples=16)
+            for child in model.entries[1:]
+        ],
+    ]
+    mask = torch.tensor([[True, True, False, False], [False, False, True, True]])
+    weights = target.new_ones(4)
+    native = qDecoupledActiveLearning(model, components, mask, weights)
+    references = {"model": model, "mask": mask}
+    references.update({f"child{i}": component for i, component in enumerate(components)})
+    configured = build_component(
+        {
+            "version": 1,
+            "kind": "acquisition",
+            "type": "qDecoupledActiveLearning",
+            "params": {
+                "model": {"$ref": "model"},
+                "components": [{"$ref": f"child{i}"} for i in range(4)],
+                "X_evaluation_mask": {"$ref": "mask"},
+                "output_weights": weights.tolist(),
+            },
+        },
+        references=references,
+    )
+    candidate = target.new_tensor([[[0.6, 0.3], [0.6, 0.7]]])
+    assert type(configured) is type(native)
+    with torch.no_grad():
+        native(candidate)
+        torch.manual_seed(21)
+        expected = native(candidate)
+        torch.manual_seed(21)
+        torch.testing.assert_close(configured(candidate), expected)

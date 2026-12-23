@@ -10,7 +10,6 @@ from robotorchan.acquisition.classification_constraints import (
     FeasibilityWeightedAcquisition,
     RobustClassificationProbabilityOfFeasibility,
 )
-
 from robotorchan.configuration import build_component
 
 
