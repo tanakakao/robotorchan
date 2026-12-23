@@ -51,6 +51,44 @@ def build(history):
     )
 
 
+@pytest.mark.parametrize("name", ["TemporalHeterogeneousModel"])
+def test_configured_heterogeneous_history(name):
+    import json
+
+    from robotorchan.configuration import ConfigurationError
+
+    history = archive()
+    descriptor = {
+        "version": 1,
+        "kind": "model",
+        "type": name,
+        "params": {
+            "history": {"$ref": "history"},
+            "decision_time": 0.5,
+            "families": ["regression", "binary", "multiclass", "ordinal"],
+            "num_classes": [None, 2, 3, 3],
+            "max_inducing": 3,
+        },
+    }
+    configured = build_component(
+        json.loads(json.dumps(descriptor)), references={"history": history}
+    )
+    native = build(history)
+    assert type(configured) is type(native)
+    assert configured.num_outputs == native.num_outputs == 4
+    for actual, expected in zip(configured.entries, native.entries, strict=True):
+        assert type(actual) is type(expected)
+        torch.testing.assert_close(actual.raw_train_X, expected.raw_train_X)
+        torch.testing.assert_close(actual.raw_train_Y, expected.raw_train_Y)
+    descriptor["params"]["num_classes"] = [None, 2, 3.5, 3]
+    with pytest.raises(ConfigurationError, match="integers or null"):
+        build_component(descriptor, references={"history": history})
+    descriptor["params"]["num_classes"] = [None, 2, 3, 3]
+    descriptor["params"]["families"][0] = "unknown"
+    with pytest.raises(ConfigurationError, match="observation families"):
+        build_component(descriptor, references={"history": history})
+
+
 def test_heterogeneous_history_and_fit():
     history = archive()
     hidden = history.Y.clone()
