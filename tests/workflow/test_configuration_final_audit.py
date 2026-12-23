@@ -1018,3 +1018,76 @@ def test_configured_temporal_gaussian_information(name, use_reference):
     value = acq(torch.tensor([[[0.4]]], dtype=torch.double))
     assert torch.isfinite(value).all()
     assert (value >= 0).all()
+
+
+@pytest.mark.parametrize("use_reference", [False, True])
+def test_configured_temporal_categorical_robust(use_reference):
+    from robotorchan.acquisition.temporal.robust import TemporalCategoricalRobustAcquisition
+
+    model = build_component(
+        config(
+            "model",
+            "SingleTaskGP",
+            train_X=[[0.0, 0.0], [0.5, 1.0], [1.0, 0.0]],
+            train_Y=[[0.0], [1.0], [0.0]],
+        )
+    )
+    model.eval()
+    base = build_component(
+        config("acquisition", "qPosteriorVariance", model={"$ref": "model"}),
+        references={"model": model},
+    )
+    levels = [0.0, 1.0]
+    transitions = [[0.0, 1.0], [1.0, 0.0]]
+    acq = build_component(
+        config(
+            "acquisition",
+            "TemporalCategoricalRobustAcquisition",
+            acquisition={"$ref": "base"},
+            levels={"1": {"$ref": "levels"} if use_reference else levels},
+            transitions={"1": {"$ref": "transitions"} if use_reference else transitions},
+        ),
+        references={
+            "base": base,
+            "levels": torch.tensor(levels, dtype=torch.double),
+            "transitions": torch.tensor(transitions, dtype=torch.double),
+        },
+    )
+    assert type(acq) is TemporalCategoricalRobustAcquisition
+    X = torch.tensor([[[0.4, 0.0]]], dtype=torch.double)
+    scenarios = acq.scenario_inputs(X)
+    assert scenarios[1][0, 0, 1] == 1
+    expected = torch.stack([base(z) for z in scenarios]).amin(dim=0)
+    torch.testing.assert_close(acq(X), expected)
+
+
+@pytest.mark.parametrize(
+    "name,parameter",
+    [
+        ("TemporalDecoupledInformationGain", "information"),
+        ("TemporalDecoupledKnowledgeGradient", "knowledge_gradient"),
+        ("TemporalDecoupledParticleKnowledgeGradient", "knowledge_gradient"),
+        ("TemporalHeterogeneousInformationGain", "model"),
+    ],
+)
+def test_temporal_decoupled_rejects_wrong_native_reference(name, parameter):
+    from robotorchan.configuration import ConfigurationError
+
+    params = {
+        parameter: {"$ref": "invalid"},
+        "history": {"$ref": "history"},
+        "decision_time": 0.0,
+        "deadline": 1.0,
+        "arrival": {"$ref": "arrival"},
+    }
+    if name == "TemporalDecoupledKnowledgeGradient":
+        params["pending_sampler"] = {"$ref": "sampler"}
+    if name == "TemporalHeterogeneousInformationGain":
+        params.update(
+            reference_X=[[0.5]],
+            X_evaluation_mask=[[True, True]],
+            output_weights=[0.5, 0.5],
+            observation_variances=[0.01, None],
+        )
+    with pytest.raises(ConfigurationError, match="runtime reference must be"):
+        build_component(config("acquisition", name, **params), references={"invalid": object()})

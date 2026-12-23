@@ -721,3 +721,16 @@ references. Observation variance is required; level-set thresholds are required
 where applicable. Construction uses the native acquisition without fitting.
 Parameterized regression tests exercise finite nonnegative forward values.
 Coverage totals remain pending CI inventory verification.
+
+
+### Temporal categorical and deadline-aware decoupled contracts
+
+The categorical robust acquisition accepts dimension-keyed tensor literals or
+per-dimension typed references. Four public deadline-aware decoupled acquisitions
+accept typed native history, heterogeneous model, base acquisition and ListSampler
+references where required. Arrival callbacks remain trusted Python references;
+no callback source or nonfinite JSON history placeholders are accepted.
+Observation variances permit null for categorical outputs. Native histories are
+reference-only to retain their existing unresolved-observation semantics.
+Categorical forward execution and invalid native references have regression tests;
+positive decoupled execution through configuration remains a follow-up audit item.

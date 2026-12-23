@@ -2042,6 +2042,49 @@ _CONTRACTS = {
         "threshold": _Parameter("number", True),
         "X_pending": _OPTIONAL_TENSOR,
     },
+    ("acquisition", "TemporalCategoricalRobustAcquisition"): {
+        "acquisition": _component("acquisition", required=True),
+        "levels": _Parameter("tensor_map", True),
+        "transitions": _Parameter("tensor_map", True),
+        "time_dim": _INT,
+        "risk": _Parameter("reference", runtime_type="callable", nullable=True),
+        "log_worst_case": _BOOL,
+    },
+    **{
+        ("acquisition", name): {
+            parameter: _Parameter("reference", True, native_type),
+            "history": _Parameter("reference", True, "temporal_history"),
+            "decision_time": _Parameter("number", True),
+            "deadline": _Parameter("number", True),
+            "arrival": _CALLABLE,
+            **(
+                {"pending_sampler": _Parameter("reference", True, "list_sampler")}
+                if name == "TemporalDecoupledKnowledgeGradient"
+                else {}
+            ),
+        }
+        for name, parameter, native_type in (
+            ("TemporalDecoupledInformationGain", "information", "decoupled_epig"),
+            ("TemporalDecoupledKnowledgeGradient", "knowledge_gradient", "decoupled_kg"),
+            (
+                "TemporalDecoupledParticleKnowledgeGradient",
+                "knowledge_gradient",
+                "decoupled_particle_kg",
+            ),
+        )
+    },
+    ("acquisition", "TemporalHeterogeneousInformationGain"): {
+        "model": _Parameter("reference", True, "heterogeneous_model"),
+        "history": _Parameter("reference", True, "temporal_history"),
+        "reference_X": _TENSOR,
+        "X_evaluation_mask": _Parameter("boolean_tensor", True, "tensor"),
+        "output_weights": _TENSOR,
+        "observation_variances": _Parameter("nullable_number_array", True),
+        "decision_time": _Parameter("number", True),
+        "deadline": _Parameter("number", True),
+        "arrival": _CALLABLE,
+        "num_samples": _INT,
+    },
     ("acquisition", "TemporalClassificationAcquisition"): {
         **_ACQ_MODEL,
         "method": _STRING,
@@ -2697,6 +2740,19 @@ def _validate_parameter(param: Any, spec: _Parameter, path: str, depth: int) -> 
         return
     if spec.kind == "reference":
         _reference(param, path)
+    elif spec.kind == "tensor_map":
+        obj = _object(param, path)
+        if not obj:
+            _fail(path, "expected a nonempty dimension map")
+        for key, item in obj.items():
+            if not key.isascii() or not key.isdecimal() or str(int(key)) != key:
+                _fail(path, "dimension keys must be canonical nonnegative integer strings")
+            _validate_tensor(item, _TENSOR, f"{path}.{key}")
+    elif spec.kind == "nullable_number_array":
+        if type(param) is not list or not param or not all(
+            item is None or _finite_number(item) for item in param
+        ):
+            _fail(path, "expected a nonempty array of finite numbers or null")
     elif spec.kind == "callable_map":
         for key, item in _object(param, path).items():
             _reference(item, f"{path}.{key}")
@@ -3148,6 +3204,19 @@ def _tensor_array_schema(spec: _Parameter) -> dict[str, Any]:
 def _parameter_schema(spec: _Parameter) -> dict[str, Any]:
     if spec.kind == "reference":
         schema = _reference_schema()
+    elif spec.kind == "tensor_map":
+        schema = {
+            "type": "object",
+            "minProperties": 1,
+            "propertyNames": {"pattern": "^(0|[1-9][0-9]*)$"},
+            "additionalProperties": _parameter_schema(_TENSOR),
+        }
+    elif spec.kind == "nullable_number_array":
+        schema = {
+            "type": "array",
+            "minItems": 1,
+            "items": {"type": ["number", "null"]},
+        }
     elif spec.kind == "callable_map":
         schema = {"type": "object", "additionalProperties": _reference_schema()}
     elif spec.kind == "callable_array":
@@ -3374,6 +3443,35 @@ def _resolve_reference(
         )
         if not isinstance(result, expected):
             _fail(path, "runtime reference must match the declared distribution or tensor type")
+    elif spec.runtime_type in (
+        "temporal_history",
+        "list_sampler",
+        "decoupled_epig",
+        "decoupled_kg",
+        "decoupled_particle_kg",
+        "heterogeneous_model",
+    ):
+        from botorch.sampling.list_sampler import ListSampler
+
+        from robotorchan.acquisition.decoupled import (
+            qDecoupledExpectedPredictiveInformationGain,
+            qDecoupledKnowledgeGradient,
+            qDecoupledParticleKnowledgeGradient,
+        )
+        from robotorchan.models.heterogeneous import HeterogeneousModel
+        from robotorchan.temporal.decoupled_history import TemporalEvaluationHistory
+
+        native_types = {
+            "temporal_history": TemporalEvaluationHistory,
+            "list_sampler": ListSampler,
+            "decoupled_epig": qDecoupledExpectedPredictiveInformationGain,
+            "decoupled_kg": qDecoupledKnowledgeGradient,
+            "decoupled_particle_kg": qDecoupledParticleKnowledgeGradient,
+            "heterogeneous_model": HeterogeneousModel,
+        }
+        native_type = native_types[spec.runtime_type]
+        if not isinstance(result, native_type):
+            _fail(path, f"runtime reference must be a {native_type.__name__}")
     elif spec.runtime_type is not None:
         from botorch.acquisition.acquisition import AcquisitionFunction
         from botorch.acquisition.cost_aware import CostAwareUtility
@@ -3530,6 +3628,11 @@ def _resolve_parameter(
         )
     if spec.kind == "named_space":
         return _resolve_named_space(value)
+    if spec.kind == "tensor_map":
+        return {
+            int(key): _resolve_parameter(item, _TENSOR, references, f"{path}.{key}")
+            for key, item in value.items()
+        }
     if spec.kind == "tensor_list":
         return [
             _resolve_parameter(row, _TENSOR, references, f"{path}[{index}]")
