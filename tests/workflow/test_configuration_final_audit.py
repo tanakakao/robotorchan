@@ -1176,3 +1176,60 @@ def test_invalid_outcome_bounds():
     )
     with pytest.raises(ConfigurationError):
         validate_config(descriptor)
+
+
+@pytest.mark.parametrize(
+    "name,extra",
+    [
+        ("qMaxValueEntropy", {"candidate_set": [[0.1], [0.4], [0.9]], "num_mv_samples": 4}),
+        (
+            "qLowerBoundMaxValueEntropy",
+            {"candidate_set": [[0.1], [0.4], [0.9]], "num_mv_samples": 4},
+        ),
+        ("qNegIntegratedPosteriorVariance", {"mc_points": [[0.1], [0.4], [0.9]]}),
+    ],
+)
+def test_configured_information_acquisitions(name, extra):
+    from robotorchan.acquisition.factory import get_acquisition_constructor
+
+    torch.manual_seed(7)
+    model = build_component(
+        config(
+            "model",
+            "SingleTaskGP",
+            train_X=[[0.0], [0.5], [1.0]],
+            train_Y=[[0.0], [0.5], [1.0]],
+        )
+    )
+    model.eval()
+    acq = build_component(
+        config("acquisition", name, model={"$ref": "gp"}, **extra),
+        references={"gp": model},
+    )
+    assert type(acq) is get_acquisition_constructor(name)
+    assert torch.isfinite(acq(torch.tensor([[[0.3]]], dtype=torch.double))).all()
+
+
+def test_configured_preference_qeubo():
+    from botorch.acquisition.preference import qExpectedUtilityOfBestOption
+
+    model = build_component(
+        config(
+            "model",
+            "PairwiseGP",
+            datapoints=[[0.0], [0.5], [1.0]],
+            comparisons=[[2, 1], [1, 0], [2, 0]],
+        )
+    )
+    model.eval()
+    acq = build_component(
+        config(
+            "acquisition",
+            "qExpectedUtilityOfBestOption",
+            pref_model={"$ref": "pref"},
+            sampler=config("sampler", "SobolQMCNormalSampler", sample_shape=[16], seed=7),
+        ),
+        references={"pref": model},
+    )
+    assert type(acq) is qExpectedUtilityOfBestOption
+    assert torch.isfinite(acq(torch.tensor([[[0.2], [0.8]]], dtype=torch.double))).all()

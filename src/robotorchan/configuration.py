@@ -2041,6 +2041,106 @@ _CONTRACTS = {
         "num_outcomes": _Parameter("integer", nullable=True),
     },
     ("multi_output_objective", "GenericMCMultiOutputObjective"): {"objective": _CALLABLE},
+    **{
+        ("acquisition", name): {
+            **_ANALYTIC,
+            "candidate_set": _TENSOR,
+            "num_mv_samples": _INT,
+            "use_gumbel": _BOOL,
+            "X_pending": _OPTIONAL_TENSOR,
+            "train_inputs": _OPTIONAL_TENSOR,
+            **(
+                {"num_fantasies": _INT, "num_y_samples": _INT}
+                if name == "qMaxValueEntropy"
+                else {}
+            ),
+        }
+        for name in ("qMaxValueEntropy", "qLowerBoundMaxValueEntropy")
+    },
+    **{
+        ("acquisition", name): {
+            **_ANALYTIC,
+            "candidate_set": _TENSOR,
+            "num_fantasies": _INT,
+            "num_mv_samples": _INT,
+            "num_y_samples": _INT,
+            "use_gumbel": _BOOL,
+            "X_pending": _OPTIONAL_TENSOR,
+            "cost_aware_utility": _component("cost_utility"),
+            "project": _Parameter("reference", runtime_type="callable"),
+            **(
+                {"expand": _Parameter("reference", runtime_type="callable")}
+                if name == "qMultiFidelityMaxValueEntropy"
+                else {}
+            ),
+        }
+        for name in (
+            "qMultiFidelityMaxValueEntropy",
+            "qMultiFidelityLowerBoundMaxValueEntropy",
+        )
+    },
+    ("acquisition", "qJointEntropySearch"): {
+        **_ACQ_MODEL,
+        "optimal_inputs": _TENSOR,
+        "optimal_outputs": _TENSOR,
+        "condition_noiseless": _BOOL,
+        "posterior_transform": _component("posterior_transform"),
+        "X_pending": _OPTIONAL_TENSOR,
+        "estimation_type": _STRING,
+        "num_samples": _INT,
+    },
+    **{
+        ("acquisition", name): {
+            **_ACQ_MODEL,
+            ("optimal_inputs" if name == "qPredictiveEntropySearch" else "pareto_sets"): _TENSOR,
+            "maximize": _BOOL,
+            "X_pending": _OPTIONAL_TENSOR,
+            "max_ep_iterations": _INT,
+            "ep_jitter": _NUMBER,
+            "test_jitter": _NUMBER,
+            "threshold": _NUMBER,
+        }
+        for name in ("qPredictiveEntropySearch", "qMultiObjectivePredictiveEntropySearch")
+    },
+    **{
+        ("acquisition", name): {
+            **_ACQ_MODEL,
+            "hypercell_bounds": _TENSOR,
+            "X_pending": _OPTIONAL_TENSOR,
+            "estimation_type": _STRING,
+            "num_samples": _INT,
+            **(
+                {"pareto_sets": _TENSOR, "pareto_fronts": _TENSOR}
+                if name == "qLowerBoundMultiObjectiveJointEntropySearch"
+                else {}
+            ),
+        }
+        for name in (
+            "qLowerBoundMultiObjectiveJointEntropySearch",
+            "qLowerBoundMultiObjectiveMaxValueEntropySearch",
+        )
+    },
+    ("acquisition", "qExpectedUtilityOfBestOption"): {
+        "pref_model": _component("model", required=True),
+        "outcome_model": _Parameter("reference", runtime_type="deterministic_model", nullable=True),
+        "sampler": _component("sampler"),
+        "objective": _component("objective"),
+        "posterior_transform": _component("posterior_transform"),
+        "X_pending": _OPTIONAL_TENSOR,
+    },
+    ("acquisition", "PairwiseBayesianActiveLearningByDisagreement"): {
+        "pref_model": _component("model", required=True),
+        "outcome_model": _Parameter("reference", runtime_type="deterministic_model", nullable=True),
+        "num_samples": _INT,
+        "std_noise": _NUMBER,
+    },
+    ("acquisition", "qNegIntegratedPosteriorVariance"): {
+        **_ACQ_MODEL,
+        "mc_points": _TENSOR,
+        "sampler": _component("sampler"),
+        "posterior_transform": _component("posterior_transform"),
+        "X_pending": _OPTIONAL_TENSOR,
+    },
     ("acquisition", "LogExpectedImprovement"): {
         "model": _component("model", required=True),
         "best_f": _Parameter("number", True),
@@ -3918,6 +4018,7 @@ def _resolve_reference(
         from botorch.acquisition.cost_aware import CostAwareUtility
         from botorch.acquisition.multi_objective.objective import MCMultiOutputObjective
         from botorch.acquisition.objective import MCAcquisitionObjective, PosteriorTransform
+        from botorch.models.deterministic import DeterministicModel
         from botorch.models.model import Model
         from botorch.models.transforms.input import InputTransform
         from botorch.models.transforms.outcome import OutcomeTransform
@@ -3946,6 +4047,7 @@ def _resolve_reference(
 
         types = {
             "model": Model,
+            "deterministic_model": DeterministicModel,
             "streaming_base_model": SingleTaskVariationalGP,
             "cost_model": Model,
             "cost_utility": CostAwareUtility,
