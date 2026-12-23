@@ -282,6 +282,37 @@ _INFINITE_WIDTH_PARAMS = {
 _CONTRACTS = {
     **{
         ("model", name): {
+            **_VARIATIONAL,
+            "train_Y": _LABELS,
+            "num_classes": _REQUIRED_INT,
+            "lengthscale_floor": _NUMBER,
+            **({"cat_dims": _REQUIRED_INT_LIST} if name.startswith("Mixed") else {}),
+        }
+        for name in (
+            "NonstationaryMulticlassGPClassifier",
+            "NonstationaryOrdinalGPClassifier",
+            "MixedNonstationaryMulticlassGPClassifier",
+            "MixedNonstationaryOrdinalGPClassifier",
+        )
+    },
+    **{
+        ("model", name): {
+            **_CLASSIFICATION_DATA,
+            "num_classes": _REQUIRED_INT,
+            "latent_dim": _REQUIRED_INT,
+            "hidden_dims": _INT_LIST,
+            "activation": _STRING,
+            "standardize": _BOOL,
+            "eps": _NUMBER,
+            "random_state": _INT,
+            "feature_extractor": _Parameter(
+                "reference", runtime_type="torch_module", nullable=True
+            ),
+        }
+        for name in ("JointEncoderMulticlassGPClassifier", "JointEncoderOrdinalGPClassifier")
+    },
+    **{
+        ("model", name): {
             **(_ROBUST_BINARY if "Binary" in name else _CLASSIFICATION_DATA),
             "learn_inducing_points": _BOOL,
             **({"num_classes": _REQUIRED_INT} if "Binary" not in name else {}),
@@ -2169,9 +2200,15 @@ _CONTRACTS = {
     },
     **{
         ("acquisition", name): {
-            **_ANALYTIC,
+            **_ACQ_MODEL,
+            "maximize": _BOOL,
             "X_observed": _TENSOR,
             "num_fantasies": _INT,
+            **(
+                {"posterior_transform": _component("posterior_transform")}
+                if name == "LogNoisyExpectedImprovement"
+                else {}
+            ),
         }
         for name in ("NoisyExpectedImprovement", "LogNoisyExpectedImprovement")
     },
