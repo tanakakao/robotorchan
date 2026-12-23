@@ -1233,3 +1233,86 @@ def test_configured_preference_qeubo():
     )
     assert type(acq) is qExpectedUtilityOfBestOption
     assert torch.isfinite(acq(torch.tensor([[[0.2], [0.8]]], dtype=torch.double))).all()
+
+
+@pytest.mark.parametrize("name", ["NoisyExpectedImprovement", "LogNoisyExpectedImprovement"])
+def test_configured_analytic_noisy_improvement(name):
+    from robotorchan.acquisition.factory import get_acquisition_constructor
+
+    model = build_component(
+        config(
+            "model",
+            "SingleTaskGP",
+            train_X=[[0.0], [0.5], [1.0]],
+            train_Y=[[0.0], [0.5], [1.0]],
+            train_Yvar=[[0.01], [0.01], [0.01]],
+        )
+    )
+    model.eval()
+    acq = build_component(
+        config(
+            "acquisition",
+            name,
+            model={"$ref": "gp"},
+            X_observed=[[0.0], [0.5], [1.0]],
+            num_fantasies=4,
+        ),
+        references={"gp": model},
+    )
+    assert type(acq) is get_acquisition_constructor(name)
+    assert torch.isfinite(acq(torch.tensor([[[0.3]]], dtype=torch.double))).all()
+
+
+def test_configured_log_probability_of_feasibility():
+    from botorch.acquisition.logei import qLogProbabilityOfFeasibility
+
+    model = build_component(
+        config(
+            "model",
+            "SingleTaskGP",
+            train_X=[[0.0], [0.5], [1.0]],
+            train_Y=[[0.0], [0.5], [1.0]],
+        )
+    )
+    model.eval()
+    acq = build_component(
+        config(
+            "acquisition",
+            "qLogProbabilityOfFeasibility",
+            model={"$ref": "gp"},
+            constraints=[{"$ref": "constraint"}],
+            sampler=config("sampler", "SobolQMCNormalSampler", sample_shape=[16], seed=7),
+        ),
+        references={"gp": model, "constraint": lambda samples: samples[..., 0] - 0.5},
+    )
+    assert type(acq) is qLogProbabilityOfFeasibility
+    assert torch.isfinite(acq(torch.tensor([[[0.3]]], dtype=torch.double))).all()
+
+
+def test_configured_hypervolume_knowledge_gradient():
+    from botorch.acquisition.multi_objective.hypervolume_knowledge_gradient import (
+        qHypervolumeKnowledgeGradient,
+    )
+
+    model = build_component(
+        config(
+            "model",
+            "SingleTaskGP",
+            train_X=[[0.0], [0.5], [1.0]],
+            train_Y=[[0.0, 1.0], [0.5, 0.5], [1.0, 0.0]],
+        )
+    )
+    model.eval()
+    acq = build_component(
+        config(
+            "acquisition",
+            "qHypervolumeKnowledgeGradient",
+            model={"$ref": "gp"},
+            ref_point=[-0.1, -0.1],
+            num_fantasies=2,
+            num_pareto=2,
+        ),
+        references={"gp": model},
+    )
+    assert type(acq) is qHypervolumeKnowledgeGradient
+    assert acq.get_augmented_q_batch_size(1) == 5

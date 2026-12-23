@@ -2139,6 +2139,53 @@ _CONTRACTS = {
         "posterior_transform": _component("posterior_transform"),
         "X_pending": _OPTIONAL_TENSOR,
     },
+    **{
+        ("acquisition", name): {
+            **_ANALYTIC,
+            "X_observed": _TENSOR,
+            "num_fantasies": _INT,
+        }
+        for name in ("NoisyExpectedImprovement", "LogNoisyExpectedImprovement")
+    },
+    ("acquisition", "qLogProbabilityOfFeasibility"): {
+        **_MC,
+        "constraints": _Parameter("callable_array", True),
+        "eta": _Parameter("number_or_tensor"),
+        "fat": _BOOL,
+        "tau_max": _NUMBER,
+    },
+    **{
+        ("acquisition", name): {
+            **_ACQ_MODEL,
+            "ref_point": _TENSOR,
+            "num_fantasies": _INT,
+            "num_pareto": _INT,
+            "sampler": _component("sampler"),
+            "inner_sampler": _component("sampler"),
+            "objective": _component("multi_output_objective"),
+            "X_evaluation_mask": _Parameter("boolean_tensor", runtime_type="tensor", nullable=True),
+            "X_pending_evaluation_mask": _Parameter(
+                "boolean_tensor", runtime_type="tensor", nullable=True
+            ),
+            "X_pending": _OPTIONAL_TENSOR,
+            "current_value": _OPTIONAL_TENSOR,
+            "use_posterior_mean": _BOOL,
+            "cost_aware_utility": _component("cost_utility"),
+            "log": _BOOL,
+            **(
+                {
+                    "target_fidelities": _Parameter("feature_map", True),
+                    "project": _Parameter("reference", runtime_type="callable"),
+                    "valfunc_argfac": _Parameter(
+                        "reference", runtime_type="callable", nullable=True
+                    ),
+                }
+                if name == "qMultiFidelityHypervolumeKnowledgeGradient"
+                else {}
+            ),
+        }
+        for name in ("qHypervolumeKnowledgeGradient", "qMultiFidelityHypervolumeKnowledgeGradient")
+    },
     ("acquisition", "LogExpectedImprovement"): {
         "model": _component("model", required=True),
         "best_f": _Parameter("number", True),

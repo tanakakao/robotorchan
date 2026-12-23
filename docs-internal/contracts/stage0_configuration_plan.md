@@ -859,3 +859,16 @@ Nonfinite hypercell bounds require trusted tensor references.
 Preference outcome models use typed deterministic-model references.
 Representative finite-forward tests cover MES, GIBBON, integrated
 variance and qEUBO; remaining combinations require execution checks.
+
+### Analytic noisy improvement and hypervolume knowledge gradient
+
+CI run 51300703356 confirmed 106/124 direct acquisition identifiers
+and ten alias-only identifiers. Add five native contracts for analytic
+NEI/LogNEI, batch log feasibility, and single- and multifidelity HVKG.
+Analytic noisy improvement requires a compatible fixed-noise GP.
+HVKG accepts explicit boolean evaluation masks, typed multi-output
+objectives, fantasy samplers and target fidelities for the multifidelity
+variant. Custom terminal value-function classes remain Python-only.
+Representative tests cover analytic noisy improvement, log feasibility
+and HVKG construction. The remaining acquisition identifiers must be
+identified from the exact discovery inventory before adding contracts.
