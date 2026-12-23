@@ -1293,7 +1293,6 @@ def test_configured_hypervolume_knowledge_gradient():
     from botorch.acquisition.multi_objective.hypervolume_knowledge_gradient import (
         qHypervolumeKnowledgeGradient,
     )
-
     from botorch.models.model_list_gp_regression import ModelListGP
 
     from robotorchan.configuration import ConfigurationError
