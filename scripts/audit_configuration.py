@@ -26,6 +26,9 @@ def main() -> None:
             f"{len(coverage['alias_only'])} alias-only; "
             f"{len(coverage['unverified'])} unverified"
         )
+        for status in ("unverified", "import_unavailable", "configuration_only"):
+            for name in coverage[status]:
+                print(f"  {status.upper()} {kind}: {name}")
         for row in parameters:
             if row["config_only"] or row["native_required_only"]:
                 print(
