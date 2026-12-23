@@ -18,6 +18,7 @@ from robotorchan.acquisition import (
     qVariationalBayesianInformationGain,
     update_hypothesis_log_weights,
 )
+from robotorchan.configuration import build_component
 from robotorchan.objectives.risk import Expectation
 from robotorchan.optim.dispatch import optimize_acqf
 
@@ -596,3 +597,125 @@ def test_bed_factory_direct_and_optimizer_integration():
     )
     assert candidate.shape == (1, 1)
     torch.testing.assert_close(score, direct(candidate))
+
+
+def _design_config(name, **params):
+    return {"version": 1, "kind": "acquisition", "type": name, "params": params}
+
+
+@pytest.mark.parametrize("use_reference", [False, True])
+@pytest.mark.parametrize(
+    "name",
+    [
+        "qGoalOrientedInformationGain",
+        "qExpectedValueOfSampleInformation",
+        "qTwoStageExpectedValueOfSampleInformation",
+    ],
+)
+def test_configured_finite_posterior_design(name, use_reference):
+    theta = torch.tensor([[-1.0], [1.0]], dtype=torch.double)
+    generator = torch.Generator().manual_seed(27)
+    base = torch.randn(8, 2, 1, generator=generator, dtype=theta.dtype)
+    references = {"distribution": _normal, "sample": _normal_sample, "theta": theta}
+    params = {
+        "distribution_function": {"$ref": "distribution"},
+        "sample_function": {"$ref": "sample"},
+        "particles": {"$ref": "theta"} if use_reference else theta.tolist(),
+        "base_samples": base.tolist(),
+    }
+    if name == "qGoalOrientedInformationGain":
+        params["groups"] = [0, 1]
+        expected = qGoalOrientedInformationGain(
+            _normal, _normal_sample, theta, base, groups=torch.arange(2)
+        )
+    elif name == "qExpectedValueOfSampleInformation":
+        params["utilities"] = [[1.0, 0.0], [0.0, 1.0]]
+        expected = qExpectedValueOfSampleInformation(
+            _normal, _normal_sample, theta, base, utilities=torch.eye(2, dtype=theta.dtype)
+        )
+    else:
+        followup = theta.new_tensor([[[0.5]], [[1.0]]])
+        params.update(
+            utilities=[[1.0, 0.0], [0.0, 1.0]],
+            followup_designs=followup.tolist(),
+            followup_base_samples=base.tolist(),
+        )
+        expected = qTwoStageExpectedValueOfSampleInformation(
+            _normal,
+            _normal_sample,
+            theta,
+            base,
+            followup,
+            base,
+            utilities=torch.eye(2, dtype=theta.dtype),
+        )
+    configured = build_component(_design_config(name, **params), references=references)
+    assert type(configured) is type(expected)
+    X = theta.new_tensor([[[0.2]], [[0.8]]])
+    torch.testing.assert_close(configured(X), expected(X))
+
+
+@pytest.mark.parametrize("estimator", ["variational", "vnmc", "ace"])
+def test_configured_variational_design(estimator):
+    theta = torch.tensor([[-1.0], [0.3], [1.2]], dtype=torch.double)
+    noise = theta.new_tensor([[0.4], [-0.2], [0.8]])
+    prior = Independent(Normal(theta.new_zeros(1), theta.new_ones(1)), 1)
+    proposal_noise = theta.new_zeros(2, 3, 1)
+    expected = qVariationalBayesianInformationGain(
+        _normal,
+        _normal_sample,
+        theta,
+        noise,
+        prior,
+        _exact_gaussian_proposal,
+        estimator=estimator,
+        proposal_sample_function=_proposal_sample,
+        proposal_base_samples=proposal_noise,
+        paired_log_likelihood=_paired_normal,
+    )
+    configured = build_component(
+        _design_config(
+            "qVariationalBayesianInformationGain",
+            distribution_function={"$ref": "distribution"},
+            sample_function={"$ref": "sample"},
+            outer_samples=theta.tolist(),
+            base_samples=noise.tolist(),
+            prior={"$ref": "prior"},
+            proposal_function={"$ref": "proposal"},
+            estimator=estimator,
+            proposal_sample_function={"$ref": "proposal_sample"},
+            proposal_base_samples=proposal_noise.tolist(),
+            paired_log_likelihood={"$ref": "paired"},
+        ),
+        references={
+            "distribution": _normal,
+            "sample": _normal_sample,
+            "prior": prior,
+            "proposal": _exact_gaussian_proposal,
+            "proposal_sample": _proposal_sample,
+            "paired": _paired_normal,
+        },
+    )
+    X = theta.new_tensor([[[0.5]], [[1.5]]])
+    assert type(configured) is type(expected)
+    torch.testing.assert_close(configured(X), expected(X))
+
+
+def test_configured_design_wrappers():
+    base, cost = _sensor_design()
+    X = torch.tensor([[[0.7, 0.0]], [[0.9, 1.0]]], dtype=torch.double)
+    wrapped = build_component(
+        _design_config(
+            "ExperimentalDesignCost", acquisition={"$ref": "base"}, cost={"$ref": "cost"}
+        ),
+        references={"base": base, "cost": cost},
+    )
+    torch.testing.assert_close(wrapped(X), ExperimentalDesignCost(base, cost)(X))
+    robust = build_component(
+        _design_config(
+            "RobustExperimentalDesign",
+            acquisitions=[{"$ref": "base"}, {"$ref": "wrapped"}],
+        ),
+        references={"base": base, "wrapped": wrapped},
+    )
+    torch.testing.assert_close(robust(X), RobustExperimentalDesign([base, wrapped])(X))

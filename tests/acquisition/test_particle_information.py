@@ -12,6 +12,7 @@ from robotorchan.acquisition.active_learning.particle_information import (
     qParticleInformationGain,
     update_gaussian_hypothesis_log_weights,
 )
+from robotorchan.configuration import build_component
 from robotorchan.optim.dispatch import optimize_acqf
 from robotorchan.physics.calibration import GaussianCalibration
 
@@ -57,6 +58,20 @@ def test_particle_acquisition_discriminates_models_and_handles_pending():
 
     acq = qParticleInformationGain(prediction, samples)
     query = samples.new_tensor([[[0.0]], [[0.8]]]).requires_grad_()
+    configured = build_component(
+        {
+            "version": 1,
+            "kind": "acquisition",
+            "type": "qParticleInformationGain",
+            "params": {
+                "prediction": {"$ref": "prediction"},
+                "base_samples": samples.tolist(),
+            },
+        },
+        references={"prediction": prediction},
+    )
+    assert type(configured) is type(acq)
+    torch.testing.assert_close(configured(query), acq(query))
     scores = acq(query)
     assert scores.shape == (2,)
     assert scores[1] > scores[0]

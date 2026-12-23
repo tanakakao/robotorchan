@@ -743,3 +743,14 @@ comparisons in existing temporal regression tests, covering both deadline cases
 and heterogeneous q=1/2 cases. Heterogeneous information additionally exercises
 literal grids, boolean masks, weights and nullable observation variances.
 Native model fitting remains explicit in the existing test setup only.
+
+
+### Bayesian experimental design and particle information contracts
+
+Add seven direct acquisition contracts for variational information, goal-oriented
+information, single- and two-stage EVSI, cost and robust wrappers, and particle
+information. Explicit distributions, likelihood and sampling callbacks, utility
+tables, particles and base samples retain native semantics. No proposal fitting
+or arbitrary callback import is performed. Tests compare configured and native
+forward values, including all three variational estimators and finite-posterior
+literal/reference particle inputs. CI verification remains pending.
