@@ -914,3 +914,20 @@ typed runtime references. Variational strategy classes and inducing
 point allocators remain outside the portable contract.
 Construction tests cover all five additions, including preservation
 of fidelity indices and reduced design dimensions.
+
+### Model composition and classification ensembles
+
+CI run 51345399216 confirmed 250/395 direct model identifiers,
+101 alias-only identifiers and 44 unverified identifiers. Add twelve
+contracts for model lists, heterogeneous model composition, weighted
+classification ensembles and bootstrap classification ensembles.
+Nested child descriptors and trusted references preserve each member's
+native model type and training semantics. Positional model/member
+arguments are unpacked only for explicitly registered containers.
+Optional heterogeneous model/output names accept strings or nulls.
+Reference resolution for component arrays preserves the declared
+runtime type, allowing nn.Module members where the native container
+supports them. Arbitrary bootstrap estimator kwargs remain outside
+the portable contract. Construction tests cover the three composition
+containers and four explicit-member classification ensembles; fitting
+and bootstrap execution parity remain to be verified.

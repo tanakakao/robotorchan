@@ -1455,3 +1455,79 @@ def test_configured_expressive_categorical_classifiers(name, extra):
         )
     )
     assert type(model) is get_model_constructor(name)
+
+
+def test_configured_model_composition():
+    from robotorchan.models.factory import get_model_constructor
+
+    regression = config(
+        "model",
+        "SingleTaskGP",
+        train_X=[[0.0], [0.5], [1.0]],
+        train_Y=[[0.0], [0.5], [1.0]],
+    )
+    binary = config(
+        "model",
+        "BinarySingleTaskGPClassifier",
+        train_X=[[0.0], [0.5], [1.0]],
+        train_Y=[0, 0, 1],
+    )
+    model_list = build_component(config("model", "ModelListGP", models=[regression, regression]))
+    assert type(model_list) is get_model_constructor("ModelListGP")
+    assert len(model_list.models) == 2
+    assert model_list.models[0] is not model_list.models[1]
+
+    classifier = build_component(binary)
+    heterogeneous = build_component(
+        config(
+            "model",
+            "HeterogeneousModel",
+            models=[regression, {"$ref": "classifier"}],
+            names=["response", "label"],
+        ),
+        references={"classifier": classifier},
+    )
+    assert type(heterogeneous) is get_model_constructor("HeterogeneousModel")
+    assert heterogeneous.models[1] is classifier
+
+    classification_list = build_component(
+        config("model", "ClassificationModelList", models=[binary, binary])
+    )
+    assert type(classification_list) is get_model_constructor("ClassificationModelList")
+    assert len(classification_list.models) == 2
+
+
+@pytest.mark.parametrize(
+    "name,extra",
+    [
+        ("GPBinaryClassificationEnsemble", {}),
+        ("HeterogeneousBinaryClassificationEnsemble", {"weights": [1.0, 2.0]}),
+        ("MulticlassClassificationEnsemble", {"weights": [1.0, 2.0]}),
+        ("OrdinalClassificationEnsemble", {"weights": [1.0, 2.0]}),
+    ],
+)
+def test_configured_classification_ensemble(name, extra):
+    from robotorchan.models.factory import get_model_constructor
+
+    if "Binary" in name:
+        classifier = "BinarySingleTaskGPClassifier"
+        labels = [0, 0, 1]
+        classes = {}
+    else:
+        classifier = (
+            "OrdinalSingleTaskGPClassifier"
+            if name.startswith("Ordinal")
+            else "MulticlassSingleTaskGPClassifier"
+        )
+        labels = [0, 1, 2]
+        classes = {"num_classes": 3}
+    member = config(
+        "model",
+        classifier,
+        train_X=[[0.0], [0.5], [1.0]],
+        train_Y=labels,
+        **classes,
+    )
+    model = build_component(config("model", name, members=[member, member], **extra))
+    assert type(model) is get_model_constructor(name)
+    assert len(model.members) == 2
