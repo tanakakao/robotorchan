@@ -819,3 +819,15 @@ BoTorch state loading attempted to access absent train_targets. Compare
 independently constructed native and configured posteriors with matched RNG
 for lazy variational initialization, without copying parameters or changing
 native model implementations. The mean and variance assertions remain.
+
+### Native probability and posterior uncertainty acquisitions
+
+CI run 51269998335 confirmed 81/124 direct acquisition identifiers and
+10 alias-only identifiers. Add six native analytic and Monte Carlo
+contracts for log and batch probability of improvement, analytic
+and MC posterior standard deviation, and lower confidence bound.
+Keep analytic versus MC signatures distinct, preserve scalar or tensor
+improvement thresholds, and allow trusted callable residual constraints
+for the MC variants that accept them. Construction and finite-forward
+tests exercise each newly declared acquisition with its native class.
+No implicit model fitting or optimization is introduced.

@@ -1091,3 +1091,35 @@ def test_temporal_decoupled_rejects_wrong_native_reference(name, parameter):
         )
     with pytest.raises(ConfigurationError, match="runtime reference must be"):
         build_component(config("acquisition", name, **params), references={"invalid": object()})
+
+
+@pytest.mark.parametrize(
+    "name,extra,q",
+    [
+        ("LogProbabilityOfImprovement", {"best_f": 0.5}, 1),
+        ("qAnalyticProbabilityOfImprovement", {"best_f": 0.5}, 2),
+        ("PosteriorStandardDeviation", {}, 1),
+        ("qLowerConfidenceBound", {"beta": 0.2}, 2),
+        ("qProbabilityOfImprovement", {"best_f": 0.5, "tau": 0.01}, 2),
+        ("qPosteriorStandardDeviation", {}, 2),
+    ],
+)
+def test_configured_native_probability_and_uncertainty_acquisitions(name, extra, q):
+    from robotorchan.acquisition.factory import get_acquisition_constructor
+
+    model = build_component(
+        config(
+            "model",
+            "SingleTaskGP",
+            train_X=[[0.0], [0.5], [1.0]],
+            train_Y=[[0.0], [0.5], [1.0]],
+        )
+    )
+    model.eval()
+    acq = build_component(
+        config("acquisition", name, model={"$ref": "gp"}, **extra),
+        references={"gp": model},
+    )
+    assert type(acq) is get_acquisition_constructor(name)
+    X = torch.linspace(0.2, 0.8, q, dtype=torch.double).reshape(1, q, 1)
+    assert torch.isfinite(acq(X)).all()

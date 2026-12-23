@@ -1942,6 +1942,30 @@ _CONTRACTS = {
         "indices": _INT_LIST,
     },
     ("outcome_transform", "Standardize"): {"m": _REQUIRED_INT, "min_stdv": _NUMBER},
+    **{
+        ("acquisition", name): {
+            **_ANALYTIC,
+            "best_f": _REQUIRED_NUMBER_OR_TENSOR,
+        }
+        for name in ("LogProbabilityOfImprovement", "qAnalyticProbabilityOfImprovement")
+    },
+    ("acquisition", "PosteriorStandardDeviation"): _ANALYTIC,
+    ("acquisition", "qLowerConfidenceBound"): {
+        **_MC,
+        "beta": _Parameter("number", True),
+    },
+    ("acquisition", "qProbabilityOfImprovement"): {
+        **_MC,
+        "best_f": _REQUIRED_NUMBER_OR_TENSOR,
+        "tau": _NUMBER,
+        "constraints": _Parameter("callable_array", nullable=True),
+        "eta": _Parameter("number_or_tensor"),
+    },
+    ("acquisition", "qPosteriorStandardDeviation"): {
+        **_MC,
+        "constraints": _Parameter("callable_array", nullable=True),
+        "eta": _Parameter("number_or_tensor"),
+    },
     ("acquisition", "LogExpectedImprovement"): {
         "model": _component("model", required=True),
         "best_f": _Parameter("number", True),
