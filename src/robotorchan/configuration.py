@@ -280,6 +280,64 @@ _INFINITE_WIDTH_PARAMS = {
 }
 
 _CONTRACTS = {
+    ("input_reducer", "PCAInputReducer"): {"n_components": _REQUIRED_INT, "center": _BOOL},
+    ("input_reducer", "PLSInputReducer"): {
+        "n_components": _REQUIRED_INT,
+        "center": _BOOL,
+        "eps": _NUMBER,
+    },
+    ("input_reducer", "RandomProjectionInputReducer"): {
+        "n_components": _REQUIRED_INT,
+        "random_state": _INT,
+    },
+    ("output_reducer", "OutputPCAReducer"): {"n_components": _REQUIRED_INT, "center": _BOOL},
+    ("output_reducer", "OutputPLSReducer"): {
+        "n_components": _REQUIRED_INT,
+        "center": _BOOL,
+        "eps": _NUMBER,
+    },
+    ("model", "ReducedGP"): {
+        **_EXACT,
+        "covar_module": _component("kernel"),
+        "input_reducer": _component("input_reducer"),
+        "output_reducer": _component("output_reducer"),
+    },
+    **{
+        ("model", name): {
+            **_reduced_family_contract(name),
+            "input_reducer": _component("input_reducer", required=True),
+        }
+        for name in ("MixedReducedGP", "ReducedMultiTaskGP", "MixedReducedMultiTaskGP")
+    },
+    ("model", "ReducedKroneckerMultiTaskGP"): {
+        **_REDUCED_KRONECKER,
+        "input_reducer": _component("input_reducer", required=True),
+    },
+    ("model", "MixedReducedKroneckerMultiTaskGP"): {
+        **{key: value for key, value in _REDUCED_KRONECKER.items() if key != "data_covar_module"},
+        "cat_dims": _REQUIRED_INT_LIST,
+        "cont_kernel_factory": _Parameter("reference", runtime_type="callable", nullable=True),
+        "input_reducer": _component("input_reducer", required=True),
+    },
+    **{
+        ("model", name): {
+            **_CLASSIFICATION_DATA,
+            "num_classes": _REQUIRED_INT,
+            "input_reducer": _component("input_reducer", required=True),
+        }
+        for name in ("ReducedMulticlassGPClassifier", "ReducedOrdinalGPClassifier")
+    },
+    **{
+        ("model", name): {
+            "model": _Parameter("reference", True, "torch_module"),
+            "calibrator": _Parameter("reference", True, "probability_calibrator"),
+        }
+        for name in (
+            "CalibratedBinaryClassifier",
+            "CalibratedMulticlassClassifier",
+            "CalibratedOrdinalClassifier",
+        )
+    },
     ("model", "ModelListGP"): {
         "models": _Parameter("component_array", True, "model", "model"),
     },
@@ -4158,6 +4216,18 @@ def _resolve_reference(
         )
         if not isinstance(result, expected):
             _fail(path, "runtime reference must match the declared distribution or tensor type")
+    elif spec.runtime_type in ("input_reducer", "output_reducer", "probability_calibrator"):
+        from robotorchan.models.classification.calibration.base import ProbabilityCalibrator
+        from robotorchan.reduction.base import InputReducer, OutputReducer
+
+        reducer_types = {
+            "input_reducer": InputReducer,
+            "output_reducer": OutputReducer,
+            "probability_calibrator": ProbabilityCalibrator,
+        }
+        native_type = reducer_types[spec.runtime_type]
+        if not isinstance(result, native_type):
+            _fail(path, f"runtime reference must be a {native_type.__name__}")
     elif spec.runtime_type == "pairwise_likelihood":
         from botorch.models.likelihoods.pairwise import PairwiseLikelihood
 
@@ -4533,6 +4603,14 @@ def _resolve_linear_constraint(
 # Fixed source modules for scientific entry points absent from the generic
 # factories. User-supplied module paths are never used.
 _SCIENTIFIC_MODULES = {
+    **{
+        ("input_reducer", name): "robotorchan.reduction.input"
+        for name in ("PCAInputReducer", "PLSInputReducer", "RandomProjectionInputReducer")
+    },
+    **{
+        ("output_reducer", name): "robotorchan.reduction.output"
+        for name in ("OutputPCAReducer", "OutputPLSReducer")
+    },
     **{
         ("multi_output_objective", name): "botorch.acquisition.multi_objective.objective"
         for name in (
