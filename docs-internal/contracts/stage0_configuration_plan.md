@@ -703,3 +703,21 @@ references. Normalize dimension lists to native tuples. Tests compare
 wrapper values against explicit scenario aggregation and cost scaling.
 Categorical tensor maps and decoupled history contracts remain open;
 CI verification is pending.
+
+
+### Temporal Gaussian information contracts
+
+Add seven direct contracts for the public temporal Gaussian information family:
+- `TemporalIntegratedVarianceReduction`
+- `TemporalInformationGain`
+- `TemporalUncertainty`
+- `TemporalLevelSetReduction`
+- `TemporalConditionalVarianceReduction`
+- `TemporalConditionalInformationGain`
+- `TemporalConditionalLevelSetReduction`
+
+Reference grids, weights and pending inputs accept numeric arrays or typed tensor
+references. Observation variance is required; level-set thresholds are required
+where applicable. Construction uses the native acquisition without fitting.
+Parameterized regression tests exercise finite nonnegative forward values.
+Coverage totals remain pending CI inventory verification.

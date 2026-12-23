@@ -971,3 +971,50 @@ def test_configured_temporal_cost_acquisition():
     assert type(acq) is TemporalCostAwareAcquisition
     X = torch.tensor([[[0.4]]], dtype=torch.double)
     torch.testing.assert_close(acq(X), base(X) / 2)
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "TemporalIntegratedVarianceReduction",
+        "TemporalInformationGain",
+        "TemporalUncertainty",
+        "TemporalLevelSetReduction",
+        "TemporalConditionalVarianceReduction",
+        "TemporalConditionalInformationGain",
+        "TemporalConditionalLevelSetReduction",
+    ],
+)
+@pytest.mark.parametrize("use_reference", [False, True])
+def test_configured_temporal_gaussian_information(name, use_reference):
+    from robotorchan.acquisition.factory import get_acquisition_constructor
+
+    model = build_component(
+        config(
+            "model",
+            "SingleTaskGP",
+            train_X=[[0.0], [0.5], [1.0]],
+            train_Y=[[0.0], [1.0], [0.0]],
+        )
+    )
+    model.eval()
+    target = [[0.2], [0.8]]
+    params = {"model": {"$ref": "model"}, "observation_variance": 0.01}
+    if name != "TemporalUncertainty":
+        params["reference_X"] = {"$ref": "target"} if use_reference else target
+        if "InformationGain" in name:
+            params["reference_jitter"] = 1e-5
+        else:
+            params["weights"] = [0.5, 0.5]
+    if "LevelSet" in name:
+        params["threshold"] = 0.5
+    if "Conditional" in name:
+        params["X_pending"] = [[0.6]]
+    acq = build_component(
+        config("acquisition", name, **params),
+        references={"model": model, "target": torch.tensor(target, dtype=torch.double)},
+    )
+    assert type(acq) is get_acquisition_constructor(name)
+    value = acq(torch.tensor([[[0.4]]], dtype=torch.double))
+    assert torch.isfinite(value).all()
+    assert (value >= 0).all()
