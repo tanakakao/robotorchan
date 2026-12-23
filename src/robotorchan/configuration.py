@@ -2573,6 +2573,49 @@ _CONTRACTS = {
         "acquisitions": _Parameter("component_array", True, "acquisition", "acquisition"),
         "risk": _Parameter("reference", runtime_type="callable", nullable=True),
     },
+    ("acquisition", "CalibrationInformationGain"): {
+        "calibration": _Parameter("reference", True, "gaussian_calibration"),
+        "parameter_posterior": _Parameter("reference", True, "multivariate_normal"),
+        "observation_variance": _Parameter("number", True),
+        "jitter": _NUMBER,
+        "X_pending": _OPTIONAL_TENSOR,
+    },
+    ("acquisition", "ParticleCalibrationInformationGain"): {
+        "calibration": _Parameter("reference", True, "gaussian_calibration"),
+        "parameter_samples": _TENSOR,
+        "observation_variance": _Parameter("number", True),
+        "base_samples": _TENSOR,
+        "weights": _OPTIONAL_TENSOR,
+        "jitter": _NUMBER,
+        "X_pending": _OPTIONAL_TENSOR,
+    },
+    ("acquisition", "ModelDiscriminationInformationGain"): {
+        "calibrations": _Parameter("reference_array", True, "gaussian_calibration"),
+        "parameter_samples": _Parameter("tensor_list", True),
+        "model_probabilities": _TENSOR,
+        "observation_variance": _Parameter("number", True),
+        "base_samples": _TENSOR,
+        "jitter": _NUMBER,
+        "X_pending": _OPTIONAL_TENSOR,
+    },
+    ("acquisition", "PiBO"): {
+        "acquisition": _component("acquisition", required=True),
+        "prior_module": _Parameter("reference", True, "torch_module"),
+        "iteration": _REQUIRED_INT,
+        "beta": _NUMBER,
+        "log": _BOOL,
+        "X_pending": _OPTIONAL_TENSOR,
+    },
+    ("acquisition", "ColaBO"): {
+        **_ACQ_MODEL,
+        "bounds": _TENSOR,
+        "best_f": _REQUIRED_NUMBER_OR_TENSOR,
+        "num_samples": _INT,
+        "raw_samples": _INT,
+        "num_restarts": _INT,
+        "location_log_prior": _Parameter("reference", runtime_type="callable", nullable=True),
+        "value_log_prior": _Parameter("reference", runtime_type="callable", nullable=True),
+    },
     ("acquisition", "qParticleInformationGain"): {
         "prediction": _CALLABLE,
         "base_samples": _TENSOR,
@@ -2871,6 +2914,11 @@ def _validate_parameter(param: Any, spec: _Parameter, path: str, depth: int) -> 
     elif spec.kind == "callable_map":
         for key, item in _object(param, path).items():
             _reference(item, f"{path}.{key}")
+    elif spec.kind == "reference_array":
+        if type(param) is not list or not param:
+            _fail(path, "expected a nonempty array of references")
+        for index, item in enumerate(param):
+            _reference(item, f"{path}[{index}]")
     elif spec.kind == "callable_array":
         if type(param) is not list:
             _fail(path, "expected an array of callable references")
@@ -3334,6 +3382,8 @@ def _parameter_schema(spec: _Parameter) -> dict[str, Any]:
         }
     elif spec.kind == "callable_map":
         schema = {"type": "object", "additionalProperties": _reference_schema()}
+    elif spec.kind == "reference_array":
+        schema = {"type": "array", "minItems": 1, "items": _reference_schema()}
     elif spec.kind == "callable_array":
         schema = {"type": "array", "items": _reference_schema()}
     elif spec.kind == "boolean_tensor":
@@ -3558,6 +3608,20 @@ def _resolve_reference(
         )
         if not isinstance(result, expected):
             _fail(path, "runtime reference must match the declared distribution or tensor type")
+    elif spec.runtime_type in ("gaussian_calibration", "multivariate_normal", "torch_module"):
+        from torch.distributions import MultivariateNormal
+        from torch.nn import Module
+
+        from robotorchan.physics.calibration import GaussianCalibration
+
+        native_types = {
+            "gaussian_calibration": GaussianCalibration,
+            "multivariate_normal": MultivariateNormal,
+            "torch_module": Module,
+        }
+        native_type = native_types[spec.runtime_type]
+        if not isinstance(result, native_type):
+            _fail(path, f"runtime reference must be a {native_type.__name__}")
     elif spec.runtime_type in (
         "temporal_history",
         "list_sampler",
@@ -3799,6 +3863,11 @@ def _resolve_parameter(
             key: _resolve_reference(item, _CALLABLE, references, f"{path}.{key}")
             for key, item in value.items()
         }
+    if spec.kind == "reference_array":
+        return [
+            _resolve_reference(item, spec, references, f"{path}[{i}]")
+            for i, item in enumerate(value)
+        ]
     if spec.kind == "callable_array":
         return [
             _resolve_reference(item, _CALLABLE, references, f"{path}[{i}]")

@@ -766,3 +766,15 @@ nested component descriptors or trusted references. Extend native factory
 parity tests to configured forward execution for q=1 and q=2. Builder names
 are canonical public names, not separate direct contracts for make_* aliases.
 CI verification remains pending.
+
+
+### Calibration, model discrimination and prior-guided builders
+
+Add the five remaining canonical acquisition builders: CalibrationInformationGain,
+ParticleCalibrationInformationGain, ModelDiscriminationInformationGain, PiBO and
+ColaBO. Calibration objects, Gaussian parameter posteriors and prior modules use
+strict native reference types; calibration sequences use typed reference arrays.
+Parameter draws and bounds accept tensor literals or references. No calibration
+or model fitting is introduced by configuration. ColaBO retains its native path
+sampling and path-extremum optimization during construction. Regression tests
+compare native and configured forward values; CI verification remains pending.

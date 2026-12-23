@@ -14,6 +14,7 @@ from robotorchan.acquisition.active_learning.parameter_design import (
     qGaussianOptimalDesign,
     qGaussianParameterInformationGain,
 )
+from robotorchan.configuration import build_component
 from robotorchan.optim.dispatch import optimize_acqf
 from robotorchan.physics.calibration import (
     GaussianCalibration,
@@ -123,6 +124,21 @@ def test_calibration_information_gain_matches_conditioned_linear_gaussian():
     query = train.new_tensor([[[0.2], [0.9]], [[0.4], [0.6]]]).requires_grad_()
     assert type(factory_acq) is type(acq)
     torch.testing.assert_close(factory_acq(query), acq(query))
+    configured = build_component(
+        {
+            "version": 1,
+            "kind": "acquisition",
+            "type": "CalibrationInformationGain",
+            "params": {
+                "calibration": {"$ref": "problem"},
+                "parameter_posterior": {"$ref": "posterior"},
+                "observation_variance": 0.1,
+            },
+        },
+        references={"problem": problem, "posterior": posterior},
+    )
+    assert type(configured) is type(acq)
+    torch.testing.assert_close(configured(query), acq(query))
     expected = []
     theta = posterior.mean
     train_cov = kernel(train, train, theta) + 0.1 * torch.eye(2, dtype=train.dtype)

@@ -161,6 +161,40 @@ def test_particle_calibration_uses_joint_nonlinear_conditional_predictions():
         groups=torch.tensor([0, 0, 1, 1]),
     )
     torch.testing.assert_close(grouped(points), expected)
+    configured = build_component(
+        {
+            "version": 1,
+            "kind": "acquisition",
+            "type": "ParticleCalibrationInformationGain",
+            "params": {
+                "calibration": {"$ref": "problem"},
+                "parameter_samples": draws.tolist(),
+                "observation_variance": 0.1,
+                "base_samples": {"$ref": "base"},
+                "weights": weights.tolist(),
+                "X_pending": pending.tolist(),
+            },
+        },
+        references={"problem": problem, "base": base},
+    )
+    torch.testing.assert_close(configured(points), pending_acq(points))
+    configured_grouped = build_component(
+        {
+            "version": 1,
+            "kind": "acquisition",
+            "type": "ModelDiscriminationInformationGain",
+            "params": {
+                "calibrations": [{"$ref": "problem"}, {"$ref": "problem"}],
+                "parameter_samples": [draws[0].tolist(), {"$ref": "draws"}],
+                "model_probabilities": probabilities.tolist(),
+                "observation_variance": 0.1,
+                "base_samples": base.tolist(),
+                "X_pending": pending.tolist(),
+            },
+        },
+        references={"problem": problem, "draws": draws[1]},
+    )
+    torch.testing.assert_close(configured_grouped(points), grouped(points))
 
 
 def test_hypothesis_weight_update_matches_joint_bayes_rule():
