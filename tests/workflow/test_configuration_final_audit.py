@@ -1294,14 +1294,22 @@ def test_configured_hypervolume_knowledge_gradient():
         qHypervolumeKnowledgeGradient,
     )
 
-    model = build_component(
-        config(
-            "model",
-            "SingleTaskGP",
-            train_X=[[0.0], [0.5], [1.0]],
-            train_Y=[[0.0, 1.0], [0.5, 0.5], [1.0, 0.0]],
+    from botorch.models.model_list_gp_regression import ModelListGP
+
+    from robotorchan.configuration import ConfigurationError
+
+    models = [
+        build_component(
+            config(
+                "model",
+                "SingleTaskGP",
+                train_X=[[0.0], [0.5], [1.0]],
+                train_Y=outcomes,
+            )
         )
-    )
+        for outcomes in ([[0.0], [0.5], [1.0]], [[1.0], [0.5], [0.0]])
+    ]
+    model = ModelListGP(*models)
     model.eval()
     acq = build_component(
         config(
@@ -1316,3 +1324,17 @@ def test_configured_hypervolume_knowledge_gradient():
     )
     assert type(acq) is qHypervolumeKnowledgeGradient
     assert acq.get_augmented_q_batch_size(1) == 5
+
+
+    with pytest.raises(ConfigurationError, match="ModelList"):
+        build_component(
+            config(
+                "acquisition",
+                "qHypervolumeKnowledgeGradient",
+                model={"$ref": "gp"},
+                ref_point=[-0.1, -0.1],
+                num_fantasies=2,
+                num_pareto=2,
+            ),
+            references={"gp": models[0]},
+        )

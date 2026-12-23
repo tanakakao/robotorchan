@@ -2156,7 +2156,7 @@ _CONTRACTS = {
     },
     **{
         ("acquisition", name): {
-            **_ACQ_MODEL,
+            "model": _Parameter("reference", True, "model_list"),
             "ref_point": _TENSOR,
             "num_fantasies": _INT,
             "num_pareto": _INT,
@@ -4003,6 +4003,11 @@ def _resolve_reference(
         )
         if not isinstance(result, expected):
             _fail(path, "runtime reference must match the declared distribution or tensor type")
+    elif spec.runtime_type == "model_list":
+        from botorch.models.model import ModelList
+
+        if not isinstance(result, ModelList):
+            _fail(path, "runtime reference must be a ModelList")
     elif spec.runtime_type in ("classification_pof", "model_list_gp"):
         from botorch.models.model_list_gp_regression import ModelListGP
 

@@ -872,3 +872,12 @@ variant. Custom terminal value-function classes remain Python-only.
 Representative tests cover analytic noisy improvement, log feasibility
 and HVKG construction. The remaining acquisition identifiers must be
 identified from the exact discovery inventory before adding contracts.
+
+#### HVKG model compatibility correction
+
+CI run 51309288736 exposed the native ModelList requirement for
+hypervolume knowledge gradient. Both HVKG contracts now require a
+typed ModelList reference, without silently splitting a multi-output GP
+or changing the model's dependence structure. The regression test uses
+two independent scalar GPs in a native ModelListGP and checks rejection
+of an incompatible single GP.
