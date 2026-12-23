@@ -338,6 +338,10 @@ _CONTRACTS = {
             "CalibratedOrdinalClassifier",
         )
     },
+    ("model", "ReducedBinarySingleTaskGPClassifier"): {
+        **_CLASSIFICATION_DATA,
+        "input_reducer": _component("input_reducer", required=True),
+    },
     ("model", "ModelListGP"): {
         "models": _Parameter("component_array", True, "model", "model"),
     },
@@ -1936,6 +1940,26 @@ _CONTRACTS = {
         "outcome_transform": _component("outcome_transform"),
         "covar_module": _component("kernel"),
         "cont_kernel_factory": _Parameter("reference", runtime_type="callable", nullable=True),
+    },
+    ("model", "DynamicModelList"): {
+        **_DATA,
+        "decision_time": _Parameter("number", True),
+        "time_dim": _INT,
+        "available_times": _OPTIONAL_TENSOR,
+        "train_Yvar": _OPTIONAL_TENSOR,
+        "time_lengthscale": _NUMBER,
+        "max_count": _Parameter("integer", nullable=True),
+        "max_age": _Parameter("number", nullable=True),
+        "restart_time": _Parameter("number", nullable=True),
+        "half_life": _Parameter("number", nullable=True),
+        "cat_dims": _INT_LIST,
+        "mean_module": _component("mean"),
+        "outcome_transform": _component("outcome_transform"),
+        "covar_module": _component("kernel"),
+        "cont_kernel_factory": _Parameter("reference", runtime_type="callable", nullable=True),
+    },
+    ("model", "MultioutputStreamingFromFittedGPs"): {
+        "model": _Parameter("reference", True, "model_list"),
     },
     ("model", "TemporalDecoupledModel"): {
         "history": _Parameter("reference", True, "temporal_history"),
