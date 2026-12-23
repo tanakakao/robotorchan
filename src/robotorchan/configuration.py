@@ -2085,6 +2085,55 @@ _CONTRACTS = {
         "arrival": _CALLABLE,
         "num_samples": _INT,
     },
+    ("acquisition", "ForecastAwareAcquisition"): {
+        "acquisition": _component("acquisition", required=True),
+        "context_indices": _REQUIRED_INT_LIST,
+        "scenarios": _TENSOR,
+        "weights": _OPTIONAL_TENSOR,
+        "log_utility": _BOOL,
+        "scenario_acquisitions": _Parameter(
+            "component_array",
+            runtime_type="acquisition",
+            component_kind="acquisition",
+            nullable=True,
+        ),
+    },
+    ("acquisition", "ForecastLogEI"): {
+        **_ACQ_MODEL,
+        "reference_X": _TENSOR,
+        "context_indices": _REQUIRED_INT_LIST,
+        "scenarios": _TENSOR,
+        "weights": _OPTIONAL_TENSOR,
+        "q": _INT,
+        "maximize": _BOOL,
+        "mc_samples": _INT,
+        "seed": _INT,
+    },
+    ("acquisition", "TemporalLogEHVI"): {
+        **_ACQ_MODEL,
+        "reference_X": _TENSOR,
+        "ref_point": _TENSOR,
+        "target_time": _Parameter("number", True),
+        "time_dim": _INT,
+        "objective_indices": _REQUIRED_INT_LIST,
+        "constraint_indices": _INT_LIST,
+        "mc_samples": _INT,
+        "seed": _Parameter("integer", nullable=True),
+    },
+    ("acquisition", "ForecastLogEHVI"): {
+        **_ACQ_MODEL,
+        "reference_X": _TENSOR,
+        "ref_point": _TENSOR,
+        "context_indices": _REQUIRED_INT_LIST,
+        "scenarios": _TENSOR,
+        "target_time": _Parameter("number", True),
+        "time_dim": _INT,
+        "objective_indices": _REQUIRED_INT_LIST,
+        "constraint_indices": _INT_LIST,
+        "weights": _OPTIONAL_TENSOR,
+        "mc_samples": _INT,
+        "seed": _Parameter("integer", nullable=True),
+    },
     ("acquisition", "TemporalClassificationAcquisition"): {
         **_ACQ_MODEL,
         "method": _STRING,
@@ -3618,6 +3667,12 @@ def _build(
         "TemporalBinaryRobustAcquisition",
     ):
         params["dimensions"] = tuple(params["dimensions"])
+    if kind == "acquisition" and name in (
+        "ForecastAwareAcquisition",
+        "ForecastLogEI",
+        "ForecastLogEHVI",
+    ):
+        params["context_indices"] = tuple(params["context_indices"])
     # Resolve only fixed categories and names validated against explicit
     # contracts. Never import a module path supplied by the configuration.
     if kind == "study":

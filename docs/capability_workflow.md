@@ -754,3 +754,15 @@ schema = configuration_schema("model", "SingleTaskGP")
 `discovery.configuration_parameter_audit(kind, name)` は単一部品の差分を返します。
 可変長キーワードで受け取る引数は未検証候補として区別します。
 対応率は識別子ベースであり、全引数対応率や数値的な実行成功率ではありません。
+
+
+#### Forecast acquisition configuration
+
+Use `ForecastLogEI`, `TemporalLogEHVI`, or `ForecastLogEHVI` as the acquisition
+`type` in a version 1 descriptor. Supply an evaluated model reference and
+explicit reference designs. Forecast builders also require `context_indices`
+and `scenarios`; optional `weights` specify scenario probabilities. The
+hypervolume builders additionally require `ref_point`, `target_time` and
+`objective_indices`, with optional `constraint_indices`. The reference pool
+must be feasible under the native builder's assumptions. Configuration does
+not fit the model or certify reference feasibility.

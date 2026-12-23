@@ -754,3 +754,15 @@ tables, particles and base samples retain native semantics. No proposal fitting
 or arbitrary callback import is performed. Tests compare configured and native
 forward values, including all three variational estimators and finite-posterior
 literal/reference particle inputs. CI verification remains pending.
+
+
+### Forecast and temporal hypervolume contracts
+
+Add the public ForecastAwareAcquisition class and three registered builders:
+ForecastLogEI, TemporalLogEHVI and ForecastLogEHVI. Context dimensions are
+normalized to native tuples; forecast scenarios, reference grids and weights
+retain literal and typed tensor reference support. Scenario acquisitions use
+nested component descriptors or trusted references. Extend native factory
+parity tests to configured forward execution for q=1 and q=2. Builder names
+are canonical public names, not separate direct contracts for make_* aliases.
+CI verification remains pending.

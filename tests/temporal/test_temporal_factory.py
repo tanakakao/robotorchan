@@ -23,6 +23,7 @@ from robotorchan.acquisition.temporal.information import (
     TemporalConditionalInformationGain,
     TemporalConditionalVarianceReduction,
 )
+from robotorchan.configuration import build_component
 from robotorchan.models import (
     create_model,
     get_model_builder,
@@ -320,6 +321,59 @@ def test_forecast_and_multiobjective_builder_equivalence(name, q):
     candidates = reference[:q].unsqueeze(0)
     assert type(factory) is type(direct)
     torch.testing.assert_close(factory(candidates), direct(candidates))
+    public_name = get_acquisition_builder_registry_entry(name).public_name
+    params = {
+        "model": {"$ref": "model"},
+        "reference_X": reference.tolist(),
+        "mc_samples": 16,
+        "seed": 42,
+    }
+    if name == "make_forecast_logei":
+        params["q"] = q
+    else:
+        params.update(
+            ref_point=[-1.0, -1.0],
+            target_time=0.6,
+            objective_indices=[0, 1],
+            constraint_indices=[2],
+        )
+    if name != "make_temporal_logehvi":
+        params.update(
+            context_indices=[2],
+            scenarios={"$ref": "scenarios"},
+            weights=[1.0, 2.0],
+        )
+    configured = build_component(
+        {"version": 1, "kind": "acquisition", "type": public_name, "params": params},
+        references={"model": model, "scenarios": scenarios},
+    )
+    assert type(configured) is type(direct)
+    torch.testing.assert_close(configured(candidates), direct(candidates))
+    if name != "make_temporal_logehvi":
+        wrapper = build_component(
+            {
+                "version": 1,
+                "kind": "acquisition",
+                "type": "ForecastAwareAcquisition",
+                "params": {
+                    "acquisition": {"$ref": "base"},
+                    "context_indices": [2],
+                    "scenarios": scenarios.tolist(),
+                    "weights": [1.0, 2.0],
+                    "log_utility": True,
+                    "scenario_acquisitions": [
+                        {"$ref": "first"},
+                        {"$ref": "second"},
+                    ],
+                },
+            },
+            references={
+                "base": direct.acquisition,
+                "first": direct.scenario_acquisitions[0],
+                "second": direct.scenario_acquisitions[1],
+            },
+        )
+        torch.testing.assert_close(wrapper(candidates), direct(candidates))
 
 
 @pytest.mark.parametrize(
