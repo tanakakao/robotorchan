@@ -8,6 +8,7 @@ from robotorchan.acquisition.temporal.decoupled import (
     TemporalDecoupledParticleKnowledgeGradient,
     TemporalHeterogeneousInformationGain,
 )
+from robotorchan.configuration import build_component
 from robotorchan.models.temporal.heterogeneous import make_temporal_heterogeneous_model
 from robotorchan.optim.domains.variable_space import MixedVariableSpace
 from robotorchan.optim.temporal_active import run_temporal_al
@@ -93,6 +94,34 @@ def test_heterogeneous_deadline_information(q):
     )
     assert acq.pending_mask.tolist() == [[False, True, True, False]]
     candidate = X.new_tensor([[0.6, 0.3], [0.6, 0.7]])[:q].unsqueeze(0)
+    configured = build_component(
+        {
+            "version": 1,
+            "kind": "acquisition",
+            "type": "TemporalHeterogeneousInformationGain",
+            "params": {
+                "model": {"$ref": "model"},
+                "history": {"$ref": "history"},
+                "reference_X": target.tolist(),
+                "X_evaluation_mask": mask.tolist(),
+                "output_weights": [1.0] * 4,
+                "observation_variances": [0.01, None, None, None],
+                "decision_time": 0.5,
+                "deadline": 0.85,
+                "arrival": {"$ref": "arrival"},
+                "num_samples": 16,
+            },
+        },
+        references={"model": model, "history": history, "arrival": arrival},
+    )
+    assert type(configured) is type(acq)
+    with torch.no_grad():
+        acq(candidate)
+        configured(candidate)
+        torch.manual_seed(21)
+        expected = acq(candidate)
+        torch.manual_seed(21)
+        torch.testing.assert_close(configured(candidate), expected)
     # Initialize posterior caches before comparing identical Monte Carlo draws.
     with torch.no_grad():
         acq(candidate)
@@ -171,6 +200,24 @@ def test_temporal_particle_kg(q):
     )
     assert acq.pending_mask.tolist() == [[False, True, True, False]]
     candidate = X.new_tensor([[0.6, 0.3], [0.6, 0.7]])[:q].unsqueeze(0)
+    configured = build_component(
+        {
+            "version": 1,
+            "kind": "acquisition",
+            "type": "TemporalDecoupledParticleKnowledgeGradient",
+            "params": {
+                "knowledge_gradient": {"$ref": "base"},
+                "history": {"$ref": "history"},
+                "decision_time": 0.5,
+                "deadline": 0.85,
+                "arrival": {"$ref": "arrival"},
+            },
+        },
+        references={"base": base, "history": history, "arrival": arrival},
+    )
+    assert type(configured) is type(acq)
+    with torch.no_grad():
+        torch.testing.assert_close(configured(candidate), acq(candidate))
     timely = mask.clone()
     timely[:, 3] = False
     joint = torch.cat((history.X[-1:], candidate[0]), dim=0).unsqueeze(0)

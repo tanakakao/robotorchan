@@ -734,3 +734,12 @@ Observation variances permit null for categorical outputs. Native histories are
 reference-only to retain their existing unresolved-observation semantics.
 Categorical forward execution and invalid native references have regression tests;
 positive decoupled execution through configuration remains a follow-up audit item.
+
+
+### Deadline-aware positive execution audit
+
+The four temporal decoupled contracts now have native-versus-configured forward
+comparisons in existing temporal regression tests, covering both deadline cases
+and heterogeneous q=1/2 cases. Heterogeneous information additionally exercises
+literal grids, boolean masks, weights and nullable observation variances.
+Native model fitting remains explicit in the existing test setup only.

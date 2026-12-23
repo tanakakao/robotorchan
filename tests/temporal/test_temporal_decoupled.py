@@ -13,6 +13,7 @@ from robotorchan.acquisition.temporal.decoupled import (
     TemporalDecoupledInformationGain,
     TemporalDecoupledKnowledgeGradient,
 )
+from robotorchan.configuration import build_component
 from robotorchan.models.standard.multi_fidelity import MixedSingleTaskMultiFidelityGP
 from robotorchan.models.temporal.decoupled import make_temporal_decoupled_model
 from robotorchan.optim import create_optimizer
@@ -141,6 +142,23 @@ def test_deadline_information(deadline):
     archive = history()
     acq = deadline_information(archive, deadline)
     X = archive.X.new_tensor([[[0.6, 0.3, 0.5]], [[0.6, 0.7, 1.0]]])
+    configured = build_component(
+        {
+            "version": 1,
+            "kind": "acquisition",
+            "type": "TemporalDecoupledInformationGain",
+            "params": {
+                "information": {"$ref": "base"},
+                "history": {"$ref": "history"},
+                "decision_time": 0.5,
+                "deadline": deadline,
+                "arrival": {"$ref": "arrival"},
+            },
+        },
+        references={"base": acq.information, "history": archive, "arrival": acq.arrival},
+    )
+    assert type(configured) is type(acq)
+    torch.testing.assert_close(configured(X), acq(X))
     first, second = acq.information.components
     expected = 0.5 * first(X)
     if deadline == 0.9:
@@ -259,6 +277,29 @@ def test_deadline_kg_with_output_specific_pending(deadline):
         pending_sampler=kg_samplers(21),
     )
     candidate = X.new_tensor([[[0.6, 0.4, 0.5], [0.6, 0.4, 1.0]]])
+    configured = build_component(
+        {
+            "version": 1,
+            "kind": "acquisition",
+            "type": "TemporalDecoupledKnowledgeGradient",
+            "params": {
+                "knowledge_gradient": {"$ref": "base"},
+                "history": {"$ref": "history"},
+                "decision_time": 0.5,
+                "deadline": deadline,
+                "arrival": {"$ref": "arrival"},
+                "pending_sampler": {"$ref": "sampler"},
+            },
+        },
+        references={
+            "base": base,
+            "history": archive,
+            "arrival": arrival,
+            "sampler": kg_samplers(21),
+        },
+    )
+    assert type(configured) is type(acq)
+    torch.testing.assert_close(configured(candidate), acq(candidate))
     if deadline == 0.9:
         pending = X.new_tensor([[0.4, 0.6, 0.5]])
         pending_mask = torch.tensor([[False, True]])
