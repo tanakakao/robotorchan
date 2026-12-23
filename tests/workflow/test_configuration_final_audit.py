@@ -1556,4 +1556,24 @@ def test_configured_bootstrap_classifier(name):
         params["num_classes"] = 3
     descriptor = config("model", name, **params)
     model = build_component(json.loads(json.dumps(descriptor)))
-    assert type(model) is get_model_constructor(name)
+    constructor = get_model_constructor(name)
+    assert type(model) is constructor
+
+    native_params = dict(params)
+    native_params["train_X"] = torch.tensor(params["train_X"], dtype=torch.double)
+    native_params["train_Y"] = torch.tensor(params["train_Y"], dtype=torch.long)
+    native = constructor(**native_params)
+    model.fit()
+    native.fit()
+
+    query = torch.tensor([[0.1], [0.45], [0.9]], dtype=torch.double)
+    actual = model.predict_proba(query)
+    expected = native.predict_proba(query)
+    assert actual.shape == (3, 2 if binary else 3)
+    assert torch.isfinite(actual).all()
+    torch.testing.assert_close(actual.sum(dim=-1), actual.new_ones(3))
+    torch.testing.assert_close(actual, expected)
+    torch.testing.assert_close(
+        model.probability_variance(query), native.probability_variance(query)
+    )
+    torch.testing.assert_close(model.mutual_information(query), native.mutual_information(query))
