@@ -1961,6 +1961,17 @@ _CONTRACTS = {
     ("model", "MultioutputStreamingFromFittedGPs"): {
         "model": _Parameter("reference", True, "model_list"),
     },
+    ("model", "TemporalHeterogeneousModel"): {
+        "history": _Parameter("reference", True, "temporal_history"),
+        "decision_time": _Parameter("number", True),
+        "families": _Parameter("temporal_family_array", True),
+        "num_classes": _Parameter("nullable_integer_array", True),
+        "fidelity_dims": _INT_LIST,
+        "time_lengthscale": _NUMBER,
+        "max_count": _Parameter("integer", nullable=True),
+        "max_age": _Parameter("number", nullable=True),
+        "max_inducing": _INT,
+    },
     ("model", "TemporalDecoupledModel"): {
         "history": _Parameter("reference", True, "temporal_history"),
         "decision_time": _Parameter("number", True),
@@ -3500,6 +3511,17 @@ def _validate_parameter(param: Any, spec: _Parameter, path: str, depth: int) -> 
             if not key.isascii() or not key.isdecimal() or str(int(key)) != key:
                 _fail(path, "dimension keys must be canonical nonnegative integer strings")
             _validate_tensor(item, _TENSOR, f"{path}.{key}")
+    elif spec.kind == "temporal_family_array":
+        if type(param) is not list or not param or any(
+            type(item) is not str or item not in ("regression", "binary", "multiclass", "ordinal")
+            for item in param
+        ):
+            _fail(path, "expected a nonempty array of temporal observation families")
+    elif spec.kind == "nullable_integer_array":
+        if type(param) is not list or not param or any(
+            item is not None and type(item) is not int for item in param
+        ):
+            _fail(path, "expected a nonempty array of integers or null")
     elif spec.kind == "nullable_string_array":
         if type(param) is not list or not all(
             item is None or (type(item) is str and item.strip()) for item in param
@@ -3993,6 +4015,18 @@ def _parameter_schema(spec: _Parameter) -> dict[str, Any]:
             "propertyNames": {"pattern": "^(0|[1-9][0-9]*)$"},
             "additionalProperties": _parameter_schema(_TENSOR),
         }
+    elif spec.kind == "temporal_family_array":
+        schema = {
+            "type": "array",
+            "minItems": 1,
+            "items": {"enum": ["regression", "binary", "multiclass", "ordinal"]},
+        }
+    elif spec.kind == "nullable_integer_array":
+        schema = {
+            "type": "array",
+            "minItems": 1,
+            "items": {"type": ["integer", "null"]},
+        }
     elif spec.kind == "nullable_string_array":
         schema = {
             "type": "array",
@@ -4413,7 +4447,7 @@ def _build(
         and "constraint_indices" in params
     ):
         params["constraint_indices"] = tuple(params["constraint_indices"])
-    if kind == "model" and name == "TemporalDecoupledModel":
+    if kind == "model" and name in ("TemporalDecoupledModel", "TemporalHeterogeneousModel"):
         for key in ("fidelity_dims", "cat_dims"):
             if key in params:
                 params[key] = tuple(params[key])
@@ -4548,7 +4582,7 @@ def _resolve_parameter(
             _resolve_parameter(item, item_spec, references, f"{path}[{i}]")
             for i, item in enumerate(value)
         ]
-    if spec.kind == "nullable_string_array":
+    if spec.kind in ("nullable_string_array", "temporal_family_array", "nullable_integer_array"):
         return value
     if spec.kind == "distribution_or_tensor" and type(value) is list:
         return _literal_tensor(value)
