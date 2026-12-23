@@ -1324,7 +1324,6 @@ def test_configured_hypervolume_knowledge_gradient():
     assert type(acq) is qHypervolumeKnowledgeGradient
     assert acq.get_augmented_q_batch_size(1) == 5
 
-
     with pytest.raises(ConfigurationError, match="ModelList"):
         build_component(
             config(
