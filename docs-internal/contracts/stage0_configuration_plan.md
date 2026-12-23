@@ -797,3 +797,15 @@ Correct the three Ruff diagnostics from CI run 51250815872. Add configured
 versus native heterogeneous active learning evaluation with four output-specific
 components, a referenced boolean mask and literal output weights. Training in
 this regression remains explicit and external to configuration.
+
+
+### Temporal model builder extension
+
+CI run 51252683258 measured 227/395 direct model identifiers and 81/124
+acquisition identifiers (83 and 10 alias-only respectively). Optimizers,
+search strategies and model proposals retained complete direct coverage.
+Add six temporal model builders covering history-based decoupled and binary
+graph models, scalar and multioutput SVGP, local and weighted GP. Preserve
+caller-filtered history semantics, typed history references and explicit noise.
+Representative posterior parity checks cover five builders; history-based
+decoupled execution and remaining model builders remain audit items.

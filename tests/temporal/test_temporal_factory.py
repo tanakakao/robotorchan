@@ -818,3 +818,40 @@ def test_all_builder_aliases_have_identical_component_contracts(spec):
     ):
         assert left.status == right.status
         assert left.reasons == right.reasons
+
+
+@pytest.mark.parametrize(
+    "name,options",
+    [
+        ("TemporalBinaryGraphFromHistory", {"decision_time": 0.5}),
+        ("TemporalSVGP", {"num_inducing": 2}),
+        ("TemporalMultioutputSVGP", {"num_inducing": 2}),
+        ("TemporalLocalGP", {"center": 0.3, "size": 3}),
+        ("TemporalWeightedGP", {"as_of": 0.5, "half_life": 0.2}),
+    ],
+)
+def test_configured_temporal_model_builders(name, options):
+    X = torch.tensor([[0.0, 0.0], [0.1, 1.0], [0.3, 0.0], [0.4, 1.0]], dtype=torch.double)
+    Y = X[:, :1]
+    if name == "TemporalMultioutputSVGP":
+        Y = torch.cat((Y, 1 - Y), dim=-1)
+    params = {"train_X": X.tolist(), "train_Y": {"$ref": "Y"}, **options}
+    kwargs = dict(options)
+    if name == "TemporalWeightedGP":
+        noise = torch.full_like(Y, 0.01)
+        params["train_Yvar"] = noise.tolist()
+        kwargs["train_Yvar"] = noise
+    torch.manual_seed(42)
+    direct = get_model_constructor(name)(X, Y, **kwargs).eval()
+    torch.manual_seed(42)
+    configured = build_component(
+        {"version": 1, "kind": "model", "type": name, "params": params},
+        references={"Y": Y},
+    ).eval()
+    configured.load_state_dict(direct.state_dict())
+    query = X.new_tensor([[0.6, 0.0], [0.7, 1.0]])
+    assert type(configured) is type(direct)
+    torch.testing.assert_close(configured.posterior(query).mean, direct.posterior(query).mean)
+    torch.testing.assert_close(
+        configured.posterior(query).variance, direct.posterior(query).variance
+    )

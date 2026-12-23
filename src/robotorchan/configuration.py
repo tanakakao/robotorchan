@@ -1742,6 +1742,68 @@ _CONTRACTS = {
         "covar_module": _component("kernel"),
         "cont_kernel_factory": _Parameter("reference", runtime_type="callable", nullable=True),
     },
+    ("model", "TemporalDecoupledModel"): {
+        "history": _Parameter("reference", True, "temporal_history"),
+        "decision_time": _Parameter("number", True),
+        "fidelity_dims": _INT_LIST,
+        "cat_dims": _INT_LIST,
+        "time_lengthscale": _NUMBER,
+        "max_count": _Parameter("integer", nullable=True),
+        "max_age": _Parameter("number", nullable=True),
+    },
+    ("model", "TemporalBinaryGraphFromHistory"): {
+        **_DATA,
+        "decision_time": _Parameter("number", True),
+        "available_times": _OPTIONAL_TENSOR,
+        "time_dim": _INT,
+        "train_Yvar": _OPTIONAL_TENSOR,
+        "time_lengthscale": _NUMBER,
+        "max_count": _Parameter("integer", nullable=True),
+        "max_age": _Parameter("number", nullable=True),
+        "restart_time": _Parameter("number", nullable=True),
+    },
+    ("model", "TemporalSVGP"): {
+        **_DATA,
+        "num_inducing": _REQUIRED_INT,
+        "time_dim": _INT,
+        "covar_module": _component("kernel"),
+        "cont_kernel_factory": _Parameter("reference", runtime_type="callable", nullable=True),
+        "learn_inducing_points": _Parameter("boolean", nullable=True),
+        "cat_dims": _Parameter("integer_array", nullable=True),
+    },
+    ("model", "TemporalMultioutputSVGP"): {
+        **_DATA,
+        "num_inducing": _REQUIRED_INT,
+        "time_dim": _INT,
+        "cat_dims": _Parameter("integer_array", nullable=True),
+        "learn_inducing_points": _Parameter("boolean", nullable=True),
+        "cont_kernel_factory": _Parameter("reference", runtime_type="callable", nullable=True),
+    },
+    ("model", "TemporalLocalGP"): {
+        **_DATA,
+        "center": _Parameter("number", True),
+        "size": _REQUIRED_INT,
+        "time_dim": _INT,
+        "cutoff": _Parameter("number", nullable=True),
+        "train_Yvar": _OPTIONAL_TENSOR,
+        "covar_module": _component("kernel"),
+        "cat_dims": _Parameter("integer_array", nullable=True),
+        "cont_kernel_factory": _Parameter("reference", runtime_type="callable", nullable=True),
+    },
+    ("model", "TemporalWeightedGP"): {
+        **_DATA,
+        "train_Yvar": _TENSOR,
+        "as_of": _Parameter("number", True),
+        "half_life": _Parameter("number", True),
+        "time_dim": _INT,
+        "max_count": _Parameter("integer", nullable=True),
+        "max_age": _Parameter("number", nullable=True),
+        "min_weight": _NUMBER,
+        "covar_module": _component("kernel"),
+        "cat_dims": _Parameter("integer_array", nullable=True),
+        "mean_module": _component("mean"),
+        "cont_kernel_factory": _Parameter("reference", runtime_type="callable", nullable=True),
+    },
     ("model", "TemporalSKI"): {
         **_DATA,
         "grid_size": _REQUIRED_INT,
@@ -3813,6 +3875,10 @@ def _build(
         and "constraint_indices" in params
     ):
         params["constraint_indices"] = tuple(params["constraint_indices"])
+    if kind == "model" and name == "TemporalDecoupledModel":
+        for key in ("fidelity_dims", "cat_dims"):
+            if key in params:
+                params[key] = tuple(params[key])
     # Resolve only fixed categories and names validated against explicit
     # contracts. Never import a module path supplied by the configuration.
     if kind == "study":
