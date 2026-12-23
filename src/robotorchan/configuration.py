@@ -1966,6 +1966,81 @@ _CONTRACTS = {
         "constraints": _Parameter("callable_array", nullable=True),
         "eta": _Parameter("number_or_tensor"),
     },
+    **{
+        ("acquisition", name): {
+            **_ACQ_MODEL,
+            "best_f": _REQUIRED_NUMBER_OR_TENSOR,
+            "objective_index": _REQUIRED_INT,
+            "constraints": _Parameter("outcome_bounds", True),
+            "maximize": _BOOL,
+        }
+        for name in ("LogConstrainedExpectedImprovement", "ConstrainedExpectedImprovement")
+    },
+    ("acquisition", "LogProbabilityOfFeasibility"): {
+        **_ACQ_MODEL,
+        "constraints": _Parameter("outcome_bounds", True),
+    },
+    ("acquisition", "ExpectedHypervolumeImprovement"): {
+        **_ACQ_MODEL,
+        "ref_point": _Parameter("number_array", True),
+        "partitioning": _component("partitioning", required=True),
+        "posterior_transform": _component("posterior_transform"),
+    },
+    ("acquisition", "qExpectedHypervolumeImprovement"): {
+        **_ACQ_MODEL,
+        "ref_point": _Parameter("number_array", True),
+        "partitioning": _component("partitioning", required=True),
+        "sampler": _component("sampler"),
+        "objective": _component("multi_output_objective"),
+        "constraints": _Parameter("callable_array", nullable=True),
+        "X_pending": _OPTIONAL_TENSOR,
+        "eta": _Parameter("number_or_tensor"),
+        "fat": _BOOL,
+    },
+    ("acquisition", "qNoisyExpectedHypervolumeImprovement"): {
+        **_ACQ_MODEL,
+        "ref_point": _Parameter("number_array", True),
+        "X_baseline": _TENSOR,
+        "sampler": _component("sampler"),
+        "objective": _component("multi_output_objective"),
+        "constraints": _Parameter("callable_array", nullable=True),
+        "X_pending": _OPTIONAL_TENSOR,
+        "eta": _Parameter("number_or_tensor"),
+        "fat": _BOOL,
+        "prune_baseline": _BOOL,
+        "alpha": _NUMBER,
+        "cache_pending": _BOOL,
+        "max_iep": _INT,
+        "incremental_nehvi": _BOOL,
+        "cache_root": _Parameter("boolean", nullable=True),
+        "marginalize_dim": _Parameter("integer", nullable=True),
+    },
+    ("acquisition", "qLogNParEGO"): {
+        **_ACQ_MODEL,
+        "X_baseline": _TENSOR,
+        "scalarization_weights": _OPTIONAL_TENSOR,
+        "sampler": _component("sampler"),
+        "objective": _component("multi_output_objective"),
+        "constraints": _Parameter("callable_array", nullable=True),
+        "X_pending": _OPTIONAL_TENSOR,
+        "eta": _Parameter("number_or_tensor"),
+        "fat": _BOOL,
+        "prune_baseline": _BOOL,
+        "cache_root": _Parameter("boolean", nullable=True),
+        "tau_relu": _NUMBER,
+        "tau_max": _NUMBER,
+        "incremental": _BOOL,
+    },
+    ("multi_output_objective", "IdentityMCMultiOutputObjective"): {
+        "outcomes": _Parameter("integer_array", nullable=True),
+        "num_outcomes": _Parameter("integer", nullable=True),
+    },
+    ("multi_output_objective", "WeightedMCMultiOutputObjective"): {
+        "weights": _TENSOR,
+        "outcomes": _Parameter("integer_array", nullable=True),
+        "num_outcomes": _Parameter("integer", nullable=True),
+    },
+    ("multi_output_objective", "GenericMCMultiOutputObjective"): {"objective": _CALLABLE},
     ("acquisition", "LogExpectedImprovement"): {
         "model": _component("model", required=True),
         "best_f": _Parameter("number", True),
@@ -2299,6 +2374,7 @@ _CONTRACTS = {
     },
     ("acquisition", "qLogExpectedHypervolumeImprovement"): {
         **_ACQ_MODEL,
+        "objective": _component("multi_output_objective"),
         "constraints": _Parameter("callable_array", nullable=True),
         "ref_point": _Parameter("number_array", True),
         "partitioning": _component("partitioning", required=True),
@@ -2311,6 +2387,7 @@ _CONTRACTS = {
     },
     ("acquisition", "qLogNoisyExpectedHypervolumeImprovement"): {
         **_ACQ_MODEL,
+        "objective": _component("multi_output_objective"),
         "constraints": _Parameter("callable_array", nullable=True),
         "ref_point": _Parameter("number_array", True),
         "X_baseline": _TENSOR,
@@ -3028,6 +3105,23 @@ def _validate_parameter(param: Any, spec: _Parameter, path: str, depth: int) -> 
         return
     if spec.kind == "reference":
         _reference(param, path)
+    elif spec.kind == "outcome_bounds":
+        obj = _object(param, path)
+        if not obj:
+            _fail(path, "expected at least one outcome constraint")
+        for key, bounds in obj.items():
+            if not key.isascii() or not key.isdecimal() or str(int(key)) != key:
+                _fail(path, "outcome indices must be canonical nonnegative integer strings")
+            if (
+                type(bounds) is not list
+                or len(bounds) != 2
+                or not all(item is None or _finite_number(item) for item in bounds)
+                or all(item is None for item in bounds)
+            ):
+                _fail(path, "expected a lower and upper bound, with at least one finite value")
+            lower, upper = bounds
+            if lower is not None and upper is not None and lower > upper:
+                _fail(path, "outcome lower bound must not exceed upper bound")
     elif spec.kind == "tensor_map":
         obj = _object(param, path)
         if not obj:
@@ -3505,6 +3599,18 @@ def _tensor_array_schema(spec: _Parameter) -> dict[str, Any]:
 def _parameter_schema(spec: _Parameter) -> dict[str, Any]:
     if spec.kind == "reference":
         schema = _reference_schema()
+    elif spec.kind == "outcome_bounds":
+        schema = {
+            "type": "object",
+            "minProperties": 1,
+            "propertyNames": {"pattern": "^(0|[1-9][0-9]*)$"},
+            "additionalProperties": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": {"type": ["number", "null"]},
+            },
+        }
     elif spec.kind == "tensor_map":
         schema = {
             "type": "object",
@@ -3810,6 +3916,7 @@ def _resolve_reference(
     elif spec.runtime_type is not None:
         from botorch.acquisition.acquisition import AcquisitionFunction
         from botorch.acquisition.cost_aware import CostAwareUtility
+        from botorch.acquisition.multi_objective.objective import MCMultiOutputObjective
         from botorch.acquisition.objective import MCAcquisitionObjective, PosteriorTransform
         from botorch.models.model import Model
         from botorch.models.transforms.input import InputTransform
@@ -3856,6 +3963,7 @@ def _resolve_reference(
             "sampler": MCSampler,
             "partitioning": FastNondominatedPartitioning,
             "objective": MCAcquisitionObjective,
+            "multi_output_objective": MCMultiOutputObjective,
             "posterior_transform": PosteriorTransform,
             "constraint": CandidateConstraints,
             "variable_space": MixedVariableSpace,
@@ -3979,6 +4087,8 @@ def _resolve_parameter(
         )
     if spec.kind == "named_space":
         return _resolve_named_space(value)
+    if spec.kind == "outcome_bounds":
+        return {int(key): tuple(bounds) for key, bounds in value.items()}
     if spec.kind == "tensor_map":
         return {
             int(key): _resolve_parameter(item, _TENSOR, references, f"{path}.{key}")
@@ -4095,6 +4205,14 @@ def _resolve_linear_constraint(
 # Fixed source modules for scientific entry points absent from the generic
 # factories. User-supplied module paths are never used.
 _SCIENTIFIC_MODULES = {
+    **{
+        ("multi_output_objective", name): "botorch.acquisition.multi_objective.objective"
+        for name in (
+            "IdentityMCMultiOutputObjective",
+            "WeightedMCMultiOutputObjective",
+            "GenericMCMultiOutputObjective",
+        )
+    },
     ("kernel", "ModulatedResidualKernel"): "robotorchan.physics.discrepancy",
     ("kernel", "PhysicalCovarianceKernel"): "robotorchan.physics.discrepancy",
     ("kernel", "PhysicalAnisotropicKernel"): "robotorchan.physics.anisotropic",

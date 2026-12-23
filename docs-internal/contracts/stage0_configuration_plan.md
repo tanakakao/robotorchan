@@ -831,3 +831,16 @@ improvement thresholds, and allow trusted callable residual constraints
 for the MC variants that accept them. Construction and finite-forward
 tests exercise each newly declared acquisition with its native class.
 No implicit model fitting or optimization is introduced.
+
+### Analytic outcome constraints and multi-objective acquisitions
+
+CI run 51287391959 confirmed 87/124 direct acquisition identifiers and
+10 alias-only identifiers. Add seven native acquisition contracts for
+analytic constrained improvement and feasibility, EHVI/qEHVI/qNEHVI,
+and qLogNParEGO. Analytic outcome bounds use JSON index keys and
+two-element lower/upper arrays, with null for an absent side; convert
+these to native integer-keyed tuples. Add three multi-output objectives
+and expose them in existing log hypervolume acquisitions. The objective
+category is distinct from scalar MC objectives. Regression checks cover
+analytic constraints, invalid bounds and weighted objective construction.
+Full numerical parity across all multi-objective combinations remains open.

@@ -1123,3 +1123,60 @@ def test_configured_native_probability_and_uncertainty_acquisitions(name, extra,
     assert type(acq) is get_acquisition_constructor(name)
     X = torch.linspace(0.2, 0.8, q, dtype=torch.double).reshape(1, q, 1)
     assert torch.isfinite(acq(X)).all()
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "LogConstrainedExpectedImprovement",
+        "ConstrainedExpectedImprovement",
+        "LogProbabilityOfFeasibility",
+    ],
+)
+def test_configured_analytic_outcome_constraints(name):
+    from robotorchan.acquisition.factory import get_acquisition_constructor
+
+    model = build_component(
+        config(
+            "model",
+            "SingleTaskGP",
+            train_X=[[0.0], [0.5], [1.0]],
+            train_Y=[[0.0, 1.0], [0.5, 0.5], [1.0, 0.0]],
+        )
+    )
+    model.eval()
+    extra = (
+        {} if name == "LogProbabilityOfFeasibility" else {"best_f": 0.5, "objective_index": 0}
+    )
+    acq = build_component(
+        config(
+            "acquisition", name, model={"$ref": "gp"}, constraints={"1": [None, 0.8]}, **extra
+        ),
+        references={"gp": model},
+    )
+    assert type(acq) is get_acquisition_constructor(name)
+    assert torch.isfinite(acq(torch.tensor([[[0.5]]], dtype=torch.double))).all()
+
+
+def test_configured_multi_output_objective():
+    from botorch.acquisition.multi_objective.objective import WeightedMCMultiOutputObjective
+
+    objective = build_component(
+        config("multi_output_objective", "WeightedMCMultiOutputObjective", weights=[1.0, -1.0])
+    )
+    assert type(objective) is WeightedMCMultiOutputObjective
+    samples = torch.tensor([[[1.0, 2.0]]], dtype=torch.double)
+    assert torch.equal(objective(samples), samples * torch.tensor([1.0, -1.0]))
+
+
+def test_invalid_outcome_bounds():
+    from robotorchan.configuration import ConfigurationError, validate_config
+
+    descriptor = config(
+        "acquisition",
+        "LogProbabilityOfFeasibility",
+        model={"$ref": "gp"},
+        constraints={"1": [0.8, 0.2]},
+    )
+    with pytest.raises(ConfigurationError):
+        validate_config(descriptor)
