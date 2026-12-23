@@ -1531,3 +1531,29 @@ def test_configured_classification_ensemble(name, extra):
     model = build_component(config("model", name, members=[member, member], **extra))
     assert type(model) is get_model_constructor(name)
     assert len(model.members) == 2
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "BootstrapGradientBoostingBinaryClassifier",
+        "BootstrapMulticlassClassificationEnsemble",
+        "BootstrapGradientBoostingMulticlassClassifier",
+        "BootstrapGradientBoostingOrdinalClassifier",
+    ],
+)
+def test_configured_bootstrap_classifier(name):
+    from robotorchan.models.factory import get_model_constructor
+
+    binary = "Binary" in name
+    params = {
+        "train_X": [[0.0], [0.2], [0.4], [0.6], [0.8], [1.0]],
+        "train_Y": [0, 1, 0, 1, 0, 1] if binary else [0, 1, 2, 0, 1, 2],
+        "n_members": 2,
+        "random_state": 17,
+    }
+    if not binary:
+        params["num_classes"] = 3
+    descriptor = config("model", name, **params)
+    model = build_component(json.loads(json.dumps(descriptor)))
+    assert type(model) is get_model_constructor(name)
