@@ -280,6 +280,46 @@ _INFINITE_WIDTH_PARAMS = {
 }
 
 _CONTRACTS = {
+    ("model", "ModelListGP"): {
+        "models": _Parameter("component_array", True, "model", "model"),
+    },
+    ("model", "ClassificationModelList"): {
+        "models": _Parameter("component_array", True, "model", "model"),
+    },
+    ("model", "HeterogeneousModel"): {
+        "models": _Parameter("component_array", True, "torch_module", "model"),
+        "names": _Parameter("nullable_string_array", nullable=True),
+        "output_names": _Parameter("nullable_string_array", nullable=True),
+    },
+    ("model", "GPBinaryClassificationEnsemble"): {
+        "members": _Parameter("component_array", True, "torch_module", "model"),
+    },
+    **{
+        ("model", name): {
+            "members": _Parameter("component_array", True, "torch_module", "model"),
+            "weights": _OPTIONAL_TENSOR,
+        }
+        for name in (
+            "HeterogeneousBinaryClassificationEnsemble",
+            "MulticlassClassificationEnsemble",
+            "OrdinalClassificationEnsemble",
+        )
+    },
+    **{
+        ("model", name): {
+            **_CLASSIFICATION_DATA,
+            "n_members": _INT,
+            "random_state": _Parameter("integer", nullable=True),
+            **({"num_classes": _REQUIRED_INT} if "Binary" not in name else {}),
+        }
+        for name in (
+            "BootstrapBinaryClassificationEnsemble",
+            "BootstrapGradientBoostingBinaryClassifier",
+            "BootstrapMulticlassClassificationEnsemble",
+            "BootstrapGradientBoostingMulticlassClassifier",
+            "BootstrapGradientBoostingOrdinalClassifier",
+        )
+    },
     **{
         ("model", name): {
             **_DATA,
@@ -3379,6 +3419,11 @@ def _validate_parameter(param: Any, spec: _Parameter, path: str, depth: int) -> 
             if not key.isascii() or not key.isdecimal() or str(int(key)) != key:
                 _fail(path, "dimension keys must be canonical nonnegative integer strings")
             _validate_tensor(item, _TENSOR, f"{path}.{key}")
+    elif spec.kind == "nullable_string_array":
+        if type(param) is not list or not all(
+            item is None or (type(item) is str and item.strip()) for item in param
+        ):
+            _fail(path, "expected an array of nonblank strings or null")
     elif spec.kind == "nullable_number_array":
         if (
             type(param) is not list
@@ -3867,6 +3912,13 @@ def _parameter_schema(spec: _Parameter) -> dict[str, Any]:
             "propertyNames": {"pattern": "^(0|[1-9][0-9]*)$"},
             "additionalProperties": _parameter_schema(_TENSOR),
         }
+    elif spec.kind == "nullable_string_array":
+        schema = {
+            "type": "array",
+            "items": {
+                "anyOf": [{"type": "string", "pattern": r"\S"}, {"type": "null"}],
+            },
+        }
     elif spec.kind == "nullable_number_array":
         schema = {
             "type": "array",
@@ -4320,6 +4372,15 @@ def _build(
             else value
             for key, value in params.items()
         }
+    if kind == "model" and name in ("ModelListGP", "ClassificationModelList", "HeterogeneousModel"):
+        return constructor(*params.pop("models"), **params)
+    if kind == "model" and name in (
+        "GPBinaryClassificationEnsemble",
+        "HeterogeneousBinaryClassificationEnsemble",
+        "MulticlassClassificationEnsemble",
+        "OrdinalClassificationEnsemble",
+    ):
+        return constructor(*params.pop("members"), **params)
     if kind == "kernel" and name in ("AdditiveKernel", "ProductKernel"):
         return constructor(*params["kernels"])
     if kind == "sampler":
@@ -4385,10 +4446,16 @@ def _resolve_parameter(
             for i, item in enumerate(value)
         )
     if spec.kind == "component_array":
+        item_spec = _Parameter(
+            "component", runtime_type=spec.runtime_type or spec.component_kind,
+            component_kind=spec.component_kind
+        )
         return [
-            _resolve_parameter(item, _component(spec.component_kind), references, f"{path}[{i}]")
+            _resolve_parameter(item, item_spec, references, f"{path}[{i}]")
             for i, item in enumerate(value)
         ]
+    if spec.kind == "nullable_string_array":
+        return value
     if spec.kind == "distribution_or_tensor" and type(value) is list:
         return _literal_tensor(value)
     if spec.kind in ("component", "model_or_callable", "distribution_or_tensor"):
