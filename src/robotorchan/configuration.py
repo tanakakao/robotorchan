@@ -313,7 +313,6 @@ _CONTRACTS = {
             **({"num_classes": _REQUIRED_INT} if "Binary" not in name else {}),
         }
         for name in (
-            "BootstrapBinaryClassificationEnsemble",
             "BootstrapGradientBoostingBinaryClassifier",
             "BootstrapMulticlassClassificationEnsemble",
             "BootstrapGradientBoostingMulticlassClassifier",
@@ -4447,8 +4446,9 @@ def _resolve_parameter(
         )
     if spec.kind == "component_array":
         item_spec = _Parameter(
-            "component", runtime_type=spec.runtime_type or spec.component_kind,
-            component_kind=spec.component_kind
+            "component",
+            runtime_type=spec.runtime_type or spec.component_kind,
+            component_kind=spec.component_kind,
         )
         return [
             _resolve_parameter(item, item_spec, references, f"{path}[{i}]")
