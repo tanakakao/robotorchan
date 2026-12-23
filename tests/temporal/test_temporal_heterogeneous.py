@@ -218,6 +218,27 @@ def test_temporal_particle_kg(q):
     assert type(configured) is type(acq)
     with torch.no_grad():
         torch.testing.assert_close(configured(candidate), acq(candidate))
+    configured_base = build_component(
+        {
+            "version": 1,
+            "kind": "acquisition",
+            "type": "qDecoupledParticleKnowledgeGradient",
+            "params": {
+                "model": {"$ref": "model"},
+                "decision_X": target.tolist(),
+                "utility": {"$ref": "utility"},
+                "X_evaluation_mask": mask.tolist(),
+                "observation_noise": [0.01, None, None, None],
+                "num_particles": 16,
+                "num_fantasies": 4,
+                "seed": 12,
+                "abstain_utility": 0.0,
+            },
+        },
+        references={"model": model, "utility": utility},
+    )
+    with torch.no_grad():
+        torch.testing.assert_close(configured_base(candidate), base(candidate))
     timely = mask.clone()
     timely[:, 3] = False
     joint = torch.cat((history.X[-1:], candidate[0]), dim=0).unsqueeze(0)

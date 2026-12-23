@@ -11,6 +11,8 @@ from robotorchan.acquisition.classification_constraints import (
     RobustClassificationProbabilityOfFeasibility,
 )
 
+from robotorchan.configuration import build_component
+
 
 class _Classifier(nn.Module):
     num_classes = 2
@@ -180,3 +182,36 @@ def test_feasibility_weighted_acquisition_rejects_joint_fantasization() -> None:
         assert "joint fantasization" in str(error)
     else:
         raise AssertionError("Unsupported joint fantasies must be rejected")
+
+
+def test_configured_classifier_feasibility_acquisitions():
+    pof = ClassificationProbabilityOfFeasibility(_Classifier())
+    objective = _ObjectiveAcquisition()
+    X = torch.tensor([[[0.2], [0.8]]], dtype=torch.double)
+    weighted = build_component(
+        {
+            "version": 1,
+            "kind": "acquisition",
+            "type": "FeasibilityWeightedAcquisition",
+            "params": {
+                "objective_acquisition": {"$ref": "objective"},
+                "probability_of_feasibility": {"$ref": "pof"},
+                "q_reduction": "minimum",
+            },
+        },
+        references={"objective": objective, "pof": pof},
+    )
+    direct = FeasibilityWeightedAcquisition(objective, pof, q_reduction="minimum")
+    torch.testing.assert_close(weighted(X), direct(X))
+    probability = build_component(
+        {
+            "version": 1,
+            "kind": "acquisition",
+            "type": "ClassificationProbabilityAcquisition",
+            "params": {"probability_of_feasibility": {"$ref": "pof"}},
+        },
+        references={"pof": pof},
+    )
+    torch.testing.assert_close(
+        probability(X[:, :1]), ClassificationProbabilityAcquisition(pof)(X[:, :1])
+    )

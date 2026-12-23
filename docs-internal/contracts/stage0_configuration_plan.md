@@ -778,3 +778,14 @@ Parameter draws and bounds accept tensor literals or references. No calibration
 or model fitting is introduced by configuration. ColaBO retains its native path
 sampling and path-extremum optimization during construction. Regression tests
 compare native and configured forward values; CI verification remains pending.
+
+
+### Decoupled and classifier feasibility acquisitions
+
+Add four native decoupled acquisition contracts and two classifier feasibility
+acquisition contracts. Preserve typed model-list, heterogeneous model, sampler,
+classifier probability and module references. Per-output optional noise callbacks
+are represented by nullable trusted references; masks remain boolean tensors.
+Regression tests cover classifier feasibility and three decoupled forward routes.
+The heterogeneous component-array route still requires positive execution audit.
+CI verification remains pending.

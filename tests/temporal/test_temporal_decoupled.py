@@ -159,6 +159,22 @@ def test_deadline_information(deadline):
     )
     assert type(configured) is type(acq)
     torch.testing.assert_close(configured(X), acq(X))
+    base = build_component(
+        {
+            "version": 1,
+            "kind": "acquisition",
+            "type": "qDecoupledExpectedPredictiveInformationGain",
+            "params": {
+                "model": {"$ref": "model"},
+                "target_X": [[0.9, 0.2, 1.0], [0.9, 0.8, 1.0]],
+                "X_evaluation_mask": [[True, True]],
+                "observation_noise": [0.01, 0.01],
+                "candidate_noise_functions": [None, None],
+            },
+        },
+        references={"model": acq.model},
+    )
+    torch.testing.assert_close(base(X), acq.information(X))
     first, second = acq.information.components
     expected = 0.5 * first(X)
     if deadline == 0.9:
@@ -300,6 +316,22 @@ def test_deadline_kg_with_output_specific_pending(deadline):
     )
     assert type(configured) is type(acq)
     torch.testing.assert_close(configured(candidate), acq(candidate))
+    configured_base = build_component(
+        {
+            "version": 1,
+            "kind": "acquisition",
+            "type": "qDecoupledKnowledgeGradient",
+            "params": {
+                "model": {"$ref": "model"},
+                "decision_X": target.tolist(),
+                "weights": weights.tolist(),
+                "sampler": {"$ref": "sampler"},
+                "X_evaluation_mask": mask.tolist(),
+            },
+        },
+        references={"model": model, "sampler": kg_samplers(11)},
+    )
+    torch.testing.assert_close(configured_base(candidate), base(candidate))
     if deadline == 0.9:
         pending = X.new_tensor([[0.4, 0.6, 0.5]])
         pending_mask = torch.tensor([[False, True]])

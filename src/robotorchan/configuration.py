@@ -2085,6 +2085,52 @@ _CONTRACTS = {
         "arrival": _CALLABLE,
         "num_samples": _INT,
     },
+    ("acquisition", "ClassificationProbabilityAcquisition"): {
+        "probability_of_feasibility": _Parameter("reference", True, "classification_pof"),
+    },
+    ("acquisition", "FeasibilityWeightedAcquisition"): {
+        "objective_acquisition": _component("acquisition", required=True),
+        "probability_of_feasibility": _Parameter("reference", True, "torch_module"),
+        "q_reduction": _STRING,
+    },
+    ("acquisition", "qDecoupledKnowledgeGradient"): {
+        "model": _Parameter("reference", True, "model_list_gp"),
+        "decision_X": _TENSOR,
+        "weights": _TENSOR,
+        "sampler": _Parameter("reference", True, "list_sampler"),
+        "X_evaluation_mask": _Parameter("boolean_tensor", True, "tensor"),
+        "target_fidelities": _Parameter("feature_map", nullable=True),
+        "constraint_indices": _INT_LIST,
+        "constraint_thresholds": _OPTIONAL_TENSOR,
+        "infeasible_utility": _Parameter("number", nullable=True),
+    },
+    ("acquisition", "qDecoupledExpectedPredictiveInformationGain"): {
+        "model": _Parameter("reference", True, "model_list_gp"),
+        "target_X": _TENSOR,
+        "X_evaluation_mask": _Parameter("boolean_tensor", True, "tensor"),
+        "observation_noise": _TENSOR,
+        "output_weights": _OPTIONAL_TENSOR,
+        "target_fidelities": _Parameter("feature_map", nullable=True),
+        "candidate_noise_functions": _Parameter("nullable_callable_array", nullable=True),
+        "target_noise_functions": _Parameter("nullable_callable_array", nullable=True),
+    },
+    ("acquisition", "qDecoupledActiveLearning"): {
+        "model": _Parameter("reference", True, "heterogeneous_model"),
+        "components": _Parameter("component_array", True, "acquisition", "acquisition"),
+        "X_evaluation_mask": _Parameter("boolean_tensor", True, "tensor"),
+        "output_weights": _TENSOR,
+    },
+    ("acquisition", "qDecoupledParticleKnowledgeGradient"): {
+        "model": _Parameter("reference", True, "heterogeneous_model"),
+        "decision_X": _TENSOR,
+        "utility": _CALLABLE,
+        "X_evaluation_mask": _Parameter("boolean_tensor", True, "tensor"),
+        "observation_noise": _Parameter("nullable_number_array", True),
+        "num_particles": _INT,
+        "num_fantasies": _INT,
+        "seed": _INT,
+        "abstain_utility": _Parameter("number", nullable=True),
+    },
     ("acquisition", "ForecastAwareAcquisition"): {
         "acquisition": _component("acquisition", required=True),
         "context_indices": _REQUIRED_INT_LIST,
@@ -2914,6 +2960,12 @@ def _validate_parameter(param: Any, spec: _Parameter, path: str, depth: int) -> 
     elif spec.kind == "callable_map":
         for key, item in _object(param, path).items():
             _reference(item, f"{path}.{key}")
+    elif spec.kind == "nullable_callable_array":
+        if type(param) is not list or not param:
+            _fail(path, "expected a nonempty array of callable references or null")
+        for index, item in enumerate(param):
+            if item is not None:
+                _reference(item, f"{path}[{index}]")
     elif spec.kind == "reference_array":
         if type(param) is not list or not param:
             _fail(path, "expected a nonempty array of references")
@@ -3382,6 +3434,12 @@ def _parameter_schema(spec: _Parameter) -> dict[str, Any]:
         }
     elif spec.kind == "callable_map":
         schema = {"type": "object", "additionalProperties": _reference_schema()}
+    elif spec.kind == "nullable_callable_array":
+        schema = {
+            "type": "array",
+            "minItems": 1,
+            "items": {"anyOf": [_reference_schema(), {"type": "null"}]},
+        }
     elif spec.kind == "reference_array":
         schema = {"type": "array", "minItems": 1, "items": _reference_schema()}
     elif spec.kind == "callable_array":
@@ -3608,6 +3666,18 @@ def _resolve_reference(
         )
         if not isinstance(result, expected):
             _fail(path, "runtime reference must match the declared distribution or tensor type")
+    elif spec.runtime_type in ("classification_pof", "model_list_gp"):
+        from botorch.models.model_list_gp_regression import ModelListGP
+
+        from robotorchan.semantics.probability import ClassificationProbabilityOfFeasibility
+
+        native_type = (
+            ClassificationProbabilityOfFeasibility
+            if spec.runtime_type == "classification_pof"
+            else ModelListGP
+        )
+        if not isinstance(result, native_type):
+            _fail(path, f"runtime reference must be a {native_type.__name__}")
     elif spec.runtime_type in ("gaussian_calibration", "multivariate_normal", "torch_module"):
         from torch.distributions import MultivariateNormal
         from torch.nn import Module
@@ -3737,6 +3807,9 @@ def _build(
         "ForecastLogEHVI",
     ):
         params["context_indices"] = tuple(params["context_indices"])
+    if kind == "acquisition" and name == "qDecoupledKnowledgeGradient":
+        if "constraint_indices" in params:
+            params["constraint_indices"] = tuple(params["constraint_indices"])
     # Resolve only fixed categories and names validated against explicit
     # contracts. Never import a module path supplied by the configuration.
     if kind == "study":
@@ -3863,6 +3936,11 @@ def _resolve_parameter(
             key: _resolve_reference(item, _CALLABLE, references, f"{path}.{key}")
             for key, item in value.items()
         }
+    if spec.kind == "nullable_callable_array":
+        return [
+            None if item is None else _resolve_reference(item, _CALLABLE, references, f"{path}[{i}]")
+            for i, item in enumerate(value)
+        ]
     if spec.kind == "reference_array":
         return [
             _resolve_reference(item, spec, references, f"{path}[{i}]")
