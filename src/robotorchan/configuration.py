@@ -2050,9 +2050,7 @@ _CONTRACTS = {
             "X_pending": _OPTIONAL_TENSOR,
             "train_inputs": _OPTIONAL_TENSOR,
             **(
-                {"num_fantasies": _INT, "num_y_samples": _INT}
-                if name == "qMaxValueEntropy"
-                else {}
+                {"num_fantasies": _INT, "num_y_samples": _INT} if name == "qMaxValueEntropy" else {}
             ),
         }
         for name in ("qMaxValueEntropy", "qLowerBoundMaxValueEntropy")
