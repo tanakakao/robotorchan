@@ -1145,13 +1145,9 @@ def test_configured_analytic_outcome_constraints(name):
         )
     )
     model.eval()
-    extra = (
-        {} if name == "LogProbabilityOfFeasibility" else {"best_f": 0.5, "objective_index": 0}
-    )
+    extra = {} if name == "LogProbabilityOfFeasibility" else {"best_f": 0.5, "objective_index": 0}
     acq = build_component(
-        config(
-            "acquisition", name, model={"$ref": "gp"}, constraints={"1": [None, 0.8]}, **extra
-        ),
+        config("acquisition", name, model={"$ref": "gp"}, constraints={"1": [None, 0.8]}, **extra),
         references={"gp": model},
     )
     assert type(acq) is get_acquisition_constructor(name)
