@@ -881,3 +881,15 @@ typed ModelList reference, without silently splitting a multi-output GP
 or changing the model's dependence structure. The regression test uses
 two independent scalar GPs in a native ModelListGP and checks rejection
 of an incompatible single GP.
+
+### Contextual and hierarchical classifiers
+
+Add six publicly exported binary, multiclass and ordinal classifier
+contracts covering contextual and hierarchical task structure.
+Preserve context, group and subgroup feature indices and optional
+rank controls. Binary models retain their supported inducing point,
+mean and input transform options; custom variational strategy and
+allocator objects remain outside these portable contracts.
+Representative construction tests cover four model variants.
+This change is independent of the preceding UCI download retry fix;
+combined CI results remain to be confirmed.

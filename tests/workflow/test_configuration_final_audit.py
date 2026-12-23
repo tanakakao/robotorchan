@@ -1336,3 +1336,38 @@ def test_configured_hypervolume_knowledge_gradient():
             ),
             references={"gp": models[0]},
         )
+
+
+@pytest.mark.parametrize(
+    "name,extra",
+    [
+        ("ContextualBinaryGPClassifier", {"context_feature": 2}),
+        ("HierarchicalBinaryGPClassifier", {"group_feature": 1, "subgroup_feature": 2}),
+        ("ContextualMulticlassGPClassifier", {"context_feature": 2, "num_classes": 3}),
+        (
+            "HierarchicalOrdinalGPClassifier",
+            {"group_feature": 1, "subgroup_feature": 2, "num_classes": 3},
+        ),
+    ],
+)
+def test_configured_contextual_and_hierarchical_classifiers(name, extra):
+    from robotorchan.models.factory import get_model_constructor
+
+    labels = [0, 1, 0, 1, 0, 1] if "Binary" in name else [0, 1, 2, 0, 1, 2]
+    model = build_component(
+        config(
+            "model",
+            name,
+            train_X=[
+                [0.0, 0, 0],
+                [0.5, 0, 0],
+                [1.0, 0, 1],
+                [0.0, 0, 1],
+                [0.5, 1, 2],
+                [1.0, 1, 2],
+            ],
+            train_Y=labels,
+            **extra,
+        )
+    )
+    assert type(model) is get_model_constructor(name)

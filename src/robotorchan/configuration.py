@@ -280,6 +280,34 @@ _INFINITE_WIDTH_PARAMS = {
 }
 
 _CONTRACTS = {
+    **{
+        ("model", name): {
+            **(_ROBUST_BINARY if "Binary" in name else _CLASSIFICATION_DATA),
+            "learn_inducing_points": _BOOL,
+            **({"num_classes": _REQUIRED_INT} if "Binary" not in name else {}),
+            **(
+                {
+                    "group_feature": _REQUIRED_INT,
+                    "subgroup_feature": _REQUIRED_INT,
+                    "group_rank": _Parameter("integer", nullable=True),
+                    "subgroup_rank": _Parameter("integer", nullable=True),
+                }
+                if name.startswith("Hierarchical")
+                else {
+                    "context_feature": _REQUIRED_INT,
+                    "rank": _Parameter("integer", nullable=True),
+                }
+            ),
+        }
+        for name in (
+            "ContextualBinaryGPClassifier",
+            "ContextualMulticlassGPClassifier",
+            "ContextualOrdinalGPClassifier",
+            "HierarchicalBinaryGPClassifier",
+            "HierarchicalMulticlassGPClassifier",
+            "HierarchicalOrdinalGPClassifier",
+        )
+    },
     ("model", "InfiniteWidthBNNGP"): {
         **_DATA,
         **_INFINITE_WIDTH_PARAMS,
