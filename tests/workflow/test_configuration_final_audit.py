@@ -1577,3 +1577,55 @@ def test_configured_bootstrap_classifier(name):
         model.probability_variance(query), native.probability_variance(query)
     )
     torch.testing.assert_close(model.mutual_information(query), native.mutual_information(query))
+
+
+def test_configured_dynamic_model_list():
+    from robotorchan.models.factory import get_model_constructor
+
+    X = [[0.0, 0.0], [0.2, 0.5], [0.4, 1.0], [0.8, 0.5]]
+    Y = [[0.0, 1.0], [0.5, 0.5], [1.0, 0.0], [0.8, 0.2]]
+    options = {"decision_time": 0.5, "available_times": [0.0, 0.2, 0.6, 0.8]}
+    configured = build_component(
+        config("model", "DynamicModelList", train_X=X, train_Y=Y, **options)
+    ).eval()
+    native = get_model_constructor("DynamicModelList")(
+        torch.tensor(X, dtype=torch.double),
+        torch.tensor(Y, dtype=torch.double),
+        decision_time=0.5,
+        available_times=torch.tensor(options["available_times"], dtype=torch.double),
+    ).eval()
+    assert len(configured.models) == 2
+    query = torch.tensor([[0.5, 0.2], [0.6, 0.8]], dtype=torch.double)
+    actual = configured.posterior(query)
+    expected = native.posterior(query)
+    torch.testing.assert_close(actual.mean, expected.mean)
+    torch.testing.assert_close(actual.variance, expected.variance)
+
+
+def test_configured_reduced_binary_gp():
+    from robotorchan.models.factory import get_model_constructor
+
+    descriptor = config(
+        "model",
+        "ReducedBinarySingleTaskGPClassifier",
+        train_X=[[0.0, 0.1], [0.2, 0.3], [0.8, 0.7], [1.0, 0.9]],
+        train_Y=[0, 0, 1, 1],
+        input_reducer=config("input_reducer", "PCAInputReducer", n_components=1),
+    )
+    model = build_component(json.loads(json.dumps(descriptor)))
+    assert type(model) is get_model_constructor("ReducedBinarySingleTaskGPClassifier")
+    assert model.original_input_dim == 2
+    assert model.reduced_input_dim == 1
+
+
+def test_configured_streaming_conversion_requires_model_list():
+    from robotorchan.configuration import ConfigurationError
+
+    model = build_component(
+        config("model", "SingleTaskGP", train_X=[[0.0], [1.0]], train_Y=[[0.0], [1.0]])
+    )
+    with pytest.raises(ConfigurationError, match="ModelList"):
+        build_component(
+            config("model", "MultioutputStreamingFromFittedGPs", model={"$ref": "model"}),
+            references={"model": model},
+        )
