@@ -893,3 +893,24 @@ allocator objects remain outside these portable contracts.
 Representative construction tests cover four model variants.
 This change is independent of the preceding UCI download retry fix;
 combined CI results remain to be confirmed.
+
+### Expressive classification and reduced multifidelity GP contracts
+
+CI run 51339285996 confirmed 245/395 direct model identifiers and
+101 alias-only identifiers; 49 remain unverified. The acquisition
+audit confirmed 111 direct and ten alias-only identifiers and no
+configuration-only or missing-required-parameter review warnings.
+The previous update added six nonstationary and joint-encoder
+multiclass/ordinal classifier contracts and removed the unsupported
+posterior transform from the analytic NoisyExpectedImprovement
+contract. Add representative construction tests for all six classifiers.
+
+Add PCA, PLS and random-projection multifidelity GPs with explicit
+design-reduction dimensions and fidelity features. Preserve the
+native restriction against linear-truncated fidelity covariance in
+these reduced models. Also add mixed pairwise preference GP and
+mixed variational GP contracts. Pairwise likelihoods use trusted,
+typed runtime references. Variational strategy classes and inducing
+point allocators remain outside the portable contract.
+Construction tests cover all five additions, including preservation
+of fidelity indices and reduced design dimensions.

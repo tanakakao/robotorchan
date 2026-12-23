@@ -1371,3 +1371,87 @@ def test_configured_contextual_and_hierarchical_classifiers(name, extra):
         )
     )
     assert type(model) is get_model_constructor(name)
+
+
+@pytest.mark.parametrize(
+    "name", ["PCAMultiFidelityGP", "PLSMultiFidelityGP", "RandomProjectionMultiFidelityGP"]
+)
+def test_configured_reduced_multifidelity_gp(name):
+    from robotorchan.models.factory import get_model_constructor
+
+    model = build_component(
+        config(
+            "model",
+            name,
+            train_X=[
+                [0.0, 0.2, 0.5],
+                [0.3, 0.1, 1.0],
+                [0.7, 0.8, 0.5],
+                [1.0, 0.5, 1.0],
+            ],
+            train_Y=[[0.1], [0.3], [0.8], [1.0]],
+            n_components=1,
+            data_fidelities=[2],
+        )
+    )
+    assert type(model) is get_model_constructor(name)
+    assert model.fidelity_dims == (2,)
+    assert model.reduced_design_dim == 1
+
+
+def test_configured_mixed_pairwise_gp():
+    from robotorchan.models.factory import get_model_constructor
+
+    model = build_component(
+        config(
+            "model",
+            "MixedPairwiseGP",
+            datapoints=[[0.0, 0], [0.5, 1], [1.0, 0]],
+            comparisons=[[2, 1], [1, 0], [2, 0]],
+            cat_dims=[1],
+        )
+    )
+    assert type(model) is get_model_constructor("MixedPairwiseGP")
+
+
+def test_configured_mixed_variational_gp():
+    from robotorchan.models.factory import get_model_constructor
+
+    model = build_component(
+        config(
+            "model",
+            "MixedSingleTaskVariationalGP",
+            train_X=[[0.0, 0], [0.5, 1], [1.0, 0]],
+            train_Y=[[0.0], [0.5], [1.0]],
+            cat_dims=[1],
+            inducing_points=2,
+        )
+    )
+    assert type(model) is get_model_constructor("MixedSingleTaskVariationalGP")
+
+
+@pytest.mark.parametrize(
+    "name,extra",
+    [
+        ("NonstationaryMulticlassGPClassifier", {}),
+        ("NonstationaryOrdinalGPClassifier", {}),
+        ("MixedNonstationaryMulticlassGPClassifier", {"cat_dims": [1]}),
+        ("MixedNonstationaryOrdinalGPClassifier", {"cat_dims": [1]}),
+        ("JointEncoderMulticlassGPClassifier", {"latent_dim": 1}),
+        ("JointEncoderOrdinalGPClassifier", {"latent_dim": 1}),
+    ],
+)
+def test_configured_expressive_categorical_classifiers(name, extra):
+    from robotorchan.models.factory import get_model_constructor
+
+    model = build_component(
+        config(
+            "model",
+            name,
+            train_X=[[0.0, 0], [0.2, 1], [0.4, 0], [0.6, 1], [0.8, 0], [1.0, 1]],
+            train_Y=[0, 1, 2, 0, 1, 2],
+            num_classes=3,
+            **extra,
+        )
+    )
+    assert type(model) is get_model_constructor(name)
