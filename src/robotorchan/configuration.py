@@ -282,6 +282,45 @@ _INFINITE_WIDTH_PARAMS = {
 _CONTRACTS = {
     **{
         ("model", name): {
+            **_DATA,
+            **_TRANSFORMS,
+            "n_components": _REQUIRED_INT,
+            "train_Yvar": _OPTIONAL_TENSOR,
+            "iteration_fidelity": _Parameter("integer", nullable=True),
+            "data_fidelities": _Parameter("integer_array", nullable=True),
+            "linear_truncated": _BOOL,
+            "nu": _NUMBER,
+            "likelihood": _component("likelihood"),
+            **(
+                {"random_state": _INT} if name.startswith("RandomProjection") else {"center": _BOOL}
+            ),
+        }
+        for name in ("PCAMultiFidelityGP", "PLSMultiFidelityGP", "RandomProjectionMultiFidelityGP")
+    },
+    ("model", "MixedPairwiseGP"): {
+        "datapoints": _TENSOR,
+        "comparisons": _LABELS,
+        "cat_dims": _REQUIRED_INT_LIST,
+        "likelihood": _Parameter("reference", runtime_type="pairwise_likelihood", nullable=True),
+        "input_transform": _component("input_transform"),
+        "jitter": _NUMBER,
+        "xtol": _Parameter("number", nullable=True),
+        "consolidate_rtol": _NUMBER,
+        "consolidate_atol": _NUMBER,
+        "maxfev": _Parameter("integer", nullable=True),
+    },
+    ("model", "MixedSingleTaskVariationalGP"): {
+        **_VARIATIONAL,
+        **_TRANSFORMS,
+        "train_Y": _OPTIONAL_TENSOR,
+        "cat_dims": _REQUIRED_INT_LIST,
+        "likelihood": _component("likelihood"),
+        "num_outputs": _INT,
+        "cont_kernel_factory": _Parameter("reference", runtime_type="callable", nullable=True),
+        "mean_module": _component("mean"),
+    },
+    **{
+        ("model", name): {
             **_VARIATIONAL,
             "train_Y": _LABELS,
             "num_classes": _REQUIRED_INT,
@@ -4068,6 +4107,11 @@ def _resolve_reference(
         )
         if not isinstance(result, expected):
             _fail(path, "runtime reference must match the declared distribution or tensor type")
+    elif spec.runtime_type == "pairwise_likelihood":
+        from botorch.models.likelihoods.pairwise import PairwiseLikelihood
+
+        if not isinstance(result, PairwiseLikelihood):
+            _fail(path, "runtime reference must be a PairwiseLikelihood")
     elif spec.runtime_type == "model_list":
         from botorch.models.model import ModelList
 
