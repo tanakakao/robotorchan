@@ -848,10 +848,14 @@ def test_configured_temporal_model_builders(name, options):
         {"version": 1, "kind": "model", "type": name, "params": params},
         references={"Y": Y},
     ).eval()
-    configured.load_state_dict(direct.state_dict())
     query = X.new_tensor([[0.6, 0.0], [0.7, 1.0]])
     assert type(configured) is type(direct)
-    torch.testing.assert_close(configured.posterior(query).mean, direct.posterior(query).mean)
-    torch.testing.assert_close(
-        configured.posterior(query).variance, direct.posterior(query).variance
-    )
+    # Variational parameters can initialize on the first posterior call.
+    # Match the RNG instead of loading exact-GP training state into an SVGP.
+    with torch.random.fork_rng(devices=[]):
+        torch.manual_seed(43)
+        expected = direct.posterior(query)
+        torch.manual_seed(43)
+        actual = configured.posterior(query)
+    torch.testing.assert_close(actual.mean, expected.mean)
+    torch.testing.assert_close(actual.variance, expected.variance)

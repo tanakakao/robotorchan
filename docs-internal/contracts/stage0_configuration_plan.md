@@ -809,3 +809,13 @@ graph models, scalar and multioutput SVGP, local and weighted GP. Preserve
 caller-filtered history semantics, typed history references and explicit noise.
 Representative posterior parity checks cover five builders; history-based
 decoupled execution and remaining model builders remain audit items.
+
+
+### Temporal variational regression correction
+
+CI run 51256161485 exposed an exact-GP state-loading assumption in the
+SVGP parity tests on Python 3.11, 3.12 and 3.13. Both constructors completed;
+BoTorch state loading attempted to access absent train_targets. Compare
+independently constructed native and configured posteriors with matched RNG
+for lazy variational initialization, without copying parameters or changing
+native model implementations. The mean and variance assertions remain.
