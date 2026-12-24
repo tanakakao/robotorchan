@@ -137,5 +137,6 @@ def test_specialist_public_exports_are_documented() -> None:
         documentation = "\n".join(
             (ROOT / "docs/guide" / guide).read_text(encoding="utf-8") for guide in guides
         )
-        missing = {name for name in exports if not re.search(rf"\b{re.escape(name)}\b", documentation)}
+        documented = set(re.findall(r"\b\w+\b", documentation))
+        missing = set(exports) - documented
         assert not missing, f"{module}: undocumented public exports {sorted(missing)}"
