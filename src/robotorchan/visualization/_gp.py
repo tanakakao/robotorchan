@@ -85,8 +85,10 @@ def make_slice_grid(
     fixed_features: dict[int, float] | None = None,
     reference: Tensor | str | None = None,
     direction: str = "maximize",
+    output_index: int | None = None,
 ) -> Tensor:
     """Generate a raw-space slice from retained training data."""
+    model, output_index = _training_model(model, output_index)
     raw = getattr(model, "raw_train_X", None)
     if not isinstance(raw, Tensor):
         raise ValueError("Automatic grids require raw_train_X; provide X explicitly.")
@@ -103,11 +105,18 @@ def make_slice_grid(
             base = raw[-1].clone()
         elif method == "best":
             y = getattr(model, "raw_train_Y", None)
-            if not isinstance(y, Tensor) or y.numel() != len(raw):
-                raise ValueError("Best reference requires scalar training outcomes.")
+            if not isinstance(y, Tensor):
+                raise ValueError("Best reference requires retained training outcomes.")
+            if y.ndim == 1:
+                y = y.unsqueeze(-1)
+            y = _output(y, len(raw), output_index)
+            valid = torch.isfinite(y)
+            if not valid.any():
+                raise ValueError("Best reference requires finite training outcomes.")
             if direction not in ("maximize", "minimize"):
                 raise ValueError("Unknown direction.")
-            index = y.argmax() if direction == "maximize" else y.argmin()
+            scores = y.masked_fill(~valid, -torch.inf if direction == "maximize" else torch.inf)
+            index = scores.argmax() if direction == "maximize" else scores.argmin()
             base = raw[index].clone()
         else:
             raise ValueError("Unknown reference.")
@@ -201,6 +210,7 @@ def prepare_posterior_data(
             fixed_features=fixed_features,
             reference=reference,
             direction=direction,
+            output_index=training_index,
         )
     elif any(v is not None for v in (x_range, step, resolution, fixed_features, reference)):
         raise ValueError("Explicit X cannot be combined with grid generation arguments.")
@@ -533,7 +543,7 @@ def prepare_prediction_surface_data(
     Independent pointwise moments are evaluated as t-batches of q=1, avoiding
     construction of a joint covariance matrix over the full grid.
     """
-    training_model, _ = _training_model(model, output_index)
+    training_model, training_index = _training_model(model, output_index)
     if bounds is None:
         raw = getattr(training_model, "raw_train_X", None)
         if not isinstance(raw, Tensor):
@@ -566,6 +576,7 @@ def prepare_prediction_surface_data(
             dimension=a,
             reference=reference,
             fixed_features=fixed_features,
+            output_index=training_index,
         )[0]
     cats = {i % d for i in getattr(training_model, "cat_dims", ())}
     if cats.intersection(dimensions):
