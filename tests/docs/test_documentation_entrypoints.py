@@ -123,6 +123,25 @@ def test_specialist_public_exports_are_documented() -> None:
         "visualization": ("visualization.md",),
         "uq": ("34_uncertainty_quantification.md", "36_uq_active_learning_robust_bo.md"),
         "sensitivity": ("35_sensitivity_analysis.md",),
+        "causal": ("28_causal_bayesian_optimization.md",),
+        "temporal": ("README.md",),
+        "physics": (
+            "physics_informed_foundation.md",
+            "physics_discrepancy.md",
+            "physics_kernels.md",
+            "physics_derivatives.md",
+            "physics_operators.md",
+            "physics_calibration.md",
+            "physics_multifidelity.md",
+            "physics_symbolic.md",
+            "physics_temporal.md",
+        ),
+        "acquisition/active_learning": (
+            "acquisition/05_information_theoretic.md",
+            "acquisition/09_active_learning.md",
+            "acquisition/10_level_set.md",
+            "acquisition/13_classification_active_learning.md",
+        ),
     }
     for module, guides in inventories.items():
         source = ROOT / "src/robotorchan" / module / "__init__.py"

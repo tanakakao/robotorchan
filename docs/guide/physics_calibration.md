@@ -41,6 +41,12 @@ raw_log_prior は登録済み物理 prior に変換 Jacobian を加えます。
 非制約座標の MAP と物理座標の MAP は区別します。
 推論コールバックでモジュールの状態を上書きしないでください。
 
+校正の公開結果型は、点推定の `CalibrationResult`、MCMC の
+`CalibrationMCMCResult`、変分近似の `CalibrationVIResult`、
+識別性診断の `CalibrationIdentifiability` です。
+`calibration_predictive_moments` は予測モーメントを `CalibrationPredictiveMoments` にまとめます。
+`gaussian_calibration_log_likelihood` はガウス観測尤度の計算部品です。
+
 ## 既存 GP・BO・AL との接続
 
 校正点推定を固定した物理平均を既存 SingleTaskGP に渡す方法は

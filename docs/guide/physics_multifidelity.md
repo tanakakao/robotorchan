@@ -28,6 +28,9 @@ autoregressive_fidelity_kernel は完全な共分散なので通常の SingleTas
 関数は同一設計で忠実度コードによらず同じ値を返す契約です。
 離散忠実度は列挙や固定特徴で選択し、連続緩和しません。
 
+階層間の伝播係数を表す公開部品は `AutoregressiveFidelityLoading` です。
+離散忠実度の共分散構築は autoregressive_fidelity_kernel と区別します。
+
 ## 非線形階層の学習と予測
 
 段階ごとに SingleTaskGP 等を学習します。
