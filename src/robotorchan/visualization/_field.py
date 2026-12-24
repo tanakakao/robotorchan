@@ -74,6 +74,7 @@ def render_field(
         "log",
     ):
         raise ValueError("Only linear and log scales are supported.")
+
     def surface_heights(point):
         import numpy as np
 
