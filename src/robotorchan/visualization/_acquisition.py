@@ -265,7 +265,7 @@ def prepare_acquisition_surface_data(
         if other and point_mode != "projection":
             atol = slice_atol if point_mode == "near_slice" else 1e-8
             mask = torch.isclose(
-                coordinates[:, other], fixed_values[other].to(coordinates), atol=atol
+                coordinates[:, other], fixed_values[other].to(coordinates), atol=atol, rtol=0
             ).all(-1)
             coordinates = coordinates[mask]
         if len(coordinates):
