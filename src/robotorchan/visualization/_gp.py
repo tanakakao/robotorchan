@@ -455,10 +455,12 @@ def plot_posterior_samples(
 @torch.no_grad()
 def prepare_prediction_surface_data(
     model,
-    bounds: Tensor,
+    bounds: Tensor | None = None,
     *,
     dimensions: tuple[int, int] = (0, 1),
     fixed_values: Tensor | None = None,
+    fixed_features: dict[int, float] | None = None,
+    reference: Tensor | str | None = None,
     resolution: int = 40,
     output_index: int | None = None,
     statistic: str = "mean",
@@ -469,6 +471,14 @@ def prepare_prediction_surface_data(
     Independent pointwise moments are evaluated as t-batches of q=1, avoiding
     construction of a joint covariance matrix over the full grid.
     """
+    if bounds is None:
+        raw = getattr(model, "raw_train_X", None)
+        if not isinstance(raw, Tensor):
+            raise ValueError("Automatic bounds require raw_train_X.")
+        _inputs(raw, 0)
+        bounds = torch.stack((raw.amin(dim=0), raw.amax(dim=0)))
+        if fixed_values is None and reference is None:
+            reference = "median"
     if bounds.ndim != 2 or bounds.shape[0] != 2:
         raise ValueError("bounds must have shape 2 by d.")
     if not bounds.is_floating_point() or not torch.isfinite(bounds).all():
@@ -483,6 +493,20 @@ def prepare_prediction_surface_data(
         raise ValueError("resolution must be an integer between 2 and 256.")
     if statistic not in ("mean", "variance", "std"):
         raise ValueError("statistic must be mean, variance or std.")
+    if fixed_features is not None or reference is not None:
+        if fixed_values is not None:
+            raise ValueError("Specify fixed_values or reference/fixed_features, not both.")
+        if any(i in dimensions for i in (fixed_features or {})):
+            raise ValueError("Cannot fix a plotted dimension.")
+        fixed_values = make_slice_grid(
+            model,
+            dimension=a,
+            reference=reference,
+            fixed_features=fixed_features,
+        )[0]
+    cats = {i % d for i in getattr(model, "cat_dims", ())}
+    if cats.intersection(dimensions):
+        raise ValueError("Continuous surfaces cannot vary categorical dimensions.")
     if fixed_values is None:
         if d > 2:
             raise ValueError("Provide fixed_values for omitted dimensions.")
@@ -538,6 +562,8 @@ def plot_prediction_surface(model=None, bounds=None, *, data=None, **kwargs):
     for key in (
         "dimensions",
         "fixed_values",
+        "fixed_features",
+        "reference",
         "resolution",
         "output_index",
         "statistic",
@@ -546,8 +572,8 @@ def plot_prediction_surface(model=None, bounds=None, *, data=None, **kwargs):
         if key in kwargs:
             preparation[key] = kwargs.pop(key)
     if data is None:
-        if model is None or bounds is None:
-            raise ValueError("Provide model and bounds, or prepared data.")
+        if model is None:
+            raise ValueError("Provide model or prepared data.")
         data = prepare_prediction_surface_data(model, bounds, **preparation)
     elif model is not None or bounds is not None or preparation:
         raise ValueError("Prepared data cannot be combined with model inputs.")
