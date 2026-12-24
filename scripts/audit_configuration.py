@@ -24,9 +24,11 @@ def main() -> None:
         print(
             f"{kind}: {coverage['direct_count']}/{coverage['total_identifiers']} direct; "
             f"{len(coverage['alias_only'])} alias-only; "
-            f"{len(coverage['unverified'])} unverified"
+            f"{len(coverage['base_class_only'])} base-class-only; "
+            f"{len(coverage['unverified'])} unverified; "
+            f"{len(coverage['import_unavailable'])} import-unavailable"
         )
-        for status in ("unverified", "import_unavailable", "configuration_only"):
+        for status in ("base_class_only", "unverified", "import_unavailable", "configuration_only"):
             for name in coverage[status]:
                 print(f"  {status.upper()} {kind}: {name}")
         for row in parameters:

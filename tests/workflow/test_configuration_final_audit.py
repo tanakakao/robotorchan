@@ -322,8 +322,20 @@ def test_configuration_coverage():
 
     for kind in ("model", "acquisition", "optimizer", "search_strategy", "model_proposal"):
         report = configuration_coverage(kind)
-        assert report["total_identifiers"] == sum(
-            len(report[key]) for key in ("direct", "alias_only", "unverified", "import_unavailable")
+        categories = (
+            "direct",
+            "alias_only",
+            "unverified",
+            "import_unavailable",
+            "base_class_only",
+        )
+        identifiers = [name for key in categories for name in report[key]]
+        assert report["total_identifiers"] == len(identifiers)
+        assert len(identifiers) == len(set(identifiers))
+        assert set(identifiers) == set(list_components(kind))
+        assert report["direct_count"] == len(report["direct"])
+        assert report["base_class_only"] == (
+            ["SklearnBinaryClassifier", "SklearnMulticlassClassifier"] if kind == "model" else []
         )
         assert not report["configuration_only"]
         assert 0 <= report["direct_fraction"] <= 1
@@ -1687,3 +1699,99 @@ def test_configured_causal_gp_models():
     )
     with pytest.raises(ConfigurationError, match="CausalObservation"):
         build_component(descriptor, references={**refs, "obs0": graph})
+
+
+def test_configured_scalarized_posterior_mean():
+    from botorch.acquisition.analytic import ScalarizedPosteriorMean
+
+    model = build_component(
+        config(
+            "model",
+            "SingleTaskGP",
+            train_X=[[0.0], [0.5], [1.0]],
+            train_Y=[[0.0], [0.5], [1.0]],
+        )
+    ).eval()
+    descriptor = config(
+        "acquisition", "ScalarizedPosteriorMean", model={"$ref": "gp"}, weights=[0.25, 0.75]
+    )
+    configured = build_component(json.loads(json.dumps(descriptor)), references={"gp": model})
+    weights = torch.tensor([0.25, 0.75], dtype=torch.double)
+    native = ScalarizedPosteriorMean(model, weights)
+    query = torch.tensor([[[0.2], [0.8]], [[0.3], [0.6]]], dtype=torch.double)
+    assert type(configured) is type(native)
+    torch.testing.assert_close(configured(query), native(query))
+    assert torch.isfinite(configured(query)).all()
+
+
+def test_configured_projected_acquisition():
+    from botorch.acquisition.analytic import PosteriorMean
+    from botorch.acquisition.knowledge_gradient import ProjectedAcquisitionFunction
+
+    from robotorchan.configuration import ConfigurationError
+
+    model = build_component(
+        config(
+            "model",
+            "SingleTaskGP",
+            train_X=[[0.0], [0.5], [1.0]],
+            train_Y=[[0.0], [0.5], [1.0]],
+        )
+    ).eval()
+
+    def project(X):
+        return X.clamp(max=0.5)
+
+    descriptor = config(
+        "acquisition",
+        "ProjectedAcquisitionFunction",
+        base_value_function=config("acquisition", "PosteriorMean", model={"$ref": "gp"}),
+        project={"$ref": "project"},
+    )
+    configured = build_component(
+        json.loads(json.dumps(descriptor)), references={"gp": model, "project": project}
+    )
+    native = ProjectedAcquisitionFunction(PosteriorMean(model), project)
+    query = torch.tensor([[[0.2]], [[0.8]]], dtype=torch.double)
+    assert type(configured) is type(native)
+    torch.testing.assert_close(configured(query), native(query))
+    with pytest.raises(ConfigurationError, match="missing runtime reference"):
+        build_component(descriptor, references={"gp": model})
+
+
+def test_configured_pairwise_mc_posterior_variance():
+    from botorch.acquisition.active_learning import PairwiseMCPosteriorVariance
+    from botorch.acquisition.objective import GenericMCObjective
+    from botorch.sampling.normal import SobolQMCNormalSampler
+
+    model = build_component(
+        config(
+            "model",
+            "PairwiseGP",
+            datapoints=[[0.0], [0.5], [1.0]],
+            comparisons=[[2, 1], [1, 0], [2, 0]],
+        )
+    ).eval()
+    objective = GenericMCObjective(lambda samples, X=None: samples.squeeze(-1).sigmoid())
+    descriptor = config(
+        "acquisition",
+        "PairwiseMCPosteriorVariance",
+        model={"$ref": "gp"},
+        objective={"$ref": "link"},
+        sampler=config("sampler", "SobolQMCNormalSampler", sample_shape=[16], seed=7),
+    )
+    configured = build_component(
+        json.loads(json.dumps(descriptor)), references={"gp": model, "link": objective}
+    )
+    native = PairwiseMCPosteriorVariance(
+        model, objective, SobolQMCNormalSampler(torch.Size([16]), seed=7)
+    )
+    query = torch.tensor([[[0.2], [0.8]], [[0.3], [0.6]]], dtype=torch.double)
+    actual = configured(query)
+    assert type(configured) is type(native)
+    assert actual.shape == (2,)
+    assert torch.isfinite(actual).all()
+    assert (actual >= 0).all()
+    torch.testing.assert_close(actual, native(query))
+    with pytest.raises(RuntimeError, match="multiple of 2"):
+        configured(query[:, :1])

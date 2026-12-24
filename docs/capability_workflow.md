@@ -755,6 +755,20 @@ schema = configuration_schema("model", "SingleTaskGP")
 可変長キーワードで受け取る引数は未検証候補として区別します。
 対応率は識別子ベースであり、全引数対応率や数値的な実行成功率ではありません。
 
+`discovery.configuration_coverage(kind)` はFactoryの登録識別子を次の区分で集計します。
+
+| 区分 | 意味 |
+| --- | --- |
+| direct | その名前で設定記述が可能 |
+| alias_only | 正式名（canonical_name）に設定対応済み。別名ではなく正式名を設定で指定 |
+| base_class_only | 継承・拡張用の基底クラス。具体的な派生クラスを設定で指定 |
+| unverified | 設定対応が未確認 |
+| import_unavailable | 依存関係等により解決できない識別子 |
+
+`configuration_only` はFactory側に存在しない設定名を別途報告します。
+`SklearnBinaryClassifier` と `SklearnMulticlassClassifier` は基底クラスに分類し、
+対応済み件数には含めません。既存のPython APIは引き続き利用できます。
+
 
 #### Forecast acquisition configuration
 

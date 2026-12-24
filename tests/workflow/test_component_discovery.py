@@ -25,7 +25,12 @@ def test_discovery_inventory(kind):
         if name in list_configurable_components(kind):
             assert info["configuration_status"] == "supported"
         else:
-            assert info["configuration_status"] in ("alias_only", "unverified")
+            assert info["configuration_status"] in ("alias_only", "unverified", "base_class_only")
+            if info["configuration_status"] == "alias_only":
+                assert info["canonical_name"] in list_configurable_components(kind)
+            if info["configuration_status"] == "base_class_only":
+                assert kind == "model"
+                assert name in ("SklearnBinaryClassifier", "SklearnMulticlassClassifier")
         json.dumps(info, allow_nan=False)
         if info["resolution_status"] == "resolved":
             assert info["canonical_name"]

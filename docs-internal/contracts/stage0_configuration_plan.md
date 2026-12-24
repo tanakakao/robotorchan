@@ -487,8 +487,8 @@ custom vector objectives and cost functions require trusted callable
 references. Full multi-region history and model state remain separate.
 
 The public discovery.configuration_coverage(kind) reports direct contract
-IDs, alias-only IDs, unverified IDs, unresolved optional imports and
-configuration-only IDs. Its denominator counts accepted identifiers, not
+IDs, alias-only IDs, base-class-only IDs, unverified IDs, unresolved optional
+imports and configuration-only IDs. Its denominator counts accepted identifiers, not
 unique algorithms or complete argument coverage. It is a discovery audit,
 not a numerical validation claim.
 
@@ -931,3 +931,20 @@ supports them. Arbitrary bootstrap estimator kwargs remain outside
 the portable contract. Construction tests cover the three composition
 containers and four explicit-member classification ensembles; fitting
 and bootstrap execution parity remain to be verified.
+
+### Final identifier classification and acquisition execution checks
+
+CI run 51479666890 exposed two test assertions that still expected
+only the previous discovery categories. The two sklearn classifier
+base classes have no standalone portable estimator contract; their
+concrete subclasses retain their own contracts. Keep both identifiers
+in the factory inventory and explicitly count them as base-class-only.
+Assert the categories are mutually exclusive and cover the complete
+inventory, and verify that alias-only entries resolve to configured
+canonical names.
+
+Add JSON round-trip and native forward parity checks for
+ScalarizedPosteriorMean, ProjectedAcquisitionFunction and
+PairwiseMCPosteriorVariance. Projection and custom preference-link
+behavior use trusted runtime references. These checks do not establish
+complete native parameter portability or fitting parity.
