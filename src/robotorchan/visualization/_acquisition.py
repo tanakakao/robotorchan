@@ -183,6 +183,10 @@ def prepare_acquisition_surface_data(
     reference=None,
     resolution=40,
     companions=None,
+    candidates=None,
+    show_observations=False,
+    point_mode="slice",
+    slice_atol=1e-8,
     chunk_size=None,
     enable_grad=False,
 ):
@@ -246,6 +250,30 @@ def prepare_acquisition_surface_data(
     values = _evaluate(
         acq_func, _batches(points, companions), chunk_size=chunk_size, enable_grad=enable_grad
     )
+    if point_mode not in ("slice", "projection", "near_slice"):
+        raise ValueError("Unknown point_mode.")
+    if not 0 <= slice_atol < float("inf"):
+        raise ValueError("Invalid slice_atol.")
+    overlays = []
+    observed = getattr(model, "raw_train_X", None) if show_observations else None
+    for name, coordinates in (("Observations", observed), ("Candidates", candidates)):
+        if coordinates is None:
+            continue
+        _inputs(coordinates, a)
+        if coordinates.shape[1] != d:
+            raise ValueError("Point inputs must match the prediction dimension.")
+        if other and point_mode != "projection":
+            atol = slice_atol if point_mode == "near_slice" else 1e-8
+            mask = torch.isclose(
+                coordinates[:, other], fixed_values[other].to(coordinates), atol=atol
+            ).all(-1)
+            coordinates = coordinates[mask]
+        if len(coordinates):
+            overlays.append(
+                PlotSeries(
+                    name, _vector(coordinates[:, a]), _vector(coordinates[:, b]), kind="scatter"
+                )
+            )
     return FieldPlotData(
         _vector(x),
         _vector(y),
@@ -254,6 +282,7 @@ def prepare_acquisition_surface_data(
         f"x{a}",
         f"x{b}",
         "Acquisition value",
+        tuple(overlays),
     )
 
 
@@ -266,6 +295,10 @@ def plot_acquisition_surface(acq_func=None, bounds=None, *, data=None, **kwargs)
         "fixed_features",
         "reference",
         "resolution",
+        "candidates",
+        "show_observations",
+        "point_mode",
+        "slice_atol",
         "companions",
         "chunk_size",
         "enable_grad",
