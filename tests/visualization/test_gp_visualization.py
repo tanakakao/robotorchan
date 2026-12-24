@@ -218,3 +218,26 @@ def test_mixed_panels_accept_continuous_resolution():
         assert list(axes[0, 1].lines[0].get_xdata()) == [0.0, 2.0]
     finally:
         plt.close(fig)
+
+
+@pytest.mark.parametrize("direction, expected", [("maximize", 0.0), ("minimize", 1.0)])
+def test_best_reference_selects_requested_output(direction, expected):
+    X = torch.tensor([[0.0, 0.0], [0.5, 0.5], [1.0, 1.0]], dtype=torch.double)
+    Y = torch.stack((X[:, 0], -X[:, 0]), dim=-1)
+    model = RobotorchanSingleTaskGP(X, Y).eval()
+    grid = make_slice_grid(
+        model, reference="best", output_index=1, direction=direction, resolution=5
+    )
+    assert torch.all(grid[:, 1] == expected)
+    data = prepare_posterior_data(
+        model, reference="best", output_index=1, direction=direction, resolution=5
+    )
+    assert f"x1={expected:g}" in data.title
+
+
+def test_model_list_best_reference():
+    first, X = _automatic_model()
+    second = RobotorchanSingleTaskGP(X, -X[:, :1]).eval()
+    model = ModelListGP(first, second).eval()
+    grid = make_slice_grid(model, reference="best", output_index=1, resolution=5)
+    assert torch.all(grid[:, 1:] == 0)
