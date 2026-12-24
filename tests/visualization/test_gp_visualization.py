@@ -8,6 +8,7 @@ from botorch.acquisition import PosteriorMean
 from botorch.models import SingleTaskGP
 from gpytorch.kernels import RBFKernel
 
+from robotorchan.models.standard.single_task import MixedSingleTaskGP
 from robotorchan.models.standard.single_task import SingleTaskGP as RobotorchanSingleTaskGP
 from robotorchan.visualization import (
     make_slice_grid,
@@ -164,3 +165,23 @@ def test_automatic_acquisition_matches_explicit():
     )
     torch.testing.assert_close(torch.tensor(surface.z), torch.tensor(explicit_surface.z))
     assert [point.name for point in surface.points] == ["Observations", "Candidates"]
+
+
+def test_mixed_grid_preserves_categories():
+    X = torch.tensor([[0.0, 0.0], [0.5, 2.0], [1.0, 2.0]], dtype=torch.double)
+    model = MixedSingleTaskGP(X, X[:, :1], cat_dims=[1]).eval()
+    grid = make_slice_grid(model, dimension=0, reference="mean", resolution=5)
+    assert torch.all(grid[:, 1] == 2)
+    categorical = make_slice_grid(model, dimension=1)
+    torch.testing.assert_close(categorical[:, 1], X[:, 1].unique(sorted=True))
+    with pytest.raises(ValueError):
+        make_slice_grid(model, dimension=0, fixed_features={1: 1.0})
+
+
+def test_multioutput_automatic_observations():
+    X = torch.linspace(0, 1, 5, dtype=torch.double).unsqueeze(-1)
+    Y = torch.cat((X.sin(), X.cos()), dim=-1)
+    model = RobotorchanSingleTaskGP(X, Y).eval()
+    data = prepare_posterior_data(model, output_index=1, resolution=5)
+    observations = next(series for series in data.series if series.name == "Observations")
+    torch.testing.assert_close(torch.tensor(observations.y, dtype=Y.dtype), Y[:, 1])
