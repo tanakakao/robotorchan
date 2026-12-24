@@ -1661,8 +1661,7 @@ def test_configured_causal_gp_models():
 
     graph = CausalGraph({"x": [], "y": ["x"]})
     records = [
-        CausalObservation({"x": x, "y": 2 * x}, HardIntervention({"x": x}))
-        for x in (0.0, 0.5, 1.0)
+        CausalObservation({"x": x, "y": 2 * x}, HardIntervention({"x": x})) for x in (0.0, 0.5, 1.0)
     ]
     refs = {"graph": graph, **{f"obs{i}": record for i, record in enumerate(records)}}
     observations = [{"$ref": f"obs{i}"} for i in range(len(records))]
