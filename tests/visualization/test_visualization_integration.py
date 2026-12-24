@@ -107,3 +107,27 @@ def test_shared_style_forms(backend, kind, style_factory):
         assert style == {"figsize": (8, 4), "title": "Original", "grid": True}
     else:
         assert style.title == "Original"
+
+
+@pytest.mark.parametrize("backend", ["matplotlib", "plotly"])
+@pytest.mark.parametrize("kind", ["heatmap", "contour", "surface"])
+def test_field_point_overlays(backend, kind):
+    pytest.importorskip(backend)
+    data = viz.FieldPlotData(
+        (0, 1),
+        (0, 1),
+        ((0, 1), (2, 3)),
+        points=(viz.PlotSeries("Candidates", (0.5,), (0.5,), kind="scatter"),),
+    )
+    result = viz.render_field(data, backend=backend, kind=kind, colorbar=False)
+    if backend == "matplotlib":
+        import matplotlib.pyplot as plt
+
+        try:
+            assert result.collections[-1].get_label() == "Candidates"
+        finally:
+            plt.close(result.figure)
+    else:
+        assert result.data[-1].name == "Candidates"
+        if kind == "surface":
+            assert tuple(result.data[-1].z) == (1.5,)
