@@ -4,13 +4,17 @@ from __future__ import annotations
 
 import pytest
 import torch
+from botorch.acquisition import PosteriorMean
 from botorch.models import SingleTaskGP
 from gpytorch.kernels import RBFKernel
 
+from robotorchan.models.standard.single_task import SingleTaskGP as RobotorchanSingleTaskGP
 from robotorchan.visualization import (
     make_slice_grid,
     plot_posterior,
     plot_posterior_slices,
+    prepare_acquisition_data,
+    prepare_acquisition_surface_data,
     prepare_covariance_data,
     prepare_kernel_data,
     prepare_posterior_data,
@@ -92,9 +96,7 @@ def test_native_renderers():
 
 def _automatic_model():
     X = torch.tensor([[0.0, 0.0, 0.0], [0.5, 0.5, 0.5], [1.0, 1.0, 1.0]], dtype=torch.double)
-    model = SingleTaskGP(X, X.sum(-1, keepdim=True)).eval()
-    model.raw_train_X = X
-    model.raw_train_Y = X.sum(-1, keepdim=True)
+    model = RobotorchanSingleTaskGP(X, X.sum(-1, keepdim=True)).eval()
     return model, X
 
 
@@ -142,3 +144,23 @@ def test_automatic_slice_panels(backend):
             plt.close(fig)
     else:
         assert any(trace.xaxis == "x2" for trace in result.data)
+
+
+def test_automatic_acquisition_matches_explicit():
+    model, X = _automatic_model()
+    acquisition = PosteriorMean(model)
+    grid = make_slice_grid(model, dimension=0, reference=X[1], resolution=5)
+    automatic = prepare_acquisition_data(acquisition, reference=X[1], resolution=5)
+    explicit = prepare_acquisition_data(acquisition, grid)
+    assert automatic.series[0].x == explicit.series[0].x
+    torch.testing.assert_close(
+        torch.tensor(automatic.series[0].y), torch.tensor(explicit.series[0].y)
+    )
+    surface = prepare_acquisition_surface_data(
+        acquisition, reference=X[1], resolution=4, candidates=X[1:2], show_observations=True
+    )
+    explicit_surface = prepare_acquisition_surface_data(
+        acquisition, torch.stack((X[0], X[-1])), fixed_values=X[1], resolution=4
+    )
+    torch.testing.assert_close(torch.tensor(surface.z), torch.tensor(explicit_surface.z))
+    assert [point.name for point in surface.points] == ["Observations", "Candidates"]
