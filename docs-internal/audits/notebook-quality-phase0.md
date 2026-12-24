@@ -22,10 +22,10 @@ All rows start pending (P). A = API; T = theory; W = writing; E = execution; PR 
 
 | Notebook path | A | T | W | E | PR |
 | --- | --- | --- | --- | --- | --- |
-| `examples/notebooks/02_mixed_single_task_gp.ipynb` | P | P | P | P | — |
-| `examples/notebooks/03_multi_fidelity_gp.ipynb` | P | P | P | P | — |
-| `examples/notebooks/04_multitask_gp.ipynb` | P | P | P | P | — |
-| `examples/notebooks/05_model_list_gp.ipynb` | P | P | P | P | — |
+| `examples/notebooks/02_mixed_single_task_gp.ipynb` | Pending | Revised | Revised | Pending | Phase 2 |
+| `examples/notebooks/03_multi_fidelity_gp.ipynb` | Pending | Revised | Revised | Pending | Phase 2 |
+| `examples/notebooks/04_multitask_gp.ipynb` | Pending | Revised | Revised | Pending | Phase 2 |
+| `examples/notebooks/05_model_list_gp.ipynb` | Pending | Revised | Revised | Pending | Phase 2 |
 | `examples/notebooks/06_variational_gp.ipynb` | P | P | P | P | — |
 | `examples/notebooks/07_saas_gp.ipynb` | P | P | P | P | — |
 | `examples/notebooks/08_map_saas_and_additive_gp.ipynb` | P | P | P | P | — |
@@ -237,3 +237,11 @@ Phase 13: cross-cutting visualization and AI integration review. Phase 15: bench
 - Continued the BO loop from the first evaluated candidate; separated candidate generation and evaluation; added shape, bounds, finite-value and evaluation-count assertions.
 - Used the full search interval for visualization, fitted the appendix model, and standardized Japanese section headings.
 - Cleared stored outputs; fresh-kernel execution and CI evidence remain pending. No performance or coverage guarantee is claimed.
+
+## Phase 2 initial review (02–05)
+
+- 02: continue from the first observation, display uncertainty, validate subsequent categorical candidates before evaluation.
+- 03: correct fidelity column numbering.
+- 04: remove duplicate numbered headings and distinguish separate objectives from statistical independence.
+- 05: identify posterior-mean reference partition as approximate, remove unused standard deviation, align plot range.
+- API cross-checks, remaining notebooks and fresh-kernel execution are pending; keep related changes in the same Phase 2 PR.
