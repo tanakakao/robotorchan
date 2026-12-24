@@ -162,3 +162,29 @@ from robotorchan.visualization import plot_prediction_surface, plot_uncertainty
 plot_prediction_surface(model, dimensions=(0, 1), resolution=40)
 plot_uncertainty(model, dimensions=(0, 1), resolution=40)
 ```
+
+
+### 1次元獲得関数の観測点・候補点
+
+```python
+plot_acquisition(
+    acqf,
+    dimension=0,
+    resolution=100,
+    show_observations=True,
+    candidates=candidate,
+    point_mode="near_slice",
+    slice_atol=0.01,
+)
+```
+
+`show_observations=True` はモデルの `raw_train_X` が利用可能な場合に観測点を取得します。
+明示的な `observations` が優先されます。
+`point_mode="slice"` は絶対誤差 1e-8、`"near_slice"` は指定した絶対誤差で
+固定座標を判定し、`"projection"` は全点を表示します。
+射影した点の獲得関数値は元の座標で評価します。
+従来どおり、明示的な点のみを渡し `point_mode` を省略した場合は厳密な断面一致を要求します。
+
+複数出力の GP では `reference="best"` と `output_index` を組み合わせると、
+指定出力の有限な観測値から最良点を選択できます。
+`direction="minimize"` で最小化にも対応します。
