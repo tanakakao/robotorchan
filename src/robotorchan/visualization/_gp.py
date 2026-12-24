@@ -79,7 +79,8 @@ def prepare_posterior_data(
 
     Gaussian intervals require a GPyTorchPosterior. For other posteriors
     supporting rsample, use interval_method="sample". Intervals are marginal,
-    not simultaneous. Training observations are included only on the slice.
+    not simultaneous. Raw training data are used when available.
+    Points are filtered to the slice unless point_mode requests projection.
     """
     X = _ordered(X, dimension)
     if interval is not None and not 0 < interval < 1:
