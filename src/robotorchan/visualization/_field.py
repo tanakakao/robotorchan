@@ -64,8 +64,6 @@ def render_field(
     Pass a PlotStyle or mapping as style; per-call style fields override it.
     """
     settings = _resolve_style(style, **style_overrides)
-    if kind == "surface" and data.points:
-        raise ValueError("Point overlays currently require heatmap or contour.")
     if kind not in ("heatmap", "contour", "surface"):
         raise ValueError("Unknown field kind.")
     if kind != "heatmap" and min(len(data.x), len(data.y)) < 2:
@@ -76,6 +74,22 @@ def render_field(
         "log",
     ):
         raise ValueError("Only linear and log scales are supported.")
+    def surface_heights(point):
+        import numpy as np
+
+        # Interpolate the displayed field, not an off-slice model prediction.
+        return [
+            float(np.interp(y, data.y, [np.interp(x, data.x, row) for row in data.z]))
+            for x, y in zip(point.x, point.y, strict=True)
+        ]
+
+    if kind == "surface":
+        for point in data.points:
+            if any(
+                not data.x[0] <= x <= data.x[-1] or not data.y[0] <= y <= data.y[-1]
+                for x, y in zip(point.x, point.y, strict=True)
+            ):
+                raise ValueError("Surface overlay points must lie inside the displayed grid.")
     options = dict(field_kwargs or {})
     backend_options = dict(backend_kwargs or {})
     title = data.title if settings.title is None else settings.title
@@ -116,7 +130,10 @@ def render_field(
             for point in data.points:
                 marker = {"label": point.name, "marker": "o"}
                 marker.update((point_kwargs or {}).get(point.name, {}))
-                ax.scatter(point.x, point.y, **marker)
+                if kind == "surface":
+                    ax.scatter(point.x, point.y, surface_heights(point), **marker)
+                else:
+                    ax.scatter(point.x, point.y, **marker)
             if data.points and settings.legend is not False:
                 ax.legend()
             ax.set(title=title, xlabel=xlabel, ylabel=ylabel)
@@ -149,7 +166,10 @@ def render_field(
     for point in data.points:
         marker = {"name": point.name, "mode": "markers"}
         marker.update((point_kwargs or {}).get(point.name, {}))
-        fig.add_trace(go.Scatter(x=point.x, y=point.y, **marker))
+        if kind == "surface":
+            fig.add_trace(go.Scatter3d(x=point.x, y=point.y, z=surface_heights(point), **marker))
+        else:
+            fig.add_trace(go.Scatter(x=point.x, y=point.y, **marker))
     if settings.legend is not None:
         fig.update_layout(showlegend=settings.legend)
     fig.update_layout(**backend_options)
