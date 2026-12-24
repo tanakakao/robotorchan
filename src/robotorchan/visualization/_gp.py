@@ -57,11 +57,99 @@ def _ordered(X, dimension):
     return X
 
 
+def make_slice_grid(
+    model,
+    *,
+    dimension: int = 0,
+    x_range: tuple[float, float] | None = None,
+    step: float | None = None,
+    resolution: int | None = None,
+    fixed_features: dict[int, float] | None = None,
+    reference: Tensor | str | None = None,
+    direction: str = "maximize",
+) -> Tensor:
+    """Generate a raw-space slice from retained training data."""
+    raw = getattr(model, "raw_train_X", None)
+    if not isinstance(raw, Tensor):
+        raise ValueError("Automatic grids require raw_train_X; provide X explicitly.")
+    _inputs(raw, dimension)
+    d = raw.shape[1]
+    cats = {i % d for i in getattr(model, "cat_dims", ())}
+    if reference is None or isinstance(reference, str):
+        method = "median" if reference is None else reference
+        if method == "median":
+            base = raw.median(dim=0).values
+        elif method == "mean":
+            base = raw.mean(dim=0)
+        elif method == "last":
+            base = raw[-1].clone()
+        elif method == "best":
+            y = getattr(model, "raw_train_Y", None)
+            if not isinstance(y, Tensor) or y.numel() != len(raw):
+                raise ValueError("Best reference requires scalar training outcomes.")
+            if direction not in ("maximize", "minimize"):
+                raise ValueError("Unknown direction.")
+            index = y.argmax() if direction == "maximize" else y.argmin()
+            base = raw[index].clone()
+        else:
+            raise ValueError("Unknown reference.")
+        if method in ("median", "mean"):
+            for i in cats:
+                base[i] = raw[:, i].mode().values
+    else:
+        if reference.shape not in ((d,), (1, d)):
+            raise ValueError("reference must describe one input point.")
+        base = reference.reshape(d).to(raw).clone()
+    for i, value in (fixed_features or {}).items():
+        if not 0 <= i < d or i == dimension:
+            raise ValueError("Invalid fixed feature index.")
+        base[i] = value
+    if not torch.isfinite(base).all():
+        raise ValueError("Reference must be finite.")
+    for i in cats - {dimension}:
+        if not (raw[:, i] == base[i]).any():
+            raise ValueError("Fixed categorical value is not observed.")
+    if step is not None and resolution is not None:
+        raise ValueError("Specify step or resolution, not both.")
+    lo, hi = x_range if x_range is not None else (
+        float(raw[:, dimension].min()), float(raw[:, dimension].max())
+    )
+    if not float("-inf") < lo <= hi < float("inf"):
+        raise ValueError("Invalid x_range.")
+    if dimension in cats:
+        if step is not None or resolution is not None:
+            raise ValueError("Categorical grids use observed levels, not step or resolution.")
+        axis = raw[:, dimension].unique(sorted=True)
+        axis = axis[(axis >= lo) & (axis <= hi)]
+    elif step is not None:
+        if not 0 < step < float("inf") or (hi - lo) / step > 10000:
+            raise ValueError("Invalid step or excessive grid size.")
+        axis = lo + step * torch.arange(
+            int((hi - lo) / step + 1e-9) + 1, device=raw.device, dtype=raw.dtype
+        )
+    else:
+        n = 100 if resolution is None else resolution
+        if type(n) is not int or not 2 <= n <= 10000:
+            raise ValueError("resolution must be between 2 and 10000.")
+        axis = torch.linspace(lo, hi, n if hi > lo else 1, device=raw.device, dtype=raw.dtype)
+    if not len(axis):
+        raise ValueError("No coordinates in the requested range.")
+    grid = base.expand(len(axis), d).clone()
+    grid[:, dimension] = axis
+    return grid
+
+
 @torch.no_grad()
 def prepare_posterior_data(
     model,
-    X: Tensor,
+    X: Tensor | None = None,
     *,
+    x_range: tuple[float, float] | None = None,
+    step: float | None = None,
+    resolution: int | None = None,
+    fixed_features: dict[int, float] | None = None,
+    reference: Tensor | str | None = None,
+    direction: str = "maximize",
     train_X: Tensor | None = None,
     train_Y: Tensor | None = None,
     candidates: Tensor | None = None,
@@ -82,6 +170,19 @@ def prepare_posterior_data(
     not simultaneous. Raw training data are used when available.
     Points are filtered to the slice unless point_mode requests projection.
     """
+    if X is None:
+        X = make_slice_grid(
+            model,
+            dimension=dimension,
+            x_range=x_range,
+            step=step,
+            resolution=resolution,
+            fixed_features=fixed_features,
+            reference=reference,
+            direction=direction,
+        )
+    elif any(v is not None for v in (x_range, step, resolution, fixed_features, reference)):
+        raise ValueError("Explicit X cannot be combined with grid generation arguments.")
     X = _ordered(X, dimension)
     if interval is not None and not 0 < interval < 1:
         raise ValueError("interval must be between zero and one.")
@@ -204,6 +305,12 @@ def plot_posterior(
     """
     preparation = {}
     for key in (
+        "x_range",
+        "step",
+        "resolution",
+        "fixed_features",
+        "reference",
+        "direction",
         "train_X",
         "train_Y",
         "candidates",
@@ -220,8 +327,8 @@ def plot_posterior(
         if key in kwargs:
             preparation[key] = kwargs.pop(key)
     if data is None:
-        if model is None or X is None:
-            raise ValueError("Provide model and X, or prepared data.")
+        if model is None:
+            raise ValueError("Provide model or prepared data.")
         data = prepare_posterior_data(model, X, **preparation)
     elif model is not None or X is not None or preparation:
         raise ValueError("Prepared data cannot be combined with prediction arguments.")
