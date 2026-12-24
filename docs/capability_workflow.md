@@ -16,7 +16,11 @@ robotorchan は、モデル数を増やすだけでなく、問題要件と実�
 | optim | 通常の optimize_acqf、専用 optimizer、状態付き SearchStrategy |
 | study | 型付き探索空間とスカラー目的の反復試行管理 |
 | objectives | リスク尺度・目的値集約 |
-| uncertainty | 入力不確実性・摂動分布の定義 |
+| uncertainty | 候補周辺の入力摂動・ロバストBO用シナリオ |
+| uq | 明示した入力分布の伝播、求積、閾値リスク、目的指向AL |
+| sensitivity | 局所微分、DGSM、Sobol、Morris、Shapley、分布ベースの感度 |
+| visualization | 予測・獲得関数・履歴の可視化、データ準備と描画 |
+| configuration | 対応する部品のversion付きdescriptor、検証・生成 |
 | semantics | 観測、目的、制約、分類確率の意味付け |
 | reduction | 入出力次元削減の部品 |
 | causal | 因果グラフ、構造方程式、介入探索 |
@@ -27,6 +31,11 @@ robotorchan は、モデル数を増やすだけでなく、問題要件と実�
 
 通常のGP・BOでは [Quickstart](getting_started/quickstart.md) を、
 個別の探索契約は [Optimization guides](optimization/README.md) を参照してください。
+UQ・感度分析は [UQ実装ガイド](guide/34_uncertainty_quantification.md) と
+[感度分析実装ガイド](guide/35_sensitivity_analysis.md)、描画は
+[可視化ガイド](guide/visualization.md) を参照してください。
+`uncertainty` の摂動生成と `uq` の分布伝播、構造的なFactory対応と
+`configuration` のdescriptor対応はそれぞれ別の契約です。
 専門的な問題でも、既存モデル・獲得関数・optimizerを組み合わせられる場合は
 専用のフレームワークを作る必要はありません。
 

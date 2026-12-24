@@ -1,4 +1,4 @@
-"""Exercise the user-facing GP, BO and search strategy examples in CI."""
+"""Exercise user-facing GP, BO, search, UQ and sensitivity examples in CI."""
 
 from __future__ import annotations
 
@@ -11,6 +11,8 @@ import torch
 ROOT = Path(__file__).resolve().parents[2]
 README = ROOT / "README.md"
 QUICKSTART = ROOT / "docs/getting_started/quickstart.md"
+UQ = ROOT / "docs/guide/34_uncertainty_quantification.md"
+SENSITIVITY = ROOT / "docs/guide/35_sensitivity_analysis.md"
 
 
 def _python_block(path: Path, heading: str) -> str:
@@ -21,8 +23,10 @@ def _python_block(path: Path, heading: str) -> str:
     return code
 
 
-def _execute_sections(path: Path, headings: tuple[str, ...]) -> dict[str, object]:
-    namespace: dict[str, object] = {}
+def _execute_sections(
+    path: Path, headings: tuple[str, ...], namespace: dict[str, object] | None = None
+) -> dict[str, object]:
+    namespace = {} if namespace is None else namespace
     default_dtype = torch.get_default_dtype()
     try:
         with torch.random.fork_rng(devices=[]):
@@ -73,3 +77,42 @@ def test_numbered_notebook_manifest_has_index_links() -> None:
     index = (ROOT / "examples/README.md").read_text(encoding="utf-8")
     indexed = set(re.findall(r"\]\(notebooks/(\d+_[^/)]+\.ipynb)\)", index))
     assert names == indexed
+
+
+def test_uq_and_sensitivity_documented_examples() -> None:
+    uq = _execute_sections(
+        UQ,
+        (
+            "最小例\uff1a入力分布から応答の平均・分散・規格超過確率を求める",
+            "学習済みGPで予測不確実性を含める",
+        ),
+    )
+    quadrature = uq["quadrature"]
+    torch.testing.assert_close(quadrature.mean, quadrature.mean.new_tensor(1.5))
+    torch.testing.assert_close(quadrature.variance, quadrature.mean.new_tensor(5 / 12))
+    assert abs(uq["qmc"].mean.item() - 1.5) < 0.03
+    assert abs(uq["risk"].probability.item() - 0.5) < 0.05
+    predictive = uq["predictive"]
+    torch.testing.assert_close(
+        predictive.variance, predictive.input_variance + predictive.conditional_variance
+    )
+    torch.testing.assert_close(predictive.input_variance, uq["input_only"].variance)
+    assert predictive.quantiles.shape == (2,)
+    assert torch.isfinite(predictive.quantiles).all()
+
+    sensitivity = _execute_sections(
+        SENSITIVITY,
+        ("最小例\uff1a局所微分と大域分散寄与を比較する", "学習済みGPに適用する"),
+        namespace=uq,
+    )
+    gradient = sensitivity["gradient"]
+    torch.testing.assert_close(gradient, gradient.new_tensor([2.0, 1.0]))
+    torch.testing.assert_close(sensitivity["derivatives"].indices, gradient.new_tensor([4.0, 1.0]))
+    sobol = sensitivity["sobol"]
+    expected = gradient.new_tensor([0.8, 0.2])
+    torch.testing.assert_close(sobol.first_order, expected, atol=0.03, rtol=0)
+    torch.testing.assert_close(sobol.total_order, expected, atol=0.03, rtol=0)
+    assert sobol.n_evaluations == 4096
+    assert sensitivity["gp_gradient"].shape == (2,)
+    assert torch.isfinite(sensitivity["gp_gradient"]).all()
+    assert torch.isfinite(sensitivity["gp_sobol"].first_order).all()
