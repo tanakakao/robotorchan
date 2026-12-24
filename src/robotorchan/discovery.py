@@ -237,6 +237,8 @@ def describe_component(kind: ComponentKind, name: str, /) -> dict[str, Any]:
         configuration_status = "supported"
     elif canonical in supported:
         configuration_status = "alias_only"
+    elif kind == "model" and name in ("SklearnBinaryClassifier", "SklearnMulticlassClassifier"):
+        configuration_status = "base_class_only"
     return {
         "kind": kind,
         "name": name,
@@ -261,10 +263,13 @@ def configuration_coverage(kind: ComponentKind, /) -> dict[str, Any]:
     aliases = []
     unverified = []
     unavailable = []
+    excluded = []
     for name in sorted(names - supported):
         metadata = describe_component(kind, name)
         if metadata["configuration_status"] == "alias_only":
             aliases.append(name)
+        elif metadata["configuration_status"] == "base_class_only":
+            excluded.append(name)
         elif metadata["resolution_status"] == "import_unavailable":
             unavailable.append(name)
         else:
@@ -277,6 +282,7 @@ def configuration_coverage(kind: ComponentKind, /) -> dict[str, Any]:
         "direct": direct,
         "alias_only": aliases,
         "unverified": unverified,
+        "base_class_only": excluded,
         "import_unavailable": unavailable,
         "configuration_only": sorted(supported - names),
     }
