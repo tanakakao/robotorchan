@@ -175,16 +175,27 @@ def plot_acquisition_batches(
 
 def prepare_acquisition_surface_data(
     acq_func,
-    bounds: Tensor,
+    bounds: Tensor | None = None,
     *,
     dimensions=(0, 1),
     fixed_values=None,
+    fixed_features=None,
+    reference=None,
     resolution=40,
     companions=None,
     chunk_size=None,
     enable_grad=False,
 ):
     """Prepare a continuous two-dimensional acquisition slice."""
+    model = getattr(acq_func, "model", None)
+    if bounds is None:
+        raw = getattr(model, "raw_train_X", None)
+        if not isinstance(raw, Tensor):
+            raise ValueError("Automatic bounds require raw_train_X.")
+        _inputs(raw, 0)
+        bounds = torch.stack((raw.amin(dim=0), raw.amax(dim=0)))
+        if fixed_values is None and reference is None:
+            reference = "median"
     if bounds.ndim != 2 or bounds.shape[0] != 2 or not bounds.is_floating_point():
         raise ValueError("bounds must be a floating-point 2 by d tensor.")
     if not torch.isfinite(bounds).all() or (bounds[0] > bounds[1]).any():
@@ -197,6 +208,17 @@ def prepare_acquisition_surface_data(
         raise ValueError("Selected bounds must have positive width.")
     if type(resolution) is not int or not 2 <= resolution <= 256:
         raise ValueError("resolution must be an integer between 2 and 256.")
+    if fixed_features is not None or reference is not None:
+        if fixed_values is not None:
+            raise ValueError("Specify fixed_values or reference/fixed_features, not both.")
+        if any(i in dimensions for i in (fixed_features or {})):
+            raise ValueError("Cannot fix a plotted dimension.")
+        fixed_values = make_slice_grid(
+            model, dimension=a, reference=reference, fixed_features=fixed_features
+        )[0]
+    cats = {i % d for i in getattr(model, "cat_dims", ())}
+    if cats.intersection(dimensions):
+        raise ValueError("Continuous surfaces cannot vary categorical dimensions.")
     if fixed_values is None:
         if d > 2:
             raise ValueError("Provide fixed_values for omitted dimensions.")
@@ -241,6 +263,8 @@ def plot_acquisition_surface(acq_func=None, bounds=None, *, data=None, **kwargs)
     for key in (
         "dimensions",
         "fixed_values",
+        "fixed_features",
+        "reference",
         "resolution",
         "companions",
         "chunk_size",
@@ -249,8 +273,8 @@ def plot_acquisition_surface(acq_func=None, bounds=None, *, data=None, **kwargs)
         if key in kwargs:
             preparation[key] = kwargs.pop(key)
     if data is None:
-        if acq_func is None or bounds is None:
-            raise ValueError("Provide acq_func and bounds, or prepared data.")
+        if acq_func is None:
+            raise ValueError("Provide acq_func or prepared data.")
         data = prepare_acquisition_surface_data(acq_func, bounds, **preparation)
     elif acq_func is not None or bounds is not None or preparation:
         raise ValueError("Prepared data cannot be combined with acquisition inputs.")
