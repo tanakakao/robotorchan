@@ -386,7 +386,7 @@ def plot_posterior_slices(
                 ax=ax,
                 **kwargs,
             )
-        for ax in list(axes.flat)[len(dims):]:
+        for ax in list(axes.flat)[len(dims) :]:
             ax.set_visible(False)
     except Exception:
         plt.close(fig)
