@@ -115,3 +115,27 @@ def test_uq_and_sensitivity_documented_examples() -> None:
     assert sensitivity["gp_gradient"].shape == (2,)
     assert torch.isfinite(sensitivity["gp_gradient"]).all()
     assert torch.isfinite(sensitivity["gp_sobol"].first_order).all()
+
+
+def test_specialist_public_exports_are_documented() -> None:
+    """Keep specialist guide inventories aligned with explicit public exports."""
+    inventories = {
+        "visualization": ("visualization.md",),
+        "uq": ("34_uncertainty_quantification.md", "36_uq_active_learning_robust_bo.md"),
+        "sensitivity": ("35_sensitivity_analysis.md",),
+    }
+    for module, guides in inventories.items():
+        source = ROOT / "src/robotorchan" / module / "__init__.py"
+        tree = ast.parse(source.read_text(encoding="utf-8"))
+        (exports,) = (
+            ast.literal_eval(node.value)
+            for node in tree.body
+            if isinstance(node, ast.Assign)
+            and any(isinstance(t, ast.Name) and t.id == "__all__" for t in node.targets)
+        )
+        assert exports
+        documentation = "\\n".join(
+            (ROOT / "docs/guide" / guide).read_text(encoding="utf-8") for guide in guides
+        )
+        missing = {name for name in exports if not re.search(rf"\\b{name}\\b", documentation)}
+        assert not missing, f"{module}: undocumented public exports {sorted(missing)}"

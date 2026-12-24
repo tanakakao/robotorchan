@@ -13,6 +13,21 @@
 
 モデル予測はBoTorchに委譲する。感度推定は独自実装であり、有限標本の負の推定値を暗黙に切り詰めない。Sobolの独立入力条件とShapleyの対応分布を混同しない。
 
+## 公開APIと選択基準
+
+| API | 用途・戻り値・適用条件 |
+| --- | --- |
+| `local_sensitivity` | 指定点での微分 Tensor。連続座標を対象とし、カテゴリは除外 |
+| `dgsm` | 微分二乗の期待値。DGSMResult を返す。分散寄与率ではない |
+| `sobol_indices` | 独立入力での一次・全効果分散寄与。SobolResult を返す |
+| `morris_indices` | 連続独立一様入力のスクリーニング。MorrisResult を返す |
+| `posterior_sobol_indices` | GP の共同事後標本から Sobol 指標の不確実性を推定。PosteriorSobolResult を返す |
+| `shapley_effects` | 独立入力または対応する相関 Gaussian 入力での分散配分。ShapleyResult を返す |
+| `pawn_indices` | 条件付き応答分布と周辺分布の経験CDFの差。PAWNResult を返す |
+| `hsic_indices` | RBF カーネルによる周辺依存性。HSICResult を返す |
+
+局所微分、分散寄与、分布差、依存性は別の指標です。数値を同じ尺度の重要度として比較しません。
+
 ## 利用方法
 
 [UQ・感度分析のQuickstart](../getting_started/uq_sensitivity.md) では、解析値との比較、
