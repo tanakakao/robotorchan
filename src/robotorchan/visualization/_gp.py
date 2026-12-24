@@ -346,6 +346,54 @@ def plot_posterior(
     return render_plot(data, series_kwargs=styles, interval_kwargs=bands, **kwargs)
 
 
+def plot_posterior_slices(
+    model,
+    *,
+    dimensions=None,
+    columns: int = 2,
+    ranges=None,
+    fixed_features=None,
+    **kwargs,
+):
+    """Render individual coordinate slices in a Matplotlib figure."""
+    import matplotlib.pyplot as plt
+
+    raw = getattr(model, "raw_train_X", None)
+    if not isinstance(raw, Tensor):
+        raise ValueError("Automatic slices require raw_train_X.")
+    _inputs(raw, 0)
+    dims = list(range(raw.shape[1])) if dimensions is None else list(dimensions)
+    if not dims or len(set(dims)) != len(dims) or columns < 1:
+        raise ValueError("Specify distinct dimensions and positive columns.")
+    if any(not 0 <= i < raw.shape[1] for i in dims):
+        raise ValueError("Invalid input dimension.")
+    if kwargs.pop("backend", "matplotlib") != "matplotlib":
+        raise ValueError("Combined slices currently require Matplotlib.")
+    if "ax" in kwargs or "fig" in kwargs:
+        raise ValueError("Combined slices create their own figure.")
+    columns = min(columns, len(dims))
+    rows = (len(dims) + columns - 1) // columns
+    figsize = kwargs.pop("figsize", (5 * columns, 3 * rows))
+    fig, axes = plt.subplots(rows, columns, squeeze=False, figsize=figsize)
+    try:
+        for dim, ax in zip(dims, axes.flat, strict=False):
+            fixed = {i: v for i, v in (fixed_features or {}).items() if i != dim}
+            plot_posterior(
+                model,
+                dimension=dim,
+                x_range=(ranges or {}).get(dim),
+                fixed_features=fixed,
+                ax=ax,
+                **kwargs,
+            )
+        for ax in list(axes.flat)[len(dims):]:
+            ax.set_visible(False)
+    except Exception:
+        plt.close(fig)
+        raise
+    return fig, axes
+
+
 @torch.no_grad()
 def prepare_posterior_samples_data(
     model,
