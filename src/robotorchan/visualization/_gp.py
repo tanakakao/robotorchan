@@ -465,6 +465,10 @@ def prepare_prediction_surface_data(
     output_index: int | None = None,
     statistic: str = "mean",
     observation_noise: bool = False,
+    candidates: Tensor | None = None,
+    show_observations: bool = False,
+    point_mode: str = "slice",
+    slice_atol: float = 1e-8,
 ) -> FieldPlotData:
     """Evaluate a rectangular two-dimensional slice using the native posterior.
 
@@ -545,6 +549,30 @@ def prepare_prediction_surface_data(
     target = "Observation" if observation_noise else "Latent"
     fixed = ", ".join(f"x{i}={float(fixed_values[i]):g}" for i in other)
     title = f"{target} posterior {statistic}" + (f" ({fixed})" if fixed else "")
+    if point_mode not in ("slice", "projection", "near_slice"):
+        raise ValueError("Unknown point_mode.")
+    if not 0 <= slice_atol < float("inf"):
+        raise ValueError("Invalid slice_atol.")
+    points = []
+    observed = getattr(model, "raw_train_X", None) if show_observations else None
+    for name, coordinates in (("Observations", observed), ("Candidates", candidates)):
+        if coordinates is None:
+            continue
+        _inputs(coordinates, a)
+        if coordinates.shape[1] != d:
+            raise ValueError("Point inputs must match the prediction dimension.")
+        if other and point_mode != "projection":
+            atol = slice_atol if point_mode == "near_slice" else 1e-8
+            mask = torch.isclose(
+                coordinates[:, other], fixed_values[other].to(coordinates), atol=atol
+            ).all(-1)
+            coordinates = coordinates[mask]
+        if len(coordinates):
+            points.append(
+                PlotSeries(
+                    name, _vector(coordinates[:, a]), _vector(coordinates[:, b]), kind="scatter"
+                )
+            )
     return FieldPlotData(
         _vector(x),
         _vector(y),
@@ -553,6 +581,7 @@ def prepare_prediction_surface_data(
         f"x{a}",
         f"x{b}",
         statistic,
+        tuple(points),
     )
 
 
@@ -568,6 +597,10 @@ def plot_prediction_surface(model=None, bounds=None, *, data=None, **kwargs):
         "output_index",
         "statistic",
         "observation_noise",
+        "candidates",
+        "show_observations",
+        "point_mode",
+        "slice_atol",
     ):
         if key in kwargs:
             preparation[key] = kwargs.pop(key)
