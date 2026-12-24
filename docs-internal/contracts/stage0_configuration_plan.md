@@ -970,3 +970,28 @@ adaptations (models or members arrays). Identifier coverage is not a claim
 of exhaustive argument portability or numerical execution parity. The separate
 model-candidate static audit still reports six unverified entries; its scope
 must not be conflated with the configuration identifier inventory.
+
+### Final Phase 10 verification (2026-12-24)
+
+Verified head: `d32ced12a2fc048af971340147e4ce8713269596` (PR #2251).
+
+- CI run 51513437942, notebook schema run 51513437995, and documentation links run
+  51513438040 all succeeded. Python 3.11: 6333 passed, 49 skipped.
+- Configuration inventory: 445 direct contracts, 124 alias-only identifiers,
+  two non-instantiable base classes, zero unverified and zero import-unavailable.
+  Coverage of eligible identifiers is 569/569; alias-only does not imply that
+  every alias is independently accepted as a configuration name.
+- Seven positional-array adapters are explicitly recognized and regression-tested.
+- Representative configured/native fit, posterior, classification probability,
+  and acquisition parity tests passed.
+- Notebook model candidate static audit: 86 static pipelines, 57 partial,
+  zero unverified (143 total). Constructor aliases and replicate classmethods
+  have regression tests. The actual mixed pairwise preference notebook cell
+  executes in CI, including fitting, EUBO candidate selection and comparison.
+- Static evidence does not establish execution of all notebook pipelines.
+  Exhaustive numerical parity across every component and the 49 skipped tests
+  are not claimed. These remain limitations of the evidence, not verified failures.
+
+Phase 10 acceptance: complete for the configuration inventory and representative
+execution audit scope. The verified head is ready for maintainer review and merge;
+the final documentation-only commit still requires its own CI confirmation.
