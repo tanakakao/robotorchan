@@ -355,9 +355,20 @@ def test_configured_tree_classifier():
         )
     )
     model.fit()
-    probabilities = model.predict_proba(torch.tensor([[0.5]], dtype=torch.double))
-    assert probabilities.shape == (1, 2)
-    torch.testing.assert_close(probabilities.sum(dim=-1), torch.ones(1, dtype=torch.double))
+    from robotorchan.models.factory import get_model_constructor
+
+    native = get_model_constructor("RandomForestBinaryClassifier")(
+        train_X=torch.tensor([[0.0], [0.2], [0.8], [1.0]], dtype=torch.double),
+        train_Y=torch.tensor([0, 0, 1, 1], dtype=torch.long),
+        n_estimators=8,
+        random_state=7,
+    )
+    native.fit()
+    query = torch.tensor([[0.1], [0.5], [0.9]], dtype=torch.double)
+    probabilities = model.predict_proba(query)
+    assert probabilities.shape == (3, 2)
+    torch.testing.assert_close(probabilities.sum(dim=-1), probabilities.new_ones(3))
+    torch.testing.assert_close(probabilities, native.predict_proba(query))
 
 
 def test_discrete_trust_region_configuration():
