@@ -36,6 +36,10 @@ ridge は正規化係数に対する正則化。trainable=False が既定。
 軌道予測は初期値以外の評価観測を利用しない。剛性系や制御入力系ではない。
 max_step を小さくしたときの解の安定性を確認する。
 
+軌道から微分教師を構築する部品は `trajectory_derivative_data` です。
+疎な方程式推定の結果は `SparseEquationResult`、独立軌道の検証結果は
+`EquationValidation` に保持します。
+
 ## 3. 係数不確実性
 
 equation_calibration は選択された係数だけを推論する GaussianCalibration と

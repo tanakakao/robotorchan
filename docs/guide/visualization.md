@@ -92,6 +92,28 @@ interval_alpha、title、xlabel、ylabel、xlim、ylim、xscale、yscale です�
 | 物理・因果・同化 | `plot_physics_prediction`、`plot_physics_residual`、`plot_parameter_posterior`、`plot_calibration_trace`、`plot_identifiability`、`plot_causal_graph`、`plot_intervention_effect`、`plot_assimilation`、`plot_assimilation_uncertainty` |
 | ベンチマーク | `plot_benchmark`、`plot_anytime` |
 
+## データ準備・描画の公開API
+
+描画せずに数値を取得したい場合は、次のデータ準備関数を利用します。
+関数によって必要なモデル・履歴・結果オブジェクトが異なるため、引数と戻り値は各関数の docstring を参照してください。
+すべての描画関数に一対一の準備関数があるわけではありません。
+
+| 分類 | データ準備関数 |
+| --- | --- |
+| GP・回帰 | `prepare_calibration_data`、`prepare_covariance_data`、`prepare_kernel_data`、`prepare_posterior_data`、`prepare_posterior_samples_data`、`prepare_predicted_vs_actual_data`、`prepare_prediction_surface_data`、`prepare_regression_predictions`、`prepare_residuals_data` |
+| 分類 | `prepare_class_probability_data`、`prepare_classification_uncertainty_data`、`prepare_confusion_matrix_data`、`prepare_decision_boundary_data`、`prepare_reliability_data` |
+| 探索・最適化 | `prepare_acquisition_batches_data`、`prepare_acquisition_data`、`prepare_acquisition_surface_data`、`prepare_candidate_data`、`prepare_feasibility_data`、`prepare_hypervolume_data`、`prepare_mixed_slice_data`、`prepare_optimization_history_data`、`prepare_pareto_front_data`、`prepare_partial_dependence_data`、`prepare_probability_of_feasibility_data`、`prepare_regret_data`、`prepare_study_history_data`、`prepare_trust_region_data` |
+| 能動学習・実験計画 | `prepare_design_covariance_data`、`prepare_design_scores_data`、`prepare_integrated_uncertainty_data`、`prepare_learning_curve_data`、`prepare_parameter_information_data`、`prepare_parameter_uncertainty_data`、`prepare_pool_scores_data`、`prepare_uncertainty_reduction_data` |
+| 発展的BO | `prepare_budget_data`、`prepare_cost_history_data`、`prepare_cost_performance_data`、`prepare_decoupled_mask_data`、`prepare_decoupled_observations_data`、`prepare_decoupled_study_data`、`prepare_fidelity_data`、`prepare_preference_comparisons_data`、`prepare_preference_probability_data`、`prepare_safety_data`、`prepare_transfer_weights_data` |
+| 時系列 | `prepare_classification_forecast_data`、`prepare_decomposition_data`、`prepare_dynamic_history_data`、`prepare_dynamic_regret_data`、`prepare_evaluation_timeline_data`、`prepare_forecast_data`、`prepare_forecast_metrics_data` |
+| 物理・因果・同化 | `prepare_assimilation_data`、`prepare_assimilation_uncertainty_data`、`prepare_calibration_trace_data`、`prepare_causal_graph_data`、`prepare_identifiability_data`、`prepare_intervention_effect_data`、`prepare_parameter_posterior_data`、`prepare_physics_prediction_data`、`prepare_physics_residual_data` |
+| ベンチマーク | `prepare_anytime_data`、`prepare_benchmark_data` |
+
+共通部品は `PlotData`、`PlotSeries`、`FieldPlotData`、`PlotStyle`、
+`make_slice_grid`、`render_plot`、`render_field` です。
+準備済みの PlotData / FieldPlotData は対応する renderer で再描画できます。
+グリッド生成や個別の診断用ヘルパーの戻り値がすべて描画データ型になるわけではありません。
+
 ## 数値・入力の注意事項
 
 - posterior は学習済み eval モードのモデルを利用し、入力はモデルの dtype/device に合わせます。

@@ -55,6 +55,8 @@ BoTorch の標準 optimizer を直接使うこともできます。
 | 因果探索 | 介入を扱う専用 workflow | 観測条件と介入を区別。[Causal](../guide/28_causal_bayesian_optimization.md) |
 | 時間依存探索 | optimize_acqf_at_time、run_dynamic_bo | 候補の評価時刻と学習時刻を区別。[Dynamic BO](../guide/dynamic_bo.md) |
 | 物理知識を使う探索 | 物理コンポーネントと対応モデル・獲得関数 | 通常の optimizer を再利用可能な場合はそのまま使う。[Physics-informed](../guide/physics_informed_foundation.md) |
+| ベイズ実験計画 | 対応する情報利得・Gaussian optimal design・EVSI獲得関数とoptimizer | 観測モデル・事前分布・効用を指定し、微分可能性・q-batch・制約の対応を確認。[実験計画](../guide/acquisition/09_active_learning.md) |
+| UQを目的とするAL | `robotorchan.uq.FunctionalVarianceReduction` など | 入力分布と推定対象を区別。[UQ AL](../guide/36_uq_active_learning_robust_bo.md) |
 | 分類 AL | 分類モデルと対応する確率・情報量 acquisition | 潜在関数とラベル確率の契約を確認。[分類 AL](../guide/acquisition/13_classification_active_learning.md) |
 
 クラスや関数が分かっている場合、直接生成・実行する経路を優先します。

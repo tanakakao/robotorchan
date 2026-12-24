@@ -37,6 +37,17 @@
 [シンボリック方程式と残差GP](guide/physics_symbolic.md) では候補項同定、軌道検証、係数校正とBO・ALへの接続を扱います。
 [物理ダイナミクスと時系列GP](guide/physics_temporal.md) では物理軌道、微分残差と不確実性伝播を扱います。
 
+### 時系列を予測・最適化したい
+
+[時系列予測](guide/temporal_forecasting.md)、[Dynamic BO](guide/dynamic_bo.md)、
+[Temporal Active Learning](guide/temporal_active_learning.md) を参照してください。
+
+### ベイズ実験計画を行いたい
+
+情報利得、Gaussian optimal design、モデル識別、EVSI と費用・ロバスト性の扱いは
+[理論](theory/acquisition/09_active_learning.md) と [実装ガイド](guide/acquisition/09_active_learning.md)、
+[Notebook 35](../examples/notebooks/35_regression_active_learning.ipynb) を参照してください。
+
 ### 理論を学びたい
 
 [理論ガイド](theory/README.md) は、ベイズ最適化、Gaussian Process、獲得関数から、高次元・ロバスト・入力不確かさ・次元削減までを扱います。
@@ -156,6 +167,8 @@ coverage は「ファイルが存在する」だけではなく、モデル選�
 開発者向けの解説は [Development](development/README.md)、実装の必須条件は [Engineering documentation](../docs-internal/README.md)、過去の監査結果は [Project records](../.github/project-records/README.md) に分けています。
 
 ## 不確実性定量化・感度分析
+
+[UQ・感度分析のQuickstart](getting_started/uq_sensitivity.md) から、解析値との比較と学習済みGPへの適用を試せます。
 
 - 不確実性定量化：[理論](theory/34_uncertainty_quantification.md)・[実装ガイド](guide/34_uncertainty_quantification.md)・[Notebook 101](../examples/notebooks/101_uncertainty_quantification.ipynb)
 - 感度分析：[理論](theory/35_sensitivity_analysis.md)・[実装ガイド](guide/35_sensitivity_analysis.md)・[Notebook 102](../examples/notebooks/102_sensitivity_analysis.ipynb)

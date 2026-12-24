@@ -13,6 +13,27 @@
 
 予測はBoTorchへ委譲し、入力積分と統計量の集約は独自実装する。予測分位点はGaussian周辺混合分布であり、同時軌跡の分位点ではない。
 
+## 公開APIと選択基準
+
+| API | 用途・戻り値・適用条件 |
+| --- | --- |
+| `sample_inputs` | 入力分布から MC / QMC の Tensor を生成。QMC は標本数が2のべき乗 |
+| `propagate_uncertainty` | 分布または入力 Tensor から周辺モーメントを集計し PropagationResult を返す |
+| `quadrature_rule` | Gauss-Hermite / Gauss-Legendre の点と重みを QuadratureRule として生成。直積点数に上限あり |
+| `quadrature_propagate` | 求積を利用する伝播。戻り値は PropagationResult |
+| `polynomial_chaos` | Hermite / Legendre 多項式への射影。PolynomialChaosResult を返す |
+| `analytic_gp_propagate` | Gaussian 入力・変換なしのスカラー RBF GP に限定した解析積分。AnalyticGPResult を返す |
+| `threshold_probability` | 閾値イベントの確率推定。RiskResult を返す。区間の意味は推定法に依存 |
+| `assemble_inputs` | 可変座標の Tensor と固定座標から元の入力空間を構成 |
+
+目的指向型能動学習の公開APIは [第36章](36_uq_active_learning_robust_bo.md) を参照してください。
+
+## 利用方法
+
+[UQ・感度分析のQuickstart](../getting_started/uq_sensitivity.md) では、解析値との比較、
+学習済みGPの入力由来分散・条件付き事後分散の分解、規格超過確率の推定を実行します。
+より詳細な実行例は冒頭のNotebook 101を参照してください。
+
 ## 製造プロセスへの適用
 
 Notebook 101 の合成公差設計では、温度・圧力の偏差分布を定義し、二次応答の平均・分散を多項式カオスと求積で照合する。規格超過確率は独立MCで評価し、Wilson区間を併記する。公差を変更した場合は入力分布を変更する。実測データによるモデル校正や公差費用の評価は別途必要である。

@@ -30,7 +30,8 @@
 このページは全体の索引として維持します。モデルファミリーごとの詳細は
 [Model guides](models/README.md) に分離しています。Standard / Multi-task /
 High-dimensional / Reduced / Robust / Input uncertainty / Structured output /
-Hierarchical / Preference の各ガイドから、個別モデル、Theory、Notebookへ辿れます。
+Hierarchical / Preference / Classification / Expressive / Non-GP の各ガイドから、個別モデル、Theory、Notebookへ辿れます。
+分類・時系列専用モデルと物理コンポーネントの名前空間についても同索引を参照してください。
 
 ## 2. モデル選択早見表
 
@@ -43,27 +44,30 @@ Hierarchical / Preference の各ガイドから、個別モデル、Theory、Not
 | 全タスクを同じ X で測定 | `KroneckerMultiTaskGP` | [04](../examples/notebooks/04_multitask_gp.ipynb) |
 | 出力ごとに独立 GP | `ModelListGP` | [05](../examples/notebooks/05_model_list_gp.ipynb) |
 | Exact GP が重い大規模データ | `SingleTaskVariationalGP` | [06](../examples/notebooks/06_variational_gp.ipynb) |
-| 比較・選好データ | `PairwiseGP` | [07](../examples/notebooks/24_pairwise_gp.ipynb) |
-| 高次元・少数の有効変数 | `SaasFullyBayesianSingleTaskGP` | [08](../examples/notebooks/07_saas_gp.ipynb) |
-| 高次元・マルチタスク | `SaasFullyBayesianMultiTaskGP` | [08](../examples/notebooks/07_saas_gp.ipynb) |
-| 高次元・MAP-SAAS | `AdditiveMapSaasSingleTaskGP` / `EnsembleMapSaasSingleTaskGP` | [09](../examples/notebooks/08_map_saas_and_additive_gp.ipynb) |
-| 加法構造を仮定 | `OrthogonalAdditiveGP` | [09](../examples/notebooks/08_map_saas_and_additive_gp.ipynb) |
-| 外れ値の影響を抑えたい | `RobustRelevancePursuitSingleTaskGP` | [10](../examples/notebooks/13_robust_gp.ipynb) |
-| 裾の重い観測ノイズを扱いたい | `StudentTSingleTaskGP` | [15](../examples/notebooks/14_robust_observation_models.ipynb) |
-| 一部の観測が汚染分布に由来する | `ContaminatedSingleTaskGP` | [15](../examples/notebooks/14_robust_observation_models.ipynb) |
-| 入力位置で観測ノイズが変わる | `HeteroskedasticSingleTaskGP` / `JointHeteroskedasticSingleTaskGP` | [16](../examples/notebooks/15_noise_models.ipynb) |
-| 同一条件の反復測定からノイズを推定 | `ReplicateNoiseSingleTaskGP` | [16](../examples/notebooks/15_noise_models.ipynb) |
-| 入力空間で滑らかさが変化する | `NonstationarySingleTaskGP` | [18](../examples/notebooks/17_nonstationary_gp.ipynb) |
-| 連続入力自体に測定不確かさがある | `UncertainInputSingleTaskGP` | [17](../examples/notebooks/16_uncertain_input_gp.ipynb) |
-| カテゴリ入力に確率的不確かさがある | `UncertainCategoricalSingleTaskGP` | [17](../examples/notebooks/16_uncertain_input_gp.ipynb) |
-| テンソル出力 | `HigherOrderGP` | [11](../examples/notebooks/09_structured_output_gp.ipynb) |
-| 時間・波長・位置など明示的な出力軸 | `LatentKroneckerGP` | [11](../examples/notebooks/09_structured_output_gp.ipynb) |
-| 条件によって有効変数が変わる | `HierarchicalConditionalKernelGP` | [12](../examples/notebooks/10_hierarchical_gp.ipynb) |
-| 階層探索 + マルチタスク | `HierarchicalConditionalKernelMultiTaskGP` | [12](../examples/notebooks/10_hierarchical_gp.ipynb) |
-| タスクごとに特徴量構造が異なる | `HeterogeneousMTGP` | [13](../examples/notebooks/11_heterogeneous_multitask_gp.ipynb) |
-| Context ごとの加法構造 | `SACGP` | [14](../examples/notebooks/12_contextual_gp.ipynb) |
-| Context 間の潜在関係を学習 | `LCEAGP` | [14](../examples/notebooks/12_contextual_gp.ipynb) |
-| Context / Task を multi-output として扱う | `LCEMGP` | [14](../examples/notebooks/12_contextual_gp.ipynb) |
+| 比較・選好データ | `PairwiseGP` | [24](../examples/notebooks/24_pairwise_gp.ipynb) |
+| 高次元・少数の有効変数 | `SaasFullyBayesianSingleTaskGP` | [07](../examples/notebooks/07_saas_gp.ipynb) |
+| 高次元・マルチタスク | `SaasFullyBayesianMultiTaskGP` | [07](../examples/notebooks/07_saas_gp.ipynb) |
+| 高次元・MAP-SAAS | `AdditiveMapSaasSingleTaskGP` / `EnsembleMapSaasSingleTaskGP` | [08](../examples/notebooks/08_map_saas_and_additive_gp.ipynb) |
+| 加法構造を仮定 | `OrthogonalAdditiveGP` | [08](../examples/notebooks/08_map_saas_and_additive_gp.ipynb) |
+| 外れ値の影響を抑えたい | `RobustRelevancePursuitSingleTaskGP` | [13](../examples/notebooks/13_robust_gp.ipynb) |
+| 裾の重い観測ノイズを扱いたい | `StudentTSingleTaskGP` | [14](../examples/notebooks/14_robust_observation_models.ipynb) |
+| 一部の観測が汚染分布に由来する | `ContaminatedSingleTaskGP` | [14](../examples/notebooks/14_robust_observation_models.ipynb) |
+| 入力位置で観測ノイズが変わる | `HeteroskedasticSingleTaskGP` / `JointHeteroskedasticSingleTaskGP` | [15](../examples/notebooks/15_noise_models.ipynb) |
+| 同一条件の反復測定からノイズを推定 | `ReplicateNoiseSingleTaskGP` | [15](../examples/notebooks/15_noise_models.ipynb) |
+| 入力空間で滑らかさが変化する | `NonstationarySingleTaskGP` | [17](../examples/notebooks/17_nonstationary_gp.ipynb) |
+| 連続入力自体に測定不確かさがある | `UncertainInputSingleTaskGP` | [16](../examples/notebooks/16_uncertain_input_gp.ipynb) |
+| カテゴリ入力に確率的不確かさがある | `UncertainCategoricalSingleTaskGP` | [16](../examples/notebooks/16_uncertain_input_gp.ipynb) |
+| テンソル出力 | `HigherOrderGP` | [09](../examples/notebooks/09_structured_output_gp.ipynb) |
+| 時間・波長・位置など明示的な出力軸 | `LatentKroneckerGP` | [09](../examples/notebooks/09_structured_output_gp.ipynb) |
+| 条件によって有効変数が変わる | `HierarchicalConditionalKernelGP` | [10](../examples/notebooks/10_hierarchical_gp.ipynb) |
+| 階層探索 + マルチタスク | `HierarchicalConditionalKernelMultiTaskGP` | [10](../examples/notebooks/10_hierarchical_gp.ipynb) |
+| タスクごとに特徴量構造が異なる | `HeterogeneousMTGP` | [11](../examples/notebooks/11_heterogeneous_multitask_gp.ipynb) |
+| Context ごとの加法構造 | `SACGP` | [12](../examples/notebooks/12_contextual_gp.ipynb) |
+| Context 間の潜在関係を学習 | `LCEAGP` | [12](../examples/notebooks/12_contextual_gp.ipynb) |
+| Context / Task を multi-output として扱う | `LCEMGP` | [12](../examples/notebooks/12_contextual_gp.ipynb) |
+
+予測・分類・物理・時系列の分野別モデルを含む選択の入口は
+[Model selection](getting_started/model_selection.md) を参照してください。
 
 ## 3. robotorchan 共通 API
 

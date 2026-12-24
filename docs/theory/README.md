@@ -59,4 +59,7 @@
 - [獲得関数の詳細理論](acquisition/README.md)
 - [候補最適化の詳細理論](optimization/README.md)
 
+ベイズ実験計画（情報利得、A・D・E・c・G・I 最適計画、EVSI、ロバスト・逐次設計）は
+[Active Learning と実験計画](acquisition/09_active_learning.md) に整理しています。
+
 数式の前提・適用範囲と参考文献を各章で確認してください。理論上定義できることと、数値近似の精度・計算可能性は区別します。

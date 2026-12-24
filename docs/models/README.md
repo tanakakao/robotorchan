@@ -9,7 +9,7 @@
 
 | ガイド | 主な対象 |
 |---|---|
-| [Classification](classification.md) | Binary GP分類、分類予測、不確実性、Active Learning |
+| [Classification](classification.md) | 二値・多クラス・順序分類、分類予測、不確実性、Active Learning |
 | [Standard / Fidelity / Variational](standard.md) | 標準回帰、Mixed、Multi-Fidelity、大規模データ |
 | [Multi-task / Multi-output](multitask_multioutput.md) | task共有、block design、独立出力、heterogeneous task |
 | [High-dimensional](high_dimensional.md) | SAAS、MAP-SAAS、additive、ALEBO |
@@ -22,9 +22,29 @@
 | [Expressive GP](expressive.md) | DKL、DeepGP、NNGP、Spectral Mixture |
 | [Non-GP surrogates](non_gp.md) | Random Forest、Extra Trees、Gradient Boosting、NGBoost |
 
-## 実装済みモデルの詳細ガイド\n\nモデルファミリーの説明から、具体的な入力条件・学習方法・posteriorの契約を\n確認する場合は以下を参照してください。\n\n- [DeepGP](deep_gp.md): SingleTask、Mixed、MultiTaskとvariational training\n- [Student-t GP](student_t_gp.md): SingleTask、Mixed、MultiTaskのheavy-tailed likelihood\n- [Nonstationary GP](nonstationary_gp.md): Gibbs kernelとlocal lengthscale、Mixed、MultiTask\n\n## 共通規約
+## 専門名前空間
 
-多くの supervised wrapper は raw training data、`supports_mll`、`make_mll()` を共通化します。\nただし、Variational GP、DeepGP、Student-t GP、Fully Bayesian SAAS、Pairwise GP などは\n学習契約が異なります。`make_mll()` が利用可能であることとExact Gaussian MLLで\n学習できることは同義ではありません。モデル固有の契約を優先してください。
+分類モデルは `robotorchan.models.classification` から公開されます。
+時系列専用モデル（`robotorchan.models.temporal`）と時系列処理（`robotorchan.temporal`）は
+[時系列予測Guide](../guide/temporal_forecasting.md) と [Notebook 70–91](../../examples/README.md#時系列gaussian-process) を参照してください。
+物理コンポーネント（`robotorchan.physics`）は [Physics-informed GPの学習経路](../guide/README.md) を参照してください。
+これらはすべてが `robotorchan.models.__all__` の登録モデルであることを意味しません。
+
+## 実装済みモデルの詳細ガイド
+
+モデルファミリーの説明から、具体的な入力条件・学習方法・posteriorの契約を
+確認する場合は以下を参照してください。
+
+- [DeepGP](deep_gp.md): SingleTask、Mixed、MultiTaskとvariational training
+- [Student-t GP](student_t_gp.md): SingleTask、Mixed、MultiTaskのheavy-tailed likelihood
+- [Nonstationary GP](nonstationary_gp.md): Gibbs kernelとlocal lengthscale、Mixed、MultiTask
+
+## 共通規約
+
+多くの supervised wrapper は raw training data、`supports_mll`、`make_mll()` を共通化します。
+ただし、Variational GP、DeepGP、Student-t GP、Fully Bayesian SAAS、Pairwise GP などは
+学習契約が異なります。`make_mll()` が利用可能であることとExact Gaussian MLLで
+学習できることは同義ではありません。モデル固有の契約を優先してください。
 
 この再編ではファイル数削減を目的にせず、public model の用途・仮定・制約・関連する Theory / Notebook への到達性を維持します。機械可読な対応表は [model_coverage.json](../model_coverage.json) です。
 

@@ -4,6 +4,20 @@
 
 [可視化APIとレポート向け設定](visualization.md)
 
+## ベイズ実験計画・不確実性定量化・感度分析
+
+- ベイズ実験計画（EIG、Gaussian optimal design、EVSI、頑健・逐次設計）:
+  [理論](../theory/acquisition/09_active_learning.md) /
+  [実装ガイド](acquisition/09_active_learning.md) /
+  [Notebook 35](../../examples/notebooks/35_regression_active_learning.ipynb)
+- UQ: [理論](../theory/34_uncertainty_quantification.md) / [実装ガイド](34_uncertainty_quantification.md) /
+  [Notebook 101](../../examples/notebooks/101_uncertainty_quantification.ipynb)
+- 感度分析: [理論](../theory/35_sensitivity_analysis.md) / [実装ガイド](35_sensitivity_analysis.md) /
+  [Notebook 102](../../examples/notebooks/102_sensitivity_analysis.ipynb)
+- UQ能動学習・ロバストBO: [理論](../theory/36_uq_active_learning_robust_bo.md) /
+  [実装ガイド](36_uq_active_learning_robust_bo.md) /
+  [Notebook 103](../../examples/notebooks/103_uq_active_learning_robust_bo.ipynb)
+
 ## 分類GP：二値・マルチクラス・順序分類
 
 - [二値分類の理論](../theory/24_classification.md) / [実装ガイド](24_classification.md)
@@ -158,6 +172,10 @@ TheoryとGuideは主要章の章番号とファイル名を対応させていま
 | [26_transfer_bayesian_optimization.md](../theory/26_transfer_bayesian_optimization.md) | [Guide](26_transfer_bayesian_optimization.md) |
 | [27_combinatorial_bayesian_optimization.md](../theory/27_combinatorial_bayesian_optimization.md) | [Guide](27_combinatorial_bayesian_optimization.md) |
 | [28_causal_bayesian_optimization.md](../theory/28_causal_bayesian_optimization.md) | [Guide](28_causal_bayesian_optimization.md) |
+| [29_contextual_bayesian_optimization.md](../theory/29_contextual_bayesian_optimization.md) | [Guide](29_contextual_bayesian_optimization.md) |
+| [30_multiclass_classification.md](../theory/30_multiclass_classification.md) | [Guide](30_multiclass_classification.md) |
+| [31_ordinal_classification.md](../theory/31_ordinal_classification.md) | [Guide](31_ordinal_classification.md) |
+| [32_heterogeneous_classification_constraints.md](../theory/32_heterogeneous_classification_constraints.md) | [Guide](32_heterogeneous_classification_constraints.md) |
 | [33_decoupled_bayesian_optimization.md](../theory/33_decoupled_bayesian_optimization.md) | [Guide](33_decoupled_bayesian_optimization.md) |
 | [34_uncertainty_quantification.md](../theory/34_uncertainty_quantification.md) | [Guide](34_uncertainty_quantification.md) |
 | [35_sensitivity_analysis.md](../theory/35_sensitivity_analysis.md) | [Guide](35_sensitivity_analysis.md) |
@@ -345,6 +363,30 @@ TheoryとGuideは主要章の章番号とファイル名を対応させていま
 [link94]: optimization/11_hybrid.md
 [link95]: ../theory/optimization/12_selection_guide.md
 [link96]: optimization/12_selection_guide.md
+
+## 時系列の公開部品と学習経路
+
+`robotorchan.temporal` は時刻・特徴量・確率予測・状態推定の部品を提供します。
+モデル本体は `robotorchan.models`、候補の効用は `robotorchan.acquisition`、
+候補探索は `robotorchan.optim` に分かれます。以下は時系列部品の定義と実行例を探すための対応表です。
+
+| 役割 | 公開API | 実行例 |
+| --- | --- | --- |
+| 時間軸・入力整形 | `TimeAxis`、`datetime_seconds`、`dataframe_to_tensors`、`elapsed_lag_features`、`forecast_times`、`lagged_rows`、`observed_rows`、`rolling_origin_splits` | [Notebook 70](../../examples/notebooks/70_temporal_gp.ipynb) |
+| 自己回帰・ラグ設計 | `AutoregressiveData`、`autoregressive_features`、`autoregressive_rows`、`elapsed_autoregressive_features`、`elapsed_autoregressive_rows`、`distributed_lag_features`、`score_lag_candidates` | [Notebook 73](../../examples/notebooks/73_gp_narx.ipynb) |
+| 成分分解・レジーム | `AdditiveComponentPosterior`、`additive_component_posterior`、`make_temporal_kernel`、`ChangePointKernel`、`ChangeWindowKernel`、`MultiRegimeKernel` | [Notebook 71](../../examples/notebooks/71_additive_temporal_gp.ipynb) |
+| 状態空間・粒子フィルタ | `KalmanResult`、`kalman_filter`、`kalman_smoother`、`ParticleFilterResult`、`bootstrap_particle_filter`、`LinearStateSpace`、`matern_state_space` | [Notebook 74](../../examples/notebooks/74_state_space_gp.ipynb) |
+| 多出力・時空間 | `make_lmc_kernel`、`SpaceTimeGrid`、`space_time_grid`、`TemporalTaskData`、`asynchronous_task_rows`、`temporal_task_rows`、`coregionalized_state_space`、`multivariate_future_moments`、`multivariate_kalman_filter`、`multivariate_smoothed_moments`、`make_spatiotemporal_kernel` | [Notebook 75](../../examples/notebooks/75_multioutput_spatiotemporal_gp.ipynb) |
+| 観測ノイズ・ロバスト推論 | `predicted_replicate_variance`、`replicate_log_variance_data`、`CorrelatedObservationState`、`correlated_observation_state`、`filter_correlated_observations`、`observation_component_moments`、`TemporalReplicateData`、`temporal_replicates`、`RobustKalmanResult`、`robust_kalman_filter`、`scenario_predictive_moments` | [Notebook 76](../../examples/notebooks/76_robust_temporal_gp.ipynb) |
+| 逐次更新・ドリフト | `CUSUMState`、`RetrainingPolicy`、`predictive_residuals`、`temporal_forgetting_weights`、`temporal_window_indices`、`elapsed_mean_shift`、`rolling_mean_shift` | [Notebook 78](../../examples/notebooks/78_online_temporal_gp.ipynb) |
+| 回帰予測と評価 | `ForecastResult`、`direct_forecast`、`joint_forecast`、`scenario_forecast`、`ForecastMetrics`、`evaluate_forecast`、`recursive_forecast`、`recursive_scenario_forecast`、`RollingForecastResult`、`rolling_forecast_backtest` | [Notebook 79](../../examples/notebooks/79_temporal_forecasting.ipynb) |
+| 分類予測・校正 | `TemporalCalibrationResult`、`rolling_temperature_calibration`、`ClassificationForecastResult`、`classification_forecast`、`TemporalClassificationMetrics`、`evaluate_classification_forecast`、`multitask_classification_forecast`、`OnlineClassificationResult`、`prequential_classification`、`recursive_classification_forecast`、`recursive_scenario_classification_forecast`、`scenario_classification_forecast`、`RollingClassificationResult`、`rolling_classification_backtest` | [Notebook 80](../../examples/notebooks/80_temporal_classification.ipynb) |
+| 動的意思決定の履歴 | `DynamicHistory`、`select_dynamic_history`、`DynamicRegret`、`dynamic_regret` | [Notebook 81](../../examples/notebooks/81_dynamic_bo.ipynb) |
+
+非定常カーネルは [Notebook 72](../../examples/notebooks/72_temporal_regimes.ipynb)、
+計算効率の比較は [Notebook 77](../../examples/notebooks/77_scalable_temporal_gp.ipynb) も参照してください。
+時間軸の整形と将来予測、観測更新と平滑化、予測誤差評価と意思決定は別の処理です。
+各関数の引数・戻り値の詳細は [公開定義](../../src/robotorchan/temporal/__init__.py) から定義元を参照します。
 
 ## オンライン時系列GP
 

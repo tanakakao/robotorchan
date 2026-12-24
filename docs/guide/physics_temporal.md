@@ -118,6 +118,10 @@ physical_domain_kernel は共通残差カーネルと設備ごとの独立残差
 保証しない。未知設備の追加にはカーネルの再構成が必要となる。
 実装: src/robotorchan/physics/domain_adaptation.py
 
+変分同化の結果型は `VariationalAssimilationResult`、
+残差の逐次更新の結果型は `OnlineDiscrepancyResult` です。
+同化結果と更新後の残差モデルは同じ契約ではありません。
+
 ## 8. 状態遷移残差と比較評価
 
 transition_discrepancy_data は状態列から [前状態, 前時刻, 時間間隔] の

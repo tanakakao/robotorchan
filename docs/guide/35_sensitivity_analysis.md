@@ -13,6 +13,27 @@
 
 モデル予測はBoTorchに委譲する。感度推定は独自実装であり、有限標本の負の推定値を暗黙に切り詰めない。Sobolの独立入力条件とShapleyの対応分布を混同しない。
 
+## 公開APIと選択基準
+
+| API | 用途・戻り値・適用条件 |
+| --- | --- |
+| `local_sensitivity` | 指定点での微分 Tensor。連続座標を対象とし、カテゴリは除外 |
+| `dgsm` | 微分二乗の期待値。DGSMResult を返す。分散寄与率ではない |
+| `sobol_indices` | 独立入力での一次・全効果分散寄与。SobolResult を返す |
+| `morris_indices` | 連続独立一様入力のスクリーニング。MorrisResult を返す |
+| `posterior_sobol_indices` | GP の共同事後標本から Sobol 指標の不確実性を推定。PosteriorSobolResult を返す |
+| `shapley_effects` | 独立入力または対応する相関 Gaussian 入力での分散配分。ShapleyResult を返す |
+| `pawn_indices` | 条件付き応答分布と周辺分布の経験CDFの差。PAWNResult を返す |
+| `hsic_indices` | RBF カーネルによる周辺依存性。HSICResult を返す |
+
+局所微分、分散寄与、分布差、依存性は別の指標です。数値を同じ尺度の重要度として比較しません。
+
+## 利用方法
+
+[UQ・感度分析のQuickstart](../getting_started/uq_sensitivity.md) では、解析値との比較、
+局所微分・DGSM・Sobol指標と学習済みGPへの適用を実行します。
+より詳細な実行例は冒頭のNotebook 102を参照してください。
+
 ## 指標の選択と解釈
 
 Notebook 102 では独立入力の交互作用を一次・全効果Sobol指標で比較する。相関0.8の標準Gaussian入力で応答が第一座標のみの場合、Shapley効果の解析値は (0.68, 0.32) となる。第二座標の寄与は相関による情報であり、介入効果ではない。GP事後感度の箱ひげ図は共同事後標本から計算し、積分誤差の標準誤差を別途表示する。有限標本の推定値は負になることがある。
