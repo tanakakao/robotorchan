@@ -948,3 +948,25 @@ ScalarizedPosteriorMean, ProjectedAcquisitionFunction and
 PairwiseMCPosteriorVariance. Projection and custom preference-link
 behavior use trusted runtime references. These checks do not establish
 complete native parameter portability or fitting parity.
+
+### Final identifier inventory verification
+
+CI run 51481712543 confirmed the following configuration inventory:
+
+| Category | Direct | Alias-only | Base-class-only | Unverified | Total |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Model | 279 | 114 | 2 | 0 | 395 |
+| Acquisition | 114 | 10 | 0 | 0 | 124 |
+| Optimizer | 36 | 0 | 0 | 0 | 36 |
+| Search strategy | 14 | 0 | 0 | 0 | 14 |
+| Model proposal | 2 | 0 | 0 | 0 | 2 |
+| Total | 445 | 124 | 2 | 0 | 571 |
+
+All 569 non-base-class identifiers have direct or canonical alias coverage.
+No imports were unavailable in this CI environment. Python 3.11 reported
+6314 passed and 49 skipped tests; Python 3.12 and 3.13 also passed.
+Seven model signature review entries remain intentional positional-container
+adaptations (models or members arrays). Identifier coverage is not a claim
+of exhaustive argument portability or numerical execution parity. The separate
+model-candidate static audit still reports six unverified entries; its scope
+must not be conflated with the configuration identifier inventory.
