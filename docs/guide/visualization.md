@@ -83,7 +83,7 @@ interval_alpha、title、xlabel、ylabel、xlim、ylim、xscale、yscale です�
 
 | 分類 | 関数 |
 | --- | --- |
-| GP・回帰 | `plot_posterior`、`plot_posterior_samples`、`plot_prediction_surface`、`plot_uncertainty`、`plot_covariance`、`plot_kernel`、`plot_predicted_vs_actual`、`plot_residuals`、`plot_calibration` |
+| GP・回帰 | `plot_posterior`、`plot_posterior_slices`、`plot_posterior_samples`、`plot_prediction_surface`、`plot_uncertainty`、`plot_covariance`、`plot_kernel`、`plot_predicted_vs_actual`、`plot_residuals`、`plot_calibration` |
 | 分類 | `plot_class_probability`、`plot_ordinal_probability`、`plot_classification_uncertainty`、`plot_decision_boundary`、`plot_confusion_matrix`、`plot_reliability_diagram` |
 | 探索・最適化 | `plot_acquisition`、`plot_acquisition_batches`、`plot_acquisition_surface`、`plot_candidates`、`plot_optimization_history`、`plot_regret`、`plot_pareto_front`、`plot_hypervolume`、`plot_mixed_slice`、`plot_partial_dependence`、`plot_feasibility`、`plot_probability_of_feasibility`、`plot_trust_region` |
 | 能動学習・実験計画 | `plot_learning_curve`、`plot_pool_scores`、`plot_uncertainty_reduction`、`plot_integrated_uncertainty`、`plot_design_scores`、`plot_parameter_information`、`plot_parameter_uncertainty`、`plot_design_covariance` |
@@ -144,3 +144,21 @@ For posterior, uncertainty and acquisition fields, use `candidates` and
 may differ from the fixed coordinates of the displayed slice.
 For three-dimensional fields, marker heights are interpolated from the displayed
 field, not measured outcomes. Points outside the displayed grid are rejected.
+
+
+### モデル別の入力生成
+
+- MixedSingleTaskGP のカテゴリ軸は観測済みカテゴリのみを使用します。
+  固定カテゴリの既定値は最頻値です。カテゴリ軸に step / resolution は指定できません。
+- ModelListGP の事後分布・曲面・断面一括表示では output_index に対応する
+  子モデルの元の学習データを参照します。子モデルが raw_train_X を保持しない場合は
+  明示的な入力を使用してください。
+- 獲得関数の自動グリッドは acquisition.model の raw_train_X を必要とします。
+  ModelListGP などで共通の学習入力がない場合は明示的な入力を使用してください。
+
+```python
+from robotorchan.visualization import plot_prediction_surface, plot_uncertainty
+
+plot_prediction_surface(model, dimensions=(0, 1), resolution=40)
+plot_uncertainty(model, dimensions=(0, 1), resolution=40)
+```
