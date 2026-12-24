@@ -1837,3 +1837,42 @@ def test_configured_regression_fit_and_posterior_parity(fixed_noise):
         assert (actual.variance >= 0).all()
         torch.testing.assert_close(actual.mean, expected.mean)
         torch.testing.assert_close(actual.variance, expected.variance)
+
+
+@pytest.mark.parametrize(
+    "name,extra",
+    [
+        ("MixedSingleTaskGP", {"cat_dims": [1]}),
+        ("PCAGP", {"n_components": 1}),
+    ],
+)
+def test_configured_specialized_regression_fit_parity(name, extra):
+    from botorch.fit import fit_gpytorch_mll
+    from gpytorch.mlls import ExactMarginalLogLikelihood
+
+    from robotorchan.models.factory import get_model_constructor
+
+    X = [[0.0, 0.0], [0.2, 1.0], [0.5, 0.0], [0.8, 1.0], [1.0, 0.0]]
+    Y = [[0.0], [0.3], [1.0], [0.6], [0.1]]
+    descriptor = config("model", name, train_X=X, train_Y=Y, **extra)
+    torch.manual_seed(17)
+    configured = build_component(json.loads(json.dumps(descriptor)))
+    torch.manual_seed(17)
+    native = get_model_constructor(name)(
+        train_X=torch.tensor(X, dtype=torch.double),
+        train_Y=torch.tensor(Y, dtype=torch.double),
+        **extra,
+    )
+    assert type(configured) is type(native)
+    for model in (configured, native):
+        torch.manual_seed(23)
+        mll = ExactMarginalLogLikelihood(model.likelihood, model)
+        fit_gpytorch_mll(mll, optimizer_kwargs={"options": {"maxiter": 10}})
+        model.eval()
+    query = torch.tensor([[0.15, 0.0], [0.45, 1.0], [0.85, 0.0]], dtype=torch.double)
+    actual = configured.posterior(query)
+    expected = native.posterior(query)
+    assert torch.isfinite(actual.mean).all()
+    assert (actual.variance >= 0).all()
+    torch.testing.assert_close(actual.mean, expected.mean)
+    torch.testing.assert_close(actual.variance, expected.variance)
