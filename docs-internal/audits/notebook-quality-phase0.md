@@ -26,10 +26,10 @@ All rows start pending (P). A = API; T = theory; W = writing; E = execution; PR 
 | `examples/notebooks/03_multi_fidelity_gp.ipynb` | Pending | Revised | Revised | Pending | Phase 2 |
 | `examples/notebooks/04_multitask_gp.ipynb` | Pending | Revised | Revised | Pending | Phase 2 |
 | `examples/notebooks/05_model_list_gp.ipynb` | Pending | Revised | Revised | Pending | Phase 2 |
-| `examples/notebooks/06_variational_gp.ipynb` | P | P | P | P | — |
-| `examples/notebooks/07_saas_gp.ipynb` | P | P | P | P | — |
-| `examples/notebooks/08_map_saas_and_additive_gp.ipynb` | P | P | P | P | — |
-| `examples/notebooks/09_structured_output_gp.ipynb` | P | P | P | P | — |
+| `examples/notebooks/06_variational_gp.ipynb` | Pending | Revised | Revised | Pending | Phase 2 |
+| `examples/notebooks/07_saas_gp.ipynb` | Pending | Revised | Revised | Pending | Phase 2 |
+| `examples/notebooks/08_map_saas_and_additive_gp.ipynb` | Pending | Revised | Revised | Pending | Phase 2 |
+| `examples/notebooks/09_structured_output_gp.ipynb` | Pending | Revised | Revised | Pending | Phase 2 |
 | `examples/notebooks/10_hierarchical_gp.ipynb` | P | P | P | P | — |
 | `examples/notebooks/11_heterogeneous_multitask_gp.ipynb` | P | P | P | P | — |
 | `examples/notebooks/12_contextual_gp.ipynb` | P | P | P | P | — |
@@ -245,3 +245,11 @@ Phase 13: cross-cutting visualization and AI integration review. Phase 15: bench
 - 04: remove duplicate numbered headings and distinguish separate objectives from statistical independence.
 - 05: identify posterior-mean reference partition as approximate, remove unused standard deviation, align plot range.
 - API cross-checks, remaining notebooks and fresh-kernel execution are pending; keep related changes in the same Phase 2 PR.
+
+### Phase 2 follow-up (06–09)
+
+- 06: remove unused loaders, clarify noisy incumbent and check finite posterior moments.
+- 07: include between-MCMC-component variance; distinguish moment bands from mixture quantiles.
+- 08: restore section numbering and clarify ensemble moment bands.
+- 09: distinguish training spectrum at another design from validation truth; check HOGP shape and finiteness.
+- These are initial corrections; API cross-checks and fresh-kernel execution remain pending.
