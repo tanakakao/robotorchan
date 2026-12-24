@@ -8,7 +8,9 @@ from botorch.models import SingleTaskGP
 from gpytorch.kernels import RBFKernel
 
 from robotorchan.visualization import (
+    make_slice_grid,
     plot_posterior,
+    plot_posterior_slices,
     prepare_covariance_data,
     prepare_kernel_data,
     prepare_posterior_data,
@@ -86,3 +88,59 @@ def test_native_renderers():
         plt.close(ax.figure)
         fig = render_field(data, kind=kind, backend="plotly")
         assert fig.data[0].type == kind
+
+
+def _automatic_model():
+    X = torch.tensor(
+        [[0.0, 0.0, 0.0], [0.5, 0.5, 0.5], [1.0, 1.0, 1.0]], dtype=torch.double
+    )
+    model = SingleTaskGP(X, X.sum(-1, keepdim=True)).eval()
+    model.raw_train_X = X
+    model.raw_train_Y = X.sum(-1, keepdim=True)
+    return model, X
+
+
+def test_automatic_grid_and_posterior():
+    model, X = _automatic_model()
+    grid = make_slice_grid(model, dimension=0, step=0.25, fixed_features={1: 0.5})
+    assert grid.shape == (5, 3)
+    torch.testing.assert_close(grid[:, 0], torch.linspace(0, 1, 5, dtype=X.dtype))
+    torch.testing.assert_close(grid[:, 1:], torch.full((5, 2), 0.5, dtype=X.dtype))
+    data = prepare_posterior_data(
+        model, dimension=0, step=0.25, candidates=X[1:2], point_mode="projection"
+    )
+    assert [series.name for series in data.series] == ["Mean", "Observations", "Candidates"]
+    assert len(data.series[1].x) == 3
+    with pytest.raises(ValueError):
+        make_slice_grid(model, step=0.1, resolution=10)
+
+
+def test_automatic_surface_matches_explicit():
+    model, X = _automatic_model()
+    automatic = prepare_prediction_surface_data(
+        model, dimensions=(0, 1), reference=X[1], resolution=4
+    )
+    explicit = prepare_prediction_surface_data(
+        model, torch.stack((X[0], X[-1])), fixed_values=X[1], resolution=4
+    )
+    torch.testing.assert_close(torch.tensor(automatic.z), torch.tensor(explicit.z))
+
+
+@pytest.mark.parametrize("backend", ["matplotlib", "plotly"])
+def test_automatic_slice_panels(backend):
+    pytest.importorskip(backend)
+    model, X = _automatic_model()
+    result = plot_posterior_slices(
+        model, reference=X[1], dimensions=[0, 2], resolution=5, backend=backend
+    )
+    if backend == "matplotlib":
+        import matplotlib.pyplot as plt
+
+        fig, axes = result
+        try:
+            assert axes.shape == (1, 2)
+            assert all(ax.lines for ax in axes.flat)
+        finally:
+            plt.close(fig)
+    else:
+        assert any(trace.xaxis == "x2" for trace in result.data)
