@@ -114,6 +114,7 @@ from robotorchan.visualization._forecast import (
     prepare_forecast_metrics_data,
 )
 from robotorchan.visualization._gp import (
+    make_slice_grid,
     plot_covariance,
     plot_kernel,
     plot_posterior,
@@ -174,6 +175,7 @@ __all__ = [
     "PlotData",
     "PlotSeries",
     "PlotStyle",
+    "make_slice_grid",
     "plot_acquisition",
     "plot_acquisition_batches",
     "plot_acquisition_surface",
