@@ -204,3 +204,17 @@ def test_model_list_uses_selected_training_coordinates():
     )
     assert surface.x[-1] == 0.5
     assert surface.points[0].x == tuple(second_X[:, 0].tolist())
+
+
+def test_mixed_panels_accept_continuous_resolution():
+    pytest.importorskip("matplotlib")
+    import matplotlib.pyplot as plt
+
+    X = torch.tensor([[0.0, 0.0], [0.5, 2.0], [1.0, 2.0]], dtype=torch.double)
+    model = MixedSingleTaskGP(X, X[:, :1], cat_dims=[1]).eval()
+    fig, axes = plot_posterior_slices(model, resolution=5)
+    try:
+        assert len(axes[0, 0].lines[0].get_xdata()) == 5
+        assert list(axes[0, 1].lines[0].get_xdata()) == [0.0, 2.0]
+    finally:
+        plt.close(fig)
