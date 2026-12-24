@@ -1128,13 +1128,20 @@ def test_configured_native_probability_and_uncertainty_acquisitions(name, extra,
         )
     )
     model.eval()
-    acq = build_component(
-        config("acquisition", name, model={"$ref": "gp"}, **extra),
-        references={"gp": model},
-    )
-    assert type(acq) is get_acquisition_constructor(name)
+    descriptor = config("acquisition", name, model={"$ref": "gp"}, **extra)
+    constructor = get_acquisition_constructor(name)
+    torch.manual_seed(17)
+    acq = build_component(json.loads(json.dumps(descriptor)), references={"gp": model})
+    torch.manual_seed(17)
+    native = constructor(model=model, **extra)
+    assert type(acq) is type(native)
     X = torch.linspace(0.2, 0.8, q, dtype=torch.double).reshape(1, q, 1)
-    assert torch.isfinite(acq(X)).all()
+    torch.manual_seed(23)
+    actual = acq(X)
+    torch.manual_seed(23)
+    expected = native(X)
+    assert torch.isfinite(actual).all()
+    torch.testing.assert_close(actual, expected)
 
 
 @pytest.mark.parametrize(
