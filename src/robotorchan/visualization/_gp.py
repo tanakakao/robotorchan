@@ -355,8 +355,7 @@ def plot_posterior_slices(
     fixed_features=None,
     **kwargs,
 ):
-    """Render individual coordinate slices in a Matplotlib figure."""
-    import matplotlib.pyplot as plt
+    """Render coordinate slices as Matplotlib axes or a Plotly figure."""
 
     raw = getattr(model, "raw_train_X", None)
     if not isinstance(raw, Tensor):
@@ -367,13 +366,39 @@ def plot_posterior_slices(
         raise ValueError("Specify distinct dimensions and positive columns.")
     if any(not 0 <= i < raw.shape[1] for i in dims):
         raise ValueError("Invalid input dimension.")
-    if kwargs.pop("backend", "matplotlib") != "matplotlib":
-        raise ValueError("Combined slices currently require Matplotlib.")
+    backend = kwargs.pop("backend", "matplotlib")
+    if backend not in ("matplotlib", "plotly"):
+        raise ValueError("Unknown backend.")
     if "ax" in kwargs or "fig" in kwargs:
         raise ValueError("Combined slices create their own figure.")
     columns = min(columns, len(dims))
     rows = (len(dims) + columns - 1) // columns
     figsize = kwargs.pop("figsize", (5 * columns, 3 * rows))
+    if backend == "plotly":
+        from plotly.subplots import make_subplots
+
+        fig = make_subplots(rows=rows, cols=columns, subplot_titles=[f"x{i}" for i in dims])
+        for index, dim in enumerate(dims):
+            fixed = {i: v for i, v in (fixed_features or {}).items() if i != dim}
+            panel = plot_posterior(
+                model,
+                dimension=dim,
+                x_range=(ranges or {}).get(dim),
+                fixed_features=fixed,
+                backend="plotly",
+                **kwargs,
+            )
+            row, col = index // columns + 1, index % columns + 1
+            for trace in panel.data:
+                trace.showlegend = index == 0 and trace.showlegend is not False
+                fig.add_trace(trace, row=row, col=col)
+            fig.update_xaxes(panel.layout.xaxis.to_plotly_json(), row=row, col=col)
+            fig.update_yaxes(panel.layout.yaxis.to_plotly_json(), row=row, col=col)
+        fig.update_layout(width=round(figsize[0] * 96), height=round(figsize[1] * 96))
+        return fig
+
+    import matplotlib.pyplot as plt
+
     fig, axes = plt.subplots(rows, columns, squeeze=False, figsize=figsize)
     try:
         for dim, ax in zip(dims, axes.flat, strict=False):
