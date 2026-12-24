@@ -1928,3 +1928,25 @@ def test_configured_gp_classifier_fit_parity(name, num_classes):
     assert (actual >= 0).all()
     torch.testing.assert_close(actual.sum(dim=-1), actual.new_ones(3))
     torch.testing.assert_close(actual, expected)
+
+
+@pytest.mark.parametrize(
+    "name,parameter",
+    [
+        ("ClassificationModelList", "models"),
+        ("HeterogeneousModel", "models"),
+        ("ModelListGP", "models"),
+        ("GPBinaryClassificationEnsemble", "members"),
+        ("HeterogeneousBinaryClassificationEnsemble", "members"),
+        ("MulticlassClassificationEnsemble", "members"),
+        ("OrdinalClassificationEnsemble", "members"),
+    ],
+)
+def test_configuration_positional_array_audit(name, parameter):
+    from robotorchan.discovery import configuration_parameter_audit
+
+    report = configuration_parameter_audit("model", name)
+    assert report["positional_array_adapters"] == [parameter]
+    assert not report["config_only"]
+    assert not report["native_required_only"]
+    assert parameter not in report["variadic_keyword_candidates"]
