@@ -1887,3 +1887,44 @@ def test_configured_specialized_regression_fit_parity(name, extra):
     assert (actual.variance >= 0).all()
     torch.testing.assert_close(actual.mean, expected.mean)
     torch.testing.assert_close(actual.variance, expected.variance)
+
+
+@pytest.mark.parametrize(
+    "name,num_classes",
+    [
+        ("BinarySingleTaskGPClassifier", 2),
+        ("MulticlassSingleTaskGPClassifier", 3),
+        ("OrdinalSingleTaskGPClassifier", 3),
+    ],
+)
+def test_configured_gp_classifier_fit_parity(name, num_classes):
+    from robotorchan.models.factory import get_model_constructor
+
+    X = [[0.0], [0.2], [0.4], [0.6], [0.8], [1.0]]
+    Y = [0, 0, 1, 1, 0, 1] if num_classes == 2 else [0, 1, 2, 0, 1, 2]
+    extra = {} if num_classes == 2 else {"num_classes": num_classes}
+    descriptor = config("model", name, train_X=X, train_Y=Y, inducing_points=3, **extra)
+    torch.manual_seed(17)
+    configured = build_component(json.loads(json.dumps(descriptor)))
+    torch.manual_seed(17)
+    native = get_model_constructor(name)(
+        train_X=torch.tensor(X, dtype=torch.double),
+        train_Y=torch.tensor(Y, dtype=torch.long),
+        inducing_points=3,
+        **extra,
+    )
+    assert type(configured) is type(native)
+    for model in (configured, native):
+        torch.manual_seed(23)
+        model.fit(epochs=3)
+        model.eval()
+    query = torch.tensor([[0.1], [0.5], [0.9]], dtype=torch.double)
+    torch.manual_seed(31)
+    actual = configured.predict_proba(query)
+    torch.manual_seed(31)
+    expected = native.predict_proba(query)
+    assert actual.shape == (3, num_classes)
+    assert torch.isfinite(actual).all()
+    assert (actual >= 0).all()
+    torch.testing.assert_close(actual.sum(dim=-1), actual.new_ones(3))
+    torch.testing.assert_close(actual, expected)
