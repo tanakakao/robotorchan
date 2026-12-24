@@ -30,12 +30,12 @@ All rows start pending (P). A = API; T = theory; W = writing; E = execution; PR 
 | `examples/notebooks/07_saas_gp.ipynb` | Pending | Revised | Revised | Pending | Phase 2 |
 | `examples/notebooks/08_map_saas_and_additive_gp.ipynb` | Pending | Revised | Revised | Pending | Phase 2 |
 | `examples/notebooks/09_structured_output_gp.ipynb` | Pending | Revised | Revised | Pending | Phase 2 |
-| `examples/notebooks/10_hierarchical_gp.ipynb` | P | P | P | P | — |
-| `examples/notebooks/11_heterogeneous_multitask_gp.ipynb` | P | P | P | P | — |
-| `examples/notebooks/12_contextual_gp.ipynb` | P | P | P | P | — |
-| `examples/notebooks/13_robust_gp.ipynb` | P | P | P | P | — |
-| `examples/notebooks/14_robust_observation_models.ipynb` | P | P | P | P | — |
-| `examples/notebooks/15_noise_models.ipynb` | P | P | P | P | — |
+| `examples/notebooks/10_hierarchical_gp.ipynb` | Pending | Revised | Revised | Pending | Phase 2 |
+| `examples/notebooks/11_heterogeneous_multitask_gp.ipynb` | Pending | Revised | Revised | Pending | Phase 2 |
+| `examples/notebooks/12_contextual_gp.ipynb` | Pending | Revised | Revised | Pending | Phase 2 |
+| `examples/notebooks/13_robust_gp.ipynb` | Pending | Revised | Revised | Pending | Phase 2 |
+| `examples/notebooks/14_robust_observation_models.ipynb` | Pending | Revised | Revised | Pending | Phase 2 |
+| `examples/notebooks/15_noise_models.ipynb` | Pending | Revised | Revised | Pending | Phase 2 |
 | `examples/notebooks/16_uncertain_input_gp.ipynb` | P | P | P | P | — |
 | `examples/notebooks/17_nonstationary_gp.ipynb` | P | P | P | P | — |
 | `examples/notebooks/18_reduced_gp.ipynb` | P | P | P | P | — |
@@ -253,3 +253,11 @@ Phase 13: cross-cutting visualization and AI integration review. Phase 15: bench
 - 08: restore section numbering and clarify ensemble moment bands.
 - 09: distinguish training spectrum at another design from validation truth; check HOGP shape and finiteness.
 - These are initial corrections; API cross-checks and fresh-kernel execution remain pending.
+
+### Phase 2 follow-up (10–15)
+
+- 10–12: clarify conditional and contextual decision semantics; organize headings.
+- 13: repair five obsolete notebook references using current inventory paths.
+- 14: distinguish training duration from convergence and greedy selection from robust optimization.
+- 15: state independent replicate assumption and distinguish greedy selection from information-based remeasurement.
+- Initial prose corrections only; API cross-checks and execution remain pending.
