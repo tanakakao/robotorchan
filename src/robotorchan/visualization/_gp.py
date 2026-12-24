@@ -64,6 +64,10 @@ def prepare_posterior_data(
     *,
     train_X: Tensor | None = None,
     train_Y: Tensor | None = None,
+    candidates: Tensor | None = None,
+    show_observations: bool = True,
+    point_mode: str = "slice",
+    slice_atol: float = 1e-8,
     dimension: int = 0,
     output_index: int | None = None,
     observation_noise: bool = False,
@@ -116,23 +120,62 @@ def prepare_posterior_data(
     ]
     if (train_X is None) != (train_Y is None):
         raise ValueError("Provide both train_X and train_Y.")
-    if train_X is not None:
+    if point_mode not in ("slice", "projection", "near_slice"):
+        raise ValueError("Unknown point_mode.")
+    if not 0 <= slice_atol < float("inf"):
+        raise ValueError("slice_atol must be finite and nonnegative.")
+
+    def point_mask(points):
+        _inputs(points, dimension)
+        if points.shape[1] != X.shape[1]:
+            raise ValueError("Point inputs must match the prediction dimension.")
+        other = [i for i in range(X.shape[1]) if i != dimension]
+        if not other or point_mode == "projection":
+            return torch.ones(len(points), dtype=torch.bool, device=points.device)
+        atol = slice_atol if point_mode == "near_slice" else 1e-8
+        return torch.isclose(points[:, other], X[0, other].to(points), atol=atol).all(-1)
+
+    if train_X is None and show_observations:
+        raw_X = getattr(model, "raw_train_X", None)
+        raw_Y = getattr(model, "raw_train_Y", None)
+        if (
+            isinstance(raw_X, Tensor)
+            and isinstance(raw_Y, Tensor)
+            and raw_X.ndim == 2
+            and raw_X.shape[1] == X.shape[1]
+            and raw_Y.ndim in (1, 2)
+            and len(raw_X) == len(raw_Y)
+            and (output_index is None or raw_Y.ndim == 2 and output_index < raw_Y.shape[1])
+        ):
+            train_X, train_Y = raw_X, raw_Y
+    if show_observations and train_X is not None:
         _inputs(train_X, dimension)
         if train_X.shape[1] != X.shape[1]:
             raise ValueError("Training inputs must match the prediction dimension.")
         if train_Y.ndim == 1:
             train_Y = train_Y.unsqueeze(-1)
         values = _output(train_Y, len(train_X), output_index)
-        other = [i for i in range(X.shape[1]) if i != dimension]
-        mask = torch.ones(len(train_X), dtype=torch.bool, device=train_X.device)
-        if other:
-            mask = torch.isclose(train_X[:, other], X[0, other].to(train_X)).all(dim=-1)
+        mask = point_mask(train_X)
         if mask.any():
             series.append(
                 PlotSeries(
                     "Observations",
                     _vector(train_X[mask, dimension]),
                     _vector(values[mask.to(values.device)]),
+                    kind="scatter",
+                )
+            )
+    if candidates is not None:
+        mask = point_mask(candidates)
+        selected = candidates[mask].to(X)
+        if len(selected):
+            prediction = _posterior(model, selected, observation_noise)
+            values = _output(prediction.mean, len(selected), output_index)
+            series.append(
+                PlotSeries(
+                    "Candidates",
+                    _vector(selected[:, dimension]),
+                    _vector(values),
                     kind="scatter",
                 )
             )
@@ -149,6 +192,7 @@ def plot_posterior(
     data=None,
     mean_kwargs=None,
     observation_kwargs=None,
+    candidate_kwargs=None,
     interval_kwargs=None,
     **kwargs,
 ):
@@ -161,6 +205,10 @@ def plot_posterior(
     for key in (
         "train_X",
         "train_Y",
+        "candidates",
+        "show_observations",
+        "point_mode",
+        "slice_atol",
         "dimension",
         "output_index",
         "observation_noise",
@@ -177,7 +225,11 @@ def plot_posterior(
     elif model is not None or X is not None or preparation:
         raise ValueError("Prepared data cannot be combined with prediction arguments.")
     styles = dict(kwargs.pop("series_kwargs", {}) or {})
-    for name, options in (("Mean", mean_kwargs), ("Observations", observation_kwargs)):
+    for name, options in (
+        ("Mean", mean_kwargs),
+        ("Observations", observation_kwargs),
+        ("Candidates", candidate_kwargs),
+    ):
         if options is not None:
             styles[name] = {**styles.get(name, {}), **options}
     bands = None if interval_kwargs is None else {"Mean": interval_kwargs}
