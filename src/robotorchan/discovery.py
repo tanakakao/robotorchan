@@ -308,6 +308,7 @@ def configuration_parameter_audit(kind: ComponentKind, name: str, /) -> dict[str
         "native_only": [],
         "native_required_only": [],
         "config_only": [],
+        "positional_array_adapters": [],
         "variadic_keyword_candidates": [],
         "required_at_runtime": [],
         "config_required_native_optional": [],
@@ -328,6 +329,20 @@ def configuration_parameter_audit(kind: ComponentKind, name: str, /) -> dict[str
     native_required = {name for name, row in native.items() if row["required"]}
     variadic = any(row["kind"] == "var_keyword" for row in parameters)
     extra = configured - native.keys()
+    positional_arrays = {
+        "ClassificationModelList": "models",
+        "HeterogeneousModel": "models",
+        "ModelListGP": "models",
+        "GPBinaryClassificationEnsemble": "members",
+        "HeterogeneousBinaryClassificationEnsemble": "members",
+        "MulticlassClassificationEnsemble": "members",
+        "OrdinalClassificationEnsemble": "members",
+    }
+    if kind == "model" and any(row["kind"] == "var_positional" for row in parameters):
+        adapter = positional_arrays.get(name)
+        if adapter in extra and adapter in required:
+            result["positional_array_adapters"] = [adapter]
+            extra.remove(adapter)
     missing_required = native_required - configured
     result["matched"] = sorted(configured & native.keys())
     result["native_only"] = sorted(native.keys() - configured)
