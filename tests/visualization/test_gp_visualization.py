@@ -251,3 +251,31 @@ def test_slice_tolerance_is_absolute():
     near = prepare_posterior_data(model, grid, point_mode="near_slice", slice_atol=0.01)
     assert len(strict.series[1].x) == 2
     assert len(near.series[1].x) == 3
+
+
+@pytest.mark.parametrize("mode, count", [("slice", 1), ("near_slice", 3), ("projection", 3)])
+def test_acquisition_marker_modes(mode, count):
+    model, X = _automatic_model()
+    acquisition = PosteriorMean(model)
+    data = prepare_acquisition_data(
+        acquisition,
+        reference=X[1],
+        resolution=5,
+        show_observations=True,
+        candidates=X,
+        point_mode=mode,
+        slice_atol=0.5,
+    )
+    assert [series.name for series in data.series] == ["Acquisition", "Observations", "Candidates"]
+    assert len(data.series[1].x) == count
+    assert len(data.series[2].x) == count
+    if mode == "projection":
+        with torch.no_grad():
+            expected = acquisition(X.unsqueeze(-2))
+        torch.testing.assert_close(torch.tensor(data.series[2].y, dtype=X.dtype), expected)
+
+
+def test_acquisition_marker_legacy_strict_validation():
+    model, X = _automatic_model()
+    with pytest.raises(ValueError, match="Markers must lie"):
+        prepare_acquisition_data(PosteriorMean(model), reference=X[1], candidates=X)
