@@ -709,3 +709,74 @@ implement continuous fidelity or historical cost replay.
 5. 再起動時は同一構成と `initial_trials=previous_study.trials` で履歴を復元する。
 
 Notebook の例では GP のハイパーパラメータ学習を省略しています。実務では初期履歴も含めて判断時点までに到着したデータのみを用い、前処理と学習を各判断時点で実施してください。履歴復元は現在の台帳の再構成であり、過去時点の費用や乱数状態の厳密な再現ではありません。連続忠実度と出力別忠実度はこの Study 統合の対象外です。
+
+## Portable configuration (Stage 0)
+
+通常のPythonでは直接クラス・Factoryを利用できます。外部アプリとの連携や設定の保存には
+`robotorchan.configuration` の version 1 descriptor を使用します。
+
+```python
+from robotorchan.configuration import build_component, configuration_schema
+
+model = build_component(
+    {
+        "version": 1,
+        "kind": "model",
+        "type": "SingleTaskGP",
+        "params": {"train_X": [[0.0], [0.5], [1.0]], "train_Y": [[0.0], [1.0], [0.0]]},
+    }
+)
+model.fit()
+schema = configuration_schema("model", "SingleTaskGP")
+```
+
+数値配列は直接記述できます。学習済みモデル等は `{"$ref": "model"}` と
+信頼済みの references mapping で渡します。JSONの文字列をコードとして実行しません。
+
+| API | 役割 |
+| --- | --- |
+| list_configuration_kinds / list_configurable_components | 設定対応の正本 |
+| configuration_schema / validate_config | JSON Schema・構造検証 |
+| build_component | 元のモデル・部品・設定済みCallableを生成 |
+| check_workflow_config | native compatibility 判定 |
+| discovery.list_components / describe_component | Factory一覧・署名・設定対応状況 |
+| reproducibility.save_study_history / restore_study | スカラーStudy履歴の保存・復元 |
+
+設定対応と全引数対応、実行検証は別です。多目的qLogNEHVI・qKGの基本構成を追加しましたが、
+高度な目的変換、partitioning、出力制約、専用探索、全派生モデルは直接Python APIも使用します。
+履歴復元は学習済み状態や乱数状態の完全復元ではありません。FastAPI/MCPの認証・参照管理・
+資源制限は別サービスの責務です。
+
+### Configuration coverage and signature audit
+
+`python scripts/audit_configuration.py --output configuration-audit.json`
+で登録識別子の対応率と引数差分を出力できます。CIでも同名のartifactを保存します。
+`discovery.configuration_parameter_audit(kind, name)` は単一部品の差分を返します。
+可変長キーワードで受け取る引数は未検証候補として区別します。
+対応率は識別子ベースであり、全引数対応率や数値的な実行成功率ではありません。
+
+`discovery.configuration_coverage(kind)` はFactoryの登録識別子を次の区分で集計します。
+
+| 区分 | 意味 |
+| --- | --- |
+| direct | その名前で設定記述が可能 |
+| alias_only | 正式名（canonical_name）に設定対応済み。別名ではなく正式名を設定で指定 |
+| base_class_only | 継承・拡張用の基底クラス。具体的な派生クラスを設定で指定 |
+| unverified | 設定対応が未確認 |
+| import_unavailable | 依存関係等により解決できない識別子 |
+
+`configuration_only` はFactory側に存在しない設定名を別途報告します。
+`SklearnBinaryClassifier` と `SklearnMulticlassClassifier` は基底クラスに分類し、
+対応済み件数には含めません。既存のPython APIは引き続き利用できます。
+
+
+#### Forecast acquisition configuration
+
+Use `ForecastLogEI`, `TemporalLogEHVI`, or `ForecastLogEHVI` as the acquisition
+`type` in a version 1 descriptor. Supply an evaluated model reference and
+explicit reference designs. Forecast builders also require `context_indices`
+and `scenarios`; optional `weights` specify scenario probabilities. The
+hypervolume builders additionally require `ref_point`, `target_time` and
+`objective_indices`, with optional `constraint_indices`. The reference pool
+must be feasible under the native builder's assumptions. Configuration does
+not fit the model or certify reference feasibility.

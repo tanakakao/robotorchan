@@ -122,6 +122,16 @@ jobs:
           name: notebook-api-review
           path: notebook-api-review.csv
           if-no-files-found: error
+      - name: Record configuration coverage and signature audit
+        if: matrix.python-version == '3.11'
+        run: python scripts/audit_configuration.py --output configuration-audit.json
+      - name: Upload configuration audit
+        if: matrix.python-version == '3.11'
+        uses: actions/upload-artifact@v7
+        with:
+          name: configuration-audit
+          path: configuration-audit.json
+          if-no-files-found: error
       - name: Test core wrappers
         env:
           OMP_NUM_THREADS: "1"
@@ -719,9 +729,10 @@ jobs:
       - name: Download original UCI Air Quality archive
         run: |
           mkdir -p temporal-output
-          curl --fail --location --retry 3 --max-time 120 \
+          curl --fail --location --retry 3 --retry-all-errors --retry-max-time 360 --max-time 120 \
             'https://archive.ics.uci.edu/static/public/360/air+quality.zip' \
             --output air_quality.zip
+          python -m zipfile -t air_quality.zip
           git rev-parse HEAD > temporal-output/revision.txt
           python -m pip freeze > temporal-output/requirements.txt
       - name: Run chronological forecasting benchmark
@@ -738,9 +749,10 @@ jobs:
           MKL_NUM_THREADS: "1"
           OPENBLAS_NUM_THREADS: "1"
         run: |
-          curl --fail --location --retry 3 --max-time 180 \
+          curl --fail --location --retry 3 --retry-all-errors --retry-max-time 360 --max-time 180 \
             'https://archive.ics.uci.edu/static/public/235/individual+household+electric+power+consumption.zip' \
             --output household_power.zip
+          python -m zipfile -t household_power.zip
           python benchmarks/temporal/household_power.py household_power.zip --output temporal-output
           python benchmarks/ci_validation/power.py
       - name: Evaluate household power component decomposition
@@ -757,9 +769,10 @@ jobs:
           MKL_NUM_THREADS: "1"
           OPENBLAS_NUM_THREADS: "1"
         run: |
-          curl --fail --location --retry 3 --max-time 180 \
+          curl --fail --location --retry 3 --retry-all-errors --retry-max-time 360 --max-time 180 \
             'https://archive.ics.uci.edu/static/public/501/beijing+multi+site+air+quality+data.zip' \
             --output beijing.zip
+          python -m zipfile -t beijing.zip
           python benchmarks/temporal/beijing_air_quality.py beijing.zip --output temporal-output
           python benchmarks/ci_validation/beijing.py
       - name: Evaluate multistation sensor gap reconstruction
@@ -800,9 +813,10 @@ jobs:
           MKL_NUM_THREADS: "1"
           OPENBLAS_NUM_THREADS: "1"
         run: |
-          curl --fail --location --retry 3 --max-time 300 \
+          curl --fail --location --retry 3 --retry-all-errors --retry-max-time 360 --max-time 300 \
             'https://archive.ics.uci.edu/static/public/447/condition+monitoring+of+hydraulic+systems.zip' \
             --output hydraulic.zip
+          python -m zipfile -t hydraulic.zip
           python benchmarks/temporal/hydraulic_condition.py hydraulic.zip --output temporal-output
           python benchmarks/ci_validation/hydraulic.py
       - name: Evaluate geographic spatiotemporal forecasting and station transfer

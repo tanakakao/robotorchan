@@ -13,7 +13,13 @@ from enum import Enum
 from typing import Any, Literal
 
 ComponentKind = Literal["model", "acquisition", "optimizer", "search_strategy", "model_proposal"]
-__all__ = ["ComponentKind", "describe_component", "list_components"]
+__all__ = [
+    "ComponentKind",
+    "configuration_coverage",
+    "configuration_parameter_audit",
+    "describe_component",
+    "list_components",
+]
 
 
 def _data(value: Any) -> Any:
@@ -90,7 +96,11 @@ def list_components(kind: ComponentKind) -> tuple[str, ...]:
         from robotorchan.acquisition.factory import list_acquisition_builders, list_acquisitions
 
         return tuple(
-            sorted(set(list_acquisitions(include_builders=True)) | set(list_acquisition_builders()))
+            sorted(
+                set(list_acquisitions(include_builders=True))
+                | set(list_acquisition_builders())
+                | {"FunctionalVarianceReduction"}
+            )
         )
     if kind == "optimizer":
         from robotorchan.optim.factory import list_optimizers
@@ -154,6 +164,10 @@ def _acquisition(name: str) -> tuple[str, tuple[str, ...], Any, Any, str]:
     if name in list_acquisition_builders() or name in list_acquisition_builders(canonical=True):
         entry = get_acquisition_builder_registry_entry(name)
         return entry.public_name, (entry.name,), get_acquisition_constructor(name), entry, "builder"
+    if name == "FunctionalVarianceReduction":
+        from robotorchan.uq.active_learning import FunctionalVarianceReduction
+
+        return name, (), FunctionalVarianceReduction, None, "class"
     return name, (), get_acquisition_constructor(name), ACQUISITION_REGISTRY.get(name), "class"
 
 
@@ -223,6 +237,8 @@ def describe_component(kind: ComponentKind, name: str, /) -> dict[str, Any]:
         configuration_status = "supported"
     elif canonical in supported:
         configuration_status = "alias_only"
+    elif kind == "model" and name in ("SklearnBinaryClassifier", "SklearnMulticlassClassifier"):
+        configuration_status = "base_class_only"
     return {
         "kind": kind,
         "name": name,
@@ -235,3 +251,105 @@ def describe_component(kind: ComponentKind, name: str, /) -> dict[str, Any]:
         "metadata": metadata if isinstance(metadata, dict) else _data(metadata),
         "configuration_status": configuration_status,
     }
+
+
+def configuration_coverage(kind: ComponentKind, /) -> dict[str, Any]:
+    """Count accepted factory identifiers, distinguishing aliases from direct contracts."""
+    from robotorchan.configuration import list_configurable_components
+
+    names = set(list_components(kind))
+    supported = set(list_configurable_components(kind))
+    direct = sorted(names & supported)
+    aliases = []
+    unverified = []
+    unavailable = []
+    excluded = []
+    for name in sorted(names - supported):
+        metadata = describe_component(kind, name)
+        if metadata["configuration_status"] == "alias_only":
+            aliases.append(name)
+        elif metadata["configuration_status"] == "base_class_only":
+            excluded.append(name)
+        elif metadata["resolution_status"] == "import_unavailable":
+            unavailable.append(name)
+        else:
+            unverified.append(name)
+    return {
+        "kind": kind,
+        "total_identifiers": len(names),
+        "direct_count": len(direct),
+        "direct_fraction": len(direct) / len(names) if names else None,
+        "direct": direct,
+        "alias_only": aliases,
+        "unverified": unverified,
+        "base_class_only": excluded,
+        "import_unavailable": unavailable,
+        "configuration_only": sorted(supported - names),
+    }
+
+
+def configuration_parameter_audit(kind: ComponentKind, name: str, /) -> dict[str, Any]:
+    """Compare a direct configuration contract with its public Python signature.
+
+    Variadic keywords can accept additional parameters but do not prove their
+    semantics. Required runtime inputs of deferred optimizers and proposals
+    may intentionally remain unbound. This is static evidence, not execution.
+    """
+    from robotorchan.configuration import configuration_schema, list_configurable_components
+
+    metadata = describe_component(kind, name)
+    result = {
+        "kind": kind,
+        "name": name,
+        "route": metadata["route"],
+        "configuration_status": metadata["configuration_status"],
+        "signature_status": metadata["signature_status"],
+        "matched": [],
+        "native_only": [],
+        "native_required_only": [],
+        "config_only": [],
+        "positional_array_adapters": [],
+        "variadic_keyword_candidates": [],
+        "required_at_runtime": [],
+        "config_required_native_optional": [],
+    }
+    if name not in list_configurable_components(kind):
+        return result
+    if metadata["signature_status"] != "available":
+        return result
+    schema = configuration_schema(kind, name)["properties"]["params"]
+    configured = set(schema["properties"])
+    required = set(schema["required"])
+    parameters = metadata["parameters"]
+    native = {
+        row["name"]: row
+        for row in parameters
+        if row["kind"] in ("positional_or_keyword", "keyword_only")
+    }
+    native_required = {name for name, row in native.items() if row["required"]}
+    variadic = any(row["kind"] == "var_keyword" for row in parameters)
+    extra = configured - native.keys()
+    positional_arrays = {
+        "ClassificationModelList": "models",
+        "HeterogeneousModel": "models",
+        "ModelListGP": "models",
+        "GPBinaryClassificationEnsemble": "members",
+        "HeterogeneousBinaryClassificationEnsemble": "members",
+        "MulticlassClassificationEnsemble": "members",
+        "OrdinalClassificationEnsemble": "members",
+    }
+    if kind == "model" and any(row["kind"] == "var_positional" for row in parameters):
+        adapter = positional_arrays.get(name)
+        if adapter in extra and adapter in required:
+            result["positional_array_adapters"] = [adapter]
+            extra.remove(adapter)
+    missing_required = native_required - configured
+    result["matched"] = sorted(configured & native.keys())
+    result["native_only"] = sorted(native.keys() - configured)
+    if kind in ("optimizer", "model_proposal"):
+        result["required_at_runtime"] = sorted(missing_required)
+    else:
+        result["native_required_only"] = sorted(missing_required)
+    result["config_required_native_optional"] = sorted(required & (native.keys() - native_required))
+    result["variadic_keyword_candidates" if variadic else "config_only"] = sorted(extra)
+    return result

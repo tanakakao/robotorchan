@@ -23,6 +23,7 @@ def inspect_notebook(path: Path) -> tuple[set[str], bool, bool]:
     )
     constructors: set[str] = set()
     imports: dict[str, str] = {}
+    constructor_aliases: dict[str, set[str]] = {}
     for cell in notebook["cells"]:
         if cell["cell_type"] != "code":
             continue
@@ -32,13 +33,31 @@ def inspect_notebook(path: Path) -> tuple[set[str], bool, bool]:
             if isinstance(node, ast.ImportFrom):
                 for alias in node.names:
                     imports[alias.asname or alias.name] = alias.name
+
+        def resolve_names(expression: ast.expr) -> set[str]:
+            if isinstance(expression, ast.Name):
+                return constructor_aliases.get(
+                    expression.id, {imports.get(expression.id, expression.id)}
+                )
+            if isinstance(expression, ast.IfExp):
+                return resolve_names(expression.body) | resolve_names(expression.orelse)
+            return set()
+
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Assign):
+                names = resolve_names(node.value)
+                for target in node.targets:
+                    if isinstance(target, ast.Name):
+                        constructor_aliases[target.id] = names
         for node in ast.walk(tree):
             if not isinstance(node, ast.Call):
                 continue
             if isinstance(node.func, ast.Name):
-                constructors.add(imports.get(node.func.id, node.func.id))
+                constructors.update(resolve_names(node.func))
             elif isinstance(node.func, ast.Attribute):
                 constructors.add(node.func.attr)
+                if node.func.attr == "from_replicates":
+                    constructors.update(resolve_names(node.func.value))
     candidate = any(
         token in code
         for token in ("optimize_acqf(", "optimize_acqf_mixed(", "candidate_pool", "candidate =")

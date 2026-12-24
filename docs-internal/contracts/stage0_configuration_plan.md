@@ -385,3 +385,613 @@ transport error mapping and durable server storage are not implemented here.
 The host controls trusted references; never accept arbitrary callable or
 object registries from a remote client. Numerical arrays are converted to
 JSON by the consumer, not by replacing native result objects.
+
+## Phase 10 — final audit and remaining coverage
+
+The final audit adds a schema export gate for every declared contract and a
+factory inventory consistency gate for model, acquisition, optimizer and search
+strategy. FunctionalVarianceReduction is explicitly discoverable because its
+native implementation is owned by UQ rather than the acquisition factory.
+Basic qKG and qLogNEHVI descriptors close prominent acquisition gaps; the
+latter has a representative candidate-generation test. Neither establishes
+coverage for all one-shot, constrained or multi-objective configurations.
+
+| Area | Evidence / remaining boundary |
+| --- | --- |
+| Regression, classification | Existing configuration parity tests; advanced model families remain unverified |
+| Mixed and linear constraints | Existing literal/reference optimizer parity tests |
+| Multi-objective | Basic qLogNEHVI candidate test; partitioning and output-constraint contracts remain |
+| Lookahead | Basic qKG descriptor; execution evidence still required |
+| BED, UQ, physics, causal, temporal | Representative scientific tests; specialized workflows remain native |
+| Study and replay | Scalar ask/tell and history tests; exact RNG/model-state checkpoint remains absent |
+| External consumer | Existing JSON consumer and installed-wheel smoke tests; server transport is Stage 1 |
+
+The configuration catalog is not exhaustive and unverified entries are not
+silently promoted to supported. Completion requires successful CI, including
+notebook execution, and review of remaining unsupported parameters and routes.
+
+### Follow-up coverage expansion
+
+Add MixedMultiTaskGP, MixedSingleTaskMultiFidelityGP, MapSaasMultiFidelityGP
+and AdditiveMapSaasMultiFidelityGP contracts. Mixed kernel factories may
+use trusted callable references. Add qLogEHVI with a native nested
+FastNondominatedPartitioning descriptor, and scalar dispatcher options and
+optimizer_options with JSON scalar/nested-map values. Backend validation
+remains native; arbitrary callback loading and server resource authorization
+remain excluded. These contracts are not evidence of exhaustive execution.
+
+### Additional model and posterior coverage
+
+Add explicit contracts for four tree/ensemble regression models, five
+linear dimension-reduction GP variants, four single-task MAP-SAAS variants,
+PairwiseGP and analytic expected utility, and ScalarizedPosteriorTransform.
+Native defaults and direct constructors remain authoritative. Tree models
+require their existing optional dependencies; arbitrary estimator kwargs
+are not automatically exposed. Scalarization is available for scalar
+analytic and MC acquisitions that accept a posterior transform. The Study
+selection catalog remains scalar-regression-specific. Constructor tests
+cover PCA, preference and scalarization; further numerical execution
+evidence remains required.
+
+### Robust, nonstationary and deep GP expansion
+
+Add explicit contracts for five nonstationary GP variants, four Student-t
+observation GP variants, four deep GP variants, relevance pursuit and
+heteroskedastic single-task models. These preserve their native training
+and inference contracts; construction does not establish standard BO
+compatibility for non-Gaussian or specialist posteriors.
+
+Nonlinear candidate inequalities and equalities accept arrays of objects
+with a trusted callable reference named function and a boolean is_intrapoint.
+Native CandidateConstraints performs equality tolerance expansion and
+backend validation. This is not an expression parser and does not accept
+executable text. Output constraints remain a separate contract.
+
+### Output constraints and temporal/uncertain model expansion
+
+Add uncertain-input and uncertain-categorical models, four joint neural
+encoder variants, spectral mixture GP, state-space Matern GP and the
+canonical DynamicGP and TemporalSKI builder identifiers. Native constructor
+semantics apply, including the decision-time availability filter. Missing
+observations represented by NaN require trusted runtime tensors rather than
+nonfinite JSON arrays.
+
+Six MC improvement acquisitions accept output constraints as an array of
+trusted callable references. Their native sample feasibility convention is
+constraint(samples) <= 0, distinct from candidate-space inequalities >= 0.
+No expression evaluation is introduced. Tests cover a scalar constrained
+acquisition evaluation and representative uncertain-input and state-space
+construction. Other variants require their own numerical evidence.
+
+### Dedicated optimization and scientific analysis
+
+Add TuRBOStrategy and TuRBOState, fixed-time acquisition optimization and
+dynamic Thompson proposals using the native factory routes. Scalar Study
+keeps its original dispatcher-only optimizer scope. Initial TuRBO infinite
+best-value sentinels are represented by omitted fields, not JSON Infinity.
+Add quadrature propagation, polynomial chaos, Shapley sensitivity,
+Gaussian mixture information gain, ensemble assimilation, and deterministic
+structural causal model construction. Structural equations are named trusted
+callable references. These routes preserve native result types and require
+explicit invocation for analysis and proposals. Full TuRBO-m state replay,
+specialist optimizers and other scientific variants remain separate gaps.
+
+### Specialist optimizer and coverage inventory
+
+Add initial multi-region TuRBO state construction, contextual optimizer,
+decoupled optimizer with boolean evaluation masks and a cost budget,
+continuous and mixed NSGA-II, and posterior-safe acquisition optimization
+with typed continuous outcome constraints. Budget configuration does not
+restore pending reservations. Safe selection is not a physical guarantee;
+custom vector objectives and cost functions require trusted callable
+references. Full multi-region history and model state remain separate.
+
+The public discovery.configuration_coverage(kind) reports direct contract
+IDs, alias-only IDs, base-class-only IDs, unverified IDs, unresolved optional
+imports and configuration-only IDs. Its denominator counts accepted identifiers, not
+unique algorithms or complete argument coverage. It is a discovery audit,
+not a numerical validation claim.
+
+### Classification, transfer and discrete search
+
+Add twelve tree classifier contracts (binary, multiclass and ordinal), three
+deep GP classifier contracts, RGPE model construction and deferred weight
+and warm-start selection analyses, plus discrete trust-region state and
+two Hamming search strategies. Tree classifiers retain probability-only
+semantics; ordinal tree classifiers do not implement an ordinal likelihood.
+The estimator arguments are an explicit subset rather than unrestricted
+keyword forwarding. Transfer functions preserve source/target model roles.
+Discrete state remains caller-managed. Excluded-point histories and richer
+transfer datasets are not yet portable through these contracts.
+
+### Multifidelity, lookahead and classification acquisitions
+
+Add native multifidelity KG with nested affine fidelity cost and inverse
+cost utility contracts, multistep lookahead with nested samplers, latent
+and regression straddle variants, joint posterior entropy, temporal
+classification acquisitions, and dynamic acquisition builders. Projection
+and expansion are trusted callable references; no arbitrary expression
+evaluation is introduced. One-shot optimization continues to require
+augmented initial conditions or the corresponding native initializer.
+Representative tests cover multifidelity KG construction and multistep
+evaluation. Full numerical validation of every added combination remains
+separate from contract availability.
+
+### Quantitative signature audit
+
+Add public configuration_parameter_audit and a CI-generated JSON report
+covering all five factory categories. The report distinguishes matched
+parameters, native-only parameters, required native inputs missing from
+a descriptor, deferred runtime inputs and variadic keyword candidates.
+Print coverage counts and explicit review items in CI, upload the complete
+report rather than committing a stale snapshot. Static signature matches
+are not a substitute for construction and numerical execution evidence.
+
+### First measured coverage and search strategy completion
+
+CI run 50928898476 reported direct coverage of 68/395 model identifiers,
+40/124 acquisitions, 17/36 optimizers, 6/14 strategies and 1/2 proposals.
+Overall direct coverage was 132/571; 22 more identifiers were alias-only.
+No REVIEW lines were printed for explicit configuration-only parameters
+or missing required native parameters. This is static evidence only.
+
+Add the remaining eight search strategies: ALEBO, HeSBO, REMBO, BAxUS,
+BAxUS Thompson sampling, mixed-space, tree ensemble and latent-space.
+Add BAxUS initial state and literal fixed-feature assignment arrays.
+A fitted latent reconstruction remains an explicitly typed trusted
+reference; configuration does not fit a reducer. Preserve native
+constraint limitations and distinguish initial state from full replay.
+Enforce exact search-strategy registry coverage in the regression suite.
+
+### Complete optimizer and model proposal registry coverage
+
+CI run 50936780297 confirmed all 14 search strategies are configurable.
+Add the remaining 19 optimizer identifiers (direct backend APIs, mixed
+one-shot and temporal specialists), and the remaining dynamic multi-region
+proposal plus its initial state. Dedicated backend functions remain
+deferred native callables, with execution-time arguments allowed.
+The dynamic state descriptor initializes counters; pending and completed
+reservations are not restored. Scenario-dependent cost objects and custom
+optimizer implementations require further explicit contracts; full
+argument coverage is not claimed. Exact optimizer and proposal inventory
+tests prevent silent omission of registered names.
+
+### Robust and observation-noise model families
+
+CI run 50938980411 confirmed 36/36 optimizer, 14/14 search strategy and
+2/2 model proposal identifiers directly configurable. Extend model
+coverage with 16 explicitly named robust and noise-aware GP contracts:
+relevance pursuit, heteroskedastic, contaminated likelihood, joint
+heteroskedastic and replicate-noise variants. Share arguments within
+families while preserving the distinct multitask, mixed and fidelity
+signatures. Replicate counts use integer tensors; raw replicate data
+and observed variance remain explicit inputs. No implicit estimation
+or fitting is performed by configuration.
+
+CI run 50942244018 identified two non-public prototype classes in the
+heteroskedastic Kronecker family. They are not exported by the model facade
+or registered by the factory. Remove their configuration entries rather
+than silently promoting prototypes to public APIs. Their publication and
+configuration require a separate model capability review. Retain the 16
+public model contracts and strict inventory regression tests.
+
+### Reduced and neural latent model families
+
+CI run 50945332865 verified 84/395 direct model identifiers after the
+prototype correction. Add 34 explicitly registered and publicly exported
+model contracts covering mixed PCA/PLS/random projection, long-format
+and Kronecker multitask reduction, pretrained autoencoders and VAEs
+(including supervised variants), and joint encoder/autoencoder/VAE
+families. Share explicit constructor argument groups, preserving the
+different mixed, Kronecker and long-format task semantics. Native
+constructors may fit reducers during initialization; configuration adds
+no separate fitting step. Custom reducer and feature-extractor objects
+remain outside this batch. Representative PCA construction tests and
+registry checks supplement the static contracts; full numerical and
+inherited keyword argument verification remain open.
+
+### Fully Bayesian, sparse and multifidelity classification models
+
+CI run 50955097844 confirmed 118/395 direct model identifiers.
+Add 19 public model contracts: four fully Bayesian SAAS variants,
+ALEBO, six sparse SAAS/MAP-SAAS classifiers, six multifidelity classifiers,
+and two latent Kronecker variants. Keep MCMC fitting outside descriptor
+construction and distinguish sparse classifier priors from fully Bayesian
+regression. Preserve fidelity, categorical and task-specific arguments.
+Specialized Pyro models and custom variational strategy/allocator objects
+remain outside this batch. Binary and multiclass construction tests and
+a fully Bayesian schema test complement registry checks; MCMC execution
+and all numerical combinations are not verified by these tests.
+
+### Temporal state-space and streaming models
+
+CI run 50965780443 confirmed 137/395 direct model identifiers, plus
+32 alias-only identifiers. Add nine existing special-model contracts:
+censored observations, scalar and multi-output colored noise, multi-output
+Matern state space, temporal binary graph, GP state space, long-format
+multi-output, scenario moment and streaming variational GP. Preserve
+native initial-state and observation semantics. JSON arrays remain finite;
+NaN observations and one-sided infinite censoring bounds require trusted
+runtime tensor references. Streaming initialization explicitly requires
+an evaluated compatible variational GP reference; no implicit fit or
+eval is performed. Representative construction tests cover finite
+censored observations and multi-output state space.
+
+### Structured models and physical kernels
+
+CI run 50971104438 confirmed the preceding 14 structured-model contracts.
+Add four more public models (SACGP, LCEAGP, HeterogeneousMTGP and its
+mixed variant), and six physical kernel contracts (modulated residual,
+physical covariance, anisotropic, Green function, curl-free and
+divergence-free). Physical kernels remain native composable components
+rather than new model wrappers. Callable physical laws must be provided
+as trusted runtime references. Heterogeneous training datasets use
+lists of independently validated tensor literals or references, and
+feature index lists remain explicit. Context decompositions use named
+index lists. Hierarchical branch keys are converted to numeric keys
+with duplicate numeric levels rejected. Regression checks cover
+hierarchy validation, heterogeneous descriptors, BOCS construction and
+a physical anisotropic kernel reference. Full fitting and posterior
+parity for every new combination remains unverified.
+
+### Robust classification and probabilistic boosting
+
+CI run 50975830290 confirmed 164/395 direct model identifiers, with
+32 alias-only identifiers. Add 12 public model contracts: seven binary
+robust classification variants (contamination, asymmetric/input-dependent
+label noise, nonstationarity and replicate labels), four multiclass or
+ordinal robust classification variants, and NGBoostSurrogate.
+Noise-rate functions use trusted callable references, and transition
+matrices and contaminant distributions use native tensor arguments.
+NGBoost configuration covers common explicit scalar hyperparameters,
+not arbitrary estimator constructors or arbitrary keyword forwarding.
+Uncertain-input classifiers and remaining reduced classification families
+require separate contracts. Construction checks cover label-noise binary,
+contaminated binary and ordinal classifiers; optional NGBoost execution
+and full fitting parity remain unverified.
+
+### Reduced, uncertain-input and multitask classification
+
+CI run 50984514552 passed the preceding robust classification contracts.
+Add 28 publicly exported model contracts: nine linear dimensionality
+reduction classifiers, one joint encoder, six uncertain-input classifiers,
+three mixed single-task classifiers, six multitask classifiers (including
+block-design Kronecker variants), and three ALEBO classifiers.
+Candidate-input uncertainty is a prediction-time operation, not an
+implicit uncertainty distribution over training inputs. Keep candidate
+uncertainty parameters outside constructor descriptors. Preserve
+categorical indices, task features and class counts. Custom feature
+extractors and variational components remain outside these contracts.
+Representative construction checks cover reduced, mixed, uncertain-input
+and multitask ordinal classifiers. Full fitting and posterior parity
+remain unverified.
+
+### Expressive kernel model families
+
+CI run 50993874428 passed the preceding classifier contracts.
+Add 23 public model contracts across Infinite Width BNN and Spectral
+Mixture regression and classification, including mixed, multitask and
+Kronecker regression variants. Preserve constructor-specific arguments;
+in particular, do not expose inducing-point controls for multiclass BNN
+constructors that do not accept them. Spectral initialization follows
+the native constructor; no fitting is triggered by configuration.
+Representative construction tests cover five regression and binary
+classification routes. Custom variational components and full fitting
+parity remain unverified.
+
+
+### Predictive information gain acquisitions
+
+Add four public EPIG acquisition contracts, including joint and
+conditional variants. Preserve target tensor literals and typed
+references, scalar or tensor observation noise, and optional target
+weights. Joint noise functions require trusted callable references;
+conditional pending points remain explicit. Representative construction
+and forward checks cover all four names with literal and referenced
+target points. CI verification remains pending.
+
+
+### Temporal cost and robust acquisition wrappers
+
+Add portable contracts for temporal cost adjustment and continuous
+and binary scenario aggregation. Nested acquisitions or typed
+acquisition references retain their native implementations. Costs,
+delays and optional risk aggregation use trusted callable references;
+the default risk remains native worst-case aggregation. Scenario
+offsets and boolean flip masks accept literals or typed tensor
+references. Normalize dimension lists to native tuples. Tests compare
+wrapper values against explicit scenario aggregation and cost scaling.
+Categorical tensor maps and decoupled history contracts remain open;
+CI verification is pending.
+
+
+### Temporal Gaussian information contracts
+
+Add seven direct contracts for the public temporal Gaussian information family:
+- `TemporalIntegratedVarianceReduction`
+- `TemporalInformationGain`
+- `TemporalUncertainty`
+- `TemporalLevelSetReduction`
+- `TemporalConditionalVarianceReduction`
+- `TemporalConditionalInformationGain`
+- `TemporalConditionalLevelSetReduction`
+
+Reference grids, weights and pending inputs accept numeric arrays or typed tensor
+references. Observation variance is required; level-set thresholds are required
+where applicable. Construction uses the native acquisition without fitting.
+Parameterized regression tests exercise finite nonnegative forward values.
+Coverage totals remain pending CI inventory verification.
+
+
+### Temporal categorical and deadline-aware decoupled contracts
+
+The categorical robust acquisition accepts dimension-keyed tensor literals or
+per-dimension typed references. Four public deadline-aware decoupled acquisitions
+accept typed native history, heterogeneous model, base acquisition and ListSampler
+references where required. Arrival callbacks remain trusted Python references;
+no callback source or nonfinite JSON history placeholders are accepted.
+Observation variances permit null for categorical outputs. Native histories are
+reference-only to retain their existing unresolved-observation semantics.
+Categorical forward execution and invalid native references have regression tests;
+positive decoupled execution through configuration remains a follow-up audit item.
+
+
+### Deadline-aware positive execution audit
+
+The four temporal decoupled contracts now have native-versus-configured forward
+comparisons in existing temporal regression tests, covering both deadline cases
+and heterogeneous q=1/2 cases. Heterogeneous information additionally exercises
+literal grids, boolean masks, weights and nullable observation variances.
+Native model fitting remains explicit in the existing test setup only.
+
+
+### Bayesian experimental design and particle information contracts
+
+Add seven direct acquisition contracts for variational information, goal-oriented
+information, single- and two-stage EVSI, cost and robust wrappers, and particle
+information. Explicit distributions, likelihood and sampling callbacks, utility
+tables, particles and base samples retain native semantics. No proposal fitting
+or arbitrary callback import is performed. Tests compare configured and native
+forward values, including all three variational estimators and finite-posterior
+literal/reference particle inputs. CI verification remains pending.
+
+
+### Forecast and temporal hypervolume contracts
+
+Add the public ForecastAwareAcquisition class and three registered builders:
+ForecastLogEI, TemporalLogEHVI and ForecastLogEHVI. Context dimensions are
+normalized to native tuples; forecast scenarios, reference grids and weights
+retain literal and typed tensor reference support. Scenario acquisitions use
+nested component descriptors or trusted references. Extend native factory
+parity tests to configured forward execution for q=1 and q=2. Builder names
+are canonical public names, not separate direct contracts for make_* aliases.
+CI verification remains pending.
+
+
+### Calibration, model discrimination and prior-guided builders
+
+Add the five remaining canonical acquisition builders: CalibrationInformationGain,
+ParticleCalibrationInformationGain, ModelDiscriminationInformationGain, PiBO and
+ColaBO. Calibration objects, Gaussian parameter posteriors and prior modules use
+strict native reference types; calibration sequences use typed reference arrays.
+Parameter draws and bounds accept tensor literals or references. No calibration
+or model fitting is introduced by configuration. ColaBO retains its native path
+sampling and path-extremum optimization during construction. Regression tests
+compare native and configured forward values; CI verification remains pending.
+
+
+### Decoupled and classifier feasibility acquisitions
+
+Add four native decoupled acquisition contracts and two classifier feasibility
+acquisition contracts. Preserve typed model-list, heterogeneous model, sampler,
+classifier probability and module references. Per-output optional noise callbacks
+are represented by nullable trusted references; masks remain boolean tensors.
+Regression tests cover classifier feasibility and three decoupled forward routes.
+The heterogeneous component-array route still requires positive execution audit.
+CI verification remains pending.
+
+
+### Decoupled active learning execution and lint correction
+
+Correct the three Ruff diagnostics from CI run 51250815872. Add configured
+versus native heterogeneous active learning evaluation with four output-specific
+components, a referenced boolean mask and literal output weights. Training in
+this regression remains explicit and external to configuration.
+
+
+### Temporal model builder extension
+
+CI run 51252683258 measured 227/395 direct model identifiers and 81/124
+acquisition identifiers (83 and 10 alias-only respectively). Optimizers,
+search strategies and model proposals retained complete direct coverage.
+Add six temporal model builders covering history-based decoupled and binary
+graph models, scalar and multioutput SVGP, local and weighted GP. Preserve
+caller-filtered history semantics, typed history references and explicit noise.
+Representative posterior parity checks cover five builders; history-based
+decoupled execution and remaining model builders remain audit items.
+
+
+### Temporal variational regression correction
+
+CI run 51256161485 exposed an exact-GP state-loading assumption in the
+SVGP parity tests on Python 3.11, 3.12 and 3.13. Both constructors completed;
+BoTorch state loading attempted to access absent train_targets. Compare
+independently constructed native and configured posteriors with matched RNG
+for lazy variational initialization, without copying parameters or changing
+native model implementations. The mean and variance assertions remain.
+
+### Native probability and posterior uncertainty acquisitions
+
+CI run 51269998335 confirmed 81/124 direct acquisition identifiers and
+10 alias-only identifiers. Add six native analytic and Monte Carlo
+contracts for log and batch probability of improvement, analytic
+and MC posterior standard deviation, and lower confidence bound.
+Keep analytic versus MC signatures distinct, preserve scalar or tensor
+improvement thresholds, and allow trusted callable residual constraints
+for the MC variants that accept them. Construction and finite-forward
+tests exercise each newly declared acquisition with its native class.
+No implicit model fitting or optimization is introduced.
+
+### Analytic outcome constraints and multi-objective acquisitions
+
+CI run 51287391959 confirmed 87/124 direct acquisition identifiers and
+10 alias-only identifiers. Add seven native acquisition contracts for
+analytic constrained improvement and feasibility, EHVI/qEHVI/qNEHVI,
+and qLogNParEGO. Analytic outcome bounds use JSON index keys and
+two-element lower/upper arrays, with null for an absent side; convert
+these to native integer-keyed tuples. Add three multi-output objectives
+and expose them in existing log hypervolume acquisitions. The objective
+category is distinct from scalar MC objectives. Regression checks cover
+analytic constraints, invalid bounds and weighted objective construction.
+Full numerical parity across all multi-objective combinations remains open.
+
+### Entropy search and preference acquisitions
+
+CI run 51294434835 confirmed 94/124 direct acquisition identifiers and
+10 alias-only identifiers. Add twelve native contracts: MES/GIBBON and
+their multifidelity variants, single- and multi-objective JES/PES,
+multi-objective max-value entropy search, qEUBO, pairwise BALD, and
+integrated negative posterior variance. Keep the native signatures
+distinct; multifidelity GIBBON does not expose unsupported trace
+expansion. Pareto samples, sampled optima and integration grids are
+explicit caller inputs, not implicitly generated by configuration.
+Nonfinite hypercell bounds require trusted tensor references.
+Preference outcome models use typed deterministic-model references.
+Representative finite-forward tests cover MES, GIBBON, integrated
+variance and qEUBO; remaining combinations require execution checks.
+
+### Analytic noisy improvement and hypervolume knowledge gradient
+
+CI run 51300703356 confirmed 106/124 direct acquisition identifiers
+and ten alias-only identifiers. Add five native contracts for analytic
+NEI/LogNEI, batch log feasibility, and single- and multifidelity HVKG.
+Analytic noisy improvement requires a compatible fixed-noise GP.
+HVKG accepts explicit boolean evaluation masks, typed multi-output
+objectives, fantasy samplers and target fidelities for the multifidelity
+variant. Custom terminal value-function classes remain Python-only.
+Representative tests cover analytic noisy improvement, log feasibility
+and HVKG construction. The remaining acquisition identifiers must be
+identified from the exact discovery inventory before adding contracts.
+
+#### HVKG model compatibility correction
+
+CI run 51309288736 exposed the native ModelList requirement for
+hypervolume knowledge gradient. Both HVKG contracts now require a
+typed ModelList reference, without silently splitting a multi-output GP
+or changing the model's dependence structure. The regression test uses
+two independent scalar GPs in a native ModelListGP and checks rejection
+of an incompatible single GP.
+
+### Contextual and hierarchical classifiers
+
+Add six publicly exported binary, multiclass and ordinal classifier
+contracts covering contextual and hierarchical task structure.
+Preserve context, group and subgroup feature indices and optional
+rank controls. Binary models retain their supported inducing point,
+mean and input transform options; custom variational strategy and
+allocator objects remain outside these portable contracts.
+Representative construction tests cover four model variants.
+This change is independent of the preceding UCI download retry fix;
+combined CI results remain to be confirmed.
+
+### Expressive classification and reduced multifidelity GP contracts
+
+CI run 51339285996 confirmed 245/395 direct model identifiers and
+101 alias-only identifiers; 49 remain unverified. The acquisition
+audit confirmed 111 direct and ten alias-only identifiers and no
+configuration-only or missing-required-parameter review warnings.
+The previous update added six nonstationary and joint-encoder
+multiclass/ordinal classifier contracts and removed the unsupported
+posterior transform from the analytic NoisyExpectedImprovement
+contract. Add representative construction tests for all six classifiers.
+
+Add PCA, PLS and random-projection multifidelity GPs with explicit
+design-reduction dimensions and fidelity features. Preserve the
+native restriction against linear-truncated fidelity covariance in
+these reduced models. Also add mixed pairwise preference GP and
+mixed variational GP contracts. Pairwise likelihoods use trusted,
+typed runtime references. Variational strategy classes and inducing
+point allocators remain outside the portable contract.
+Construction tests cover all five additions, including preservation
+of fidelity indices and reduced design dimensions.
+
+### Model composition and classification ensembles
+
+CI run 51345399216 confirmed 250/395 direct model identifiers,
+101 alias-only identifiers and 44 unverified identifiers. Add twelve
+contracts for model lists, heterogeneous model composition, weighted
+classification ensembles and bootstrap classification ensembles.
+Nested child descriptors and trusted references preserve each member's
+native model type and training semantics. Positional model/member
+arguments are unpacked only for explicitly registered containers.
+Optional heterogeneous model/output names accept strings or nulls.
+Reference resolution for component arrays preserves the declared
+runtime type, allowing nn.Module members where the native container
+supports them. Arbitrary bootstrap estimator kwargs remain outside
+the portable contract. Construction tests cover the three composition
+containers and four explicit-member classification ensembles; fitting
+and bootstrap execution parity remain to be verified.
+
+### Final identifier classification and acquisition execution checks
+
+CI run 51479666890 exposed two test assertions that still expected
+only the previous discovery categories. The two sklearn classifier
+base classes have no standalone portable estimator contract; their
+concrete subclasses retain their own contracts. Keep both identifiers
+in the factory inventory and explicitly count them as base-class-only.
+Assert the categories are mutually exclusive and cover the complete
+inventory, and verify that alias-only entries resolve to configured
+canonical names.
+
+Add JSON round-trip and native forward parity checks for
+ScalarizedPosteriorMean, ProjectedAcquisitionFunction and
+PairwiseMCPosteriorVariance. Projection and custom preference-link
+behavior use trusted runtime references. These checks do not establish
+complete native parameter portability or fitting parity.
+
+### Final identifier inventory verification
+
+CI run 51481712543 confirmed the following configuration inventory:
+
+| Category | Direct | Alias-only | Base-class-only | Unverified | Total |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Model | 279 | 114 | 2 | 0 | 395 |
+| Acquisition | 114 | 10 | 0 | 0 | 124 |
+| Optimizer | 36 | 0 | 0 | 0 | 36 |
+| Search strategy | 14 | 0 | 0 | 0 | 14 |
+| Model proposal | 2 | 0 | 0 | 0 | 2 |
+| Total | 445 | 124 | 2 | 0 | 571 |
+
+All 569 non-base-class identifiers have direct or canonical alias coverage.
+No imports were unavailable in this CI environment. Python 3.11 reported
+6314 passed and 49 skipped tests; Python 3.12 and 3.13 also passed.
+Seven model signature review entries remain intentional positional-container
+adaptations (models or members arrays). Identifier coverage is not a claim
+of exhaustive argument portability or numerical execution parity. The separate
+model-candidate static audit still reports six unverified entries; its scope
+must not be conflated with the configuration identifier inventory.
+
+### Final Phase 10 verification (2026-12-24)
+
+Verified head: `d32ced12a2fc048af971340147e4ce8713269596` (PR #2251).
+
+- CI run 51513437942, notebook schema run 51513437995, and documentation links run
+  51513438040 all succeeded. Python 3.11: 6333 passed, 49 skipped.
+- Configuration inventory: 445 direct contracts, 124 alias-only identifiers,
+  two non-instantiable base classes, zero unverified and zero import-unavailable.
+  Coverage of eligible identifiers is 569/569; alias-only does not imply that
+  every alias is independently accepted as a configuration name.
+- Seven positional-array adapters are explicitly recognized and regression-tested.
+- Representative configured/native fit, posterior, classification probability,
+  and acquisition parity tests passed.
+- Notebook model candidate static audit: 86 static pipelines, 57 partial,
+  zero unverified (143 total). Constructor aliases and replicate classmethods
+  have regression tests. The actual mixed pairwise preference notebook cell
+  executes in CI, including fitting, EUBO candidate selection and comparison.
+- Static evidence does not establish execution of all notebook pipelines.
+  Exhaustive numerical parity across every component and the 49 skipped tests
+  are not claimed. These remain limitations of the evidence, not verified failures.
+
+Phase 10 acceptance: complete for the configuration inventory and representative
+execution audit scope. The verified head is ready for maintainer review and merge;
+the final documentation-only commit still requires its own CI confirmation.

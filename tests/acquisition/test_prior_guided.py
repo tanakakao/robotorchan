@@ -12,6 +12,7 @@ from robotorchan.acquisition import (
     list_acquisition_builders,
     make_pibo_acquisition,
 )
+from robotorchan.configuration import build_component
 from robotorchan.models import SingleTaskGP
 from robotorchan.optim import optimize_acqf
 
@@ -44,6 +45,23 @@ def test_pibo_reference_and_gradient(log, iteration):
         else base(query) * weight.pow(2.0 / iteration)
     )
     actual = acq(query)
+    configured = build_component(
+        {
+            "version": 1,
+            "kind": "acquisition",
+            "type": "PiBO",
+            "params": {
+                "acquisition": {"$ref": "base"},
+                "prior_module": {"$ref": "prior"},
+                "iteration": iteration,
+                "beta": 2.0,
+                "log": log,
+            },
+        },
+        references={"base": base, "prior": prior},
+    )
+    assert type(configured) is type(acq)
+    torch.testing.assert_close(configured(query), actual)
     torch.testing.assert_close(actual, expected)
     assert torch.isfinite(torch.autograd.grad(actual.sum(), query)[0]).all()
     neutral = make_pibo_acquisition(base, prior, iteration=iteration, beta=0.0, log=log)

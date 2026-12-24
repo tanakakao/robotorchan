@@ -11,6 +11,7 @@ from robotorchan.acquisition.colabo import (
     colabo_log_weights,
     select_colabo_candidates,
 )
+from robotorchan.configuration import build_component
 from robotorchan.models import SingleTaskGP
 from robotorchan.optim import optimize_acqf
 
@@ -97,6 +98,32 @@ def test_continuous_colabo_pathwise_batch_and_optimizer():
             value_log_prior=lambda v: -v.square(),
         )
     query = x.new_tensor([[[0.2], [0.8]], [[0.4], [0.7]]]).requires_grad_()
+    with torch.random.fork_rng():
+        torch.manual_seed(5)
+        configured = build_component(
+            {
+                "version": 1,
+                "kind": "acquisition",
+                "type": "ColaBO",
+                "params": {
+                    "model": {"$ref": "model"},
+                    "bounds": bounds.tolist(),
+                    "best_f": y.max().item(),
+                    "num_samples": 4,
+                    "raw_samples": 16,
+                    "num_restarts": 2,
+                    "location_log_prior": {"$ref": "location"},
+                    "value_log_prior": {"$ref": "value"},
+                },
+            },
+            references={
+                "model": model,
+                "location": lambda z: -4 * (z[..., 0] - 0.8).square(),
+                "value": lambda v: -v.square(),
+            },
+        )
+    assert type(configured) is type(acq)
+    torch.testing.assert_close(configured(query), acq(query))
     paths = acq.paths(query.reshape(-1, 1)).reshape(4, 2, 2)
     expected = (
         acq.log_weights.exp()[:, None] * (paths.max(dim=-1).values - y.max()).clamp_min(0)

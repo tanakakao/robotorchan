@@ -6,7 +6,7 @@ import pytest
 
 from robotorchan import discovery
 from robotorchan.configuration import list_configurable_components
-from robotorchan.discovery import describe_component, list_components
+from robotorchan.discovery import configuration_parameter_audit, describe_component, list_components
 from robotorchan.models import list_models
 from robotorchan.optim.factory import list_model_proposals, list_optimizers
 from robotorchan.optim.search_factory import list_search_strategies
@@ -25,7 +25,12 @@ def test_discovery_inventory(kind):
         if name in list_configurable_components(kind):
             assert info["configuration_status"] == "supported"
         else:
-            assert info["configuration_status"] in ("alias_only", "unverified")
+            assert info["configuration_status"] in ("alias_only", "unverified", "base_class_only")
+            if info["configuration_status"] == "alias_only":
+                assert info["canonical_name"] in list_configurable_components(kind)
+            if info["configuration_status"] == "base_class_only":
+                assert kind == "model"
+                assert name in ("SklearnBinaryClassifier", "SklearnMulticlassClassifier")
         json.dumps(info, allow_nan=False)
         if info["resolution_status"] == "resolved":
             assert info["canonical_name"]
@@ -89,3 +94,20 @@ def test_model_factory_facade_identity():
     from robotorchan.models.factory import get_model_constructor as owner_constructor
 
     assert get_model_constructor is owner_constructor
+
+
+def test_configuration_parameter_audit():
+    report = configuration_parameter_audit("model", "SingleTaskGP")
+    assert report["configuration_status"] == "supported"
+    assert {"train_X", "train_Y"} <= set(report["matched"])
+    assert report["native_required_only"] == []
+    assert report["config_only"] == []
+    json.dumps(report, allow_nan=False)
+
+
+def test_configuration_parameter_audit_deferred_optimizer():
+    report = configuration_parameter_audit("optimizer", "sobol")
+    assert report["configuration_status"] == "supported"
+    assert "bounds" in report["matched"]
+    assert "optimizer" not in report["matched"]
+    json.dumps(report, allow_nan=False)

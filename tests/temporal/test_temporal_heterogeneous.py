@@ -3,11 +3,17 @@ from dataclasses import replace
 import pytest
 import torch
 
-from robotorchan.acquisition.decoupled import qDecoupledParticleKnowledgeGradient
+from robotorchan.acquisition.decoupled import (
+    qDecoupledActiveLearning,
+    qDecoupledParticleKnowledgeGradient,
+)
+from robotorchan.acquisition.temporal.classification import TemporalClassificationInformationGain
 from robotorchan.acquisition.temporal.decoupled import (
     TemporalDecoupledParticleKnowledgeGradient,
     TemporalHeterogeneousInformationGain,
 )
+from robotorchan.acquisition.temporal.information import TemporalConditionalInformationGain
+from robotorchan.configuration import build_component
 from robotorchan.models.temporal.heterogeneous import make_temporal_heterogeneous_model
 from robotorchan.optim.domains.variable_space import MixedVariableSpace
 from robotorchan.optim.temporal_active import run_temporal_al
@@ -43,6 +49,44 @@ def build(history):
         num_classes=(None, 2, 3, 3),
         max_inducing=3,
     )
+
+
+@pytest.mark.parametrize("name", ["TemporalHeterogeneousModel"])
+def test_configured_heterogeneous_history(name):
+    import json
+
+    from robotorchan.configuration import ConfigurationError
+
+    history = archive()
+    descriptor = {
+        "version": 1,
+        "kind": "model",
+        "type": name,
+        "params": {
+            "history": {"$ref": "history"},
+            "decision_time": 0.5,
+            "families": ["regression", "binary", "multiclass", "ordinal"],
+            "num_classes": [None, 2, 3, 3],
+            "max_inducing": 3,
+        },
+    }
+    configured = build_component(
+        json.loads(json.dumps(descriptor)), references={"history": history}
+    )
+    native = build(history)
+    assert type(configured) is type(native)
+    assert configured.num_outputs == native.num_outputs == 4
+    for actual, expected in zip(configured.entries, native.entries, strict=True):
+        assert type(actual) is type(expected)
+        torch.testing.assert_close(actual.raw_train_X, expected.raw_train_X)
+        torch.testing.assert_close(actual.raw_train_Y, expected.raw_train_Y)
+    descriptor["params"]["num_classes"] = [None, 2, 3.5, 3]
+    with pytest.raises(ConfigurationError, match="integers or null"):
+        build_component(descriptor, references={"history": history})
+    descriptor["params"]["num_classes"] = [None, 2, 3, 3]
+    descriptor["params"]["families"][0] = "unknown"
+    with pytest.raises(ConfigurationError, match="observation families"):
+        build_component(descriptor, references={"history": history})
 
 
 def test_heterogeneous_history_and_fit():
@@ -93,6 +137,34 @@ def test_heterogeneous_deadline_information(q):
     )
     assert acq.pending_mask.tolist() == [[False, True, True, False]]
     candidate = X.new_tensor([[0.6, 0.3], [0.6, 0.7]])[:q].unsqueeze(0)
+    configured = build_component(
+        {
+            "version": 1,
+            "kind": "acquisition",
+            "type": "TemporalHeterogeneousInformationGain",
+            "params": {
+                "model": {"$ref": "model"},
+                "history": {"$ref": "history"},
+                "reference_X": target.tolist(),
+                "X_evaluation_mask": mask.tolist(),
+                "output_weights": [1.0] * 4,
+                "observation_variances": [0.01, None, None, None],
+                "decision_time": 0.5,
+                "deadline": 0.85,
+                "arrival": {"$ref": "arrival"},
+                "num_samples": 16,
+            },
+        },
+        references={"model": model, "history": history, "arrival": arrival},
+    )
+    assert type(configured) is type(acq)
+    with torch.no_grad():
+        acq(candidate)
+        configured(candidate)
+        torch.manual_seed(21)
+        expected = acq(candidate)
+        torch.manual_seed(21)
+        torch.testing.assert_close(configured(candidate), expected)
     # Initialize posterior caches before comparing identical Monte Carlo draws.
     with torch.no_grad():
         acq(candidate)
@@ -171,6 +243,45 @@ def test_temporal_particle_kg(q):
     )
     assert acq.pending_mask.tolist() == [[False, True, True, False]]
     candidate = X.new_tensor([[0.6, 0.3], [0.6, 0.7]])[:q].unsqueeze(0)
+    configured = build_component(
+        {
+            "version": 1,
+            "kind": "acquisition",
+            "type": "TemporalDecoupledParticleKnowledgeGradient",
+            "params": {
+                "knowledge_gradient": {"$ref": "base"},
+                "history": {"$ref": "history"},
+                "decision_time": 0.5,
+                "deadline": 0.85,
+                "arrival": {"$ref": "arrival"},
+            },
+        },
+        references={"base": base, "history": history, "arrival": arrival},
+    )
+    assert type(configured) is type(acq)
+    with torch.no_grad():
+        torch.testing.assert_close(configured(candidate), acq(candidate))
+    configured_base = build_component(
+        {
+            "version": 1,
+            "kind": "acquisition",
+            "type": "qDecoupledParticleKnowledgeGradient",
+            "params": {
+                "model": {"$ref": "model"},
+                "decision_X": target.tolist(),
+                "utility": {"$ref": "utility"},
+                "X_evaluation_mask": mask.tolist(),
+                "observation_noise": [0.01, None, None, None],
+                "num_particles": 16,
+                "num_fantasies": 4,
+                "seed": 12,
+                "abstain_utility": 0.0,
+            },
+        },
+        references={"model": model, "utility": utility},
+    )
+    with torch.no_grad():
+        torch.testing.assert_close(configured_base(candidate), base(candidate))
     timely = mask.clone()
     timely[:, 3] = False
     joint = torch.cat((history.X[-1:], candidate[0]), dim=0).unsqueeze(0)
@@ -354,3 +465,48 @@ def test_temporal_al_validates_full_schedule_before_callbacks(invalid):
             variable_space=space,
             forecast_scenarios=X.new_tensor([[[0], [1]], [[0], [1]]]),
         )
+
+
+def test_configured_decoupled_active_learning():
+    history = archive()
+    torch.manual_seed(19)
+    model = build(history)
+    model[0].fit(optimizer_kwargs={"options": {"maxiter": 2}})
+    for child in model.entries[1:]:
+        child.fit(epochs=2)
+    model.eval()
+    target = history.X.new_tensor([[0.95, 0.2], [0.95, 0.8]])
+    components = [
+        TemporalConditionalInformationGain(model[0], target, observation_variance=0.01),
+        *[
+            TemporalClassificationInformationGain(child, target, num_samples=16)
+            for child in model.entries[1:]
+        ],
+    ]
+    mask = torch.tensor([[True, True, False, False], [False, False, True, True]])
+    weights = target.new_ones(4)
+    native = qDecoupledActiveLearning(model, components, mask, weights)
+    references = {"model": model, "mask": mask}
+    references.update({f"child{i}": component for i, component in enumerate(components)})
+    configured = build_component(
+        {
+            "version": 1,
+            "kind": "acquisition",
+            "type": "qDecoupledActiveLearning",
+            "params": {
+                "model": {"$ref": "model"},
+                "components": [{"$ref": f"child{i}"} for i in range(4)],
+                "X_evaluation_mask": {"$ref": "mask"},
+                "output_weights": weights.tolist(),
+            },
+        },
+        references=references,
+    )
+    candidate = target.new_tensor([[[0.6, 0.3], [0.6, 0.7]]])
+    assert type(configured) is type(native)
+    with torch.no_grad():
+        native(candidate)
+        torch.manual_seed(21)
+        expected = native(candidate)
+        torch.manual_seed(21)
+        torch.testing.assert_close(configured(candidate), expected)

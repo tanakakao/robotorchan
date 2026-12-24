@@ -17,6 +17,7 @@ from robotorchan.configuration import (
 )
 from robotorchan.models import SingleTaskGP
 from robotorchan.optim import CandidateConstraints, MixedVariableSpace, optimize_acqf
+from robotorchan.optim.capabilities import OPTIMIZER_CAPABILITIES
 from robotorchan.optim.factory import list_optimizers
 from robotorchan.optim.strategies.sobol import SobolSearchStrategy
 
@@ -126,7 +127,8 @@ def test_strategy_and_dispatcher_contracts():
     )
     assert type(strategy) is SobolSearchStrategy
     assert strategy.seed == 5
-    for name in list_configurable_components("optimizer"):
+    assert set(OPTIMIZER_CAPABILITIES) <= set(list_configurable_components("optimizer"))
+    for name in OPTIMIZER_CAPABILITIES:
         configured = build_component(_config("optimizer", name))
         assert configured.keywords["optimizer"] == name
     json.dumps(configuration_schema("optimizer", "sobol"), allow_nan=False)
@@ -221,3 +223,31 @@ def test_literal_bounds_weights_and_initial_conditions():
     )
     assert optimizer.keywords["batch_initial_conditions"].shape == (1, 1, 2)
     torch.testing.assert_close(optimizer.keywords["bounds"], space.bounds)
+
+
+def test_temporal_optimizer_contract():
+    from robotorchan.optim.dynamic import optimize_acqf_at_time
+
+    model = SingleTaskGP(
+        torch.tensor([[0.0, 0.0], [0.5, 0.5], [1.0, 1.0]], dtype=torch.double),
+        torch.tensor([[0.0], [1.0], [0.0]], dtype=torch.double),
+    )
+    acq = qLogExpectedImprovement(model, best_f=1.0)
+    descriptor = _config(
+        "optimizer",
+        "optimize_acqf_at_time",
+        acq_function=_ref("acq"),
+        bounds=[[0.0, 0.0], [1.0, 1.0]],
+        decision_time=0.5,
+        target_time=0.75,
+        optimizer="sobol",
+        raw_samples=16,
+        seed=7,
+    )
+    configured = build_component(descriptor, references={"acq": acq})
+    assert configured.func is optimize_acqf_at_time
+    assert configured.keywords["acq_function"] is acq
+    assert configured.keywords["target_time"] == 0.75
+    assert configured.keywords["optimizer"] == "sobol"
+    with pytest.raises(ConfigurationError, match="missing fields"):
+        build_component(_config("optimizer", "optimize_acqf_at_time"))
