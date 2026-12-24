@@ -11,8 +11,7 @@ import torch
 ROOT = Path(__file__).resolve().parents[2]
 README = ROOT / "README.md"
 QUICKSTART = ROOT / "docs/getting_started/quickstart.md"
-UQ = ROOT / "docs/guide/34_uncertainty_quantification.md"
-SENSITIVITY = ROOT / "docs/guide/35_sensitivity_analysis.md"
+UQ_SENSITIVITY = ROOT / "docs/getting_started/uq_sensitivity.md"
 
 
 def _python_block(path: Path, heading: str) -> str:
@@ -81,7 +80,7 @@ def test_numbered_notebook_manifest_has_index_links() -> None:
 
 def test_uq_and_sensitivity_documented_examples() -> None:
     uq = _execute_sections(
-        UQ,
+        UQ_SENSITIVITY,
         (
             "最小例\uff1a入力分布から応答の平均・分散・規格超過確率を求める",
             "学習済みGPで予測不確実性を含める",
@@ -101,7 +100,7 @@ def test_uq_and_sensitivity_documented_examples() -> None:
     assert torch.isfinite(predictive.quantiles).all()
 
     sensitivity = _execute_sections(
-        SENSITIVITY,
+        UQ_SENSITIVITY,
         ("最小例\uff1a局所微分と大域分散寄与を比較する", "学習済みGPに適用する"),
         namespace=uq,
     )

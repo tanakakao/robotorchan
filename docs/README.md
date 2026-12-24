@@ -168,6 +168,8 @@ coverage は「ファイルが存在する」だけではなく、モデル選�
 
 ## 不確実性定量化・感度分析
 
+[UQ・感度分析のQuickstart](getting_started/uq_sensitivity.md) から、解析値との比較と学習済みGPへの適用を試せます。
+
 - 不確実性定量化：[理論](theory/34_uncertainty_quantification.md)・[実装ガイド](guide/34_uncertainty_quantification.md)・[Notebook 101](../examples/notebooks/101_uncertainty_quantification.ipynb)
 - 感度分析：[理論](theory/35_sensitivity_analysis.md)・[実装ガイド](guide/35_sensitivity_analysis.md)・[Notebook 102](../examples/notebooks/102_sensitivity_analysis.ipynb)
 - UQ能動学習とロバストBO：[理論](theory/36_uq_active_learning_robust_bo.md)・[実装ガイド](guide/36_uq_active_learning_robust_bo.md)・[Notebook 103](../examples/notebooks/103_uq_active_learning_robust_bo.ipynb)
