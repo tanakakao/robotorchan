@@ -241,3 +241,13 @@ def test_model_list_best_reference():
     model = ModelListGP(first, second).eval()
     grid = make_slice_grid(model, reference="best", output_index=1, resolution=5)
     assert torch.all(grid[:, 1:] == 0)
+
+
+def test_slice_tolerance_is_absolute():
+    X = torch.tensor([[0.0, 1000.0], [0.5, 1000.005], [1.0, 1000.0]], dtype=torch.double)
+    model = RobotorchanSingleTaskGP(X, X[:, :1]).eval()
+    grid = make_slice_grid(model, fixed_features={1: 1000.0}, resolution=5)
+    strict = prepare_posterior_data(model, grid)
+    near = prepare_posterior_data(model, grid, point_mode="near_slice", slice_atol=0.01)
+    assert len(strict.series[1].x) == 2
+    assert len(near.series[1].x) == 3
