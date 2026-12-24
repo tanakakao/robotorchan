@@ -1629,3 +1629,62 @@ def test_configured_streaming_conversion_requires_model_list():
             config("model", "MultioutputStreamingFromFittedGPs", model={"$ref": "model"}),
             references={"model": model},
         )
+
+
+def test_configured_structural_causal_model():
+    from robotorchan.causal.intervention import HardIntervention
+    from robotorchan.causal.scm import StructuralCausalModel
+
+    graph = config("causal_graph", "CausalGraph", parents={"x": [], "y": ["x"]})
+    descriptor = config(
+        "model",
+        "StructuralCausalModel",
+        graph=graph,
+        equations={"x": {"$ref": "root"}, "y": {"$ref": "effect"}},
+    )
+    model = build_component(
+        json.loads(json.dumps(descriptor)),
+        references={"root": lambda parents: 1.0, "effect": lambda parents: 2 * parents["x"]},
+    )
+    assert type(model) is StructuralCausalModel
+    assert model.evaluate() == {"x": 1.0, "y": 2.0}
+    assert model.evaluate(HardIntervention({"x": 3.0})) == {"x": 3.0, "y": 6.0}
+
+
+def test_configured_causal_gp_models():
+    from robotorchan.causal.data import CausalObservation
+    from robotorchan.causal.gp_scm import GPStructuralCausalModel
+    from robotorchan.causal.graph import CausalGraph
+    from robotorchan.causal.intervention import HardIntervention
+    from robotorchan.causal.surrogate import InterventionGPSurrogate
+    from robotorchan.configuration import ConfigurationError
+
+    graph = CausalGraph({"x": [], "y": ["x"]})
+    records = [
+        CausalObservation({"x": x, "y": 2 * x}, HardIntervention({"x": x}))
+        for x in (0.0, 0.5, 1.0)
+    ]
+    refs = {"graph": graph, **{f"obs{i}": record for i, record in enumerate(records)}}
+    observations = [{"$ref": f"obs{i}"} for i in range(len(records))]
+    params = {"graph": {"$ref": "graph"}, "observations": observations}
+    scm = build_component(config("model", "GPStructuralCausalModel", **params), references=refs)
+    assert type(scm) is GPStructuralCausalModel
+    assert scm.graph is graph
+    assert scm.observations == tuple(records)
+    descriptor = config(
+        "model", "InterventionGPSurrogate", outcome="y", intervention_nodes=["x"], **params
+    )
+    configured = build_component(descriptor, references=refs)
+    native = InterventionGPSurrogate(graph, "y", ["x"], records)
+    assert type(configured) is type(native)
+    torch.testing.assert_close(configured.train_X, native.train_X)
+    torch.testing.assert_close(configured.train_Y, native.train_Y)
+    configured.model.eval()
+    native.model.eval()
+    query = torch.tensor([[0.25], [0.75]], dtype=torch.double)
+    torch.testing.assert_close(configured.posterior(query).mean, native.posterior(query).mean)
+    torch.testing.assert_close(
+        configured.posterior(query).variance, native.posterior(query).variance
+    )
+    with pytest.raises(ConfigurationError, match="CausalObservation"):
+        build_component(descriptor, references={**refs, "obs0": graph})
