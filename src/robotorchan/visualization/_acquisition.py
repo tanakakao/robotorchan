@@ -66,13 +66,18 @@ def prepare_acquisition_data(
     companions=None,
     candidates=None,
     observations=None,
+    show_observations=False,
+    point_mode=None,
+    slice_atol=1e-8,
     chunk_size=None,
     enable_grad=False,
 ):
     """Evaluate a 1D slice as q=1, or q>1 with explicit fixed companions.
 
     Markers are scored with the same batch semantics as the curve and must
-    lie on the selected slice. Existing acquisition pending points are not
+    lie on the selected slice by default. Explicit point_mode enables filtering
+    or projection; projected markers are scored at their original coordinates.
+    Existing acquisition pending points are not
     replaced. By default the entire grid is evaluated in one call.
     """
     if X is None:
@@ -90,6 +95,14 @@ def prepare_acquisition_data(
         raise ValueError("Explicit X cannot be combined with grid generation arguments.")
     X = _ordered(X, dimension)
     other = [i for i in range(X.shape[-1]) if i != dimension]
+    if point_mode not in (None, "slice", "near_slice", "projection"):
+        raise ValueError("Unknown point_mode.")
+    if not 0 <= slice_atol < float("inf"):
+        raise ValueError("Invalid slice_atol.")
+    if observations is None and show_observations:
+        observations = getattr(getattr(acq_func, "model", None), "raw_train_X", None)
+        if point_mode is None:
+            point_mode = "slice"
     groups = [("Acquisition", X, "line")]
     for name, points in (("Observations", observations), ("Candidates", candidates)):
         if points is None:
@@ -99,9 +112,16 @@ def prepare_acquisition_data(
             raise ValueError("Marker dimensionality must match the slice.")
         if points.dtype != X.dtype or points.device != X.device:
             raise ValueError("Markers must match grid dtype and device.")
-        if other and not torch.equal(points[:, other], X[:1, other].expand_as(points[:, other])):
-            raise ValueError("Markers must lie on the selected slice.")
-        groups.append((name, points, "scatter"))
+        if other and point_mode != "projection":
+            if point_mode is None:
+                if not torch.equal(points[:, other], X[:1, other].expand_as(points[:, other])):
+                    raise ValueError("Markers must lie on the selected slice.")
+            else:
+                atol = slice_atol if point_mode == "near_slice" else 1e-8
+                mask = torch.isclose(points[:, other], X[0, other], atol=atol, rtol=0).all(-1)
+                points = points[mask]
+        if len(points):
+            groups.append((name, points, "scatter"))
     points = torch.cat([group[1] for group in groups])
     values = _evaluate(
         acq_func, _batches(points, companions), chunk_size=chunk_size, enable_grad=enable_grad
@@ -134,6 +154,9 @@ def plot_acquisition(acq_func=None, X=None, *, data=None, **kwargs):
         "companions",
         "candidates",
         "observations",
+        "show_observations",
+        "point_mode",
+        "slice_atol",
         "chunk_size",
         "enable_grad",
     ):
