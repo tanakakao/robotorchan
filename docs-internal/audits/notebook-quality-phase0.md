@@ -16,7 +16,7 @@ All rows start pending (P). A = API; T = theory; W = writing; E = execution; PR 
 
 | Notebook path | A | T | W | E | PR |
 | --- | --- | --- | --- | --- | --- |
-| `examples/notebooks/01_single_task_gp.ipynb` | P | P | P | P | — |
+| `examples/notebooks/01_single_task_gp.ipynb` | Reviewed | Revised | Revised | Pending | Phase 1 |
 
 ### Phase 2: Regression and surrogate models (22)
 
@@ -229,3 +229,11 @@ All rows start pending (P). A = API; T = theory; W = writing; E = execution; PR 
 ## Final gate
 
 Phase 13: cross-cutting visualization and AI integration review. Phase 15: benchmark review and final inventory, execution and documentation reconciliation. Numbering gaps are not defects without checking the index and history.
+
+## Phase 1 review record
+
+- Inspected all 35 cells against the SingleTaskGP wrapper, its tests and visualization exports and implementations.
+- Preserved native qLogEI and robotorchan fitting and optimizer APIs; clarified MC sampling, pointwise latent credible intervals and inferred observation noise.
+- Continued the BO loop from the first evaluated candidate; separated candidate generation and evaluation; added shape, bounds, finite-value and evaluation-count assertions.
+- Used the full search interval for visualization, fitted the appendix model, and standardized Japanese section headings.
+- Cleared stored outputs; fresh-kernel execution and CI evidence remain pending. No performance or coverage guarantee is claimed.
