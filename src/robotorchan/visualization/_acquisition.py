@@ -7,7 +7,7 @@ from torch import Tensor
 
 from robotorchan.visualization._data import PlotData, PlotSeries
 from robotorchan.visualization._field import FieldPlotData, render_field
-from robotorchan.visualization._gp import _inputs, _ordered, _vector
+from robotorchan.visualization._gp import _inputs, _ordered, _vector, make_slice_grid
 from robotorchan.visualization._render import render_plot
 
 
@@ -54,9 +54,15 @@ def _slice_title(acq_func, points, dimensions, companions):
 
 def prepare_acquisition_data(
     acq_func,
-    X: Tensor,
+    X: Tensor | None = None,
     *,
     dimension=0,
+    x_range=None,
+    step=None,
+    resolution=None,
+    fixed_features=None,
+    reference=None,
+    direction="maximize",
     companions=None,
     candidates=None,
     observations=None,
@@ -69,6 +75,19 @@ def prepare_acquisition_data(
     lie on the selected slice. Existing acquisition pending points are not
     replaced. By default the entire grid is evaluated in one call.
     """
+    if X is None:
+        X = make_slice_grid(
+            getattr(acq_func, "model", None),
+            dimension=dimension,
+            x_range=x_range,
+            step=step,
+            resolution=resolution,
+            fixed_features=fixed_features,
+            reference=reference,
+            direction=direction,
+        )
+    elif any(v is not None for v in (x_range, step, resolution, fixed_features, reference)):
+        raise ValueError("Explicit X cannot be combined with grid generation arguments.")
     X = _ordered(X, dimension)
     other = [i for i in range(X.shape[-1]) if i != dimension]
     groups = [("Acquisition", X, "line")]
@@ -106,6 +125,12 @@ def plot_acquisition(acq_func=None, X=None, *, data=None, **kwargs):
     preparation = {}
     for key in (
         "dimension",
+        "x_range",
+        "step",
+        "resolution",
+        "fixed_features",
+        "reference",
+        "direction",
         "companions",
         "candidates",
         "observations",
@@ -115,8 +140,8 @@ def plot_acquisition(acq_func=None, X=None, *, data=None, **kwargs):
         if key in kwargs:
             preparation[key] = kwargs.pop(key)
     if data is None:
-        if acq_func is None or X is None:
-            raise ValueError("Provide acq_func and X, or prepared data.")
+        if acq_func is None:
+            raise ValueError("Provide acq_func or prepared data.")
         data = prepare_acquisition_data(acq_func, X, **preparation)
     elif acq_func is not None or X is not None or preparation:
         raise ValueError("Prepared data cannot be combined with acquisition inputs.")
