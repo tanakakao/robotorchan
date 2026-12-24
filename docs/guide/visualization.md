@@ -128,3 +128,5 @@ fig, axes = plot_posterior_slices(model, reference=candidate, columns=2)
 ```
 
 固定条件の断面であり、全域の感度分析ではありません。
+
+Plotly では `plot_posterior_slices(model, backend="plotly", columns=2)` が Figure を返します。
