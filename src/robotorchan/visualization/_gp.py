@@ -388,6 +388,17 @@ def plot_posterior_slices(
         raise ValueError("Specify distinct dimensions and positive columns.")
     if any(not 0 <= i < raw.shape[1] for i in dims):
         raise ValueError("Invalid input dimension.")
+    cats = {i % raw.shape[1] for i in getattr(training_model, "cat_dims", ())}
+    if kwargs.get("step") is not None and kwargs.get("resolution") is not None:
+        raise ValueError("Specify step or resolution, not both.")
+
+    def panel_options(dim):
+        options = dict(kwargs)
+        if dim in cats:
+            options.pop("step", None)
+            options.pop("resolution", None)
+        return options
+
     backend = kwargs.pop("backend", "matplotlib")
     if backend not in ("matplotlib", "plotly"):
         raise ValueError("Unknown backend.")
@@ -408,7 +419,7 @@ def plot_posterior_slices(
                 x_range=(ranges or {}).get(dim),
                 fixed_features=fixed,
                 backend="plotly",
-                **kwargs,
+                **panel_options(dim),
             )
             row, col = index // columns + 1, index % columns + 1
             for trace in panel.data:
@@ -431,7 +442,7 @@ def plot_posterior_slices(
                 x_range=(ranges or {}).get(dim),
                 fixed_features=fixed,
                 ax=ax,
-                **kwargs,
+                **panel_options(dim),
             )
         for ax in list(axes.flat)[len(dims) :]:
             ax.set_visible(False)
