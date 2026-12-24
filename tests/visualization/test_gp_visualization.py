@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 import torch
 from botorch.acquisition import PosteriorMean
-from botorch.models import SingleTaskGP
+from botorch.models import ModelListGP, SingleTaskGP
 from gpytorch.kernels import RBFKernel
 
 from robotorchan.models.standard.single_task import MixedSingleTaskGP
@@ -185,3 +185,22 @@ def test_multioutput_automatic_observations():
     data = prepare_posterior_data(model, output_index=1, resolution=5)
     observations = next(series for series in data.series if series.name == "Observations")
     torch.testing.assert_close(torch.tensor(observations.y, dtype=Y.dtype), Y[:, 1])
+
+
+def test_model_list_uses_selected_training_coordinates():
+    first, X = _automatic_model()
+    second_X = X * 0.5
+    second_Y = second_X.sum(-1, keepdim=True)
+    second = RobotorchanSingleTaskGP(second_X, second_Y).eval()
+    model = ModelListGP(first, second).eval()
+    data = prepare_posterior_data(
+        model, output_index=1, resolution=5, point_mode="projection", interval=None
+    )
+    assert data.series[0].x[-1] == 0.5
+    assert data.series[1].x == tuple(second_X[:, 0].tolist())
+    assert data.series[1].y == tuple(second_Y[:, 0].tolist())
+    surface = prepare_prediction_surface_data(
+        model, output_index=1, resolution=4, show_observations=True, point_mode="projection"
+    )
+    assert surface.x[-1] == 0.5
+    assert surface.points[0].x == tuple(second_X[:, 0].tolist())
