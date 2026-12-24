@@ -19,6 +19,7 @@ def test_public_plot_catalog_covers_exports():
             "plot_candidates": "prepare_candidate_data",
             "plot_ordinal_probability": "prepare_class_probability_data",
             "plot_reliability_diagram": "prepare_reliability_data",
+            "plot_posterior_slices": "prepare_posterior_data",
             "plot_uncertainty": "prepare_prediction_surface_data",
         }.get(name, f"prepare_{name[5:]}_data")
         assert callable(getattr(viz, preparation_name))
