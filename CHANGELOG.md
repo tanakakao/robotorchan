@@ -33,6 +33,10 @@ Initial public release (release date to be set when `v0.1.0` is published).
 - Contextual and temporal GP modeling, forecasting, dynamic BO and temporal active learning.
 - Physics-informed GP components, residual learning, physical constraints, calibration and data assimilation.
 - Capability-aware component selection, typed mixed-variable Study and representative application examples.
+- Bayesian experimental design acquisitions for information gain, Gaussian A/D/E/c/G/I criteria, goal-oriented design, model discrimination, EVSI, and robust or sequential design.
+- Uncertainty propagation and risk estimation, local/global sensitivity analysis, and UQ-oriented active learning.
+- Optional Matplotlib/Plotly visualization of posteriors, acquisitions, candidates, histories and specialized workflows, including automatic input-space slices.
+- NGBoost regression surrogate and portable configuration descriptors for supported components.
 - Japanese guides, theory documentation, and executable notebooks.
 - Python distribution packaging and GitHub Actions validation for wheel and sdist.
 

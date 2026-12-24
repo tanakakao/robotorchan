@@ -4,6 +4,20 @@
 
 [可視化APIとレポート向け設定](visualization.md)
 
+## ベイズ実験計画・不確実性定量化・感度分析
+
+- ベイズ実験計画（EIG、Gaussian optimal design、EVSI、頑健・逐次設計）:
+  [理論](../theory/acquisition/09_active_learning.md) /
+  [実装ガイド](acquisition/09_active_learning.md) /
+  [Notebook 35](../../examples/notebooks/35_regression_active_learning.ipynb)
+- UQ: [理論](../theory/34_uncertainty_quantification.md) / [実装ガイド](34_uncertainty_quantification.md) /
+  [Notebook 101](../../examples/notebooks/101_uncertainty_quantification.ipynb)
+- 感度分析: [理論](../theory/35_sensitivity_analysis.md) / [実装ガイド](35_sensitivity_analysis.md) /
+  [Notebook 102](../../examples/notebooks/102_sensitivity_analysis.ipynb)
+- UQ能動学習・ロバストBO: [理論](../theory/36_uq_active_learning_robust_bo.md) /
+  [実装ガイド](36_uq_active_learning_robust_bo.md) /
+  [Notebook 103](../../examples/notebooks/103_uq_active_learning_robust_bo.ipynb)
+
 ## 分類GP：二値・マルチクラス・順序分類
 
 - [二値分類の理論](../theory/24_classification.md) / [実装ガイド](24_classification.md)
@@ -158,6 +172,10 @@ TheoryとGuideは主要章の章番号とファイル名を対応させていま
 | [26_transfer_bayesian_optimization.md](../theory/26_transfer_bayesian_optimization.md) | [Guide](26_transfer_bayesian_optimization.md) |
 | [27_combinatorial_bayesian_optimization.md](../theory/27_combinatorial_bayesian_optimization.md) | [Guide](27_combinatorial_bayesian_optimization.md) |
 | [28_causal_bayesian_optimization.md](../theory/28_causal_bayesian_optimization.md) | [Guide](28_causal_bayesian_optimization.md) |
+| [29_contextual_bayesian_optimization.md](../theory/29_contextual_bayesian_optimization.md) | [Guide](29_contextual_bayesian_optimization.md) |
+| [30_multiclass_classification.md](../theory/30_multiclass_classification.md) | [Guide](30_multiclass_classification.md) |
+| [31_ordinal_classification.md](../theory/31_ordinal_classification.md) | [Guide](31_ordinal_classification.md) |
+| [32_heterogeneous_classification_constraints.md](../theory/32_heterogeneous_classification_constraints.md) | [Guide](32_heterogeneous_classification_constraints.md) |
 | [33_decoupled_bayesian_optimization.md](../theory/33_decoupled_bayesian_optimization.md) | [Guide](33_decoupled_bayesian_optimization.md) |
 | [34_uncertainty_quantification.md](../theory/34_uncertainty_quantification.md) | [Guide](34_uncertainty_quantification.md) |
 | [35_sensitivity_analysis.md](../theory/35_sensitivity_analysis.md) | [Guide](35_sensitivity_analysis.md) |

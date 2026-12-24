@@ -61,6 +61,12 @@ BoTorch の qLogNoisyExpectedImprovement と適切な baseline を検討して�
 | 連続・整数・カテゴリの混在 | optimize_acqf の離散指定、または型付き Study | [混合変数](../optimization/mixed-variable-space.md) |
 | 反復実験・履歴管理 | create_study、ask / tell（スカラー目的） | [Study 実行例](../../benchmarks/notebooks/unified_study.ipynb) |
 | 設定ファイル・手法比較 | create_model / create_acquisition、公開名の検索 | [Factory / Capability](../capability_workflow.md) |
+| 予測・候補・探索履歴を可視化 | `plot_posterior`、`plot_acquisition` など（optional extra） | [可視化](../guide/visualization.md) |
+| 時系列予測・動的探索 | 時系列モデル、予測関数、時刻付きoptimizer | [時系列予測](../guide/temporal_forecasting.md)・[Dynamic BO](../guide/dynamic_bo.md) |
+| 物理知識を利用 | 物理平均・残差・カーネルと対応するGP | [Physics-informed](../guide/physics_informed_foundation.md) |
+| 実験計画 | 情報利得・Gaussian optimal design・EVSIと対応optimizer | [実験計画](../guide/acquisition/09_active_learning.md) |
+| UQ・感度分析 | `robotorchan.uq`、`robotorchan.sensitivity` | [UQ](../guide/34_uncertainty_quantification.md)・[感度分析](../guide/35_sensitivity_analysis.md) |
+| 設定からの構成・検証 | `robotorchan.configuration` の対応descriptor | [Capability-aware workflow](../capability_workflow.md) |
 | 特殊な問題・状態付き探索 | 対応する専用 builder、strategy、専用 optimizer | [Optimization guides](../optimization/README.md) |
 
 標準操作のために Factory や ProblemSpec を必ず使う必要はありません。

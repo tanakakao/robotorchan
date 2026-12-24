@@ -5,7 +5,7 @@
 
 `robotorchan` は [BoTorch](https://botorch.org/) をベースにした、ベイズ最適化・Active Learning 向けの研究開発用 Python ライブラリです。
 
-BoTorch-native なモデル構成を維持しながら、raw training data の保持、`supports_fit` / `fit()` / `make_mll()` などの学習インターフェースと、高次元・Mixed・Robust・Multi-task / Multi-output 問題向けのモデルや探索戦略を提供します。
+BoTorch-native なモデル構成を維持しながら、raw training data の保持、`supports_fit` / `fit()` / `make_mll()` などの学習インターフェースと、高次元・Mixed・Robust・Multi-task / Multi-output 問題向けのモデルや探索戦略を提供します。時系列予測、物理知識の活用、ベイズ実験計画、不確実性定量化・感度分析まで、研究開発の予測と意思決定を支援します。
 
 ## 主な特徴
 
@@ -13,11 +13,14 @@ BoTorch-native なモデル構成を維持しながら、raw training data の�
 - **モデル学習 API**: raw training data、`supports_fit` / `supports_mll`、対応モデルの `fit()` / `make_mll()` を提供。学習方式はモデルごとに異なります
 - **幅広い surrogate**: 標準 GP、Mixed、Multi-Fidelity、Multi-task / Multi-output、Robust / Noise / Input uncertainty をサポート
 - **高次元・表現力**: PCA / PLS / Random Projection、AE / VAE、SAAS、DeepGP、Infinite-width BNN GP、Spectral Mixture GP を提供
-- **Non-GP surrogate**: Random Forest、Extra Trees、Gradient Boosting 系を共通の探索フローで利用可能
+- **Non-GP surrogate**: Random Forest、Extra Trees、Gradient Boosting、NGBoost を対応する探索フローで利用可能
 - **Classification / Active Learning**: 二値・多クラス・順序回帰GP、robust・uncertain-input、non-GP・ensemble分類とEntropy、BALD、Margin、Probability Variance、Latent qStraddleを提供
 - **統一Factory・構成選択**: モデル、獲得関数、Optimizer、Search Strategyを公開名から生成し、問題要件に基づく適合判定と推薦を利用可能
 - **Study / Ask-and-Tell**: スカラー目的BOの試行管理、バッチ提案、履歴復元、DataFrame出力
 - **探索戦略の分離**: REMBO、HeSBO、ALEBO、TuRBO、BAxUS、tree ensemble search などを `SearchStrategy` として利用可能
+- **時系列・物理知識**: 時系列GP、状態空間、オンライン更新、確率的予測、物理平均・残差GP、微分観測、校正・データ同化
+- **実験計画・UQ**: 情報利得、最適実験計画、EVSI、入力不確かさの伝播、感度分析
+- **可視化**: 学習済みモデル・獲得関数・探索履歴の描画、元の入力空間での断面グリッド、観測点・候補点の表示
 - **実行可能な資料**: モデル選択ガイド、理論ドキュメント、Jupyter Notebook を同じリポジトリで管理
 
 ## Quick Start
@@ -36,15 +39,13 @@ pip install -e .
 import torch
 from robotorchan.models import SingleTaskGP
 
-torch.set_default_dtype(torch.double)
-
-train_X = torch.rand(20, 2)
+train_X = torch.rand(20, 2, dtype=torch.double)
 train_Y = torch.sin(2 * torch.pi * train_X[:, :1]) + 0.2 * train_X[:, 1:2]
 
 model = SingleTaskGP(train_X=train_X, train_Y=train_Y)
 model.fit()
 
-posterior = model.posterior(torch.rand(5, 2))
+posterior = model.posterior(torch.rand(5, 2, dtype=train_X.dtype))
 print(posterior.mean)
 ```
 
@@ -81,6 +82,9 @@ robotorchan では、**surrogate model** で目的関数や制約の事後分布
 - **Transfer BO**: 過去タスク情報を活用する Warm-start / RGPE / TAF 系のワークフローを扱います。
 - **Combinatorial BO**: Hamming 近傍、離散 trust region、BOCS / COMBO 系の候補探索を扱います。
 - **Cost-aware / Multi-Fidelity**: fidelity と評価コスト・予算を考慮した探索を扱います。
+- **Contextual BO**: 観測された文脈と操作可能な変数を区別して提案します。
+- **Causal BO**: 既知の因果構造と介入を用いた候補提案・Ask-and-Tell を扱います。観測データからの一般的な因果発見を意味しません。
+- **Dynamic BO / Temporal AL**: 評価時刻・観測履歴を考慮して候補選択や観測計画を行います。
 
 各拡張の実装済み・部分対応・制限は [Optimization guides](docs/optimization/README.md)、
 [optimizer別の制約対応表](docs/optimization/constraint-support-matrix.md)、
@@ -142,6 +146,27 @@ candidates, values = optimize(acq, bounds, q=2)
 | [68](examples/notebooks/68_decoupled_study_async.ipynb) | Study・部分tell・pending・retry |
 | [69](benchmarks/notebooks/decoupled_bo.ipynb) | 共通予算比較・統計的評価 |
 
+
+## 高度な予測・実験計画・解析
+
+機能ごとに公開名前空間と利用ガイドが異なります。モデル、獲得関数、探索器を
+直接組み合わせる方法を基本とし、Factory や専用ワークフローは必要な場合に利用します。
+
+| 領域 | 公開 API の入口・利用ガイド | 実行例・理論 |
+| --- | --- | --- |
+| Contextual BO | `robotorchan.optim.ContextualOptimizer`、[Guide](docs/guide/29_contextual_bayesian_optimization.md) | [60](examples/notebooks/60_contextual_bayesian_optimization.ipynb) |
+| Causal BO | `robotorchan.causal`、[Guide](docs/guide/28_causal_bayesian_optimization.md) | [58](examples/notebooks/58_causal_bayesian_optimization.ipynb) |
+| 時系列GP・確率予測 | `robotorchan.models.temporal` / `robotorchan.temporal`、[予測Guide](docs/guide/temporal_forecasting.md) | [70–80](examples/README.md#時系列gaussian-process) |
+| Dynamic BO / Temporal AL | `optimize_acqf_at_time`、`run_dynamic_bo`、[Dynamic BO](docs/guide/dynamic_bo.md)・[Temporal AL](docs/guide/temporal_active_learning.md) | [81](examples/notebooks/81_dynamic_bo.ipynb)・[82](examples/notebooks/82_temporal_active_learning.ipynb) |
+| Physics-informed GP | `robotorchan.physics`、[基礎Guide](docs/guide/physics_informed_foundation.md) | [92–100](examples/README.md#physics-informed-gaussian-process) |
+| Bayesian experimental design | `qBayesianInformationGain`、`qGaussianOptimalDesign`、`qExpectedValueOfSampleInformation` などの獲得関数 | [理論](docs/theory/acquisition/09_active_learning.md)・[Guide](docs/guide/acquisition/09_active_learning.md)・[35](examples/notebooks/35_regression_active_learning.ipynb) |
+| UQ・感度分析 | `robotorchan.uq` / `robotorchan.sensitivity` | [理論34–36](docs/theory/README.md)・[101–103](examples/README.md#不確実性定量化感度分析) |
+| 可視化 | `robotorchan.visualization`、[可視化API](docs/guide/visualization.md) | [01](examples/notebooks/01_single_task_gp.ipynb)・[32](examples/notebooks/32_standard_acquisition.ipynb) |
+| 設定ベースの構成 | `robotorchan.configuration` の `build_component`、`validate_config` | [Capability-aware workflow](docs/capability_workflow.md) |
+
+物理コンポーネントは対応する既存 GP に組み込みます。すべてのモデル・獲得関数・
+Mixed / q-batch / 制約の組合せや全機能の設定対応を保証するものではありません。
+実験計画の獲得関数は、入力契約に対応する optimizer と組み合わせて利用します。
 
 ## ライブラリ比較
 
@@ -213,6 +238,8 @@ Fully Bayesian SAAS の例も動かす場合:
 pip install -e ".[examples,dataframe,fully-bayesian]"
 ```
 
+その他の optional dependency（可視化の Matplotlib / Plotly、tree、NGBoost、NetworkX、CMA-ES など）は [Installation](docs/getting_started/installation.md) を参照してください。
+
 ## モデル共通規約
 
 多くの supervised wrapper は、BoTorch の予測挙動を維持したまま次の情報を保持します。
@@ -244,9 +271,11 @@ robotorchan の public model API は多数の派生モデルを含むため、RE
 | Robust / Noise / Uncertainty | Student-t, contaminated observation, heteroskedastic, replicate noise, uncertain input, nonstationary, relevance pursuit |
 | Expressive GP | DeepGP, Infinite-width BNN GP, Spectral Mixture GP and Mixed / MultiTask variants |
 | Structured / Contextual | Pairwise, HigherOrder, LatentKronecker, hierarchical / contextual GP |
-| Non-GP surrogate | Random Forest, Extra Trees, Gradient Boosting, Histogram Gradient Boosting |
+| Non-GP surrogate | Random Forest, Extra Trees, Gradient Boosting, Histogram Gradient Boosting, `NGBoostSurrogate` |
+| Temporal / State-space | `StateSpaceMaternGP`, `StreamingVariationalGP`, temporal kernel / forecast helpers |
+| Physics-informed | 物理平均・カーネル・演算子・残差学習・校正のコンポーネント（`robotorchan.physics`） |
 
-特に MultiTask / Kronecker、Mixed、reduced、robust、expressive 系には複数の組み合わせがあります。クラス名をREADMEへ重複して固定せず、`robotorchan.models.__all__` を public API の source of truth とし、[model_coverage.json](docs/model_coverage.json) でドキュメント対応を追跡します。
+特に MultiTask / Kronecker、Mixed、reduced、robust、expressive 系には複数の組み合わせがあります。クラス名をREADMEへ重複して固定せず、`robotorchan.models.__all__` と [model_coverage.json](docs/model_coverage.json) で同名前空間のモデル対応を追跡します。分類は `robotorchan.models.classification`、時系列専用モデルは `robotorchan.models.temporal` の公開 API も参照してください。
 
 ### Acquisition / Active Learning
 
@@ -287,12 +316,14 @@ Preference data を通常の回帰 target として扱わず、`datapoints` と 
 
 robotorchan は surrogate model と acquisition function に加えて、acquisition function をどの空間・方法で探索するかを `SearchStrategy` として分離します。
 
+次の例は Quick Start と Factory の例を実行した後の2変数のモデルと `bounds` を使用します。
+
 ```python
 from botorch.acquisition.analytic import LogExpectedImprovement
 from robotorchan.optim import HeSBOStrategy
 
 acq = LogExpectedImprovement(model=model, best_f=train_Y.max())
-strategy = HeSBOStrategy(bounds, embedding_dim=5, seed=0)
+strategy = HeSBOStrategy(bounds, embedding_dim=1, seed=0)
 result = strategy.optimize(acq, q=1)
 
 candidate = result.candidates
@@ -320,6 +351,8 @@ acquisition_value = result.acquisition_value
 
 - Python >= 3.11
 - BoTorch >= 0.18.1, < 0.19
+- PyTorch >= 2.4, < 2.16
+- 検証対象 Python: 3.11 / 3.12 / 3.13。検証済み環境と制限は [Installation](docs/getting_started/installation.md) を参照してください。
 
 
 ## 開発・引用・ライセンス

@@ -95,11 +95,15 @@ model.make_mll()
 
 ## 可視化
 
-軽量な可視化には Matplotlib を使用します。[可視化API](../docs/guide/visualization.md) と [Notebook 01](notebooks/01_single_task_gp.ipynb) で共通描画関数とレポート向け再描画を確認できます。通常の回帰例では、可能な範囲で学習観測値、posterior mean、不確実性、BO の候補点を可視化します。
+共通の可視化 API は Matplotlib（既定）と Plotly の optional backend を提供します。Notebook の既定の描画依存は Matplotlib です。[可視化API](../docs/guide/visualization.md) と [Notebook 01](notebooks/01_single_task_gp.ipynb) で共通描画関数とレポート向け再描画を確認できます。通常の回帰例では、可能な範囲で学習観測値、posterior mean、不確実性、BO の候補点を可視化します。
+
+学習済みモデルから断面グリッドと観測点を取得し、候補点を重ねる例は
+[Notebook 01](notebooks/01_single_task_gp.ipynb)、[02](notebooks/02_mixed_single_task_gp.ipynb)、
+[05](notebooks/05_model_list_gp.ipynb)、[32](notebooks/32_standard_acquisition.ipynb) を参照してください。
 
 ## 現在の coverage
 
-Notebook は標準 GP から Robust / Noise / Input uncertainty / Nonstationary、linear / neural reduction、Reduced MultiTask、Mixed reduction までを概念単位でカバーします。1 public class = 1 Notebook にはせず、同じ統計的仮定や学習契約を共有するモデルは同じ Notebook で比較します。
+Notebook は標準・高次元・ロバスト・混合GP、分類・非GP、獲得関数と探索戦略、ベイズ実験計画、時系列・Physics-informed GP、UQ・感度分析を概念単位でカバーします。1 public class = 1 Notebook にはせず、同じ統計的仮定や学習契約を共有するモデルは同じ Notebook で比較します。
 
 ## Notebook 一覧
 
@@ -141,21 +145,21 @@ Notebook は標準 GP から Robust / Noise / Input uncertainty / Nonstationary�
 | [`20_reduced_multitask_gp.ipynb`](notebooks/20_reduced_multitask_gp.ipynb) | Reduced MultiTask | 利用可能 |
 | [`21_mixed_reduced_gp.ipynb`](notebooks/21_mixed_reduced_gp.ipynb) | Mixed PCA / PLS | 利用可能 |
 | [`22_expressive_surrogate_gp.ipynb`](notebooks/22_expressive_surrogate_gp.ipynb) | DKL / I-BNN / Spectral Mixture / DeepGP | 利用可能 / 解説中心 |
-| [`23_non_gp_surrogates.ipynb`](notebooks/23_non_gp_surrogates.ipynb) | Random Forest / Extra Trees / Gradient Boosting / NGBoost | 利用可能 |
+| [`23_non_gp_surrogates.ipynb`](notebooks/23_non_gp_surrogates.ipynb) | Random Forest / Extra Trees / Gradient Boosting / NGBoost | 利用可能 / 通常CI対象外 |
 
 ### 選好学習
 
 | Notebook | 主なモデル | 状態 |
 |---|---|---|
 | [`24_pairwise_gp.ipynb`](notebooks/24_pairwise_gp.ipynb) | `PairwiseGP` | 利用可能 |
-| [`25_mixed_preference_bo.ipynb`](notebooks/25_mixed_preference_bo.ipynb) | Mixed Preference BO | 利用可能 |
+| [`25_mixed_preference_bo.ipynb`](notebooks/25_mixed_preference_bo.ipynb) | Mixed Preference BO | 利用可能 / 通常CI対象外 |
 
 ### 分類・分類Active Learning
 
 | Notebook | 主なモデル | 状態 |
 |---|---|---|
 | [`26_classification_active_learning.ipynb`](notebooks/26_classification_active_learning.ipynb) | Binary GP Classification / AL | 利用可能 |
-| [`27_binary_classification_extensions.ipynb`](notebooks/27_binary_classification_extensions.ipynb) | 拡張Binary GP / Mixed / q-batch Active Learning | 利用可能 |
+| [`27_binary_classification_extensions.ipynb`](notebooks/27_binary_classification_extensions.ipynb) | 拡張Binary GP / Mixed / q-batch Active Learning | 利用可能 / 通常CI対象外 |
 | [`28_classification_robust_uncertain.ipynb`](notebooks/28_classification_robust_uncertain.ipynb) | Robust / Uncertain-input Classification | 利用可能 |
 | [`29_classification_probability_layers.ipynb`](notebooks/29_classification_probability_layers.ipynb) | Ensemble / Calibration / Reliability / Conformal | 利用可能 |
 | [`30_multiclass_classification_active_learning.ipynb`](notebooks/30_multiclass_classification_active_learning.ipynb) | Multiclass GP分類 / Active Learning | 利用可能 |
@@ -168,7 +172,7 @@ Notebook は標準 GP から Robust / Noise / Input uncertainty / Nonstationary�
 | [`32_standard_acquisition.ipynb`](notebooks/32_standard_acquisition.ipynb) | Standard BO acquisition | 利用可能 |
 | [`33_multiobjective_acquisition.ipynb`](notebooks/33_multiobjective_acquisition.ipynb) | Multi-objective acquisition | 利用可能 |
 | [`34_active_learning_acquisition.ipynb`](notebooks/34_active_learning_acquisition.ipynb) | Regression Active Learning | 利用可能 |
-| [`35_regression_active_learning.ipynb`](notebooks/35_regression_active_learning.ipynb) | Regression Active Learning | 利用可能 |
+| [`35_regression_active_learning.ipynb`](notebooks/35_regression_active_learning.ipynb) | Regression Active Learning / Bayesian experimental design | 利用可能 |
 | [`36_objective_posterior_transform.ipynb`](notebooks/36_objective_posterior_transform.ipynb) | Objective / PosteriorTransform | 利用可能 |
 | [`37_posterior_sampling.ipynb`](notebooks/37_posterior_sampling.ipynb) | Posterior / Sampling | 利用可能 |
 
@@ -189,7 +193,7 @@ Notebook は標準 GP から Robust / Noise / Input uncertainty / Nonstationary�
 |---|---|---|
 | [`44_sequential_bo_workflow.ipynb`](notebooks/44_sequential_bo_workflow.ipynb) | Sequential BO workflow | 利用可能 |
 | [`45_end_to_end_workflows.ipynb`](notebooks/45_end_to_end_workflows.ipynb) | Sequential / Batch / Async E2E | 利用可能 |
-| [`46_study_ask_tell_mixed_q_batch.ipynb`](notebooks/46_study_ask_tell_mixed_q_batch.ipynb) | Study / Ask-and-Tell | 利用可能 |
+| [`46_study_ask_tell_mixed_q_batch.ipynb`](notebooks/46_study_ask_tell_mixed_q_batch.ipynb) | Study / Ask-and-Tell | 利用可能 / 通常CI対象外 |
 
 ### 高度なBayesian Optimization
 
@@ -197,11 +201,11 @@ Notebook は標準 GP から Robust / Noise / Input uncertainty / Nonstationary�
 |---|---|---|
 | [`47_turbo_trust_region.ipynb`](notebooks/47_turbo_trust_region.ipynb) | TuRBO / Trust Region | 利用可能 |
 | [`48_robust_input_perturbation.ipynb`](notebooks/48_robust_input_perturbation.ipynb) | Robust BO / Input Perturbation | 利用可能 |
-| [`49_multifidelity_cost_aware.ipynb`](notebooks/49_multifidelity_cost_aware.ipynb) | Multi-Fidelity / Cost-aware BO | 利用可能 |
-| [`50_safe_bo_usage_guide.ipynb`](notebooks/50_safe_bo_usage_guide.ipynb) | Safe BO 日本語利用ガイド | 利用可能 |
-| [`51_safe_bo_mixed_q_batch.ipynb`](notebooks/51_safe_bo_mixed_q_batch.ipynb) | Safe BO Mixed / q-batch | 利用可能 |
-| [`52_transfer_bayesian_optimization.ipynb`](notebooks/52_transfer_bayesian_optimization.ipynb) | Transfer BO | 利用可能 |
-| [`53_combinatorial_bayesian_optimization.ipynb`](notebooks/53_combinatorial_bayesian_optimization.ipynb) | Combinatorial BO | 利用可能 |
+| [`49_multifidelity_cost_aware.ipynb`](notebooks/49_multifidelity_cost_aware.ipynb) | Multi-Fidelity / Cost-aware BO | 利用可能 / 通常CI対象外 |
+| [`50_safe_bo_usage_guide.ipynb`](notebooks/50_safe_bo_usage_guide.ipynb) | Safe BO 日本語利用ガイド | 利用可能 / 通常CI対象外 |
+| [`51_safe_bo_mixed_q_batch.ipynb`](notebooks/51_safe_bo_mixed_q_batch.ipynb) | Safe BO Mixed / q-batch | 利用可能 / 通常CI対象外 |
+| [`52_transfer_bayesian_optimization.ipynb`](notebooks/52_transfer_bayesian_optimization.ipynb) | Transfer BO | 利用可能 / 通常CI対象外 |
+| [`53_combinatorial_bayesian_optimization.ipynb`](notebooks/53_combinatorial_bayesian_optimization.ipynb) | Combinatorial BO | 利用可能 / 通常CI対象外 |
 
 ### 因果ベイズ最適化
 
@@ -221,9 +225,9 @@ Notebook は標準 GP から Robust / Noise / Input uncertainty / Nonstationary�
 | Notebook | 主なモデル | 状態 |
 |---|---|---|
 | [`high_dimensional_bo.ipynb`](../benchmarks/notebooks/high_dimensional_bo.ipynb) | 高次元BO benchmark | 利用可能 / benchmark解説 |
-| [`heterogeneous_bo.ipynb`](../benchmarks/notebooks/heterogeneous_bo.ipynb) | Heterogeneous BO benchmark | 利用可能 |
-| [`turbo_multi.ipynb`](../benchmarks/notebooks/turbo_multi.ipynb) | TuRBO-m benchmark | 利用可能 |
-| [`safe_bo.ipynb`](../benchmarks/notebooks/safe_bo.ipynb) | Safe BO benchmark | 利用可能 |
+| [`heterogeneous_bo.ipynb`](../benchmarks/notebooks/heterogeneous_bo.ipynb) | Heterogeneous BO benchmark | 利用可能 / 通常CI対象外 |
+| [`turbo_multi.ipynb`](../benchmarks/notebooks/turbo_multi.ipynb) | TuRBO-m benchmark | 利用可能 / 通常CI対象外 |
+| [`safe_bo.ipynb`](../benchmarks/notebooks/safe_bo.ipynb) | Safe BO benchmark | 利用可能 / 通常CI対象外 |
 | [`causal_bo.ipynb`](../benchmarks/notebooks/causal_bo.ipynb) | Causal BO / 固定集合GP-BO / Randomの比較 | 利用可能 / 手動実行 |
 
 

@@ -37,6 +37,17 @@
 [シンボリック方程式と残差GP](guide/physics_symbolic.md) では候補項同定、軌道検証、係数校正とBO・ALへの接続を扱います。
 [物理ダイナミクスと時系列GP](guide/physics_temporal.md) では物理軌道、微分残差と不確実性伝播を扱います。
 
+### 時系列を予測・最適化したい
+
+[時系列予測](guide/temporal_forecasting.md)、[Dynamic BO](guide/dynamic_bo.md)、
+[Temporal Active Learning](guide/temporal_active_learning.md) を参照してください。
+
+### ベイズ実験計画を行いたい
+
+情報利得、Gaussian optimal design、モデル識別、EVSI と費用・ロバスト性の扱いは
+[理論](theory/acquisition/09_active_learning.md) と [実装ガイド](guide/acquisition/09_active_learning.md)、
+[Notebook 35](../examples/notebooks/35_regression_active_learning.ipynb) を参照してください。
+
 ### 理論を学びたい
 
 [理論ガイド](theory/README.md) は、ベイズ最適化、Gaussian Process、獲得関数から、高次元・ロバスト・入力不確かさ・次元削減までを扱います。

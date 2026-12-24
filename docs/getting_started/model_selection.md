@@ -28,9 +28,18 @@ robotorchan では、モデルの複雑さではなく **データ生成過程�
 | 条件付き探索空間 | Hierarchical GP | 親変数で有効次元が変化 |
 | Context 構造 | SAC / LCEA / LCEM | context の意味と観測形式を確認 |
 | Preference data | `PairwiseGP` | 絶対値ではなく比較を学習 |
+| 非GP回帰 | Random Forest / Extra Trees / Gradient Boosting / NGBoost | posterior の意味と対応する獲得関数を確認 |
+| 時刻に依存する応答・将来予測 | 時間カーネル、状態空間GP、Streaming GP | 学習時刻、評価時刻、観測到着時刻を区別 |
+| 既知の物理式・シミュレータ | 物理平均、残差GP、物理カーネル | 物理モデルの誤差・不確かさを区別 |
+
+時系列のモデル・予測部品は `robotorchan.models.temporal` / `robotorchan.temporal`、
+物理コンポーネントは `robotorchan.physics` から利用します。
+[時系列予測](../guide/temporal_forecasting.md)、[物理知識の学習経路](../guide/README.md)、
+[非GPモデル](../models/non_gp.md) を参照してください。
 
 ## Classification を選ぶ
 
+分類モデルの公開名前空間は `robotorchan.models.classification` です。
 分類ではlabelの生成過程と予測不確実性の意味から選びます。二値・多クラス・順序カテゴリでは観測尤度と予測の意味が異なります。
 
 | 問題設定 | 候補 | 選択上の注意 |
@@ -92,6 +101,14 @@ DeepGPは確率的な階層構造を持つvariational surrogateです。
 単一タスク、Mixed単一タスク、long-format MultiTask、Mixed MultiTaskの実装があり、
 通常のExact GPと同じ学習手順を仮定しないでください。
 [DeepGP guide](../models/deep_gp.md) に入力構造と学習契約をまとめています。
+
+## 予測モデルと意思決定の方法を分ける
+
+文脈付き・因果・動的・部分観測BOでは、モデルだけでなく実験可能な変数や観測時刻、
+介入・評価マスクを決める必要があります。[Optimization guides](../optimization/README.md) を参照してください。
+パラメータ推定・モデル識別・意思決定を目的とする場合は
+[ベイズ実験計画](../guide/acquisition/09_active_learning.md)、入力不確かさの伝播と感度を知りたい場合は
+[UQ](../guide/34_uncertainty_quantification.md)・[感度分析](../guide/35_sensitivity_analysis.md) を参照してください。
 
 ## Capabilityによる構成選択
 
