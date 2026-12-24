@@ -7806,6 +7806,11 @@
       "path": "docs-internal/contracts/stage0_configuration_plan.md",
       "category": "Engineering architecture",
       "reason": "Factory and registry audit, portable configuration contracts and Stage 0 development roadmap."
+    },
+    {
+      "path": "docs/getting_started/uq_sensitivity.md",
+      "category": "Getting Started",
+      "reason": "Executable UQ and sensitivity quickstart: analytical references and fitted GP examples, separated from implementation guides."
     }
   ],
   "status": "Documentation restructuring complete; local validation passed. Remote CI has not been run.",
