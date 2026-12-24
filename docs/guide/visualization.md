@@ -130,3 +130,17 @@ fig, axes = plot_posterior_slices(model, reference=candidate, columns=2)
 固定条件の断面であり、全域の感度分析ではありません。
 
 Plotly では `plot_posterior_slices(model, backend="plotly", columns=2)` が Figure を返します。
+
+### Automatic grids and point overlays
+
+Use `make_slice_grid(model, dimension=0, step=0.1, fixed_features={1: 0.5})`
+to construct a reusable input tensor in the original training coordinates.
+Specify either `step` or `resolution`, not both. Explicit input tensors remain supported.
+Automatic grids require a model exposing `raw_train_X`.
+
+For posterior, uncertainty and acquisition fields, use `candidates` and
+`show_observations=True` to overlay coordinates. The `point_mode` options are
+`slice`, `near_slice` (with `slice_atol`) and `projection`. Projected points
+may differ from the fixed coordinates of the displayed slice.
+For three-dimensional fields, marker heights are interpolated from the displayed
+field, not measured outcomes. Points outside the displayed grid are rejected.
