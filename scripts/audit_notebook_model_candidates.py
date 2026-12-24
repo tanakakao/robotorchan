@@ -33,6 +33,7 @@ def inspect_notebook(path: Path) -> tuple[set[str], bool, bool]:
             if isinstance(node, ast.ImportFrom):
                 for alias in node.names:
                     imports[alias.asname or alias.name] = alias.name
+
         def resolve_names(expression: ast.expr) -> set[str]:
             if isinstance(expression, ast.Name):
                 return constructor_aliases.get(
