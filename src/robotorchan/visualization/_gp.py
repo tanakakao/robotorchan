@@ -378,7 +378,8 @@ def plot_posterior_slices(
 ):
     """Render coordinate slices as Matplotlib axes or a Plotly figure."""
 
-    raw = getattr(model, "raw_train_X", None)
+    training_model, _ = _training_model(model, kwargs.get("output_index"))
+    raw = getattr(training_model, "raw_train_X", None)
     if not isinstance(raw, Tensor):
         raise ValueError("Automatic slices require raw_train_X.")
     _inputs(raw, 0)
@@ -521,8 +522,9 @@ def prepare_prediction_surface_data(
     Independent pointwise moments are evaluated as t-batches of q=1, avoiding
     construction of a joint covariance matrix over the full grid.
     """
+    training_model, _ = _training_model(model, output_index)
     if bounds is None:
-        raw = getattr(model, "raw_train_X", None)
+        raw = getattr(training_model, "raw_train_X", None)
         if not isinstance(raw, Tensor):
             raise ValueError("Automatic bounds require raw_train_X.")
         _inputs(raw, 0)
@@ -549,12 +551,12 @@ def prepare_prediction_surface_data(
         if any(i in dimensions for i in (fixed_features or {})):
             raise ValueError("Cannot fix a plotted dimension.")
         fixed_values = make_slice_grid(
-            model,
+            training_model,
             dimension=a,
             reference=reference,
             fixed_features=fixed_features,
         )[0]
-    cats = {i % d for i in getattr(model, "cat_dims", ())}
+    cats = {i % d for i in getattr(training_model, "cat_dims", ())}
     if cats.intersection(dimensions):
         raise ValueError("Continuous surfaces cannot vary categorical dimensions.")
     if fixed_values is None:
@@ -600,7 +602,7 @@ def prepare_prediction_surface_data(
     if not 0 <= slice_atol < float("inf"):
         raise ValueError("Invalid slice_atol.")
     points = []
-    observed = getattr(model, "raw_train_X", None) if show_observations else None
+    observed = getattr(training_model, "raw_train_X", None) if show_observations else None
     for name, coordinates in (("Observations", observed), ("Candidates", candidates)):
         if coordinates is None:
             continue
