@@ -2440,6 +2440,20 @@ _CONTRACTS = {
         **_ANALYTIC,
         "beta": _Parameter("number", True),
     },
+    ("acquisition", "ScalarizedPosteriorMean"): {
+        **_ACQ_MODEL,
+        "weights": _TENSOR,
+        "posterior_transform": _component("posterior_transform"),
+    },
+    ("acquisition", "ProjectedAcquisitionFunction"): {
+        "base_value_function": _component("acquisition", required=True),
+        "project": _Parameter("reference", True, "callable"),
+    },
+    ("acquisition", "PairwiseMCPosteriorVariance"): {
+        **_ACQ_MODEL,
+        "objective": _component("objective", required=True),
+        "sampler": _component("sampler"),
+    },
     ("acquisition", "PosteriorMean"): _ANALYTIC,
     ("acquisition", "qLogExpectedImprovement"): {
         **_MC,
