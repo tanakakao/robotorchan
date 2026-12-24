@@ -1802,3 +1802,38 @@ def test_configured_pairwise_mc_posterior_variance():
     torch.testing.assert_close(actual, native(query))
     with pytest.raises(RuntimeError, match="multiple of 2"):
         configured(query[:, :1])
+
+
+@pytest.mark.parametrize("fixed_noise", [False, True])
+def test_configured_regression_fit_and_posterior_parity(fixed_noise):
+    from botorch.fit import fit_gpytorch_mll
+    from gpytorch.mlls import ExactMarginalLogLikelihood
+
+    from robotorchan.models.factory import get_model_constructor
+
+    X = [[0.0], [0.25], [0.5], [0.75], [1.0]]
+    Y = [[0.0], [0.7], [1.0], [0.6], [0.1]]
+    params = {"train_X": X, "train_Y": Y}
+    if fixed_noise:
+        params["train_Yvar"] = [[0.01]] * len(X)
+    descriptor = config("model", "SingleTaskGP", **params)
+    torch.manual_seed(17)
+    configured = build_component(json.loads(json.dumps(descriptor)))
+    torch.manual_seed(17)
+    native = get_model_constructor("SingleTaskGP")(
+        **{key: torch.tensor(value, dtype=torch.double) for key, value in params.items()}
+    )
+    assert type(configured) is type(native)
+    for model in (configured, native):
+        torch.manual_seed(23)
+        mll = ExactMarginalLogLikelihood(model.likelihood, model)
+        fit_gpytorch_mll(mll, optimizer_kwargs={"options": {"maxiter": 10}})
+        model.eval()
+    query = torch.tensor([[0.15], [0.45], [0.85]], dtype=torch.double)
+    for observation_noise in (False, True):
+        actual = configured.posterior(query, observation_noise=observation_noise)
+        expected = native.posterior(query, observation_noise=observation_noise)
+        assert torch.isfinite(actual.mean).all()
+        assert (actual.variance >= 0).all()
+        torch.testing.assert_close(actual.mean, expected.mean)
+        torch.testing.assert_close(actual.variance, expected.variance)
