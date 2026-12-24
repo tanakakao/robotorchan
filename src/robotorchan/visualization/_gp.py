@@ -266,7 +266,7 @@ def prepare_posterior_data(
         if not other or point_mode == "projection":
             return torch.ones(len(points), dtype=torch.bool, device=points.device)
         atol = slice_atol if point_mode == "near_slice" else 1e-8
-        return torch.isclose(points[:, other], X[0, other].to(points), atol=atol).all(-1)
+        return torch.isclose(points[:, other], X[0, other].to(points), atol=atol, rtol=0).all(-1)
 
     observation_index = output_index
     if train_X is None and show_observations:
@@ -634,7 +634,7 @@ def prepare_prediction_surface_data(
         if other and point_mode != "projection":
             atol = slice_atol if point_mode == "near_slice" else 1e-8
             mask = torch.isclose(
-                coordinates[:, other], fixed_values[other].to(coordinates), atol=atol
+                coordinates[:, other], fixed_values[other].to(coordinates), atol=atol, rtol=0
             ).all(-1)
             coordinates = coordinates[mask]
         if len(coordinates):
