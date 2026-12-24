@@ -2979,6 +2979,21 @@ _CONTRACTS = {
         "ensemble_size": _Parameter("integer", nullable=True),
         "unscented_parameters": _Parameter("number_array", nullable=True),
     },
+    ("model", "StructuralCausalModel"): {
+        "graph": _component("causal_graph", required=True),
+        "equations": _Parameter("callable_map", True),
+    },
+    ("model", "GPStructuralCausalModel"): {
+        "graph": _component("causal_graph", required=True),
+        "observations": _Parameter("reference_array", True, "causal_observation"),
+        "mechanism_factory": _Parameter("reference", runtime_type="callable", nullable=True),
+    },
+    ("model", "InterventionGPSurrogate"): {
+        "graph": _component("causal_graph", required=True),
+        "outcome": _REQUIRED_STRING,
+        "intervention_nodes": _Parameter("causal_node_array", True),
+        "observations": _Parameter("reference_array", True, "causal_observation"),
+    },
     ("causal_model", "StructuralCausalModel"): {
         "graph": _component("causal_graph", required=True),
         "equations": _Parameter("callable_map", True),
@@ -3511,6 +3526,13 @@ def _validate_parameter(param: Any, spec: _Parameter, path: str, depth: int) -> 
             if not key.isascii() or not key.isdecimal() or str(int(key)) != key:
                 _fail(path, "dimension keys must be canonical nonnegative integer strings")
             _validate_tensor(item, _TENSOR, f"{path}.{key}")
+    elif spec.kind == "causal_node_array":
+        if (
+            type(param) is not list
+            or not param
+            or any(type(item) is not str or not item.strip() for item in param)
+        ):
+            _fail(path, "expected a nonempty array of node names")
     elif spec.kind == "temporal_family_array":
         if (
             type(param) is not list
@@ -4022,6 +4044,8 @@ def _parameter_schema(spec: _Parameter) -> dict[str, Any]:
             "propertyNames": {"pattern": "^(0|[1-9][0-9]*)$"},
             "additionalProperties": _parameter_schema(_TENSOR),
         }
+    elif spec.kind == "causal_node_array":
+        schema = {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": r"\S"}}
     elif spec.kind == "temporal_family_array":
         schema = {
             "type": "array",
@@ -4293,6 +4317,11 @@ def _resolve_reference(
         native_type = reducer_types[spec.runtime_type]
         if not isinstance(result, native_type):
             _fail(path, f"runtime reference must be a {native_type.__name__}")
+    elif spec.runtime_type == "causal_observation":
+        from robotorchan.causal.data import CausalObservation
+
+        if not isinstance(result, CausalObservation):
+            _fail(path, "runtime reference must be a CausalObservation")
     elif spec.runtime_type == "pairwise_likelihood":
         from botorch.models.likelihoods.pairwise import PairwiseLikelihood
 
@@ -4589,6 +4618,8 @@ def _resolve_parameter(
             _resolve_parameter(item, item_spec, references, f"{path}[{i}]")
             for i, item in enumerate(value)
         ]
+    if spec.kind == "causal_node_array":
+        return value
     if spec.kind in ("nullable_string_array", "temporal_family_array", "nullable_integer_array"):
         return value
     if spec.kind == "distribution_or_tensor" and type(value) is list:
