@@ -83,7 +83,7 @@ interval_alpha、title、xlabel、ylabel、xlim、ylim、xscale、yscale です�
 
 | 分類 | 関数 |
 | --- | --- |
-| GP・回帰 | `plot_posterior`、`plot_posterior_samples`、`plot_prediction_surface`、`plot_uncertainty`、`plot_covariance`、`plot_kernel`、`plot_predicted_vs_actual`、`plot_residuals`、`plot_calibration` |
+| GP・回帰 | `plot_posterior`、`plot_posterior_slices`、`plot_posterior_samples`、`plot_prediction_surface`、`plot_uncertainty`、`plot_covariance`、`plot_kernel`、`plot_predicted_vs_actual`、`plot_residuals`、`plot_calibration` |
 | 分類 | `plot_class_probability`、`plot_ordinal_probability`、`plot_classification_uncertainty`、`plot_decision_boundary`、`plot_confusion_matrix`、`plot_reliability_diagram` |
 | 探索・最適化 | `plot_acquisition`、`plot_acquisition_batches`、`plot_acquisition_surface`、`plot_candidates`、`plot_optimization_history`、`plot_regret`、`plot_pareto_front`、`plot_hypervolume`、`plot_mixed_slice`、`plot_partial_dependence`、`plot_feasibility`、`plot_probability_of_feasibility`、`plot_trust_region` |
 | 能動学習・実験計画 | `plot_learning_curve`、`plot_pool_scores`、`plot_uncertainty_reduction`、`plot_integrated_uncertainty`、`plot_design_scores`、`plot_parameter_information`、`plot_parameter_uncertainty`、`plot_design_covariance` |
@@ -108,3 +108,83 @@ interval_alpha、title、xlabel、ylabel、xlim、ylim、xscale、yscale です�
 - [最初の GP / BO Notebook](../../examples/notebooks/01_single_task_gp.ipynb)
 - [Notebook 一覧](../../examples/README.md)
 - [可視化の設計・各機能の詳細](../../docs-internal/architecture/visualization-extension.md)
+
+## 学習データと断面グリッド
+
+`plot_posterior` は保持された元の学習データを自動取得します。
+`show_observations=False` で非表示にできます。
+`make_slice_grid` は元の入力空間で描画用 Tensor を生成します。
+
+```python
+plot_posterior(model, dimension=0, x_range=(0, 1), step=0.05)
+plot_posterior(model, reference=candidate, candidates=candidate)
+```
+
+`plot_posterior_slices` は各入力変数の断面を Matplotlib の複数パネルに描画し、
+Figure と Axes 配列を返します。各パネルの数値準備には `prepare_posterior_data` を使用します。
+
+```python
+fig, axes = plot_posterior_slices(model, reference=candidate, columns=2)
+```
+
+固定条件の断面であり、全域の感度分析ではありません。
+
+Plotly では `plot_posterior_slices(model, backend="plotly", columns=2)` が Figure を返します。
+
+### Automatic grids and point overlays
+
+Use `make_slice_grid(model, dimension=0, step=0.1, fixed_features={1: 0.5})`
+to construct a reusable input tensor in the original training coordinates.
+Specify either `step` or `resolution`, not both. Explicit input tensors remain supported.
+Automatic grids require a model exposing `raw_train_X`.
+
+For posterior, uncertainty and acquisition fields, use `candidates` and
+`show_observations=True` to overlay coordinates. The `point_mode` options are
+`slice`, `near_slice` (with `slice_atol`) and `projection`. Projected points
+may differ from the fixed coordinates of the displayed slice.
+For three-dimensional fields, marker heights are interpolated from the displayed
+field, not measured outcomes. Points outside the displayed grid are rejected.
+
+
+### モデル別の入力生成
+
+- MixedSingleTaskGP のカテゴリ軸は観測済みカテゴリのみを使用します。
+  固定カテゴリの既定値は最頻値です。カテゴリ軸に step / resolution は指定できません。
+- ModelListGP の事後分布・曲面・断面一括表示では output_index に対応する
+  子モデルの元の学習データを参照します。子モデルが raw_train_X を保持しない場合は
+  明示的な入力を使用してください。
+- 獲得関数の自動グリッドは acquisition.model の raw_train_X を必要とします。
+  ModelListGP などで共通の学習入力がない場合は明示的な入力を使用してください。
+
+```python
+from robotorchan.visualization import plot_prediction_surface, plot_uncertainty
+
+plot_prediction_surface(model, dimensions=(0, 1), resolution=40)
+plot_uncertainty(model, dimensions=(0, 1), resolution=40)
+```
+
+
+### 1次元獲得関数の観測点・候補点
+
+```python
+plot_acquisition(
+    acqf,
+    dimension=0,
+    resolution=100,
+    show_observations=True,
+    candidates=candidate,
+    point_mode="near_slice",
+    slice_atol=0.01,
+)
+```
+
+`show_observations=True` はモデルの `raw_train_X` が利用可能な場合に観測点を取得します。
+明示的な `observations` が優先されます。
+`point_mode="slice"` は絶対誤差 1e-8、`"near_slice"` は指定した絶対誤差で
+固定座標を判定し、`"projection"` は全点を表示します。
+射影した点の獲得関数値は元の座標で評価します。
+従来どおり、明示的な点のみを渡し `point_mode` を省略した場合は厳密な断面一致を要求します。
+
+複数出力の GP では `reference="best"` と `output_index` を組み合わせると、
+指定出力の有限な観測値から最良点を選択できます。
+`direction="minimize"` で最小化にも対応します。

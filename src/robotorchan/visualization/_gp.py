@@ -5,6 +5,7 @@ from __future__ import annotations
 from statistics import NormalDist
 
 import torch
+from botorch.models import ModelListGP
 from botorch.posteriors.gpytorch import GPyTorchPosterior
 from torch import Tensor
 
@@ -57,13 +58,133 @@ def _ordered(X, dimension):
     return X
 
 
+def _training_model(model, output_index):
+    """Resolve the child and local output index of a native ModelListGP."""
+    if not isinstance(model, ModelListGP):
+        return model, output_index
+    if output_index is None:
+        if model.num_outputs != 1:
+            raise ValueError("Specify output_index for multi-output predictions.")
+        output_index = 0
+    if not 0 <= output_index < model.num_outputs:
+        raise ValueError("Invalid output_index.")
+    for child in model.models:
+        if output_index < child.num_outputs:
+            return child, output_index
+        output_index -= child.num_outputs
+    raise ValueError("Invalid output_index.")
+
+
+def make_slice_grid(
+    model,
+    *,
+    dimension: int = 0,
+    x_range: tuple[float, float] | None = None,
+    step: float | None = None,
+    resolution: int | None = None,
+    fixed_features: dict[int, float] | None = None,
+    reference: Tensor | str | None = None,
+    direction: str = "maximize",
+    output_index: int | None = None,
+) -> Tensor:
+    """Generate a raw-space slice from retained training data."""
+    model, output_index = _training_model(model, output_index)
+    raw = getattr(model, "raw_train_X", None)
+    if not isinstance(raw, Tensor):
+        raise ValueError("Automatic grids require raw_train_X; provide X explicitly.")
+    _inputs(raw, dimension)
+    d = raw.shape[1]
+    cats = {i % d for i in getattr(model, "cat_dims", ())}
+    if reference is None or isinstance(reference, str):
+        method = "median" if reference is None else reference
+        if method == "median":
+            base = raw.median(dim=0).values
+        elif method == "mean":
+            base = raw.mean(dim=0)
+        elif method == "last":
+            base = raw[-1].clone()
+        elif method == "best":
+            y = getattr(model, "raw_train_Y", None)
+            if not isinstance(y, Tensor):
+                raise ValueError("Best reference requires retained training outcomes.")
+            if y.ndim == 1:
+                y = y.unsqueeze(-1)
+            y = _output(y, len(raw), output_index)
+            valid = torch.isfinite(y)
+            if not valid.any():
+                raise ValueError("Best reference requires finite training outcomes.")
+            if direction not in ("maximize", "minimize"):
+                raise ValueError("Unknown direction.")
+            scores = y.masked_fill(~valid, -torch.inf if direction == "maximize" else torch.inf)
+            index = scores.argmax() if direction == "maximize" else scores.argmin()
+            base = raw[index].clone()
+        else:
+            raise ValueError("Unknown reference.")
+        if method in ("median", "mean"):
+            for i in cats:
+                base[i] = raw[:, i].mode().values
+    else:
+        if reference.shape not in ((d,), (1, d)):
+            raise ValueError("reference must describe one input point.")
+        base = reference.reshape(d).to(raw).clone()
+    for i, value in (fixed_features or {}).items():
+        if not 0 <= i < d or i == dimension:
+            raise ValueError("Invalid fixed feature index.")
+        base[i] = value
+    if not torch.isfinite(base).all():
+        raise ValueError("Reference must be finite.")
+    for i in cats - {dimension}:
+        if not (raw[:, i] == base[i]).any():
+            raise ValueError("Fixed categorical value is not observed.")
+    if step is not None and resolution is not None:
+        raise ValueError("Specify step or resolution, not both.")
+    lo, hi = (
+        x_range
+        if x_range is not None
+        else (float(raw[:, dimension].min()), float(raw[:, dimension].max()))
+    )
+    if not float("-inf") < lo <= hi < float("inf"):
+        raise ValueError("Invalid x_range.")
+    if dimension in cats:
+        if step is not None or resolution is not None:
+            raise ValueError("Categorical grids use observed levels, not step or resolution.")
+        axis = raw[:, dimension].unique(sorted=True)
+        axis = axis[(axis >= lo) & (axis <= hi)]
+    elif step is not None:
+        if not 0 < step < float("inf") or (hi - lo) / step > 10000:
+            raise ValueError("Invalid step or excessive grid size.")
+        axis = lo + step * torch.arange(
+            int((hi - lo) / step + 1e-9) + 1, device=raw.device, dtype=raw.dtype
+        )
+    else:
+        n = 100 if resolution is None else resolution
+        if type(n) is not int or not 2 <= n <= 10000:
+            raise ValueError("resolution must be between 2 and 10000.")
+        axis = torch.linspace(lo, hi, n if hi > lo else 1, device=raw.device, dtype=raw.dtype)
+    if not len(axis):
+        raise ValueError("No coordinates in the requested range.")
+    grid = base.expand(len(axis), d).clone()
+    grid[:, dimension] = axis
+    return grid
+
+
 @torch.no_grad()
 def prepare_posterior_data(
     model,
-    X: Tensor,
+    X: Tensor | None = None,
     *,
+    x_range: tuple[float, float] | None = None,
+    step: float | None = None,
+    resolution: int | None = None,
+    fixed_features: dict[int, float] | None = None,
+    reference: Tensor | str | None = None,
+    direction: str = "maximize",
     train_X: Tensor | None = None,
     train_Y: Tensor | None = None,
+    candidates: Tensor | None = None,
+    show_observations: bool = True,
+    point_mode: str = "slice",
+    slice_atol: float = 1e-8,
     dimension: int = 0,
     output_index: int | None = None,
     observation_noise: bool = False,
@@ -75,8 +196,24 @@ def prepare_posterior_data(
 
     Gaussian intervals require a GPyTorchPosterior. For other posteriors
     supporting rsample, use interval_method="sample". Intervals are marginal,
-    not simultaneous. Training observations are included only on the slice.
+    not simultaneous. Raw training data are used when available.
+    Points are filtered to the slice unless point_mode requests projection.
     """
+    training_model, training_index = _training_model(model, output_index)
+    if X is None:
+        X = make_slice_grid(
+            training_model,
+            dimension=dimension,
+            x_range=x_range,
+            step=step,
+            resolution=resolution,
+            fixed_features=fixed_features,
+            reference=reference,
+            direction=direction,
+            output_index=training_index,
+        )
+    elif any(v is not None for v in (x_range, step, resolution, fixed_features, reference)):
+        raise ValueError("Explicit X cannot be combined with grid generation arguments.")
     X = _ordered(X, dimension)
     if interval is not None and not 0 < interval < 1:
         raise ValueError("interval must be between zero and one.")
@@ -116,23 +253,64 @@ def prepare_posterior_data(
     ]
     if (train_X is None) != (train_Y is None):
         raise ValueError("Provide both train_X and train_Y.")
-    if train_X is not None:
+    if point_mode not in ("slice", "projection", "near_slice"):
+        raise ValueError("Unknown point_mode.")
+    if not 0 <= slice_atol < float("inf"):
+        raise ValueError("slice_atol must be finite and nonnegative.")
+
+    def point_mask(points):
+        _inputs(points, dimension)
+        if points.shape[1] != X.shape[1]:
+            raise ValueError("Point inputs must match the prediction dimension.")
+        other = [i for i in range(X.shape[1]) if i != dimension]
+        if not other or point_mode == "projection":
+            return torch.ones(len(points), dtype=torch.bool, device=points.device)
+        atol = slice_atol if point_mode == "near_slice" else 1e-8
+        return torch.isclose(points[:, other], X[0, other].to(points), atol=atol, rtol=0).all(-1)
+
+    observation_index = output_index
+    if train_X is None and show_observations:
+        raw_X = getattr(training_model, "raw_train_X", None)
+        raw_Y = getattr(training_model, "raw_train_Y", None)
+        if (
+            isinstance(raw_X, Tensor)
+            and isinstance(raw_Y, Tensor)
+            and raw_X.ndim == 2
+            and raw_X.shape[1] == X.shape[1]
+            and raw_Y.ndim in (1, 2)
+            and len(raw_X) == len(raw_Y)
+            and (training_index is None or (raw_Y.ndim == 2 and training_index < raw_Y.shape[1]))
+        ):
+            train_X, train_Y = raw_X, raw_Y
+            observation_index = training_index
+    if show_observations and train_X is not None:
         _inputs(train_X, dimension)
         if train_X.shape[1] != X.shape[1]:
             raise ValueError("Training inputs must match the prediction dimension.")
         if train_Y.ndim == 1:
             train_Y = train_Y.unsqueeze(-1)
-        values = _output(train_Y, len(train_X), output_index)
-        other = [i for i in range(X.shape[1]) if i != dimension]
-        mask = torch.ones(len(train_X), dtype=torch.bool, device=train_X.device)
-        if other:
-            mask = torch.isclose(train_X[:, other], X[0, other].to(train_X)).all(dim=-1)
+        values = _output(train_Y, len(train_X), observation_index)
+        mask = point_mask(train_X) & torch.isfinite(values).to(train_X.device)
         if mask.any():
             series.append(
                 PlotSeries(
                     "Observations",
                     _vector(train_X[mask, dimension]),
                     _vector(values[mask.to(values.device)]),
+                    kind="scatter",
+                )
+            )
+    if candidates is not None:
+        mask = point_mask(candidates)
+        selected = candidates[mask].to(X)
+        if len(selected):
+            prediction = _posterior(model, selected, observation_noise)
+            values = _output(prediction.mean, len(selected), output_index)
+            series.append(
+                PlotSeries(
+                    "Candidates",
+                    _vector(selected[:, dimension]),
+                    _vector(values),
                     kind="scatter",
                 )
             )
@@ -149,6 +327,7 @@ def plot_posterior(
     data=None,
     mean_kwargs=None,
     observation_kwargs=None,
+    candidate_kwargs=None,
     interval_kwargs=None,
     **kwargs,
 ):
@@ -159,8 +338,18 @@ def plot_posterior(
     """
     preparation = {}
     for key in (
+        "x_range",
+        "step",
+        "resolution",
+        "fixed_features",
+        "reference",
+        "direction",
         "train_X",
         "train_Y",
+        "candidates",
+        "show_observations",
+        "point_mode",
+        "slice_atol",
         "dimension",
         "output_index",
         "observation_noise",
@@ -171,17 +360,106 @@ def plot_posterior(
         if key in kwargs:
             preparation[key] = kwargs.pop(key)
     if data is None:
-        if model is None or X is None:
-            raise ValueError("Provide model and X, or prepared data.")
+        if model is None:
+            raise ValueError("Provide model or prepared data.")
         data = prepare_posterior_data(model, X, **preparation)
     elif model is not None or X is not None or preparation:
         raise ValueError("Prepared data cannot be combined with prediction arguments.")
     styles = dict(kwargs.pop("series_kwargs", {}) or {})
-    for name, options in (("Mean", mean_kwargs), ("Observations", observation_kwargs)):
+    for name, options in (
+        ("Mean", mean_kwargs),
+        ("Observations", observation_kwargs),
+        ("Candidates", candidate_kwargs),
+    ):
         if options is not None:
             styles[name] = {**styles.get(name, {}), **options}
     bands = None if interval_kwargs is None else {"Mean": interval_kwargs}
     return render_plot(data, series_kwargs=styles, interval_kwargs=bands, **kwargs)
+
+
+def plot_posterior_slices(
+    model,
+    *,
+    dimensions=None,
+    columns: int = 2,
+    ranges=None,
+    fixed_features=None,
+    **kwargs,
+):
+    """Render coordinate slices as Matplotlib axes or a Plotly figure."""
+
+    training_model, _ = _training_model(model, kwargs.get("output_index"))
+    raw = getattr(training_model, "raw_train_X", None)
+    if not isinstance(raw, Tensor):
+        raise ValueError("Automatic slices require raw_train_X.")
+    _inputs(raw, 0)
+    dims = list(range(raw.shape[1])) if dimensions is None else list(dimensions)
+    if not dims or len(set(dims)) != len(dims) or columns < 1:
+        raise ValueError("Specify distinct dimensions and positive columns.")
+    if any(not 0 <= i < raw.shape[1] for i in dims):
+        raise ValueError("Invalid input dimension.")
+    cats = {i % raw.shape[1] for i in getattr(training_model, "cat_dims", ())}
+    if kwargs.get("step") is not None and kwargs.get("resolution") is not None:
+        raise ValueError("Specify step or resolution, not both.")
+
+    def panel_options(dim):
+        options = dict(kwargs)
+        if dim in cats:
+            options.pop("step", None)
+            options.pop("resolution", None)
+        return options
+
+    backend = kwargs.pop("backend", "matplotlib")
+    if backend not in ("matplotlib", "plotly"):
+        raise ValueError("Unknown backend.")
+    if "ax" in kwargs or "fig" in kwargs:
+        raise ValueError("Combined slices create their own figure.")
+    columns = min(columns, len(dims))
+    rows = (len(dims) + columns - 1) // columns
+    figsize = kwargs.pop("figsize", (5 * columns, 3 * rows))
+    if backend == "plotly":
+        from plotly.subplots import make_subplots
+
+        fig = make_subplots(rows=rows, cols=columns, subplot_titles=[f"x{i}" for i in dims])
+        for index, dim in enumerate(dims):
+            fixed = {i: v for i, v in (fixed_features or {}).items() if i != dim}
+            panel = plot_posterior(
+                model,
+                dimension=dim,
+                x_range=(ranges or {}).get(dim),
+                fixed_features=fixed,
+                backend="plotly",
+                **panel_options(dim),
+            )
+            row, col = index // columns + 1, index % columns + 1
+            for trace in panel.data:
+                trace.showlegend = index == 0 and trace.showlegend is not False
+                fig.add_trace(trace, row=row, col=col)
+            fig.update_xaxes(panel.layout.xaxis.to_plotly_json(), row=row, col=col)
+            fig.update_yaxes(panel.layout.yaxis.to_plotly_json(), row=row, col=col)
+        fig.update_layout(width=round(figsize[0] * 96), height=round(figsize[1] * 96))
+        return fig
+
+    import matplotlib.pyplot as plt
+
+    fig, axes = plt.subplots(rows, columns, squeeze=False, figsize=figsize)
+    try:
+        for dim, ax in zip(dims, axes.flat, strict=False):
+            fixed = {i: v for i, v in (fixed_features or {}).items() if i != dim}
+            plot_posterior(
+                model,
+                dimension=dim,
+                x_range=(ranges or {}).get(dim),
+                fixed_features=fixed,
+                ax=ax,
+                **panel_options(dim),
+            )
+        for ax in list(axes.flat)[len(dims) :]:
+            ax.set_visible(False)
+    except Exception:
+        plt.close(fig)
+        raise
+    return fig, axes
 
 
 @torch.no_grad()
@@ -245,20 +523,35 @@ def plot_posterior_samples(
 @torch.no_grad()
 def prepare_prediction_surface_data(
     model,
-    bounds: Tensor,
+    bounds: Tensor | None = None,
     *,
     dimensions: tuple[int, int] = (0, 1),
     fixed_values: Tensor | None = None,
+    fixed_features: dict[int, float] | None = None,
+    reference: Tensor | str | None = None,
     resolution: int = 40,
     output_index: int | None = None,
     statistic: str = "mean",
     observation_noise: bool = False,
+    candidates: Tensor | None = None,
+    show_observations: bool = False,
+    point_mode: str = "slice",
+    slice_atol: float = 1e-8,
 ) -> FieldPlotData:
     """Evaluate a rectangular two-dimensional slice using the native posterior.
 
     Independent pointwise moments are evaluated as t-batches of q=1, avoiding
     construction of a joint covariance matrix over the full grid.
     """
+    training_model, training_index = _training_model(model, output_index)
+    if bounds is None:
+        raw = getattr(training_model, "raw_train_X", None)
+        if not isinstance(raw, Tensor):
+            raise ValueError("Automatic bounds require raw_train_X.")
+        _inputs(raw, 0)
+        bounds = torch.stack((raw.amin(dim=0), raw.amax(dim=0)))
+        if fixed_values is None and reference is None:
+            reference = "median"
     if bounds.ndim != 2 or bounds.shape[0] != 2:
         raise ValueError("bounds must have shape 2 by d.")
     if not bounds.is_floating_point() or not torch.isfinite(bounds).all():
@@ -273,6 +566,21 @@ def prepare_prediction_surface_data(
         raise ValueError("resolution must be an integer between 2 and 256.")
     if statistic not in ("mean", "variance", "std"):
         raise ValueError("statistic must be mean, variance or std.")
+    if fixed_features is not None or reference is not None:
+        if fixed_values is not None:
+            raise ValueError("Specify fixed_values or reference/fixed_features, not both.")
+        if any(i in dimensions for i in (fixed_features or {})):
+            raise ValueError("Cannot fix a plotted dimension.")
+        fixed_values = make_slice_grid(
+            training_model,
+            dimension=a,
+            reference=reference,
+            fixed_features=fixed_features,
+            output_index=training_index,
+        )[0]
+    cats = {i % d for i in getattr(training_model, "cat_dims", ())}
+    if cats.intersection(dimensions):
+        raise ValueError("Continuous surfaces cannot vary categorical dimensions.")
     if fixed_values is None:
         if d > 2:
             raise ValueError("Provide fixed_values for omitted dimensions.")
@@ -311,6 +619,30 @@ def prepare_prediction_surface_data(
     target = "Observation" if observation_noise else "Latent"
     fixed = ", ".join(f"x{i}={float(fixed_values[i]):g}" for i in other)
     title = f"{target} posterior {statistic}" + (f" ({fixed})" if fixed else "")
+    if point_mode not in ("slice", "projection", "near_slice"):
+        raise ValueError("Unknown point_mode.")
+    if not 0 <= slice_atol < float("inf"):
+        raise ValueError("Invalid slice_atol.")
+    points = []
+    observed = getattr(training_model, "raw_train_X", None) if show_observations else None
+    for name, coordinates in (("Observations", observed), ("Candidates", candidates)):
+        if coordinates is None:
+            continue
+        _inputs(coordinates, a)
+        if coordinates.shape[1] != d:
+            raise ValueError("Point inputs must match the prediction dimension.")
+        if other and point_mode != "projection":
+            atol = slice_atol if point_mode == "near_slice" else 1e-8
+            mask = torch.isclose(
+                coordinates[:, other], fixed_values[other].to(coordinates), atol=atol, rtol=0
+            ).all(-1)
+            coordinates = coordinates[mask]
+        if len(coordinates):
+            points.append(
+                PlotSeries(
+                    name, _vector(coordinates[:, a]), _vector(coordinates[:, b]), kind="scatter"
+                )
+            )
     return FieldPlotData(
         _vector(x),
         _vector(y),
@@ -319,6 +651,7 @@ def prepare_prediction_surface_data(
         f"x{a}",
         f"x{b}",
         statistic,
+        tuple(points),
     )
 
 
@@ -328,16 +661,22 @@ def plot_prediction_surface(model=None, bounds=None, *, data=None, **kwargs):
     for key in (
         "dimensions",
         "fixed_values",
+        "fixed_features",
+        "reference",
         "resolution",
         "output_index",
         "statistic",
         "observation_noise",
+        "candidates",
+        "show_observations",
+        "point_mode",
+        "slice_atol",
     ):
         if key in kwargs:
             preparation[key] = kwargs.pop(key)
     if data is None:
-        if model is None or bounds is None:
-            raise ValueError("Provide model and bounds, or prepared data.")
+        if model is None:
+            raise ValueError("Provide model or prepared data.")
         data = prepare_prediction_surface_data(model, bounds, **preparation)
     elif model is not None or bounds is not None or preparation:
         raise ValueError("Prepared data cannot be combined with model inputs.")

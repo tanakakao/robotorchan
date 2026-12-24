@@ -4,11 +4,18 @@ from __future__ import annotations
 
 import pytest
 import torch
-from botorch.models import SingleTaskGP
+from botorch.acquisition import PosteriorMean
+from botorch.models import ModelListGP, SingleTaskGP
 from gpytorch.kernels import RBFKernel
 
+from robotorchan.models.standard.single_task import MixedSingleTaskGP
+from robotorchan.models.standard.single_task import SingleTaskGP as RobotorchanSingleTaskGP
 from robotorchan.visualization import (
+    make_slice_grid,
     plot_posterior,
+    plot_posterior_slices,
+    prepare_acquisition_data,
+    prepare_acquisition_surface_data,
     prepare_covariance_data,
     prepare_kernel_data,
     prepare_posterior_data,
@@ -86,3 +93,189 @@ def test_native_renderers():
         plt.close(ax.figure)
         fig = render_field(data, kind=kind, backend="plotly")
         assert fig.data[0].type == kind
+
+
+def _automatic_model():
+    X = torch.tensor([[0.0, 0.0, 0.0], [0.5, 0.5, 0.5], [1.0, 1.0, 1.0]], dtype=torch.double)
+    model = RobotorchanSingleTaskGP(X, X.sum(-1, keepdim=True)).eval()
+    return model, X
+
+
+def test_automatic_grid_and_posterior():
+    model, X = _automatic_model()
+    grid = make_slice_grid(model, dimension=0, step=0.25, fixed_features={1: 0.5})
+    assert grid.shape == (5, 3)
+    torch.testing.assert_close(grid[:, 0], torch.linspace(0, 1, 5, dtype=X.dtype))
+    torch.testing.assert_close(grid[:, 1:], torch.full((5, 2), 0.5, dtype=X.dtype))
+    data = prepare_posterior_data(
+        model, dimension=0, step=0.25, candidates=X[1:2], point_mode="projection"
+    )
+    assert [series.name for series in data.series] == ["Mean", "Observations", "Candidates"]
+    assert len(data.series[1].x) == 3
+    with pytest.raises(ValueError):
+        make_slice_grid(model, step=0.1, resolution=10)
+
+
+def test_automatic_surface_matches_explicit():
+    model, X = _automatic_model()
+    automatic = prepare_prediction_surface_data(
+        model, dimensions=(0, 1), reference=X[1], resolution=4
+    )
+    explicit = prepare_prediction_surface_data(
+        model, torch.stack((X[0], X[-1])), fixed_values=X[1], resolution=4
+    )
+    torch.testing.assert_close(torch.tensor(automatic.z), torch.tensor(explicit.z))
+
+
+@pytest.mark.parametrize("backend", ["matplotlib", "plotly"])
+def test_automatic_slice_panels(backend):
+    pytest.importorskip(backend)
+    model, X = _automatic_model()
+    result = plot_posterior_slices(
+        model, reference=X[1], dimensions=[0, 2], resolution=5, backend=backend
+    )
+    if backend == "matplotlib":
+        import matplotlib.pyplot as plt
+
+        fig, axes = result
+        try:
+            assert axes.shape == (1, 2)
+            assert all(ax.lines for ax in axes.flat)
+        finally:
+            plt.close(fig)
+    else:
+        assert any(trace.xaxis == "x2" for trace in result.data)
+
+
+def test_automatic_acquisition_matches_explicit():
+    model, X = _automatic_model()
+    acquisition = PosteriorMean(model)
+    grid = make_slice_grid(model, dimension=0, reference=X[1], resolution=5)
+    automatic = prepare_acquisition_data(acquisition, reference=X[1], resolution=5)
+    explicit = prepare_acquisition_data(acquisition, grid)
+    assert automatic.series[0].x == explicit.series[0].x
+    torch.testing.assert_close(
+        torch.tensor(automatic.series[0].y), torch.tensor(explicit.series[0].y)
+    )
+    surface = prepare_acquisition_surface_data(
+        acquisition, reference=X[1], resolution=4, candidates=X[1:2], show_observations=True
+    )
+    explicit_surface = prepare_acquisition_surface_data(
+        acquisition, torch.stack((X[0], X[-1])), fixed_values=X[1], resolution=4
+    )
+    torch.testing.assert_close(torch.tensor(surface.z), torch.tensor(explicit_surface.z))
+    assert [point.name for point in surface.points] == ["Observations", "Candidates"]
+
+
+def test_mixed_grid_preserves_categories():
+    X = torch.tensor([[0.0, 0.0], [0.5, 2.0], [1.0, 2.0]], dtype=torch.double)
+    model = MixedSingleTaskGP(X, X[:, :1], cat_dims=[1]).eval()
+    grid = make_slice_grid(model, dimension=0, reference="mean", resolution=5)
+    assert torch.all(grid[:, 1] == 2)
+    categorical = make_slice_grid(model, dimension=1)
+    torch.testing.assert_close(categorical[:, 1], X[:, 1].unique(sorted=True))
+    with pytest.raises(ValueError):
+        make_slice_grid(model, dimension=0, fixed_features={1: 1.0})
+
+
+def test_multioutput_automatic_observations():
+    X = torch.linspace(0, 1, 5, dtype=torch.double).unsqueeze(-1)
+    Y = torch.cat((X.sin(), X.cos()), dim=-1)
+    model = RobotorchanSingleTaskGP(X, Y).eval()
+    data = prepare_posterior_data(model, output_index=1, resolution=5)
+    observations = next(series for series in data.series if series.name == "Observations")
+    torch.testing.assert_close(torch.tensor(observations.y, dtype=Y.dtype), Y[:, 1])
+
+
+def test_model_list_uses_selected_training_coordinates():
+    first, X = _automatic_model()
+    second_X = X * 0.5
+    second_Y = second_X.sum(-1, keepdim=True)
+    second = RobotorchanSingleTaskGP(second_X, second_Y).eval()
+    model = ModelListGP(first, second).eval()
+    data = prepare_posterior_data(
+        model, output_index=1, resolution=5, point_mode="projection", interval=None
+    )
+    assert data.series[0].x[-1] == 0.5
+    assert data.series[1].x == tuple(second_X[:, 0].tolist())
+    assert data.series[1].y == tuple(second_Y[:, 0].tolist())
+    surface = prepare_prediction_surface_data(
+        model, output_index=1, resolution=4, show_observations=True, point_mode="projection"
+    )
+    assert surface.x[-1] == 0.5
+    assert surface.points[0].x == tuple(second_X[:, 0].tolist())
+
+
+def test_mixed_panels_accept_continuous_resolution():
+    pytest.importorskip("matplotlib")
+    import matplotlib.pyplot as plt
+
+    X = torch.tensor([[0.0, 0.0], [0.5, 2.0], [1.0, 2.0]], dtype=torch.double)
+    model = MixedSingleTaskGP(X, X[:, :1], cat_dims=[1]).eval()
+    fig, axes = plot_posterior_slices(model, resolution=5)
+    try:
+        assert len(axes[0, 0].lines[0].get_xdata()) == 5
+        assert list(axes[0, 1].lines[0].get_xdata()) == [0.0, 2.0]
+    finally:
+        plt.close(fig)
+
+
+@pytest.mark.parametrize("direction, expected", [("maximize", 0.0), ("minimize", 1.0)])
+def test_best_reference_selects_requested_output(direction, expected):
+    X = torch.tensor([[0.0, 0.0], [0.5, 0.5], [1.0, 1.0]], dtype=torch.double)
+    Y = torch.stack((X[:, 0], -X[:, 0]), dim=-1)
+    model = RobotorchanSingleTaskGP(X, Y).eval()
+    grid = make_slice_grid(
+        model, reference="best", output_index=1, direction=direction, resolution=5
+    )
+    assert torch.all(grid[:, 1] == expected)
+    data = prepare_posterior_data(
+        model, reference="best", output_index=1, direction=direction, resolution=5
+    )
+    assert f"x1={expected:g}" in data.title
+
+
+def test_model_list_best_reference():
+    first, X = _automatic_model()
+    second = RobotorchanSingleTaskGP(X, -X[:, :1]).eval()
+    model = ModelListGP(first, second).eval()
+    grid = make_slice_grid(model, reference="best", output_index=1, resolution=5)
+    assert torch.all(grid[:, 1:] == 0)
+
+
+def test_slice_tolerance_is_absolute():
+    X = torch.tensor([[0.0, 1000.0], [0.5, 1000.005], [1.0, 1000.0]], dtype=torch.double)
+    model = RobotorchanSingleTaskGP(X, X[:, :1]).eval()
+    grid = make_slice_grid(model, fixed_features={1: 1000.0}, resolution=5)
+    strict = prepare_posterior_data(model, grid)
+    near = prepare_posterior_data(model, grid, point_mode="near_slice", slice_atol=0.01)
+    assert len(strict.series[1].x) == 2
+    assert len(near.series[1].x) == 3
+
+
+@pytest.mark.parametrize("mode, count", [("slice", 1), ("near_slice", 3), ("projection", 3)])
+def test_acquisition_marker_modes(mode, count):
+    model, X = _automatic_model()
+    acquisition = PosteriorMean(model)
+    data = prepare_acquisition_data(
+        acquisition,
+        reference=X[1],
+        resolution=5,
+        show_observations=True,
+        candidates=X,
+        point_mode=mode,
+        slice_atol=0.5,
+    )
+    assert [series.name for series in data.series] == ["Acquisition", "Observations", "Candidates"]
+    assert len(data.series[1].x) == count
+    assert len(data.series[2].x) == count
+    if mode == "projection":
+        with torch.no_grad():
+            expected = acquisition(X.unsqueeze(-2))
+        torch.testing.assert_close(torch.tensor(data.series[2].y, dtype=X.dtype), expected)
+
+
+def test_acquisition_marker_legacy_strict_validation():
+    model, X = _automatic_model()
+    with pytest.raises(ValueError, match="Markers must lie"):
+        prepare_acquisition_data(PosteriorMean(model), reference=X[1], candidates=X)

@@ -19,6 +19,7 @@ def test_public_plot_catalog_covers_exports():
             "plot_candidates": "prepare_candidate_data",
             "plot_ordinal_probability": "prepare_class_probability_data",
             "plot_reliability_diagram": "prepare_reliability_data",
+            "plot_posterior_slices": "prepare_posterior_data",
             "plot_uncertainty": "prepare_prediction_surface_data",
         }.get(name, f"prepare_{name[5:]}_data")
         assert callable(getattr(viz, preparation_name))
@@ -106,3 +107,27 @@ def test_shared_style_forms(backend, kind, style_factory):
         assert style == {"figsize": (8, 4), "title": "Original", "grid": True}
     else:
         assert style.title == "Original"
+
+
+@pytest.mark.parametrize("backend", ["matplotlib", "plotly"])
+@pytest.mark.parametrize("kind", ["heatmap", "contour", "surface"])
+def test_field_point_overlays(backend, kind):
+    pytest.importorskip(backend)
+    data = viz.FieldPlotData(
+        (0, 1),
+        (0, 1),
+        ((0, 1), (2, 3)),
+        points=(viz.PlotSeries("Candidates", (0.5,), (0.5,), kind="scatter"),),
+    )
+    result = viz.render_field(data, backend=backend, kind=kind, colorbar=False)
+    if backend == "matplotlib":
+        import matplotlib.pyplot as plt
+
+        try:
+            assert result.collections[-1].get_label() == "Candidates"
+        finally:
+            plt.close(result.figure)
+    else:
+        assert result.data[-1].name == "Candidates"
+        if kind == "surface":
+            assert tuple(result.data[-1].z) == (1.5,)

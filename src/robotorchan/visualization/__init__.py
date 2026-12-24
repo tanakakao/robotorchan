@@ -114,10 +114,12 @@ from robotorchan.visualization._forecast import (
     prepare_forecast_metrics_data,
 )
 from robotorchan.visualization._gp import (
+    make_slice_grid,
     plot_covariance,
     plot_kernel,
     plot_posterior,
     plot_posterior_samples,
+    plot_posterior_slices,
     plot_prediction_surface,
     plot_uncertainty,
     prepare_covariance_data,
@@ -174,6 +176,7 @@ __all__ = [
     "PlotData",
     "PlotSeries",
     "PlotStyle",
+    "make_slice_grid",
     "plot_acquisition",
     "plot_acquisition_batches",
     "plot_acquisition_surface",
@@ -225,6 +228,7 @@ __all__ = [
     "plot_pool_scores",
     "plot_posterior",
     "plot_posterior_samples",
+    "plot_posterior_slices",
     "plot_predicted_vs_actual",
     "plot_prediction_surface",
     "plot_preference_comparisons",

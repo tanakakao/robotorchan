@@ -8,6 +8,7 @@ from itertools import pairwise
 from math import isfinite, log10
 from typing import Any
 
+from robotorchan.visualization._data import PlotSeries
 from robotorchan.visualization._render import PlotStyle, _resolve_style
 
 
@@ -22,6 +23,7 @@ class FieldPlotData:
     xlabel: str = ""
     ylabel: str = ""
     zlabel: str = ""
+    points: tuple[PlotSeries, ...] = ()
 
     def __post_init__(self):
         for name in ("x", "y"):
@@ -52,6 +54,7 @@ def render_field(
     ax=None,
     fig=None,
     field_kwargs=None,
+    point_kwargs=None,
     backend_kwargs=None,
     colorbar=True,
     **style_overrides,
@@ -71,6 +74,23 @@ def render_field(
         "log",
     ):
         raise ValueError("Only linear and log scales are supported.")
+
+    def surface_heights(point):
+        import numpy as np
+
+        # Interpolate the displayed field, not an off-slice model prediction.
+        return [
+            float(np.interp(y, data.y, [np.interp(x, data.x, row) for row in data.z]))
+            for x, y in zip(point.x, point.y, strict=True)
+        ]
+
+    if kind == "surface":
+        for point in data.points:
+            if any(
+                not data.x[0] <= x <= data.x[-1] or not data.y[0] <= y <= data.y[-1]
+                for x, y in zip(point.x, point.y, strict=True)
+            ):
+                raise ValueError("Surface overlay points must lie inside the displayed grid.")
     options = dict(field_kwargs or {})
     backend_options = dict(backend_kwargs or {})
     title = data.title if settings.title is None else settings.title
@@ -108,6 +128,15 @@ def render_field(
                 xx, yy = np.meshgrid(data.x, data.y)
                 artist = ax.plot_surface(xx, yy, np.asarray(data.z), **options)
                 ax.set_zlabel(data.zlabel)
+            for point in data.points:
+                marker = {"label": point.name, "marker": "o"}
+                marker.update((point_kwargs or {}).get(point.name, {}))
+                if kind == "surface":
+                    ax.scatter(point.x, point.y, surface_heights(point), **marker)
+                else:
+                    ax.scatter(point.x, point.y, **marker)
+            if data.points and settings.legend is not False:
+                ax.legend()
             ax.set(title=title, xlabel=xlabel, ylabel=ylabel)
             if colorbar:
                 ax.figure.colorbar(artist, ax=ax, label=data.zlabel)
@@ -135,6 +164,15 @@ def render_field(
     options.setdefault("showscale", colorbar)
     options.setdefault("colorbar", {"title": data.zlabel})
     fig.add_trace(constructor(x=data.x, y=data.y, z=data.z, **options))
+    for point in data.points:
+        marker = {"name": point.name, "mode": "markers"}
+        marker.update((point_kwargs or {}).get(point.name, {}))
+        if kind == "surface":
+            fig.add_trace(go.Scatter3d(x=point.x, y=point.y, z=surface_heights(point), **marker))
+        else:
+            fig.add_trace(go.Scatter(x=point.x, y=point.y, **marker))
+    if settings.legend is not None:
+        fig.update_layout(showlegend=settings.legend)
     fig.update_layout(**backend_options)
     fig.update_layout(title_text=title)
     if settings.figsize is not None:
