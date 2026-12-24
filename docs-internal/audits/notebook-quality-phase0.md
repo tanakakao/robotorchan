@@ -1,0 +1,231 @@
+# Notebook quality audit — Phase 0
+
+Baseline tree: `250630bf7b13c1fa89568957f16c52c0c5fa761e` (main). Complete recursive inventory: 144 notebooks.
+
+## Review protocol
+
+Review one notebook at a time; group related changes in a PR. Compare every code cell against current public APIs, native BoTorch usage and tests. Review mathematical assumptions, notation, prose sequence, headings, code/prose agreement, plots, reproducibility, dependencies and result interpretation. Preserve legitimate native and factory routes. Review mixed-variable examples across all phases. Check visualization and AI integration wherever relevant; Phase 13 is a cross-cutting coverage check, not a separate inventory group. Check Bayesian experimental design wherever present, including research workflows; do not infer missing coverage from filenames alone.
+
+Reuse `scripts/audit_notebook_pipeline.py` for static evidence. Static evidence is not execution evidence. Run each notebook from a fresh kernel in order, record environment, commit, command and result; document optional dependencies, skips and external-data blockers. CI success alone does not establish notebook execution. Never mark an unexecuted notebook as fully verified. Preserve historical audit records. Record findings, changes, PR and execution evidence per notebook; mark complete only after all applicable checks pass. Use N/A with justification. Final reconciliation must detect added, removed or renamed notebooks and verify index links and cross-notebook consistency.
+
+## Inventory and review queue
+
+All rows start pending (P). A = API; T = theory; W = writing; E = execution; PR = evidence link or PR. Counts are baseline counts, not current completion claims.
+
+### Phase 1: Introduction (1)
+
+| Notebook path | A | T | W | E | PR |
+| --- | --- | --- | --- | --- | --- |
+| `examples/notebooks/01_single_task_gp.ipynb` | P | P | P | P | — |
+
+### Phase 2: Regression and surrogate models (22)
+
+| Notebook path | A | T | W | E | PR |
+| --- | --- | --- | --- | --- | --- |
+| `examples/notebooks/02_mixed_single_task_gp.ipynb` | P | P | P | P | — |
+| `examples/notebooks/03_multi_fidelity_gp.ipynb` | P | P | P | P | — |
+| `examples/notebooks/04_multitask_gp.ipynb` | P | P | P | P | — |
+| `examples/notebooks/05_model_list_gp.ipynb` | P | P | P | P | — |
+| `examples/notebooks/06_variational_gp.ipynb` | P | P | P | P | — |
+| `examples/notebooks/07_saas_gp.ipynb` | P | P | P | P | — |
+| `examples/notebooks/08_map_saas_and_additive_gp.ipynb` | P | P | P | P | — |
+| `examples/notebooks/09_structured_output_gp.ipynb` | P | P | P | P | — |
+| `examples/notebooks/10_hierarchical_gp.ipynb` | P | P | P | P | — |
+| `examples/notebooks/11_heterogeneous_multitask_gp.ipynb` | P | P | P | P | — |
+| `examples/notebooks/12_contextual_gp.ipynb` | P | P | P | P | — |
+| `examples/notebooks/13_robust_gp.ipynb` | P | P | P | P | — |
+| `examples/notebooks/14_robust_observation_models.ipynb` | P | P | P | P | — |
+| `examples/notebooks/15_noise_models.ipynb` | P | P | P | P | — |
+| `examples/notebooks/16_uncertain_input_gp.ipynb` | P | P | P | P | — |
+| `examples/notebooks/17_nonstationary_gp.ipynb` | P | P | P | P | — |
+| `examples/notebooks/18_reduced_gp.ipynb` | P | P | P | P | — |
+| `examples/notebooks/19_neural_reduction_gp.ipynb` | P | P | P | P | — |
+| `examples/notebooks/20_reduced_multitask_gp.ipynb` | P | P | P | P | — |
+| `examples/notebooks/21_mixed_reduced_gp.ipynb` | P | P | P | P | — |
+| `examples/notebooks/22_expressive_surrogate_gp.ipynb` | P | P | P | P | — |
+| `examples/notebooks/23_non_gp_surrogates.ipynb` | P | P | P | P | — |
+
+### Phase 3: Classification (6)
+
+| Notebook path | A | T | W | E | PR |
+| --- | --- | --- | --- | --- | --- |
+| `examples/notebooks/26_classification_active_learning.ipynb` | P | P | P | P | — |
+| `examples/notebooks/27_binary_classification_extensions.ipynb` | P | P | P | P | — |
+| `examples/notebooks/28_classification_robust_uncertain.ipynb` | P | P | P | P | — |
+| `examples/notebooks/29_classification_probability_layers.ipynb` | P | P | P | P | — |
+| `examples/notebooks/30_multiclass_classification_active_learning.ipynb` | P | P | P | P | — |
+| `examples/notebooks/31_ordinal_classification_active_learning.ipynb` | P | P | P | P | — |
+
+### Phase 4: Acquisition and optimization (6)
+
+| Notebook path | A | T | W | E | PR |
+| --- | --- | --- | --- | --- | --- |
+| `examples/notebooks/32_standard_acquisition.ipynb` | P | P | P | P | — |
+| `examples/notebooks/36_objective_posterior_transform.ipynb` | P | P | P | P | — |
+| `examples/notebooks/37_posterior_sampling.ipynb` | P | P | P | P | — |
+| `examples/notebooks/38_acquisition_initialization.ipynb` | P | P | P | P | — |
+| `examples/notebooks/39_acquisition_optimization.ipynb` | P | P | P | P | — |
+| `examples/notebooks/40_batch_async_fantasization.ipynb` | P | P | P | P | — |
+
+### Phase 5: Multi-objective and constrained BO (5)
+
+| Notebook path | A | T | W | E | PR |
+| --- | --- | --- | --- | --- | --- |
+| `examples/notebooks/33_multiobjective_acquisition.ipynb` | P | P | P | P | — |
+| `examples/notebooks/41_outcome_constrained_bo.ipynb` | P | P | P | P | — |
+| `examples/notebooks/42_nonlinear_candidate_constraints.ipynb` | P | P | P | P | — |
+| `examples/notebooks/43_heterogeneous_constrained_bo.ipynb` | P | P | P | P | — |
+| `examples/notebooks/61_heterogeneous_classification_constraints.ipynb` | P | P | P | P | — |
+
+### Phase 6: Combinatorial BO (1)
+
+| Notebook path | A | T | W | E | PR |
+| --- | --- | --- | --- | --- | --- |
+| `examples/notebooks/53_combinatorial_bayesian_optimization.ipynb` | P | P | P | P | — |
+
+### Phase 7: Robust, high-dimensional, cost-aware, safe and decoupled BO (8)
+
+| Notebook path | A | T | W | E | PR |
+| --- | --- | --- | --- | --- | --- |
+| `examples/notebooks/47_turbo_trust_region.ipynb` | P | P | P | P | — |
+| `examples/notebooks/48_robust_input_perturbation.ipynb` | P | P | P | P | — |
+| `examples/notebooks/49_multifidelity_cost_aware.ipynb` | P | P | P | P | — |
+| `examples/notebooks/50_safe_bo_usage_guide.ipynb` | P | P | P | P | — |
+| `examples/notebooks/51_safe_bo_mixed_q_batch.ipynb` | P | P | P | P | — |
+| `examples/notebooks/65_decoupled_bo_basics.ipynb` | P | P | P | P | — |
+| `examples/notebooks/66_decoupled_cost_mixed_multifidelity.ipynb` | P | P | P | P | — |
+| `examples/notebooks/67_decoupled_heterogeneous_classification.ipynb` | P | P | P | P | — |
+
+### Phase 8: Active learning, UQ and sensitivity (5)
+
+| Notebook path | A | T | W | E | PR |
+| --- | --- | --- | --- | --- | --- |
+| `examples/notebooks/34_active_learning_acquisition.ipynb` | P | P | P | P | — |
+| `examples/notebooks/35_regression_active_learning.ipynb` | P | P | P | P | — |
+| `examples/notebooks/101_uncertainty_quantification.ipynb` | P | P | P | P | — |
+| `examples/notebooks/102_sensitivity_analysis.ipynb` | P | P | P | P | — |
+| `examples/notebooks/103_uq_active_learning_robust_bo.ipynb` | P | P | P | P | — |
+
+### Phase 9: Temporal models and dynamic BO (21)
+
+| Notebook path | A | T | W | E | PR |
+| --- | --- | --- | --- | --- | --- |
+| `examples/notebooks/70_temporal_gp.ipynb` | P | P | P | P | — |
+| `examples/notebooks/71_additive_temporal_gp.ipynb` | P | P | P | P | — |
+| `examples/notebooks/72_temporal_regimes.ipynb` | P | P | P | P | — |
+| `examples/notebooks/73_gp_narx.ipynb` | P | P | P | P | — |
+| `examples/notebooks/74_state_space_gp.ipynb` | P | P | P | P | — |
+| `examples/notebooks/75_multioutput_spatiotemporal_gp.ipynb` | P | P | P | P | — |
+| `examples/notebooks/76_robust_temporal_gp.ipynb` | P | P | P | P | — |
+| `examples/notebooks/77_scalable_temporal_gp.ipynb` | P | P | P | P | — |
+| `examples/notebooks/78_online_temporal_gp.ipynb` | P | P | P | P | — |
+| `examples/notebooks/79_temporal_forecasting.ipynb` | P | P | P | P | — |
+| `examples/notebooks/80_temporal_classification.ipynb` | P | P | P | P | — |
+| `examples/notebooks/81_dynamic_bo.ipynb` | P | P | P | P | — |
+| `examples/notebooks/82_temporal_active_learning.ipynb` | P | P | P | P | — |
+| `examples/notebooks/83_dynamic_multiobjective.ipynb` | P | P | P | P | — |
+| `examples/notebooks/84_temporal_heterogeneous_decoupled.ipynb` | P | P | P | P | — |
+| `examples/notebooks/85_temporal_transfer_bo.ipynb` | P | P | P | P | — |
+| `examples/notebooks/86_temporal_causal_bo.ipynb` | P | P | P | P | — |
+| `examples/notebooks/87_temporal_contextual_bo_al.ipynb` | P | P | P | P | — |
+| `examples/notebooks/88_temporal_combinatorial_bo_al.ipynb` | P | P | P | P | — |
+| `examples/notebooks/89_temporal_mixed_bo_al.ipynb` | P | P | P | P | — |
+| `examples/notebooks/90_dynamic_multi_region_bo.ipynb` | P | P | P | P | — |
+
+### Phase 10: Physics-informed models (9)
+
+| Notebook path | A | T | W | E | PR |
+| --- | --- | --- | --- | --- | --- |
+| `examples/notebooks/92_physics_informed_foundation.ipynb` | P | P | P | P | — |
+| `examples/notebooks/93_physics_discrepancy.ipynb` | P | P | P | P | — |
+| `examples/notebooks/94_physics_kernels.ipynb` | P | P | P | P | — |
+| `examples/notebooks/95_physics_derivatives.ipynb` | P | P | P | P | — |
+| `examples/notebooks/96_physics_operators.ipynb` | P | P | P | P | — |
+| `examples/notebooks/97_physics_calibration.ipynb` | P | P | P | P | — |
+| `examples/notebooks/98_physics_multifidelity.ipynb` | P | P | P | P | — |
+| `examples/notebooks/99_physics_symbolic.ipynb` | P | P | P | P | — |
+| `examples/notebooks/100_physics_temporal.ipynb` | P | P | P | P | — |
+
+### Phase 11: Preference, transfer, causal and contextual BO (5)
+
+| Notebook path | A | T | W | E | PR |
+| --- | --- | --- | --- | --- | --- |
+| `examples/notebooks/24_pairwise_gp.ipynb` | P | P | P | P | — |
+| `examples/notebooks/25_mixed_preference_bo.ipynb` | P | P | P | P | — |
+| `examples/notebooks/52_transfer_bayesian_optimization.ipynb` | P | P | P | P | — |
+| `examples/notebooks/58_causal_bayesian_optimization.ipynb` | P | P | P | P | — |
+| `examples/notebooks/60_contextual_bayesian_optimization.ipynb` | P | P | P | P | — |
+
+### Phase 12: Factories and workflows (7)
+
+| Notebook path | A | T | W | E | PR |
+| --- | --- | --- | --- | --- | --- |
+| `examples/notebooks/44_sequential_bo_workflow.ipynb` | P | P | P | P | — |
+| `examples/notebooks/45_end_to_end_workflows.ipynb` | P | P | P | P | — |
+| `examples/notebooks/46_study_ask_tell_mixed_q_batch.ipynb` | P | P | P | P | — |
+| `examples/notebooks/62_unified_factories.ipynb` | P | P | P | P | — |
+| `examples/notebooks/63_capability_recommendation.ipynb` | P | P | P | P | — |
+| `examples/notebooks/68_decoupled_study_async.ipynb` | P | P | P | P | — |
+| `examples/notebooks/91_temporal_factory.ipynb` | P | P | P | P | — |
+
+### Phase 14: Case studies and research workflows (40)
+
+| Notebook path | A | T | W | E | PR |
+| --- | --- | --- | --- | --- | --- |
+| `examples/notebooks/case_studies/active_learning/corn_nir_moisture_active_learning.ipynb` | P | P | P | P | — |
+| `examples/notebooks/case_studies/active_learning/fegapd_xrd_peak_boundary.ipynb` | P | P | P | P | — |
+| `examples/notebooks/case_studies/active_learning/rice_variety_binary.ipynb` | P | P | P | P | — |
+| `examples/notebooks/case_studies/active_learning/steel_defect_multiclass.ipynb` | P | P | P | P | — |
+| `examples/notebooks/case_studies/active_learning/wine_quality_ordinal.ipynb` | P | P | P | P | — |
+| `examples/notebooks/case_studies/engineering/airfoil_noise_optimization.ipynb` | P | P | P | P | — |
+| `examples/notebooks/case_studies/engineering/building_energy_optimization.ipynb` | P | P | P | P | — |
+| `examples/notebooks/case_studies/engineering/yacht_resistance_optimization.ipynb` | P | P | P | P | — |
+| `examples/notebooks/case_studies/engineering/yacht_speed_robust_optimization.ipynb` | P | P | P | P | — |
+| `examples/notebooks/case_studies/manufacturing/concrete_binary_quality.ipynb` | P | P | P | P | — |
+| `examples/notebooks/case_studies/manufacturing/concrete_process_window.ipynb` | P | P | P | P | — |
+| `examples/notebooks/case_studies/manufacturing/concrete_slump_constrained.ipynb` | P | P | P | P | — |
+| `examples/notebooks/case_studies/manufacturing/corn_nir_band_selection.ipynb` | P | P | P | P | — |
+| `examples/notebooks/case_studies/manufacturing/htem_thin_film_process_multiobjective.ipynb` | P | P | P | P | — |
+| `examples/notebooks/case_studies/manufacturing/lpbf_optical_regime_active_learning.ipynb` | P | P | P | P | — |
+| `examples/notebooks/case_studies/manufacturing/lpbf_titanium_process_transfer.ipynb` | P | P | P | P | — |
+| `examples/notebooks/case_studies/manufacturing/nasa_milling_wear_temporal_learning.ipynb` | P | P | P | P | — |
+| `examples/notebooks/case_studies/manufacturing/p3ht_cnt_conductivity_optimization.ipynb` | P | P | P | P | — |
+| `examples/notebooks/case_studies/materials/concrete_strength_optimization.ipynb` | P | P | P | P | — |
+| `examples/notebooks/case_studies/materials/jarvis_band_gap_multi_fidelity.ipynb` | P | P | P | P | — |
+| `examples/notebooks/case_studies/materials/materials_project_dielectric_screening.ipynb` | P | P | P | P | — |
+| `examples/notebooks/case_studies/materials/superconductor_composition.ipynb` | P | P | P | P | — |
+| `examples/notebooks/case_studies/materials/superconductor_high_dimensional.ipynb` | P | P | P | P | — |
+| `examples/notebooks/case_studies/materials/titanium_decoupled_measurement.ipynb` | P | P | P | P | — |
+| `examples/notebooks/case_studies/materials/titanium_multiobjective.ipynb` | P | P | P | P | — |
+| `examples/notebooks/case_studies/materials/wbm_oxide_cost_aware_screening.ipynb` | P | P | P | P | — |
+| `examples/notebooks/case_studies/temporal/air_quality_decoupled_temporal_al.ipynb` | P | P | P | P | — |
+| `examples/notebooks/case_studies/temporal/air_quality_forecasting.ipynb` | P | P | P | P | — |
+| `examples/notebooks/case_studies/temporal/air_quality_future_classification.ipynb` | P | P | P | P | — |
+| `examples/notebooks/case_studies/temporal/air_quality_narx.ipynb` | P | P | P | P | — |
+| `examples/notebooks/case_studies/temporal/air_quality_temporal_al.ipynb` | P | P | P | P | — |
+| `examples/notebooks/case_studies/temporal/beijing_multioutput_forecast.ipynb` | P | P | P | P | — |
+| `examples/notebooks/case_studies/temporal/beijing_sensor_gap_reconstruction.ipynb` | P | P | P | P | — |
+| `examples/notebooks/case_studies/temporal/beijing_spatiotemporal_gp.ipynb` | P | P | P | P | — |
+| `examples/notebooks/case_studies/temporal/household_power_decomposition.ipynb` | P | P | P | P | — |
+| `examples/notebooks/case_studies/temporal/household_power_forecasting.ipynb` | P | P | P | P | — |
+| `examples/notebooks/case_studies/temporal/hydraulic_condition_estimation.ipynb` | P | P | P | P | — |
+| `examples/notebooks/case_studies/temporal/power_online_gp.ipynb` | P | P | P | P | — |
+| `examples/notebooks/case_studies/temporal/power_scalable_gp.ipynb` | P | P | P | P | — |
+| `examples/notebooks/research_workflows/dielectric_ceramic_experiment_design.ipynb` | P | P | P | P | — |
+
+### Phase 15: Benchmark notebooks (8)
+
+| Notebook path | A | T | W | E | PR |
+| --- | --- | --- | --- | --- | --- |
+| `benchmarks/notebooks/causal_bo.ipynb` | P | P | P | P | — |
+| `benchmarks/notebooks/cross_library_comparison.ipynb` | P | P | P | P | — |
+| `benchmarks/notebooks/decoupled_bo.ipynb` | P | P | P | P | — |
+| `benchmarks/notebooks/heterogeneous_bo.ipynb` | P | P | P | P | — |
+| `benchmarks/notebooks/high_dimensional_bo.ipynb` | P | P | P | P | — |
+| `benchmarks/notebooks/safe_bo.ipynb` | P | P | P | P | — |
+| `benchmarks/notebooks/turbo_multi.ipynb` | P | P | P | P | — |
+| `benchmarks/notebooks/unified_study.ipynb` | P | P | P | P | — |
+
+## Final gate
+
+Phase 13: cross-cutting visualization and AI integration review. Phase 15: benchmark review and final inventory, execution and documentation reconciliation. Numbering gaps are not defects without checking the index and history.
