@@ -108,3 +108,23 @@ interval_alpha、title、xlabel、ylabel、xlim、ylim、xscale、yscale です�
 - [最初の GP / BO Notebook](../../examples/notebooks/01_single_task_gp.ipynb)
 - [Notebook 一覧](../../examples/README.md)
 - [可視化の設計・各機能の詳細](../../docs-internal/architecture/visualization-extension.md)
+
+## 学習データと断面グリッド
+
+`plot_posterior` は保持された元の学習データを自動取得します。
+`show_observations=False` で非表示にできます。
+`make_slice_grid` は元の入力空間で描画用 Tensor を生成します。
+
+```python
+plot_posterior(model, dimension=0, x_range=(0, 1), step=0.05)
+plot_posterior(model, reference=candidate, candidates=candidate)
+```
+
+`plot_posterior_slices` は各入力変数の断面を Matplotlib の複数パネルに描画し、
+Figure と Axes 配列を返します。各パネルの数値準備には `prepare_posterior_data` を使用します。
+
+```python
+fig, axes = plot_posterior_slices(model, reference=candidate, columns=2)
+```
+
+固定条件の断面であり、全域の感度分析ではありません。
