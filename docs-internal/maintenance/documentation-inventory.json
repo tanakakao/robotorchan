@@ -7811,6 +7811,11 @@
       "path": "docs/getting_started/uq_sensitivity.md",
       "category": "Getting Started",
       "reason": "Executable UQ and sensitivity quickstart: analytical references and fitted GP examples, separated from implementation guides."
+    },
+    {
+      "path": "docs-internal/audits/notebook-quality-phase0.md",
+      "category": "Engineering audit",
+      "reason": "Notebook quality review inventory, per-notebook verification gates and audit evidence tracking."
     }
   ],
   "status": "Documentation restructuring complete; local validation passed. Remote CI has not been run.",
