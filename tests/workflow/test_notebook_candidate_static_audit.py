@@ -13,8 +13,7 @@ SCRIPT = Path(__file__).resolve().parents[2] / "scripts/audit_notebook_model_can
     "source,expected",
     [
         (
-            "from models import ReplicateNoiseSingleTaskGP as GP\n"
-            "model = GP.from_replicates(X, Y)",
+            "from models import ReplicateNoiseSingleTaskGP as GP\nmodel = GP.from_replicates(X, Y)",
             {"ReplicateNoiseSingleTaskGP"},
         ),
         (
@@ -46,9 +45,7 @@ def test_import_without_call_is_not_constructor_evidence(tmp_path):
     inspect_notebook = runpy.run_path(str(SCRIPT))["inspect_notebook"]
     path = tmp_path / "example.ipynb"
     path.write_text(
-        json.dumps(
-            {"cells": [{"cell_type": "code", "source": "from models import UnusedGP"}]}
-        ),
+        json.dumps({"cells": [{"cell_type": "code", "source": "from models import UnusedGP"}]}),
         encoding="utf-8",
     )
     constructors, _, _ = inspect_notebook(path)
