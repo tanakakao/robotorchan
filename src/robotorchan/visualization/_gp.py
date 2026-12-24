@@ -111,8 +111,10 @@ def make_slice_grid(
             raise ValueError("Fixed categorical value is not observed.")
     if step is not None and resolution is not None:
         raise ValueError("Specify step or resolution, not both.")
-    lo, hi = x_range if x_range is not None else (
-        float(raw[:, dimension].min()), float(raw[:, dimension].max())
+    lo, hi = (
+        x_range
+        if x_range is not None
+        else (float(raw[:, dimension].min()), float(raw[:, dimension].max()))
     )
     if not float("-inf") < lo <= hi < float("inf"):
         raise ValueError("Invalid x_range.")
@@ -247,7 +249,9 @@ def prepare_posterior_data(
             and raw_X.shape[1] == X.shape[1]
             and raw_Y.ndim in (1, 2)
             and len(raw_X) == len(raw_Y)
-            and (output_index is None or raw_Y.ndim == 2 and output_index < raw_Y.shape[1])
+            and (
+                output_index is None or (raw_Y.ndim == 2 and output_index < raw_Y.shape[1])
+            )
         ):
             train_X, train_Y = raw_X, raw_Y
     if show_observations and train_X is not None:
@@ -257,7 +261,7 @@ def prepare_posterior_data(
         if train_Y.ndim == 1:
             train_Y = train_Y.unsqueeze(-1)
         values = _output(train_Y, len(train_X), output_index)
-        mask = point_mask(train_X)
+        mask = point_mask(train_X) & torch.isfinite(values).to(train_X.device)
         if mask.any():
             series.append(
                 PlotSeries(
