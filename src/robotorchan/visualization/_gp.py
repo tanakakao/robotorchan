@@ -249,9 +249,7 @@ def prepare_posterior_data(
             and raw_X.shape[1] == X.shape[1]
             and raw_Y.ndim in (1, 2)
             and len(raw_X) == len(raw_Y)
-            and (
-                output_index is None or (raw_Y.ndim == 2 and output_index < raw_Y.shape[1])
-            )
+            and (output_index is None or (raw_Y.ndim == 2 and output_index < raw_Y.shape[1]))
         ):
             train_X, train_Y = raw_X, raw_Y
     if show_observations and train_X is not None:
