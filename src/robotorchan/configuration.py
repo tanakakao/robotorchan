@@ -3512,14 +3512,21 @@ def _validate_parameter(param: Any, spec: _Parameter, path: str, depth: int) -> 
                 _fail(path, "dimension keys must be canonical nonnegative integer strings")
             _validate_tensor(item, _TENSOR, f"{path}.{key}")
     elif spec.kind == "temporal_family_array":
-        if type(param) is not list or not param or any(
-            type(item) is not str or item not in ("regression", "binary", "multiclass", "ordinal")
-            for item in param
+        if (
+            type(param) is not list
+            or not param
+            or any(
+                type(item) is not str
+                or item not in ("regression", "binary", "multiclass", "ordinal")
+                for item in param
+            )
         ):
             _fail(path, "expected a nonempty array of temporal observation families")
     elif spec.kind == "nullable_integer_array":
-        if type(param) is not list or not param or any(
-            item is not None and type(item) is not int for item in param
+        if (
+            type(param) is not list
+            or not param
+            or any(item is not None and type(item) is not int for item in param)
         ):
             _fail(path, "expected a nonempty array of integers or null")
     elif spec.kind == "nullable_string_array":
