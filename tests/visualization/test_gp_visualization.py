@@ -91,9 +91,7 @@ def test_native_renderers():
 
 
 def _automatic_model():
-    X = torch.tensor(
-        [[0.0, 0.0, 0.0], [0.5, 0.5, 0.5], [1.0, 1.0, 1.0]], dtype=torch.double
-    )
+    X = torch.tensor([[0.0, 0.0, 0.0], [0.5, 0.5, 0.5], [1.0, 1.0, 1.0]], dtype=torch.double)
     model = SingleTaskGP(X, X.sum(-1, keepdim=True)).eval()
     model.raw_train_X = X
     model.raw_train_Y = X.sum(-1, keepdim=True)
