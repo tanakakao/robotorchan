@@ -5,6 +5,7 @@ from __future__ import annotations
 from statistics import NormalDist
 
 import torch
+from botorch.models import ModelListGP
 from botorch.posteriors.gpytorch import GPyTorchPosterior
 from torch import Tensor
 
@@ -55,6 +56,23 @@ def _ordered(X, dimension):
     if other and not torch.equal(X[:, other], X[:1, other].expand_as(X[:, other])):
         raise ValueError("All other input dimensions must be fixed for a slice.")
     return X
+
+
+def _training_model(model, output_index):
+    """Resolve the child and local output index of a native ModelListGP."""
+    if not isinstance(model, ModelListGP):
+        return model, output_index
+    if output_index is None:
+        if model.num_outputs != 1:
+            raise ValueError("Specify output_index for multi-output predictions.")
+        output_index = 0
+    if not 0 <= output_index < model.num_outputs:
+        raise ValueError("Invalid output_index.")
+    for child in model.models:
+        if output_index < child.num_outputs:
+            return child, output_index
+        output_index -= child.num_outputs
+    raise ValueError("Invalid output_index.")
 
 
 def make_slice_grid(
@@ -172,9 +190,10 @@ def prepare_posterior_data(
     not simultaneous. Raw training data are used when available.
     Points are filtered to the slice unless point_mode requests projection.
     """
+    training_model, training_index = _training_model(model, output_index)
     if X is None:
         X = make_slice_grid(
-            model,
+            training_model,
             dimension=dimension,
             x_range=x_range,
             step=step,
@@ -239,9 +258,10 @@ def prepare_posterior_data(
         atol = slice_atol if point_mode == "near_slice" else 1e-8
         return torch.isclose(points[:, other], X[0, other].to(points), atol=atol).all(-1)
 
+    observation_index = output_index
     if train_X is None and show_observations:
-        raw_X = getattr(model, "raw_train_X", None)
-        raw_Y = getattr(model, "raw_train_Y", None)
+        raw_X = getattr(training_model, "raw_train_X", None)
+        raw_Y = getattr(training_model, "raw_train_Y", None)
         if (
             isinstance(raw_X, Tensor)
             and isinstance(raw_Y, Tensor)
@@ -249,16 +269,17 @@ def prepare_posterior_data(
             and raw_X.shape[1] == X.shape[1]
             and raw_Y.ndim in (1, 2)
             and len(raw_X) == len(raw_Y)
-            and (output_index is None or (raw_Y.ndim == 2 and output_index < raw_Y.shape[1]))
+            and (training_index is None or (raw_Y.ndim == 2 and training_index < raw_Y.shape[1]))
         ):
             train_X, train_Y = raw_X, raw_Y
+            observation_index = training_index
     if show_observations and train_X is not None:
         _inputs(train_X, dimension)
         if train_X.shape[1] != X.shape[1]:
             raise ValueError("Training inputs must match the prediction dimension.")
         if train_Y.ndim == 1:
             train_Y = train_Y.unsqueeze(-1)
-        values = _output(train_Y, len(train_X), output_index)
+        values = _output(train_Y, len(train_X), observation_index)
         mask = point_mask(train_X) & torch.isfinite(values).to(train_X.device)
         if mask.any():
             series.append(
