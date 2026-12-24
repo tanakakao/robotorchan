@@ -134,8 +134,8 @@ def test_specialist_public_exports_are_documented() -> None:
             and any(isinstance(t, ast.Name) and t.id == "__all__" for t in node.targets)
         )
         assert exports
-        documentation = "\\n".join(
+        documentation = "\n".join(
             (ROOT / "docs/guide" / guide).read_text(encoding="utf-8") for guide in guides
         )
-        missing = {name for name in exports if not re.search(rf"\\b{name}\\b", documentation)}
+        missing = {name for name in exports if not re.search(rf"\b{re.escape(name)}\b", documentation)}
         assert not missing, f"{module}: undocumented public exports {sorted(missing)}"
