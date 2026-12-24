@@ -8,7 +8,7 @@ from pathlib import Path
 
 import torch
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 README = ROOT / "README.md"
 QUICKSTART = ROOT / "docs/getting_started/quickstart.md"
 
@@ -49,7 +49,7 @@ def test_readme_gp_factory_and_search_strategy() -> None:
 def test_quickstart_gp_and_candidate_optimization() -> None:
     result = _execute_sections(
         QUICKSTART,
-        ("Exact GP の最小例", "次の実験条件を提案する（単目的 BO）"),
+        ("Exact GP の最小例", "次の実験条件を提案する\uff08単目的 BO\uff09"),
     )
     assert result["posterior"].mean.shape == (5, 1)
     assert result["candidates"].shape == (2, 2)
