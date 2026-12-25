@@ -307,3 +307,10 @@ Phase 13: cross-cutting visualization and AI integration review. Phase 15: bench
 - Dedicated jobs: SAAS 07 (159968182236), structured 09 (159968182391), expressive/non-GP 22–23 (159968182308), reduced 18 (159968182305), neural reduced 19 (159968182560).
 - Notebook 16 regression fixed by computing the comparison mean in its own cell; subsequent shard execution passed.
 - All applicable checks succeeded (45 success, one manual job skipped). Execution evidence applies to the tested revision; subsequent notebook changes require revalidation. Phase 2 detailed public API review remains pending.
+
+### Phase 2 final structural and public-name review (2026-12-25)
+
+- Corrected duplicate and missing section numbers in 04, 07, 11 and 18; numbered instructional sections in 14–17, 19, 22 and 23. Introductory and summary headings remain unnumbered. These changes are Markdown-only.
+- Compared top-level `from robotorchan.models/optim/visualization/reduction import ...` names (including parenthesized imports) in 02–19 and 21–23 against the corresponding package initializers; no missing names found by this textual check. Notebook 20 uses `PCAMultiTaskGP` and `optimize_acqf`, also present in the reviewed API set.
+- Latest notebook revision `fa0fc9119a53b9b681391300e03c96a3fdac36d9`: 45 successful checks, one manual job skipped, zero failures. Earlier per-notebook execution logs remain recorded above.
+- This is a public-name and runtime compatibility check, not an exhaustive signature or semantic audit of every call. Detailed API review remains pending; do not infer full API completion from CI alone.
