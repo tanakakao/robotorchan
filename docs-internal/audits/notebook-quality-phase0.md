@@ -291,3 +291,10 @@ Phase 13: cross-cutting visualization and AI integration review. Phase 15: bench
 - 13: replace raw observed maxima with posterior-mean plug-in incumbents across single-task, refit, mixed and target-task examples; explain limitations.
 - 14–15: finite candidate score checks and remove redundant plotting calculations.
 - Targeted source review only; full API and fresh-kernel execution remain pending.
+
+### Phase 2 second-pass corrections (16–23)
+
+- 16–17: remove duplicate prediction calculations, validate finite scores, align category probabilities with selected candidate, clarify moment bands.
+- 18–21: correct fit description and benchmark link, validate original-space bounds for reduced models and task/category candidates.
+- 22–23: validate candidate bounds and finite acquisition scores, clarify moment-band labeling.
+- All 22 Phase 2 notebooks now have targeted second-pass revisions; full API and fresh-kernel execution gates remain pending.
