@@ -284,3 +284,10 @@ Phase 13: cross-cutting visualization and AI integration review. Phase 15: bench
 - 07: validate finite posterior mean and objective; validate candidate before evaluation.
 - 08: distinguish ensemble moment bands from Gaussian marginal intervals and assert shapes and finite values.
 - Full API and fresh-kernel execution checks remain pending.
+
+### Phase 2 second-pass corrections (09–15)
+
+- 09–12: structured output shape checks, candidate validation before evaluation, contextual plot shape and finite checks.
+- 13: replace raw observed maxima with posterior-mean plug-in incumbents across single-task, refit, mixed and target-task examples; explain limitations.
+- 14–15: finite candidate score checks and remove redundant plotting calculations.
+- Targeted source review only; full API and fresh-kernel execution remain pending.
