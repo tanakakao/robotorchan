@@ -16,34 +16,34 @@ All rows start pending (P). A = API; T = theory; W = writing; E = execution; PR 
 
 | Notebook path | A | T | W | E | PR |
 | --- | --- | --- | --- | --- | --- |
-| `examples/notebooks/01_single_task_gp.ipynb` | Reviewed | Revised | Revised | Pending | Phase 1 |
+| `examples/notebooks/01_single_task_gp.ipynb` | Reviewed | Revised | Revised | Passed | Phase 1 |
 
 ### Phase 2: Regression and surrogate models (22)
 
 | Notebook path | A | T | W | E | PR |
 | --- | --- | --- | --- | --- | --- |
-| `examples/notebooks/02_mixed_single_task_gp.ipynb` | Pending | Revised | Revised | Pending | Phase 2 |
-| `examples/notebooks/03_multi_fidelity_gp.ipynb` | Pending | Revised | Revised | Pending | Phase 2 |
-| `examples/notebooks/04_multitask_gp.ipynb` | Pending | Revised | Revised | Pending | Phase 2 |
-| `examples/notebooks/05_model_list_gp.ipynb` | Pending | Revised | Revised | Pending | Phase 2 |
-| `examples/notebooks/06_variational_gp.ipynb` | Pending | Revised | Revised | Pending | Phase 2 |
-| `examples/notebooks/07_saas_gp.ipynb` | Pending | Revised | Revised | Pending | Phase 2 |
-| `examples/notebooks/08_map_saas_and_additive_gp.ipynb` | Pending | Revised | Revised | Pending | Phase 2 |
-| `examples/notebooks/09_structured_output_gp.ipynb` | Pending | Revised | Revised | Pending | Phase 2 |
-| `examples/notebooks/10_hierarchical_gp.ipynb` | Pending | Revised | Revised | Pending | Phase 2 |
-| `examples/notebooks/11_heterogeneous_multitask_gp.ipynb` | Pending | Revised | Revised | Pending | Phase 2 |
-| `examples/notebooks/12_contextual_gp.ipynb` | Pending | Revised | Revised | Pending | Phase 2 |
-| `examples/notebooks/13_robust_gp.ipynb` | Pending | Revised | Revised | Pending | Phase 2 |
-| `examples/notebooks/14_robust_observation_models.ipynb` | Pending | Revised | Revised | Pending | Phase 2 |
-| `examples/notebooks/15_noise_models.ipynb` | Pending | Revised | Revised | Pending | Phase 2 |
-| `examples/notebooks/16_uncertain_input_gp.ipynb` | Pending | Revised | Revised | Pending | Phase 2 |
-| `examples/notebooks/17_nonstationary_gp.ipynb` | Pending | Revised | Revised | Pending | Phase 2 |
-| `examples/notebooks/18_reduced_gp.ipynb` | Pending | Revised | Revised | Pending | Phase 2 |
-| `examples/notebooks/19_neural_reduction_gp.ipynb` | Pending | Revised | Revised | Pending | Phase 2 |
-| `examples/notebooks/20_reduced_multitask_gp.ipynb` | Pending | Revised | Revised | Pending | Phase 2 |
-| `examples/notebooks/21_mixed_reduced_gp.ipynb` | Pending | Revised | Revised | Pending | Phase 2 |
-| `examples/notebooks/22_expressive_surrogate_gp.ipynb` | Pending | Revised | Revised | Pending | Phase 2 |
-| `examples/notebooks/23_non_gp_surrogates.ipynb` | Pending | Revised | Revised | Pending | Phase 2 |
+| `examples/notebooks/02_mixed_single_task_gp.ipynb` | Pending | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/03_multi_fidelity_gp.ipynb` | Pending | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/04_multitask_gp.ipynb` | Pending | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/05_model_list_gp.ipynb` | Pending | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/06_variational_gp.ipynb` | Pending | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/07_saas_gp.ipynb` | Pending | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/08_map_saas_and_additive_gp.ipynb` | Pending | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/09_structured_output_gp.ipynb` | Pending | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/10_hierarchical_gp.ipynb` | Pending | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/11_heterogeneous_multitask_gp.ipynb` | Pending | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/12_contextual_gp.ipynb` | Pending | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/13_robust_gp.ipynb` | Pending | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/14_robust_observation_models.ipynb` | Pending | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/15_noise_models.ipynb` | Pending | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/16_uncertain_input_gp.ipynb` | Pending | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/17_nonstationary_gp.ipynb` | Pending | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/18_reduced_gp.ipynb` | Pending | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/19_neural_reduction_gp.ipynb` | Pending | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/20_reduced_multitask_gp.ipynb` | Pending | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/21_mixed_reduced_gp.ipynb` | Pending | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/22_expressive_surrogate_gp.ipynb` | Pending | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/23_non_gp_surrogates.ipynb` | Pending | Revised | Revised | Passed | Phase 2 |
 
 ### Phase 3: Classification (6)
 
@@ -298,3 +298,12 @@ Phase 13: cross-cutting visualization and AI integration review. Phase 15: bench
 - 18–21: correct fit description and benchmark link, validate original-space bounds for reduced models and task/category candidates.
 - 22–23: validate candidate bounds and finite acquisition scores, clarify moment-band labeling.
 - All 22 Phase 2 notebooks now have targeted second-pass revisions; full API and fresh-kernel execution gates remain pending.
+
+### Phase 1–2 execution evidence (2026-12-25)
+
+- Tested revision: `8881e8c143ef13bac0a299d83f4472a8840d4770` (PR #2256). Python 3.11, Ubuntu, BoTorch notebook CI, fresh notebook execution via `examples/run_notebooks.py`.
+- Explicit execution-completion log entries verified for every notebook 01–23, not merely aggregate CI status.
+- Shard 0 (job 159968182383): 01, 05, 11, 15, 19; shard 1 (159968182458): 02, 06, 12, 16, 20; shard 2 (159968182547): 03, 08, 13, 17, 21; shard 3 (159968182726): 04, 10, 14, 18.
+- Dedicated jobs: SAAS 07 (159968182236), structured 09 (159968182391), expressive/non-GP 22–23 (159968182308), reduced 18 (159968182305), neural reduced 19 (159968182560).
+- Notebook 16 regression fixed by computing the comparison mean in its own cell; subsequent shard execution passed.
+- All applicable checks succeeded (45 success, one manual job skipped). Execution evidence applies to the tested revision; subsequent notebook changes require revalidation. Phase 2 detailed public API review remains pending.
