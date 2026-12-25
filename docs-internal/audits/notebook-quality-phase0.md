@@ -314,3 +314,9 @@ Phase 13: cross-cutting visualization and AI integration review. Phase 15: bench
 - Compared top-level `from robotorchan.models/optim/visualization/reduction import ...` names (including parenthesized imports) in 02–19 and 21–23 against the corresponding package initializers; no missing names found by this textual check. Notebook 20 uses `PCAMultiTaskGP` and `optimize_acqf`, also present in the reviewed API set.
 - Latest notebook revision `fa0fc9119a53b9b681391300e03c96a3fdac36d9`: 45 successful checks, one manual job skipped, zero failures. Earlier per-notebook execution logs remain recorded above.
 - This is a public-name and runtime compatibility check, not an exhaustive signature or semantic audit of every call. Detailed API review remains pending; do not infer full API completion from CI alone.
+
+### Phase 2 targeted API semantics follow-up (02–03)
+
+- 02: clarified smoothed Monte Carlo qLogEI versus analytic EI, retained direct categorical specification and reusable variable space examples, added loop candidate shape and finite observation checks.
+- 03: aligned fitting prose with the public fit-first fallback implementation and moved target-fidelity and bounds checks before objective evaluation in additional surrogate examples.
+- Notebook code changed; previous execution evidence is historical for these two notebooks until CI reruns. Detailed signature review remains open.
