@@ -276,3 +276,11 @@ Phase 13: cross-cutting visualization and AI integration review. Phase 15: bench
 - 04: carry forward evaluated candidates in both long-format and block-design loops.
 - 05: correct nondominance definition.
 - These are targeted source checks, not full API or execution verification.
+
+### Phase 2 second-pass corrections (03, 06–08)
+
+- 03: use target-fidelity observations for EI incumbent; display estimated MFKG evaluation cost.
+- 06: remove redundant training status cell and validate candidates before evaluation.
+- 07: validate finite posterior mean and objective; validate candidate before evaluation.
+- 08: distinguish ensemble moment bands from Gaussian marginal intervals and assert shapes and finite values.
+- Full API and fresh-kernel execution checks remain pending.
