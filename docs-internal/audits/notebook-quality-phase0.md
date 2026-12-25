@@ -320,3 +320,9 @@ Phase 13: cross-cutting visualization and AI integration review. Phase 15: bench
 - 02: clarified smoothed Monte Carlo qLogEI versus analytic EI, retained direct categorical specification and reusable variable space examples, added loop candidate shape and finite observation checks.
 - 03: aligned fitting prose with the public fit-first fallback implementation and moved target-fidelity and bounds checks before objective evaluation in additional surrogate examples.
 - Notebook code changed; previous execution evidence is historical for these two notebooks until CI reruns. Detailed signature review remains open.
+
+### Phase 2 model-specific fitting review (04–23)
+
+- Inspected training call sites in notebooks 04–23. In 08, ALEBO now uses its public multi-start `fit(restarts=2)` rather than a single MLL fit; MAP-SAAS refit uses public `fit()`. Mixed OAK validates category and shape before evaluation.
+- In 15, ReplicateNoiseMultiFidelityGP inherits the fittable SingleTaskMultiFidelityGP API; replaced direct MLL fitting with `fit()` and added finite pool-score validation. Joint heteroskedastic models retain explicit Adam training because their public interface exposes `training_loss()` rather than `fit()`.
+- This targeted review covers fitting call sites, not every constructor or acquisition keyword. Latest changed notebook execution remains to be verified.
