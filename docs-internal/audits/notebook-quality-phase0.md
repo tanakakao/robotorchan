@@ -36,14 +36,14 @@ All rows start pending (P). A = API; T = theory; W = writing; E = execution; PR 
 | `examples/notebooks/13_robust_gp.ipynb` | Pending | Revised | Revised | Pending | Phase 2 |
 | `examples/notebooks/14_robust_observation_models.ipynb` | Pending | Revised | Revised | Pending | Phase 2 |
 | `examples/notebooks/15_noise_models.ipynb` | Pending | Revised | Revised | Pending | Phase 2 |
-| `examples/notebooks/16_uncertain_input_gp.ipynb` | P | P | P | P | — |
-| `examples/notebooks/17_nonstationary_gp.ipynb` | P | P | P | P | — |
-| `examples/notebooks/18_reduced_gp.ipynb` | P | P | P | P | — |
-| `examples/notebooks/19_neural_reduction_gp.ipynb` | P | P | P | P | — |
-| `examples/notebooks/20_reduced_multitask_gp.ipynb` | P | P | P | P | — |
-| `examples/notebooks/21_mixed_reduced_gp.ipynb` | P | P | P | P | — |
-| `examples/notebooks/22_expressive_surrogate_gp.ipynb` | P | P | P | P | — |
-| `examples/notebooks/23_non_gp_surrogates.ipynb` | P | P | P | P | — |
+| `examples/notebooks/16_uncertain_input_gp.ipynb` | Pending | Revised | Revised | Pending | Phase 2 |
+| `examples/notebooks/17_nonstationary_gp.ipynb` | Pending | Revised | Revised | Pending | Phase 2 |
+| `examples/notebooks/18_reduced_gp.ipynb` | Pending | Revised | Revised | Pending | Phase 2 |
+| `examples/notebooks/19_neural_reduction_gp.ipynb` | Pending | Revised | Revised | Pending | Phase 2 |
+| `examples/notebooks/20_reduced_multitask_gp.ipynb` | Pending | Revised | Revised | Pending | Phase 2 |
+| `examples/notebooks/21_mixed_reduced_gp.ipynb` | Pending | Revised | Revised | Pending | Phase 2 |
+| `examples/notebooks/22_expressive_surrogate_gp.ipynb` | Pending | Revised | Revised | Pending | Phase 2 |
+| `examples/notebooks/23_non_gp_surrogates.ipynb` | Pending | Revised | Revised | Pending | Phase 2 |
 
 ### Phase 3: Classification (6)
 
@@ -261,3 +261,11 @@ Phase 13: cross-cutting visualization and AI integration review. Phase 15: bench
 - 14: distinguish training duration from convergence and greedy selection from robust optimization.
 - 15: state independent replicate assumption and distinguish greedy selection from information-based remeasurement.
 - Initial prose corrections only; API cross-checks and execution remain pending.
+
+### Phase 2 follow-up (16–23)
+
+- 16–17: clarify categorical uncertainty and local smoothness assumptions.
+- 18: correct three stale notebook references and nest candidate examples.
+- 19–21: clarify reducer leakage, original-space constraints and task semantics.
+- 22–23: reconcile training description with actual short training and explain empirical ensemble acquisition.
+- Initial corrections cover all 22 Phase 2 notebooks. Detailed API checks and fresh-kernel execution remain pending.
