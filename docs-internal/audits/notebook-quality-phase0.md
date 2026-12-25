@@ -269,3 +269,10 @@ Phase 13: cross-cutting visualization and AI integration review. Phase 15: bench
 - 19–21: clarify reducer leakage, original-space constraints and task semantics.
 - 22–23: reconcile training description with actual short training and explain empirical ensemble acquisition.
 - Initial corrections cover all 22 Phase 2 notebooks. Detailed API checks and fresh-kernel execution remain pending.
+
+### Phase 2 second-pass corrections (02, 04, 05)
+
+- 02: validate initial candidate before objective evaluation and assert four appended observations; checked plot_posterior interval parameter against visualization implementation.
+- 04: carry forward evaluated candidates in both long-format and block-design loops.
+- 05: correct nondominance definition.
+- These are targeted source checks, not full API or execution verification.
