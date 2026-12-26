@@ -49,10 +49,10 @@ All rows start pending (P). A = API; T = theory; W = writing; E = execution; PR 
 
 | Notebook path | A | T | W | E | PR |
 | --- | --- | --- | --- | --- | --- |
-| `examples/notebooks/26_classification_active_learning.ipynb` | P | P | P | P | — |
+| `examples/notebooks/26_classification_active_learning.ipynb` | Pending | Revised | Revised | Pending | Phase 3 |
 | `examples/notebooks/27_binary_classification_extensions.ipynb` | P | P | P | P | — |
-| `examples/notebooks/28_classification_robust_uncertain.ipynb` | P | P | P | P | — |
-| `examples/notebooks/29_classification_probability_layers.ipynb` | P | P | P | P | — |
+| `examples/notebooks/28_classification_robust_uncertain.ipynb` | Pending | Revised | Revised | Pending | Phase 3 |
+| `examples/notebooks/29_classification_probability_layers.ipynb` | Pending | Revised | Revised | Pending | Phase 3 |
 | `examples/notebooks/30_multiclass_classification_active_learning.ipynb` | P | P | P | P | — |
 | `examples/notebooks/31_ordinal_classification_active_learning.ipynb` | P | P | P | P | — |
 
@@ -341,3 +341,7 @@ Phase 13: cross-cutting visualization and AI integration review. Phase 15: bench
 - Explicit fit opt-in was added to ReplicateNoiseMultiFidelityGP at `761037f`; regression tests cover data and iteration fidelity, posterior, acquisition, replicate data preservation and subclass opt-in. Notebook 15 now uses public fit. This supersedes the earlier native MLL fallback, which remains available.
 - Final implementation revision `2f99f46025459863dca5a76e689dfd59f66ad320`: 44 successful checks, zero failures, one optional manual check skipped. Python 3.11–3.13 and all notebook shards succeeded; PR mergeable.
 - Phase 2 accepted within the targeted review scope defined above. API Reviewed denotes risk-based public API review, not exhaustive numerical or keyword validation. Ledger-only update requires normal CI before merge.
+
+### Phase 3 initial review (26, 28, 29)
+
+- Surveyed headings and selected classification learning/acquisition call sites across all six notebooks. Added candidate bounds, finite acquisition and binary-label checks in 26; stable categorical entropy using xlogy and finite pool scores in 28; finite and shape checks for ensemble selection in 29. Detailed theory/API review and fresh execution remain pending. 27, 30 and 31 have not yet been revised.
