@@ -60,9 +60,9 @@ All rows start pending (P). A = API; T = theory; W = writing; E = execution; PR 
 
 | Notebook path | A | T | W | E | PR |
 | --- | --- | --- | --- | --- | --- |
-| `examples/notebooks/32_standard_acquisition.ipynb` | Pending | Pending | Revised | Pending | Phase 4 |
-| `examples/notebooks/36_objective_posterior_transform.ipynb` | Pending | Pending | Revised | Pending | Phase 4 |
-| `examples/notebooks/37_posterior_sampling.ipynb` | Pending | Pending | Revised | Pending | Phase 4 |
+| `examples/notebooks/32_standard_acquisition.ipynb` | Pending | Revised | Revised | Pending | Phase 4 |
+| `examples/notebooks/36_objective_posterior_transform.ipynb` | Pending | Revised | Revised | Pending | Phase 4 |
+| `examples/notebooks/37_posterior_sampling.ipynb` | Pending | Revised | Revised | Pending | Phase 4 |
 | `examples/notebooks/38_acquisition_initialization.ipynb` | Pending | Pending | Revised | Pending | Phase 4 |
 | `examples/notebooks/39_acquisition_optimization.ipynb` | Pending | Pending | Revised | Pending | Phase 4 |
 | `examples/notebooks/40_batch_async_fantasization.ipynb` | Pending | Pending | Revised | Pending | Phase 4 |
@@ -374,3 +374,8 @@ Phase 13: cross-cutting visualization and AI integration review. Phase 15: bench
 
 - Surveyed headings and optimization cells in all six notebooks. Added finite candidate/value and box-bound checks at 20 optimize_acqf call sites with explicit bounds; preserved optimizer choice and existing constraints. Standardized opening section heading and corrected 32 subsection hierarchy. Cleared saved outputs.
 - Detailed API, mathematical semantics, narrative structure and fresh execution remain pending. All six are grouped in one PR.
+
+### Phase 4 theory follow-up (32, 36, 37)
+
+- Initial revision `c3d60d0`: 44 successful checks, one skipped, no failures; individual execution evidence not yet collected.
+- Clarified analytic log improvement versus smoothed qLogEI, UCB beta, linear scalarization covariance and finite-MC differences, IID base samples versus joint posterior dependence. Updated stale prose and a heading. No optimizer or model code changed. Detailed source/API review and latest execution pending.
