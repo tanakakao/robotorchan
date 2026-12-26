@@ -22,28 +22,28 @@ All rows start pending (P). A = API; T = theory; W = writing; E = execution; PR 
 
 | Notebook path | A | T | W | E | PR |
 | --- | --- | --- | --- | --- | --- |
-| `examples/notebooks/02_mixed_single_task_gp.ipynb` | Pending | Revised | Revised | Passed | Phase 2 |
-| `examples/notebooks/03_multi_fidelity_gp.ipynb` | Pending | Revised | Revised | Passed | Phase 2 |
-| `examples/notebooks/04_multitask_gp.ipynb` | Pending | Revised | Revised | Passed | Phase 2 |
-| `examples/notebooks/05_model_list_gp.ipynb` | Pending | Revised | Revised | Passed | Phase 2 |
-| `examples/notebooks/06_variational_gp.ipynb` | Pending | Revised | Revised | Passed | Phase 2 |
-| `examples/notebooks/07_saas_gp.ipynb` | Pending | Revised | Revised | Passed | Phase 2 |
-| `examples/notebooks/08_map_saas_and_additive_gp.ipynb` | Pending | Revised | Revised | Passed | Phase 2 |
-| `examples/notebooks/09_structured_output_gp.ipynb` | Pending | Revised | Revised | Passed | Phase 2 |
-| `examples/notebooks/10_hierarchical_gp.ipynb` | Pending | Revised | Revised | Passed | Phase 2 |
-| `examples/notebooks/11_heterogeneous_multitask_gp.ipynb` | Pending | Revised | Revised | Passed | Phase 2 |
-| `examples/notebooks/12_contextual_gp.ipynb` | Pending | Revised | Revised | Passed | Phase 2 |
-| `examples/notebooks/13_robust_gp.ipynb` | Pending | Revised | Revised | Passed | Phase 2 |
-| `examples/notebooks/14_robust_observation_models.ipynb` | Pending | Revised | Revised | Passed | Phase 2 |
-| `examples/notebooks/15_noise_models.ipynb` | Pending | Revised | Revised | Passed | Phase 2 |
-| `examples/notebooks/16_uncertain_input_gp.ipynb` | Pending | Revised | Revised | Passed | Phase 2 |
-| `examples/notebooks/17_nonstationary_gp.ipynb` | Pending | Revised | Revised | Passed | Phase 2 |
-| `examples/notebooks/18_reduced_gp.ipynb` | Pending | Revised | Revised | Passed | Phase 2 |
-| `examples/notebooks/19_neural_reduction_gp.ipynb` | Pending | Revised | Revised | Passed | Phase 2 |
-| `examples/notebooks/20_reduced_multitask_gp.ipynb` | Pending | Revised | Revised | Passed | Phase 2 |
-| `examples/notebooks/21_mixed_reduced_gp.ipynb` | Pending | Revised | Revised | Passed | Phase 2 |
-| `examples/notebooks/22_expressive_surrogate_gp.ipynb` | Pending | Revised | Revised | Passed | Phase 2 |
-| `examples/notebooks/23_non_gp_surrogates.ipynb` | Pending | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/02_mixed_single_task_gp.ipynb` | Reviewed | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/03_multi_fidelity_gp.ipynb` | Reviewed | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/04_multitask_gp.ipynb` | Reviewed | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/05_model_list_gp.ipynb` | Reviewed | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/06_variational_gp.ipynb` | Reviewed | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/07_saas_gp.ipynb` | Reviewed | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/08_map_saas_and_additive_gp.ipynb` | Reviewed | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/09_structured_output_gp.ipynb` | Reviewed | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/10_hierarchical_gp.ipynb` | Reviewed | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/11_heterogeneous_multitask_gp.ipynb` | Reviewed | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/12_contextual_gp.ipynb` | Reviewed | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/13_robust_gp.ipynb` | Reviewed | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/14_robust_observation_models.ipynb` | Reviewed | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/15_noise_models.ipynb` | Reviewed | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/16_uncertain_input_gp.ipynb` | Reviewed | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/17_nonstationary_gp.ipynb` | Reviewed | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/18_reduced_gp.ipynb` | Reviewed | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/19_neural_reduction_gp.ipynb` | Reviewed | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/20_reduced_multitask_gp.ipynb` | Reviewed | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/21_mixed_reduced_gp.ipynb` | Reviewed | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/22_expressive_surrogate_gp.ipynb` | Reviewed | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/23_non_gp_surrogates.ipynb` | Reviewed | Revised | Revised | Passed | Phase 2 |
 
 ### Phase 3: Classification (6)
 
@@ -335,3 +335,9 @@ Phase 13: cross-cutting visualization and AI integration review. Phase 15: bench
 - Latest tested revision `fcead86c61455a003022e6a49c4c190f99eb606a`: 44 successful checks, one skipped, no failures. This supersedes the failed replicate-fidelity fit attempt.
 - Phase 2 acceptance scope: individual notebook review and revisions, targeted public API name/fitting/search review, structural review and successful notebook CI. Exhaustive semantic verification of every constructor keyword and numerical calibration is not claimed; these are ongoing maintenance concerns rather than a new blocking audit phase.
 - Phase 2 recommended for closure after this ledger-only commit passes CI. No further notebook changes required by the targeted closing review.
+
+### Phase 2 acceptance and replicate multi-fidelity fit extension (2026-12-26)
+
+- Explicit fit opt-in was added to ReplicateNoiseMultiFidelityGP at `761037f`; regression tests cover data and iteration fidelity, posterior, acquisition, replicate data preservation and subclass opt-in. Notebook 15 now uses public fit. This supersedes the earlier native MLL fallback, which remains available.
+- Final implementation revision `2f99f46025459863dca5a76e689dfd59f66ad320`: 44 successful checks, zero failures, one optional manual check skipped. Python 3.11–3.13 and all notebook shards succeeded; PR mergeable.
+- Phase 2 accepted within the targeted review scope defined above. API Reviewed denotes risk-based public API review, not exhaustive numerical or keyword validation. Ledger-only update requires normal CI before merge.
