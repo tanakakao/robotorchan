@@ -60,12 +60,12 @@ All rows start pending (P). A = API; T = theory; W = writing; E = execution; PR 
 
 | Notebook path | A | T | W | E | PR |
 | --- | --- | --- | --- | --- | --- |
-| `examples/notebooks/32_standard_acquisition.ipynb` | Pending | Revised | Revised | Pending | Phase 4 |
-| `examples/notebooks/36_objective_posterior_transform.ipynb` | Pending | Revised | Revised | Pending | Phase 4 |
-| `examples/notebooks/37_posterior_sampling.ipynb` | Pending | Revised | Revised | Pending | Phase 4 |
-| `examples/notebooks/38_acquisition_initialization.ipynb` | Pending | Revised | Revised | Pending | Phase 4 |
-| `examples/notebooks/39_acquisition_optimization.ipynb` | Pending | Revised | Revised | Pending | Phase 4 |
-| `examples/notebooks/40_batch_async_fantasization.ipynb` | Pending | Revised | Revised | Pending | Phase 4 |
+| `examples/notebooks/32_standard_acquisition.ipynb` | Reviewed | Revised | Revised | Passed | Phase 4 |
+| `examples/notebooks/36_objective_posterior_transform.ipynb` | Reviewed | Revised | Revised | Passed | Phase 4 |
+| `examples/notebooks/37_posterior_sampling.ipynb` | Reviewed | Revised | Revised | Passed | Phase 4 |
+| `examples/notebooks/38_acquisition_initialization.ipynb` | Reviewed | Revised | Revised | Passed | Phase 4 |
+| `examples/notebooks/39_acquisition_optimization.ipynb` | Reviewed | Revised | Revised | Passed | Phase 4 |
+| `examples/notebooks/40_batch_async_fantasization.ipynb` | Reviewed | Revised | Revised | Passed | Phase 4 |
 
 ### Phase 5: Multi-objective and constrained BO (5)
 
@@ -384,3 +384,9 @@ Phase 13: cross-cutting visualization and AI integration review. Phase 15: bench
 
 - Revision `c6dc902`: 44 successful checks, one skipped, no failures.
 - Clarified raw candidate batches versus restarts and retry counts; checked initial conditions. Added shape, finite and box checks for fixed and inter-point constrained candidates, preserving existing constraints. Replaced stale phase reference with notebook links. Clarified fantasy sample count and pending not guaranteeing uniqueness; checked EPIG candidate bounds. All six have received theory/prose revisions; source/API review and individual execution evidence remain pending.
+
+### Phase 4 acceptance evidence
+
+- Tested revision `a7756997a7b85ac13e31ab7fa9090cf3a96901e9`: 44 successful checks, zero failures, one skipped manual notebook job. Explicit completion logs: 32/36/40 job 160524869067; 37 job 160524869113; 38 job 160524869036; 39 job 160524869045.
+- Selected source contracts reviewed: optim/dispatch.py backend routing and capability checks; optim/backends/botorch.py native delegation and constraint forwarding; acquisition/sampling/thompson.py MaxPosteriorSampling and replacement; acquisition/active_learning/epig.py pending buffer and conditional evaluation. No optimizer implementation changes required within this review.
+- Accept six notebooks within risk-based audit scope; not exhaustive testing of every backend, signature or numerical property. Ledger-only revision requires normal CI before merge.
