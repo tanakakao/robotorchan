@@ -125,12 +125,12 @@ All rows start pending (P). A = API; T = theory; W = writing; E = execution; PR 
 | `examples/notebooks/82_temporal_active_learning.ipynb` | Pending | Revised | Revised | Pending | Phase 9 |
 | `examples/notebooks/83_dynamic_multiobjective.ipynb` | Pending | Revised | Revised | Pending | Phase 9 |
 | `examples/notebooks/84_temporal_heterogeneous_decoupled.ipynb` | Pending | Revised | Revised | Pending | Phase 9 |
-| `examples/notebooks/85_temporal_transfer_bo.ipynb` | Pending | Pending | Revised | Pending | Phase 9 |
-| `examples/notebooks/86_temporal_causal_bo.ipynb` | Pending | Pending | Revised | Pending | Phase 9 |
-| `examples/notebooks/87_temporal_contextual_bo_al.ipynb` | Pending | Pending | Revised | Pending | Phase 9 |
-| `examples/notebooks/88_temporal_combinatorial_bo_al.ipynb` | Pending | Pending | Revised | Pending | Phase 9 |
-| `examples/notebooks/89_temporal_mixed_bo_al.ipynb` | Pending | Pending | Revised | Pending | Phase 9 |
-| `examples/notebooks/90_dynamic_multi_region_bo.ipynb` | Pending | Pending | Revised | Pending | Phase 9 |
+| `examples/notebooks/85_temporal_transfer_bo.ipynb` | Pending | Revised | Revised | Pending | Phase 9 |
+| `examples/notebooks/86_temporal_causal_bo.ipynb` | Pending | Revised | Revised | Pending | Phase 9 |
+| `examples/notebooks/87_temporal_contextual_bo_al.ipynb` | Pending | Revised | Revised | Pending | Phase 9 |
+| `examples/notebooks/88_temporal_combinatorial_bo_al.ipynb` | Pending | Revised | Revised | Pending | Phase 9 |
+| `examples/notebooks/89_temporal_mixed_bo_al.ipynb` | Pending | Revised | Revised | Pending | Phase 9 |
+| `examples/notebooks/90_dynamic_multi_region_bo.ipynb` | Pending | Revised | Revised | Pending | Phase 9 |
 
 ### Phase 10: Physics-informed models (9)
 
@@ -483,3 +483,7 @@ Phase 13: cross-cutting visualization and AI integration review. Phase 15: bench
 ### Phase 9 dynamic acquisition theory follow-up
 
 - Reviewed selected contracts in acquisition/dynamic_lookahead.py, acquisition/temporal/information.py, acquisition/temporal/multiobjective.py, optim/temporal_output_fidelity.py and temporal/cost.py. Clarified finite reference KG, latent reference conditional information, model-dependent Pareto partition, and reservation max(expected cost, empirical quantile) in notebooks 81–84. API and individual execution acceptance pending.
+
+### Phase 9 integrated temporal optimization theory follow-up
+
+- Reviewed selected source contracts in optim/temporal_transfer.py, causal/temporal_proposal.py, acquisition/forecast.py, acquisition/temporal/robust.py, optim/temporal_mixed.py and optim/trust_region/dynamic_multi_search.py. Clarified transfer weights, same-time pending incremental gain, log-space scenario aggregation, robust utility versus risk objective, fixed-feature alternating search and region-level Thompson allocation in 85–90. All 21 notebooks have received selected theory/source review; API and individual execution acceptance remain pending.
