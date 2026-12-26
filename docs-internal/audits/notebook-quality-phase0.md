@@ -87,14 +87,14 @@ All rows start pending (P). A = API; T = theory; W = writing; E = execution; PR 
 
 | Notebook path | A | T | W | E | PR |
 | --- | --- | --- | --- | --- | --- |
-| `examples/notebooks/47_turbo_trust_region.ipynb` | P | P | P | P | — |
-| `examples/notebooks/48_robust_input_perturbation.ipynb` | P | P | P | P | — |
-| `examples/notebooks/49_multifidelity_cost_aware.ipynb` | P | P | P | P | — |
-| `examples/notebooks/50_safe_bo_usage_guide.ipynb` | P | P | P | P | — |
-| `examples/notebooks/51_safe_bo_mixed_q_batch.ipynb` | P | P | P | P | — |
-| `examples/notebooks/65_decoupled_bo_basics.ipynb` | P | P | P | P | — |
-| `examples/notebooks/66_decoupled_cost_mixed_multifidelity.ipynb` | P | P | P | P | — |
-| `examples/notebooks/67_decoupled_heterogeneous_classification.ipynb` | P | P | P | P | — |
+| `examples/notebooks/47_turbo_trust_region.ipynb` | Pending | Pending | Revised | Pending | Phase 7 |
+| `examples/notebooks/48_robust_input_perturbation.ipynb` | Pending | Pending | Revised | Pending | Phase 7 |
+| `examples/notebooks/49_multifidelity_cost_aware.ipynb` | Pending | Pending | Revised | Pending | Phase 7 |
+| `examples/notebooks/50_safe_bo_usage_guide.ipynb` | Pending | Pending | Revised | Pending | Phase 7 |
+| `examples/notebooks/51_safe_bo_mixed_q_batch.ipynb` | Pending | Pending | Revised | Pending | Phase 7 |
+| `examples/notebooks/65_decoupled_bo_basics.ipynb` | Pending | Pending | Revised | Pending | Phase 7 |
+| `examples/notebooks/66_decoupled_cost_mixed_multifidelity.ipynb` | Pending | Pending | Revised | Pending | Phase 7 |
+| `examples/notebooks/67_decoupled_heterogeneous_classification.ipynb` | Pending | Pending | Revised | Pending | Phase 7 |
 
 ### Phase 8: Active learning, UQ and sensitivity (5)
 
@@ -413,3 +413,7 @@ Phase 13: cross-cutting visualization and AI integration review. Phase 15: bench
 ### Phase 6 initial review
 
 - Reviewed all 22 cells and BOCS/COMBO model and sequential strategy source contracts. Added quadratic feature and graph heat-kernel equations, enumeration limits and exhaustion behavior, candidate binary/unseen checks and sequential history/value checks. Corrected heading numbering and clarified that Hamming section visualizes distance rather than executing local search. No library implementation changes. Fresh notebook execution pending; risk-based source review, not exhaustive API coverage.
+
+### Phase 7 initial review
+
+- Surveyed headings and major code paths in all eight notebooks; modified 22 cells for candidate shape/finite/bounds checks, mixed legality, mask validity, probability validity, budget affordability and heading corrections. Detailed theory, source contracts and execution pending. Phase 6 PR #2260 merged before execution evidence was recorded; its ledger execution status remains pending until reconciled.
