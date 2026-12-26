@@ -81,7 +81,7 @@ All rows start pending (P). A = API; T = theory; W = writing; E = execution; PR 
 
 | Notebook path | A | T | W | E | PR |
 | --- | --- | --- | --- | --- | --- |
-| `examples/notebooks/53_combinatorial_bayesian_optimization.ipynb` | P | P | P | P | — |
+| `examples/notebooks/53_combinatorial_bayesian_optimization.ipynb` | Reviewed | Revised | Revised | Pending | Phase 6 |
 
 ### Phase 7: Robust, high-dimensional, cost-aware, safe and decoupled BO (8)
 
@@ -409,3 +409,7 @@ Phase 13: cross-cutting visualization and AI integration review. Phase 15: bench
 - Tested revision `1f167bc872e9c2449d7c7a121ba9f8a174b8fb83`: 44 successful checks, zero failures, one skipped manual job. Explicit notebook completion logs: 33/41/61 job 160564502125; 42 job 160564502109; 43 job 160564502415.
 - Risk-based source review: classification_constraints.py probability product and objective weighting; composition.py constrained qEI/qEHVI builders; optim/constraints/contracts.py nonlinear equality expansion; optim/backends/botorch.py constraint forwarding. No exhaustive signature or numerical-property audit claimed. Provisional incumbent heuristic in 43 retained and documented, not a general feasibility-first strategy.
 - Accept all five within the notebook audit scope. Ledger-only revision requires normal CI before merge.
+
+### Phase 6 initial review
+
+- Reviewed all 22 cells and BOCS/COMBO model and sequential strategy source contracts. Added quadratic feature and graph heat-kernel equations, enumeration limits and exhaustion behavior, candidate binary/unseen checks and sequential history/value checks. Corrected heading numbering and clarified that Hamming section visualizes distance rather than executing local search. No library implementation changes. Fresh notebook execution pending; risk-based source review, not exhaustive API coverage.
