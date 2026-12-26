@@ -121,10 +121,10 @@ All rows start pending (P). A = API; T = theory; W = writing; E = execution; PR 
 | `examples/notebooks/78_online_temporal_gp.ipynb` | Pending | Revised | Revised | Pending | Phase 9 |
 | `examples/notebooks/79_temporal_forecasting.ipynb` | Pending | Revised | Revised | Pending | Phase 9 |
 | `examples/notebooks/80_temporal_classification.ipynb` | Pending | Revised | Revised | Pending | Phase 9 |
-| `examples/notebooks/81_dynamic_bo.ipynb` | Pending | Pending | Revised | Pending | Phase 9 |
-| `examples/notebooks/82_temporal_active_learning.ipynb` | Pending | Pending | Revised | Pending | Phase 9 |
-| `examples/notebooks/83_dynamic_multiobjective.ipynb` | Pending | Pending | Revised | Pending | Phase 9 |
-| `examples/notebooks/84_temporal_heterogeneous_decoupled.ipynb` | Pending | Pending | Revised | Pending | Phase 9 |
+| `examples/notebooks/81_dynamic_bo.ipynb` | Pending | Revised | Revised | Pending | Phase 9 |
+| `examples/notebooks/82_temporal_active_learning.ipynb` | Pending | Revised | Revised | Pending | Phase 9 |
+| `examples/notebooks/83_dynamic_multiobjective.ipynb` | Pending | Revised | Revised | Pending | Phase 9 |
+| `examples/notebooks/84_temporal_heterogeneous_decoupled.ipynb` | Pending | Revised | Revised | Pending | Phase 9 |
 | `examples/notebooks/85_temporal_transfer_bo.ipynb` | Pending | Pending | Revised | Pending | Phase 9 |
 | `examples/notebooks/86_temporal_causal_bo.ipynb` | Pending | Pending | Revised | Pending | Phase 9 |
 | `examples/notebooks/87_temporal_contextual_bo_al.ipynb` | Pending | Pending | Revised | Pending | Phase 9 |
@@ -479,3 +479,7 @@ Phase 13: cross-cutting visualization and AI integration review. Phase 15: bench
 ### Phase 9 advanced temporal theory follow-up
 
 - Reviewed markdown and selected implementation contracts for 75–80: coregionalization, replicate handling, scalable inducing selection, streaming natural precision, recursive forecasting and rolling calibration. Clarified point-major indexing, total variance, mixed inducing constraints, prior-preserving forgetting, shared-function paths and resolved-label calibration. Selected source review only; final API and execution evidence pending.
+
+### Phase 9 dynamic acquisition theory follow-up
+
+- Reviewed selected contracts in acquisition/dynamic_lookahead.py, acquisition/temporal/information.py, acquisition/temporal/multiobjective.py, optim/temporal_output_fidelity.py and temporal/cost.py. Clarified finite reference KG, latent reference conditional information, model-dependent Pareto partition, and reservation max(expected cost, empirical quantile) in notebooks 81–84. API and individual execution acceptance pending.
