@@ -110,27 +110,27 @@ All rows start pending (P). A = API; T = theory; W = writing; E = execution; PR 
 
 | Notebook path | A | T | W | E | PR |
 | --- | --- | --- | --- | --- | --- |
-| `examples/notebooks/70_temporal_gp.ipynb` | Pending | Pending | Revised | Pending | Phase 9
-| `examples/notebooks/71_additive_temporal_gp.ipynb` | Pending | Pending | Revised | Pending | Phase 9
-| `examples/notebooks/72_temporal_regimes.ipynb` | Pending | Revised | Revised | Pending | Phase 9 |
-| `examples/notebooks/73_gp_narx.ipynb` | Pending | Pending | Revised | Pending | Phase 9
-| `examples/notebooks/74_state_space_gp.ipynb` | Pending | Pending | Revised | Pending | Phase 9
-| `examples/notebooks/75_multioutput_spatiotemporal_gp.ipynb` | Pending | Revised | Revised | Pending | Phase 9 |
-| `examples/notebooks/76_robust_temporal_gp.ipynb` | Pending | Revised | Revised | Pending | Phase 9 |
-| `examples/notebooks/77_scalable_temporal_gp.ipynb` | Pending | Revised | Revised | Pending | Phase 9 |
-| `examples/notebooks/78_online_temporal_gp.ipynb` | Pending | Revised | Revised | Pending | Phase 9 |
-| `examples/notebooks/79_temporal_forecasting.ipynb` | Pending | Revised | Revised | Pending | Phase 9 |
-| `examples/notebooks/80_temporal_classification.ipynb` | Pending | Revised | Revised | Pending | Phase 9 |
-| `examples/notebooks/81_dynamic_bo.ipynb` | Pending | Revised | Revised | Pending | Phase 9 |
-| `examples/notebooks/82_temporal_active_learning.ipynb` | Pending | Revised | Revised | Pending | Phase 9 |
-| `examples/notebooks/83_dynamic_multiobjective.ipynb` | Pending | Revised | Revised | Pending | Phase 9 |
-| `examples/notebooks/84_temporal_heterogeneous_decoupled.ipynb` | Pending | Revised | Revised | Pending | Phase 9 |
-| `examples/notebooks/85_temporal_transfer_bo.ipynb` | Pending | Revised | Revised | Pending | Phase 9 |
-| `examples/notebooks/86_temporal_causal_bo.ipynb` | Pending | Revised | Revised | Pending | Phase 9 |
-| `examples/notebooks/87_temporal_contextual_bo_al.ipynb` | Pending | Revised | Revised | Pending | Phase 9 |
-| `examples/notebooks/88_temporal_combinatorial_bo_al.ipynb` | Pending | Revised | Revised | Pending | Phase 9 |
-| `examples/notebooks/89_temporal_mixed_bo_al.ipynb` | Pending | Revised | Revised | Pending | Phase 9 |
-| `examples/notebooks/90_dynamic_multi_region_bo.ipynb` | Pending | Revised | Revised | Pending | Phase 9 |
+| `examples/notebooks/70_temporal_gp.ipynb` | Pending | Revised | Revised | Passed | Phase 9 |
+| `examples/notebooks/71_additive_temporal_gp.ipynb` | Pending | Revised | Revised | Passed | Phase 9 |
+| `examples/notebooks/72_temporal_regimes.ipynb` | Pending | Revised | Revised | Passed | Phase 9 |
+| `examples/notebooks/73_gp_narx.ipynb` | Pending | Revised | Revised | Passed | Phase 9 |
+| `examples/notebooks/74_state_space_gp.ipynb` | Pending | Revised | Revised | Passed | Phase 9 |
+| `examples/notebooks/75_multioutput_spatiotemporal_gp.ipynb` | Pending | Revised | Revised | Passed | Phase 9 |
+| `examples/notebooks/76_robust_temporal_gp.ipynb` | Pending | Revised | Revised | Passed | Phase 9 |
+| `examples/notebooks/77_scalable_temporal_gp.ipynb` | Pending | Revised | Revised | Passed | Phase 9 |
+| `examples/notebooks/78_online_temporal_gp.ipynb` | Pending | Revised | Revised | Passed | Phase 9 |
+| `examples/notebooks/79_temporal_forecasting.ipynb` | Pending | Revised | Revised | Passed | Phase 9 |
+| `examples/notebooks/80_temporal_classification.ipynb` | Pending | Revised | Revised | Passed | Phase 9 |
+| `examples/notebooks/81_dynamic_bo.ipynb` | Pending | Revised | Revised | Passed | Phase 9 |
+| `examples/notebooks/82_temporal_active_learning.ipynb` | Pending | Revised | Revised | Passed | Phase 9 |
+| `examples/notebooks/83_dynamic_multiobjective.ipynb` | Pending | Revised | Revised | Passed | Phase 9 |
+| `examples/notebooks/84_temporal_heterogeneous_decoupled.ipynb` | Pending | Revised | Revised | Passed | Phase 9 |
+| `examples/notebooks/85_temporal_transfer_bo.ipynb` | Pending | Revised | Revised | Passed | Phase 9 |
+| `examples/notebooks/86_temporal_causal_bo.ipynb` | Pending | Revised | Revised | Passed | Phase 9 |
+| `examples/notebooks/87_temporal_contextual_bo_al.ipynb` | Pending | Revised | Revised | Passed | Phase 9 |
+| `examples/notebooks/88_temporal_combinatorial_bo_al.ipynb` | Pending | Revised | Revised | Passed | Phase 9 |
+| `examples/notebooks/89_temporal_mixed_bo_al.ipynb` | Pending | Revised | Revised | Passed | Phase 9 |
+| `examples/notebooks/90_dynamic_multi_region_bo.ipynb` | Pending | Revised | Revised | Passed | Phase 9 |
 
 ### Phase 10: Physics-informed models (9)
 
@@ -487,3 +487,7 @@ Phase 13: cross-cutting visualization and AI integration review. Phase 15: bench
 ### Phase 9 integrated temporal optimization theory follow-up
 
 - Reviewed selected source contracts in optim/temporal_transfer.py, causal/temporal_proposal.py, acquisition/forecast.py, acquisition/temporal/robust.py, optim/temporal_mixed.py and optim/trust_region/dynamic_multi_search.py. Clarified transfer weights, same-time pending incremental gain, log-space scenario aggregation, robust utility versus risk objective, fixed-feature alternating search and region-level Thompson allocation in 85–90. All 21 notebooks have received selected theory/source review; API and individual execution acceptance remain pending.
+
+### Phase 9 execution evidence
+
+- Implementation head `c597a97c60fcb2da48e3e697b96bc228f6b53ca7`, workflow run 51974540544: 44 successful checks, one skipped manual job, zero failures. Explicit notebook completion logs: job 160697010373 (70,74,78,82,86,90); 160697010364 (73,77,81,85,89); 160697010346 (71,75,79,83,87); 160697010323 (72,76,80,84,88). All 21 passed. Normalized four malformed ledger rows (70,71,73,74) and reconciled their theory status with the foundational theory follow-up. Final public API and cross-notebook link/heading audit remains pending.
