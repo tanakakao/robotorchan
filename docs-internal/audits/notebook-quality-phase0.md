@@ -110,11 +110,11 @@ All rows start pending (P). A = API; T = theory; W = writing; E = execution; PR 
 
 | Notebook path | A | T | W | E | PR |
 | --- | --- | --- | --- | --- | --- |
-| `examples/notebooks/70_temporal_gp.ipynb` | P | P | P | P | — |
-| `examples/notebooks/71_additive_temporal_gp.ipynb` | P | P | P | P | — |
+| `examples/notebooks/70_temporal_gp.ipynb` | Pending | Pending | Revised | Pending | Phase 9
+| `examples/notebooks/71_additive_temporal_gp.ipynb` | Pending | Pending | Revised | Pending | Phase 9
 | `examples/notebooks/72_temporal_regimes.ipynb` | P | P | P | P | — |
-| `examples/notebooks/73_gp_narx.ipynb` | P | P | P | P | — |
-| `examples/notebooks/74_state_space_gp.ipynb` | P | P | P | P | — |
+| `examples/notebooks/73_gp_narx.ipynb` | Pending | Pending | Revised | Pending | Phase 9
+| `examples/notebooks/74_state_space_gp.ipynb` | Pending | Pending | Revised | Pending | Phase 9
 | `examples/notebooks/75_multioutput_spatiotemporal_gp.ipynb` | P | P | P | P | — |
 | `examples/notebooks/76_robust_temporal_gp.ipynb` | P | P | P | P | — |
 | `examples/notebooks/77_scalable_temporal_gp.ipynb` | P | P | P | P | — |
@@ -457,3 +457,8 @@ Phase 13: cross-cutting visualization and AI integration review. Phase 15: bench
 
 - Reviewed selected contracts in uq/propagation.py, reliability.py, active_learning.py and sensitivity/sobol.py, shapley.py, posterior.py. Added total variance, analytic moments and exceedance probability, Wilson interval scope, Sobol/DGSM definitions, correlated Gaussian Shapley interpretation, posterior path versus integration uncertainty, functional variance reduction and local risk linearization. Added Sobol analytic tolerance checks (absolute 0.08, finite-sample regression guard, not a general accuracy guarantee).
 - Final API checks, remaining BED contracts and individual execution evidence pending. No library implementation changes.
+
+### Phase 9 initial review
+
+- Started notebooks 70–74: candidate shape, finite score and bounds checks where applicable; corrected additive versus product kernel explanation (70), component cross-covariance (71), filter versus smoother leakage caveat (74); cleared outputs. Notebook 72 initial inspection/serialization only, substantive review pending. Remaining 16 notebooks and detailed source/API/execution checks pending.
+- Phase 8 PR #2262 merged with execution evidence for all five notebooks but final BED/heading review and ledger acceptance were not completed; retain pending acceptance rather than silently counting them complete.
