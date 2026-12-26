@@ -102,9 +102,9 @@ All rows start pending (P). A = API; T = theory; W = writing; E = execution; PR 
 | --- | --- | --- | --- | --- | --- |
 | `examples/notebooks/34_active_learning_acquisition.ipynb` | Pending | Pending | Revised | Pending | Phase 8 |
 | `examples/notebooks/35_regression_active_learning.ipynb` | Pending | Pending | Revised | Pending | Phase 8 |
-| `examples/notebooks/101_uncertainty_quantification.ipynb` | Pending | Pending | Revised | Pending | Phase 8 |
-| `examples/notebooks/102_sensitivity_analysis.ipynb` | Pending | Pending | Revised | Pending | Phase 8 |
-| `examples/notebooks/103_uq_active_learning_robust_bo.ipynb` | Pending | Pending | Revised | Pending | Phase 8 |
+| `examples/notebooks/101_uncertainty_quantification.ipynb` | Pending | Revised | Revised | Pending | Phase 8 |
+| `examples/notebooks/102_sensitivity_analysis.ipynb` | Pending | Revised | Revised | Pending | Phase 8 |
+| `examples/notebooks/103_uq_active_learning_robust_bo.ipynb` | Pending | Revised | Revised | Pending | Phase 8 |
 
 ### Phase 9: Temporal models and dynamic BO (21)
 
@@ -452,3 +452,8 @@ Phase 13: cross-cutting visualization and AI integration review. Phase 15: bench
 
 - Initial head `4dfda0ecd140e7b07cb4ae445c09ed364265ae6a`: 44 successful checks, one skipped, no failures; individual execution evidence pending.
 - Notebooks 34 and 35: reviewed EPIG and Straddle source, selected Gaussian parameter design, particle information and Bayesian information implementation contracts. Added Gaussian EPIG formula, marginal/joint/conditional distinction, qNIPV assumptions, Straddle aggregation, Gaussian design covariance and loss definitions, EIG estimators and EVSI loss formulation. Detailed BED remaining contracts and final API checks pending; no acceptance status change yet.
+
+### Phase 8 UQ and sensitivity follow-up
+
+- Reviewed selected contracts in uq/propagation.py, reliability.py, active_learning.py and sensitivity/sobol.py, shapley.py, posterior.py. Added total variance, analytic moments and exceedance probability, Wilson interval scope, Sobol/DGSM definitions, correlated Gaussian Shapley interpretation, posterior path versus integration uncertainty, functional variance reduction and local risk linearization. Added Sobol analytic tolerance checks (absolute 0.08, finite-sample regression guard, not a general accuracy guarantee).
+- Final API checks, remaining BED contracts and individual execution evidence pending. No library implementation changes.
