@@ -226,6 +226,8 @@ class MixedReplicateNoiseSingleTaskGP(MixedSingleTaskGP):
 class ReplicateNoiseMultiFidelityGP(SingleTaskMultiFidelityGP):
     """Multi-fidelity GP trained on replicate means with empirical mean variance."""
 
+    supports_fit = True
+
     def __init__(
         self,
         train_X: Tensor,

@@ -16,34 +16,34 @@ All rows start pending (P). A = API; T = theory; W = writing; E = execution; PR 
 
 | Notebook path | A | T | W | E | PR |
 | --- | --- | --- | --- | --- | --- |
-| `examples/notebooks/01_single_task_gp.ipynb` | Reviewed | Revised | Revised | Pending | Phase 1 |
+| `examples/notebooks/01_single_task_gp.ipynb` | Reviewed | Revised | Revised | Passed | Phase 1 |
 
 ### Phase 2: Regression and surrogate models (22)
 
 | Notebook path | A | T | W | E | PR |
 | --- | --- | --- | --- | --- | --- |
-| `examples/notebooks/02_mixed_single_task_gp.ipynb` | P | P | P | P | — |
-| `examples/notebooks/03_multi_fidelity_gp.ipynb` | P | P | P | P | — |
-| `examples/notebooks/04_multitask_gp.ipynb` | P | P | P | P | — |
-| `examples/notebooks/05_model_list_gp.ipynb` | P | P | P | P | — |
-| `examples/notebooks/06_variational_gp.ipynb` | P | P | P | P | — |
-| `examples/notebooks/07_saas_gp.ipynb` | P | P | P | P | — |
-| `examples/notebooks/08_map_saas_and_additive_gp.ipynb` | P | P | P | P | — |
-| `examples/notebooks/09_structured_output_gp.ipynb` | P | P | P | P | — |
-| `examples/notebooks/10_hierarchical_gp.ipynb` | P | P | P | P | — |
-| `examples/notebooks/11_heterogeneous_multitask_gp.ipynb` | P | P | P | P | — |
-| `examples/notebooks/12_contextual_gp.ipynb` | P | P | P | P | — |
-| `examples/notebooks/13_robust_gp.ipynb` | P | P | P | P | — |
-| `examples/notebooks/14_robust_observation_models.ipynb` | P | P | P | P | — |
-| `examples/notebooks/15_noise_models.ipynb` | P | P | P | P | — |
-| `examples/notebooks/16_uncertain_input_gp.ipynb` | P | P | P | P | — |
-| `examples/notebooks/17_nonstationary_gp.ipynb` | P | P | P | P | — |
-| `examples/notebooks/18_reduced_gp.ipynb` | P | P | P | P | — |
-| `examples/notebooks/19_neural_reduction_gp.ipynb` | P | P | P | P | — |
-| `examples/notebooks/20_reduced_multitask_gp.ipynb` | P | P | P | P | — |
-| `examples/notebooks/21_mixed_reduced_gp.ipynb` | P | P | P | P | — |
-| `examples/notebooks/22_expressive_surrogate_gp.ipynb` | P | P | P | P | — |
-| `examples/notebooks/23_non_gp_surrogates.ipynb` | P | P | P | P | — |
+| `examples/notebooks/02_mixed_single_task_gp.ipynb` | Reviewed | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/03_multi_fidelity_gp.ipynb` | Reviewed | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/04_multitask_gp.ipynb` | Reviewed | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/05_model_list_gp.ipynb` | Reviewed | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/06_variational_gp.ipynb` | Reviewed | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/07_saas_gp.ipynb` | Reviewed | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/08_map_saas_and_additive_gp.ipynb` | Reviewed | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/09_structured_output_gp.ipynb` | Reviewed | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/10_hierarchical_gp.ipynb` | Reviewed | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/11_heterogeneous_multitask_gp.ipynb` | Reviewed | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/12_contextual_gp.ipynb` | Reviewed | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/13_robust_gp.ipynb` | Reviewed | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/14_robust_observation_models.ipynb` | Reviewed | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/15_noise_models.ipynb` | Reviewed | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/16_uncertain_input_gp.ipynb` | Reviewed | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/17_nonstationary_gp.ipynb` | Reviewed | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/18_reduced_gp.ipynb` | Reviewed | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/19_neural_reduction_gp.ipynb` | Reviewed | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/20_reduced_multitask_gp.ipynb` | Reviewed | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/21_mixed_reduced_gp.ipynb` | Reviewed | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/22_expressive_surrogate_gp.ipynb` | Reviewed | Revised | Revised | Passed | Phase 2 |
+| `examples/notebooks/23_non_gp_surrogates.ipynb` | Reviewed | Revised | Revised | Passed | Phase 2 |
 
 ### Phase 3: Classification (6)
 
@@ -237,3 +237,107 @@ Phase 13: cross-cutting visualization and AI integration review. Phase 15: bench
 - Continued the BO loop from the first evaluated candidate; separated candidate generation and evaluation; added shape, bounds, finite-value and evaluation-count assertions.
 - Used the full search interval for visualization, fitted the appendix model, and standardized Japanese section headings.
 - Cleared stored outputs; fresh-kernel execution and CI evidence remain pending. No performance or coverage guarantee is claimed.
+
+## Phase 2 initial review (02–05)
+
+- 02: continue from the first observation, display uncertainty, validate subsequent categorical candidates before evaluation.
+- 03: correct fidelity column numbering.
+- 04: remove duplicate numbered headings and distinguish separate objectives from statistical independence.
+- 05: identify posterior-mean reference partition as approximate, remove unused standard deviation, align plot range.
+- API cross-checks, remaining notebooks and fresh-kernel execution are pending; keep related changes in the same Phase 2 PR.
+
+### Phase 2 follow-up (06–09)
+
+- 06: remove unused loaders, clarify noisy incumbent and check finite posterior moments.
+- 07: include between-MCMC-component variance; distinguish moment bands from mixture quantiles.
+- 08: restore section numbering and clarify ensemble moment bands.
+- 09: distinguish training spectrum at another design from validation truth; check HOGP shape and finiteness.
+- These are initial corrections; API cross-checks and fresh-kernel execution remain pending.
+
+### Phase 2 follow-up (10–15)
+
+- 10–12: clarify conditional and contextual decision semantics; organize headings.
+- 13: repair five obsolete notebook references using current inventory paths.
+- 14: distinguish training duration from convergence and greedy selection from robust optimization.
+- 15: state independent replicate assumption and distinguish greedy selection from information-based remeasurement.
+- Initial prose corrections only; API cross-checks and execution remain pending.
+
+### Phase 2 follow-up (16–23)
+
+- 16–17: clarify categorical uncertainty and local smoothness assumptions.
+- 18: correct three stale notebook references and nest candidate examples.
+- 19–21: clarify reducer leakage, original-space constraints and task semantics.
+- 22–23: reconcile training description with actual short training and explain empirical ensemble acquisition.
+- Initial corrections cover all 22 Phase 2 notebooks. Detailed API checks and fresh-kernel execution remain pending.
+
+### Phase 2 second-pass corrections (02, 04, 05)
+
+- 02: validate initial candidate before objective evaluation and assert four appended observations; checked plot_posterior interval parameter against visualization implementation.
+- 04: carry forward evaluated candidates in both long-format and block-design loops.
+- 05: correct nondominance definition.
+- These are targeted source checks, not full API or execution verification.
+
+### Phase 2 second-pass corrections (03, 06–08)
+
+- 03: use target-fidelity observations for EI incumbent; display estimated MFKG evaluation cost.
+- 06: remove redundant training status cell and validate candidates before evaluation.
+- 07: validate finite posterior mean and objective; validate candidate before evaluation.
+- 08: distinguish ensemble moment bands from Gaussian marginal intervals and assert shapes and finite values.
+- Full API and fresh-kernel execution checks remain pending.
+
+### Phase 2 second-pass corrections (09–15)
+
+- 09–12: structured output shape checks, candidate validation before evaluation, contextual plot shape and finite checks.
+- 13: replace raw observed maxima with posterior-mean plug-in incumbents across single-task, refit, mixed and target-task examples; explain limitations.
+- 14–15: finite candidate score checks and remove redundant plotting calculations.
+- Targeted source review only; full API and fresh-kernel execution remain pending.
+
+### Phase 2 second-pass corrections (16–23)
+
+- 16–17: remove duplicate prediction calculations, validate finite scores, align category probabilities with selected candidate, clarify moment bands.
+- 18–21: correct fit description and benchmark link, validate original-space bounds for reduced models and task/category candidates.
+- 22–23: validate candidate bounds and finite acquisition scores, clarify moment-band labeling.
+- All 22 Phase 2 notebooks now have targeted second-pass revisions; full API and fresh-kernel execution gates remain pending.
+
+### Phase 1–2 execution evidence (2026-12-25)
+
+- Tested revision: `8881e8c143ef13bac0a299d83f4472a8840d4770` (PR #2256). Python 3.11, Ubuntu, BoTorch notebook CI, fresh notebook execution via `examples/run_notebooks.py`.
+- Explicit execution-completion log entries verified for every notebook 01–23, not merely aggregate CI status.
+- Shard 0 (job 159968182383): 01, 05, 11, 15, 19; shard 1 (159968182458): 02, 06, 12, 16, 20; shard 2 (159968182547): 03, 08, 13, 17, 21; shard 3 (159968182726): 04, 10, 14, 18.
+- Dedicated jobs: SAAS 07 (159968182236), structured 09 (159968182391), expressive/non-GP 22–23 (159968182308), reduced 18 (159968182305), neural reduced 19 (159968182560).
+- Notebook 16 regression fixed by computing the comparison mean in its own cell; subsequent shard execution passed.
+- All applicable checks succeeded (45 success, one manual job skipped). Execution evidence applies to the tested revision; subsequent notebook changes require revalidation. Phase 2 detailed public API review remains pending.
+
+### Phase 2 final structural and public-name review (2026-12-25)
+
+- Corrected duplicate and missing section numbers in 04, 07, 11 and 18; numbered instructional sections in 14–17, 19, 22 and 23. Introductory and summary headings remain unnumbered. These changes are Markdown-only.
+- Compared top-level `from robotorchan.models/optim/visualization/reduction import ...` names (including parenthesized imports) in 02–19 and 21–23 against the corresponding package initializers; no missing names found by this textual check. Notebook 20 uses `PCAMultiTaskGP` and `optimize_acqf`, also present in the reviewed API set.
+- Latest notebook revision `fa0fc9119a53b9b681391300e03c96a3fdac36d9`: 45 successful checks, one manual job skipped, zero failures. Earlier per-notebook execution logs remain recorded above.
+- This is a public-name and runtime compatibility check, not an exhaustive signature or semantic audit of every call. Detailed API review remains pending; do not infer full API completion from CI alone.
+
+### Phase 2 targeted API semantics follow-up (02–03)
+
+- 02: clarified smoothed Monte Carlo qLogEI versus analytic EI, retained direct categorical specification and reusable variable space examples, added loop candidate shape and finite observation checks.
+- 03: aligned fitting prose with the public fit-first fallback implementation and moved target-fidelity and bounds checks before objective evaluation in additional surrogate examples.
+- Notebook code changed; previous execution evidence is historical for these two notebooks until CI reruns. Detailed signature review remains open.
+
+### Phase 2 model-specific fitting review (04–23)
+
+- Inspected training call sites in notebooks 04–23. In 08, ALEBO now uses its public multi-start `fit(restarts=2)` rather than a single MLL fit; MAP-SAAS refit uses public `fit()`. Mixed OAK validates category and shape before evaluation.
+- In 15, finite pool-score validation was added. An attempted switch to `fit()` failed because the runtime capability flag is false; the native MLL route was restored. Joint heteroskedastic models retain explicit Adam training because their public interface exposes `training_loss()` rather than `fit()`.
+- This targeted review covers fitting call sites, not every constructor or acquisition keyword. Latest changed notebook execution remains to be verified.
+
+- CI correction: shard 0 job 160108278849 at `634c17c` failed in notebook 15 with UnsupportedModelOperationError. Restored native MLL training in `6f45e81422eca9b73f418606a59a81b1d6688cc4`; retained finite score validation. Revalidation pending. Inheritance alone does not establish fit support.
+
+### Phase 2 closing review (2026-12-26)
+
+- Reviewed mixed-space, fixed-feature and backend keyword call sites across 02–23 against the public optimize_acqf signature and dispatch implementation. Direct categorical specification and reusable variable spaces are supported alternatives; fixed features can be merged with discrete configurations. No additional correction identified in this targeted review.
+- Latest tested revision `fcead86c61455a003022e6a49c4c190f99eb606a`: 44 successful checks, one skipped, no failures. This supersedes the failed replicate-fidelity fit attempt.
+- Phase 2 acceptance scope: individual notebook review and revisions, targeted public API name/fitting/search review, structural review and successful notebook CI. Exhaustive semantic verification of every constructor keyword and numerical calibration is not claimed; these are ongoing maintenance concerns rather than a new blocking audit phase.
+- Phase 2 recommended for closure after this ledger-only commit passes CI. No further notebook changes required by the targeted closing review.
+
+### Phase 2 acceptance and replicate multi-fidelity fit extension (2026-12-26)
+
+- Explicit fit opt-in was added to ReplicateNoiseMultiFidelityGP at `761037f`; regression tests cover data and iteration fidelity, posterior, acquisition, replicate data preservation and subclass opt-in. Notebook 15 now uses public fit. This supersedes the earlier native MLL fallback, which remains available.
+- Final implementation revision `2f99f46025459863dca5a76e689dfd59f66ad320`: 44 successful checks, zero failures, one optional manual check skipped. Python 3.11–3.13 and all notebook shards succeeded; PR mergeable.
+- Phase 2 accepted within the targeted review scope defined above. API Reviewed denotes risk-based public API review, not exhaustive numerical or keyword validation. Ledger-only update requires normal CI before merge.
