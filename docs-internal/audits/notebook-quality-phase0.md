@@ -71,11 +71,11 @@ All rows start pending (P). A = API; T = theory; W = writing; E = execution; PR 
 
 | Notebook path | A | T | W | E | PR |
 | --- | --- | --- | --- | --- | --- |
-| `examples/notebooks/33_multiobjective_acquisition.ipynb` | P | P | P | P | — |
-| `examples/notebooks/41_outcome_constrained_bo.ipynb` | P | P | P | P | — |
-| `examples/notebooks/42_nonlinear_candidate_constraints.ipynb` | P | P | P | P | — |
-| `examples/notebooks/43_heterogeneous_constrained_bo.ipynb` | P | P | P | P | — |
-| `examples/notebooks/61_heterogeneous_classification_constraints.ipynb` | P | P | P | P | — |
+| `examples/notebooks/33_multiobjective_acquisition.ipynb` | Reviewed | Revised | Revised | Passed | Phase 5 |
+| `examples/notebooks/41_outcome_constrained_bo.ipynb` | Reviewed | Revised | Revised | Passed | Phase 5 |
+| `examples/notebooks/42_nonlinear_candidate_constraints.ipynb` | Reviewed | Revised | Revised | Passed | Phase 5 |
+| `examples/notebooks/43_heterogeneous_constrained_bo.ipynb` | Reviewed | Revised | Revised | Passed | Phase 5 |
+| `examples/notebooks/61_heterogeneous_classification_constraints.ipynb` | Reviewed | Revised | Revised | Passed | Phase 5 |
 
 ### Phase 6: Combinatorial BO (1)
 
@@ -390,3 +390,22 @@ Phase 13: cross-cutting visualization and AI integration review. Phase 15: bench
 - Tested revision `a7756997a7b85ac13e31ab7fa9090cf3a96901e9`: 44 successful checks, zero failures, one skipped manual notebook job. Explicit completion logs: 32/36/40 job 160524869067; 37 job 160524869113; 38 job 160524869036; 39 job 160524869045.
 - Selected source contracts reviewed: optim/dispatch.py backend routing and capability checks; optim/backends/botorch.py native delegation and constraint forwarding; acquisition/sampling/thompson.py MaxPosteriorSampling and replacement; acquisition/active_learning/epig.py pending buffer and conditional evaluation. No optimizer implementation changes required within this review.
 - Accept six notebooks within risk-based audit scope; not exhaustive testing of every backend, signature or numerical property. Ledger-only revision requires normal CI before merge.
+
+### Phase 5 initial review
+
+- Surveyed headings and optimization cells in all five notebooks. Added finite candidate/value and box-bound checks at 16 call sites, explicit feasible-incumbent assertions in 41, and corrected duplicate section numbering in 42. Cleared saved outputs. Detailed theory/API, narrative and fresh execution pending.
+
+### Phase 5 theory follow-up (33, 41, 42)
+
+- Initial revision `83bdede`: 44 successful checks, zero failures, one skipped. Individual execution evidence pending.
+- Clarified hypervolume geometry and scale, log smoothing, initial-model comparison and augmented Chebyshev scalarization; outcome constraint sign and smooth feasibility, feasible-incumbent assumption and safety limits; nonlinear equality residual and two-inequality transformation. Nine verified text replacements, no model/optimizer code changes. Detailed source/API review and latest execution pending.
+
+### Phase 5 theory follow-up (43, 61)
+
+- Clarified provisional incumbent fallback (retained heuristic, explicit diagnostic), independent-model weighting and batch feasibility approximation. Reorganized 61 into two numbered parts and added probability checks. All five theory/prose revisions recorded; detailed source/API and execution evidence pending.
+
+### Phase 5 acceptance evidence
+
+- Tested revision `1f167bc872e9c2449d7c7a121ba9f8a174b8fb83`: 44 successful checks, zero failures, one skipped manual job. Explicit notebook completion logs: 33/41/61 job 160564502125; 42 job 160564502109; 43 job 160564502415.
+- Risk-based source review: classification_constraints.py probability product and objective weighting; composition.py constrained qEI/qEHVI builders; optim/constraints/contracts.py nonlinear equality expansion; optim/backends/botorch.py constraint forwarding. No exhaustive signature or numerical-property audit claimed. Provisional incumbent heuristic in 43 retained and documented, not a general feasibility-first strategy.
+- Accept all five within the notebook audit scope. Ledger-only revision requires normal CI before merge.
