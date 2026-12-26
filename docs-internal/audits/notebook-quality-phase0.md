@@ -110,11 +110,11 @@ All rows start pending (P). A = API; T = theory; W = writing; E = execution; PR 
 
 | Notebook path | A | T | W | E | PR |
 | --- | --- | --- | --- | --- | --- |
-| `examples/notebooks/70_temporal_gp.ipynb` | Pending | Revised | Revised | Passed | Phase 9 |
-| `examples/notebooks/71_additive_temporal_gp.ipynb` | Pending | Revised | Revised | Passed | Phase 9 |
-| `examples/notebooks/72_temporal_regimes.ipynb` | Pending | Revised | Revised | Passed | Phase 9 |
-| `examples/notebooks/73_gp_narx.ipynb` | Pending | Revised | Revised | Passed | Phase 9 |
-| `examples/notebooks/74_state_space_gp.ipynb` | Pending | Revised | Revised | Passed | Phase 9 |
+| `examples/notebooks/70_temporal_gp.ipynb` | Reviewed | Revised | Revised | Passed | Phase 9 |
+| `examples/notebooks/71_additive_temporal_gp.ipynb` | Reviewed | Revised | Revised | Passed | Phase 9 |
+| `examples/notebooks/72_temporal_regimes.ipynb` | Reviewed | Revised | Revised | Passed | Phase 9 |
+| `examples/notebooks/73_gp_narx.ipynb` | Reviewed | Revised | Revised | Passed | Phase 9 |
+| `examples/notebooks/74_state_space_gp.ipynb` | Reviewed | Revised | Revised | Passed | Phase 9 |
 | `examples/notebooks/75_multioutput_spatiotemporal_gp.ipynb` | Pending | Revised | Revised | Passed | Phase 9 |
 | `examples/notebooks/76_robust_temporal_gp.ipynb` | Pending | Revised | Revised | Passed | Phase 9 |
 | `examples/notebooks/77_scalable_temporal_gp.ipynb` | Pending | Revised | Revised | Passed | Phase 9 |
@@ -491,3 +491,7 @@ Phase 13: cross-cutting visualization and AI integration review. Phase 15: bench
 ### Phase 9 execution evidence
 
 - Implementation head `c597a97c60fcb2da48e3e697b96bc228f6b53ca7`, workflow run 51974540544: 44 successful checks, one skipped manual job, zero failures. Explicit notebook completion logs: job 160697010373 (70,74,78,82,86,90); 160697010364 (73,77,81,85,89); 160697010346 (71,75,79,83,87); 160697010323 (72,76,80,84,88). All 21 passed. Normalized four malformed ledger rows (70,71,73,74) and reconciled their theory status with the foundational theory follow-up. Final public API and cross-notebook link/heading audit remains pending.
+
+### Phase 9 foundational final review
+
+- Notebooks 70–74: extracted 27 distinct module/symbol pairs across seven robotorchan modules; all names found in corresponding module source or package initializer. Successful execution corroborates import availability. Numbered level-two headings are sequential and relative parent-path Markdown link targets exist in repository tree. This is a risk-based review, not exhaustive API contract verification or anchor validation. Five rows accepted; 75–90 remain pending final review.
