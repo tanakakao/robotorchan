@@ -37,8 +37,10 @@ jobs:
               "27_binary_classification_extensions.ipynb",
               "46_study_ask_tell_mixed_q_batch.ipynb",
               "49_multifidelity_cost_aware.ipynb",
+              "50_safe_bo_usage_guide.ipynb",
               "51_safe_bo_mixed_q_batch.ipynb",
               "52_transfer_bayesian_optimization.ipynb",
+              "53_combinatorial_bayesian_optimization.ipynb",
               "causal_bo.ipynb",
           }
           manual_notebooks = []
