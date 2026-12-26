@@ -352,3 +352,9 @@ Phase 13: cross-cutting visualization and AI integration review. Phase 15: bench
 - 30: fit a final model after both acquired labels; compare initial and final models on the same holdout, with final model used for the confusion matrix.
 - 31: clarify normalized RPS and modal-class MAE versus posterior-median decisions; validate holdout probabilities and clarify basic-section heading hierarchy.
 - Initial targeted revisions now cover all six notebooks; detailed API/theory review and execution verification remain pending.
+
+### Phase 3 second-pass evidence
+
+- Revision `60e5a79`: 46 successful CI checks, no failures. Corrected stale workflow descriptions in 26 and 29, removed unused probability variable in 28, numbered 24 advanced headings in 30/31.
+- Checked direct imports from robotorchan.models.classification against explicit __all__: 83 per-notebook unique import occurrences across six notebooks, no missing names. This does not cover every nested import or constructor signature.
+- Read classification acquisition implementation: qPredictiveEntropy uses marginal aggregation; qBALD constructs conditional joint label probabilities and integrates over posterior samples. Added conditional independence and exponential label-space scaling explanation to 27. Latest revision execution evidence pending.
