@@ -1,0 +1,169 @@
+# Functional GP, BO and AL — ADR 01 and evidence index
+
+Baseline 10cd0a796b4585e8de81405e16e70f77b3d5be48 (main).
+pyproject requires BoTorch >=0.18.1,<0.19 and torch >=2.4,<2.16.
+Record resolved GPyTorch and linear_operator versions with each benchmark.
+No new dependencies, model class or registry keys in this experiment.
+
+## Decision and reproduction
+
+Run `python examples/functional_curve.py` after editable installation.
+Run `python -m pytest tests/examples/test_functional_curve.py tests/reduction/test_output.py tests/models/contracts/test_reduced_fit.py`.
+See also `examples/notebooks/18_reduced_gp.ipynb`.
+
+Fit OutputPCAGP(train_X, train_Y, n_components=2) on nine complete curves.
+The synthetic response x sin(πt) + x² cos(2πt) belongs to a two-mode space.
+This isolates regression error from truncation. Rank two is not justified for
+moving peaks. The target comes from x=0.35 and never enters fit.
+For each joint latent draw z decode y = μ + Bz, then maximize
+U = −Σ_j w_j (y_j − target_j)². The check uses the independent identity
+E[U] = −∫[(E[y]−target)² + Var(y)]dt with trapezoid quadrature.
+A score near zero is better. A mean-only score misses uncertainty.
+Ranking two fixed designs is a prediction demo, not an acquisition loop.
+
+LinearOutputPosterior computes marginal variances assuming independent latent
+outputs. In general the covariance is B Σ Bᵀ, including cross terms for
+correlated coefficients. Preserve joint draws over q and coordinates for
+band events. Report discarded-mode error separately. Latent variance excludes
+future measurement noise. Pointwise intervals do not guarantee simultaneous coverage.
+
+## Audit and gaps
+
+Paths below are under tests unless marked src. Test references identify
+existing evidence to rerun, not certification of functional combinations.
+
+| Area | Classification | Public entry and evidence | Missing work or risk |
+|---|---|---|---|
+| Scalar and vector | existing | SingleTaskGP(train_X, train_Y), models/standard/test_single_task_gp.py, test_kronecker_multi_task_gp.py in same directory | Independent outputs lose cross-channel covariance |
+| Function input | reusable-with-adapter | PCAInputReducer, reduction/test_input.py, LatentSpaceStrategy, optim/latent/test_latent_space_strategy.py | Decode candidates before checking physical limits |
+| Curve output | existing | OutputPCAReducer(n_components, center=True), restore_posterior, OutputPCAGP, reduction/test_output.py, models/contracts/test_reduced_fit.py | Ordinary SVD ignores uneven node weights |
+| Structured output | reusable-with-adapter | HigherOrderGP(train_X, train_Y), models/structured/test_higher_order_gp.py | Use tensor grids only after shape and sampling checks. No implicit singleton axis for 1D |
+| Partial output | extension-needed | LatentKroneckerGP.posterior(X, T=None), models/structured/test_latent_kronecker_gp.py | Verify mask layout, shared coordinates and noise before accepting ragged data |
+| Function to function | new | Compose train-only input reduction and output restoration, models/high_dimensional/reduced/test_reduced_gp.py | Separate grids, test unseen trajectories, quantify errors on both sides |
+| BO | reusable-with-adapter | BoTorchObjectiveBridge, acquisition/test_composition.py, optimize_acqf | MC scalar objective returns sample × batch × q. Test gradients and constraints after decoding |
+| AL | extension-needed | qPosteriorVariance, acquisition/test_active_learning_ensemble_contracts.py | A local score cannot measure global reduction after a partial observation |
+| Physics and time | reusable-with-adapter | trapezoid_weights(nodes), physics/test_physics_integral_balance.py, optim/test_temporal_forecast_composition.py | Separate physical time from experiment index. Never condition on future data |
+| Stage 0 | extension-needed | src/robotorchan/configuration.py contains OutputPCAGP, OutputPCAReducer, HigherOrderGP and LatentKroneckerGP options. See src/robotorchan/models/registry.py | Verify discovery and reconstruction independently of option presence |
+| Deep GP and causal interventions | out-of-scope | Existing model families unchanged | Different intervention semantics |
+
+## Contracts and placement
+
+Reserve robotorchan.functional for shared grid validation, basis geometry and
+metrics. Direct tensor APIs remain usable without configuration. Put fitted
+transforms in reduction, GP kernels in models, sample utilities in objectives,
+observation selection in acquisition/active_learning and decoding in optim.
+Use visualization for curves and workflow for experiment history.
+
+* Data use grid [m], values and boolean observed mask [n,m,c]. The example
+  squeezes only c=1 at the model boundary. Keep channel units, coordinate units,
+  observation variance and provenance. Require finite strictly increasing nodes,
+  at least two for integration and finite observed entries. Reject duplicates,
+  unsupported ragged inputs and extrapolation by default. Never learn zero fills.
+  Store individual grids explicitly. Split specimens before interpolation or PCA.
+* With basis Φ and physical weights W, G = ΦᵀWΦ gives squared distance
+  ΔaᵀGΔa. Use the Jacobian when rescaling coordinates. Weighted FPCA applies
+  SVD after multiplying centered data by W^(1/2), then unweights the modes.
+  For H1 add the derivative Gram with a declared length scale.
+* Designs [n,d] or input coefficients [n,r_in] map to [n,r_out].
+  Predict at [...,q,d], decode samples [S,...,q,m,c]. Preserve dtype/device.
+  A coordinate GP takes (x,t) rows and predicts all requested nodes jointly.
+  It handles irregular sampling at the cost of a larger training matrix.
+* For AL compare local ∫Var(y(x,t))dt with the expected drop in integrated
+  variance over a fixed reference distribution of x and t after noisy
+  observations A, divided by positive cost(A). Condition on just A. For fixed
+  Gaussian parameters use the Schur complement K_RA(K_AA+Σnoise)^−1 K_AR
+  via solves. Test full vs partial observations and redundant q candidates.
+* Store versioned descriptors with canonical ID, grid reference and hash,
+  axes, units, mask, noise, split IDs, representation, rank, bounds, solver,
+  seed and package versions. Save training tensors, learned means, basis,
+  transform parameters and model state separately from JSON. Validate shapes,
+  schema and hashes before rebuilding and compare posterior and fixed-base
+  draws after reload. Studio can read curve summaries and artifact references.
+  No server dependency or arbitrary callable deserialization.
+
+## Research choices
+
+* [Shi et al.](https://pubmed.ncbi.nlm.nih.gov/17825005/) motivate a mean
+  plus GP residual for batch curves. Hold out entire batches, not isolated nodes.
+  [FDA review](https://doi.org/10.1002/bimj.202300363) and
+  [scikit-fda](https://fda.readthedocs.io/en/stable/modules/representation.html)
+  motivate distinct grid and basis representations. Compare reconstruction
+  before regression, with optional interoperability only.
+* [funGp](https://www.jstatsoft.org/article/view/v109i05) combines scalar
+  and functional predictors. Compare reduced distances with raw vectors and
+  product kernels on identical splits. A functional predictor need not be a decision.
+* [Astudillo and Frazier](https://proceedings.mlr.press/v97/astudillo19a.html)
+  model the expensive vector and apply a cheap utility. Future composite EI
+  averages positive improvement per draw, unlike ranking by expected utility.
+  Compare against a GP trained directly on loss.
+* [Maddox et al.](https://proceedings.neurips.cc/paper/2021/hash/a0d3973ad100ad83a64c304bb58677dd-Abstract.html)
+  exploit structured posterior sampling. Compare memory and sampling error on
+  tensor outputs before replacing the low-rank route. The
+  [HOGP example](https://botorch.org/docs/v0.15.1/tutorials/composite_bo_with_hogp)
+  is historical guidance. Check [0.18.1 acquisitions](https://botorch.readthedocs.io/en/v0.18.1/acquisition.html)
+  for scalarization requirements. Integrated variance of a scalar projection
+  includes cross terms and generally differs from a weighted trace.
+* [Gultchin et al.](https://proceedings.mlr.press/v216/gultchin23a.html)
+  optimize intervention policies under causal assumptions absent here.
+  No paper performance or full benchmark replication is claimed.
+
+## Acceptance ledger
+
+One gate per phase, closed only after its implementation, numerical evidence
+and documentation pass review. Phase 01 is under review. Freeze 15 core
+contract groups (02–16), each requiring all checks in its row. No group is
+certified by this example. Track canonical configurable exports separately
+(currently zero added, aliases excluded).
+
+| Phase | Required evidence |
+|---|---|
+| 01 | Audit, ADR, executable curve fit and numerical tests |
+| 02 | Grid, units, masks, irregular round-trip and rejection tests |
+| 03 | Linear, spline, Fourier and weighted PCA bases, Gram and fit state |
+| 04 | L2/H1 and mixed kernels, PSD, gradient and grid convergence |
+| 05 | Functional predictors and scalar covariates on unseen curves |
+| 06 | Basis and coordinate outputs, structured eligibility checks |
+| 07 | Independent input and output grids with held-out profiles |
+| 08 | Joint sampling, variance, calibration and noise separation |
+| 09 | Integrated target, peak and band utilities with gradients |
+| 10 | Composite and profile BO proposals and closed loops |
+| 11 | Local and global AL, whole and partial observations |
+| 12 | Feasibility, risk and Pareto comparisons |
+| 13 | Physical residuals, chronological splits and UQ |
+| 14 | Fidelity, observation masks and cost accounting |
+| 15 | Approximate versus exact scaling and accuracy |
+| 16 | Discovery, configuration, Study, workflow and reload parity |
+| 17 | Plots and nine benchmark families below |
+| 18 | Theory, implementation guide, executed notebooks and audit |
+
+Compatibility denominator starts at six explicit routes. Test PCA prediction
+(q=2, no fantasy), PCA + qLogEI (continuous q=1), coordinate + qLogNEI
+(q=2, noisy), profile + constrained optimize_acqf (q=1), multi-output +
+qLogNEHVI (q=2, output constraints), coordinate + partial IVR (q=2, conditioning).
+Only the first is targeted here. Track unsupported routes explicitly.
+Notebook slots F01–F10 cover data, inputs, outputs, paired functions, target BO,
+profile BO, AL, constrained physics/UQ, fidelity/scaling and workflow respectively.
+Reserve final numbers after checking the existing sequence (currently through 103).
+
+PR smoke: seed 17, float64 CPU, 33 nodes, 256 draws, held-out RMSE <0.03,
+expected utility atol 0.001 and rtol 0.03. Performance suite (0/9 run):
+seeds 0–9, same 12 initial designs, 64 held-out designs, grids 33/65/129,
+20 additional full-curve cost units per method, partial cost observed fraction
+plus 0.05 setup, capped at 1. Report paired mean, median, SD, failures,
+runtime and peak memory. No speed or superiority threshold.
+
+| Family | Comparator and primary metric |
+|---|---|
+| Analytic inputs | Flattened GP vs basis vs kernel, RMSE and grid drift |
+| Peak inversion | Scalar GP vs independent vs composite, best integrated loss |
+| Firing profile | Sobol vs constrained BO, feasible best response |
+| Linear thermal lag | Linear vs coefficient vs coordinate, held-out integrated RMSE |
+| Vibration | Physics vs residual GP, peak error and coverage |
+| AL | Random vs local vs global, integrated MSE per cost |
+| Multiple objectives | Scalarization vs constrained Pareto, feasible hypervolume |
+| Fidelity | Fine only vs interpolation vs joint, fine regret per cost |
+| Scaling | Exact vs latent vs variational, n=32/128/512, c=1/3, ranks 2/8, q=1/4 |
+
+For analytic quadrature require constant/linear errors below 1e−10 in double
+on [0,1]. For smooth nonlinear functions report refinement error against a
+4097-node reference. Report NLL only for defined predictive densities.
