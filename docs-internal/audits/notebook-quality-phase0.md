@@ -63,9 +63,9 @@ All rows start pending (P). A = API; T = theory; W = writing; E = execution; PR 
 | `examples/notebooks/32_standard_acquisition.ipynb` | Pending | Revised | Revised | Pending | Phase 4 |
 | `examples/notebooks/36_objective_posterior_transform.ipynb` | Pending | Revised | Revised | Pending | Phase 4 |
 | `examples/notebooks/37_posterior_sampling.ipynb` | Pending | Revised | Revised | Pending | Phase 4 |
-| `examples/notebooks/38_acquisition_initialization.ipynb` | Pending | Pending | Revised | Pending | Phase 4 |
-| `examples/notebooks/39_acquisition_optimization.ipynb` | Pending | Pending | Revised | Pending | Phase 4 |
-| `examples/notebooks/40_batch_async_fantasization.ipynb` | Pending | Pending | Revised | Pending | Phase 4 |
+| `examples/notebooks/38_acquisition_initialization.ipynb` | Pending | Revised | Revised | Pending | Phase 4 |
+| `examples/notebooks/39_acquisition_optimization.ipynb` | Pending | Revised | Revised | Pending | Phase 4 |
+| `examples/notebooks/40_batch_async_fantasization.ipynb` | Pending | Revised | Revised | Pending | Phase 4 |
 
 ### Phase 5: Multi-objective and constrained BO (5)
 
@@ -379,3 +379,8 @@ Phase 13: cross-cutting visualization and AI integration review. Phase 15: bench
 
 - Initial revision `c3d60d0`: 44 successful checks, one skipped, no failures; individual execution evidence not yet collected.
 - Clarified analytic log improvement versus smoothed qLogEI, UCB beta, linear scalarization covariance and finite-MC differences, IID base samples versus joint posterior dependence. Updated stale prose and a heading. No optimizer or model code changed. Detailed source/API review and latest execution pending.
+
+### Phase 4 theory follow-up (38, 39, 40)
+
+- Revision `c6dc902`: 44 successful checks, one skipped, no failures.
+- Clarified raw candidate batches versus restarts and retry counts; checked initial conditions. Added shape, finite and box checks for fixed and inter-point constrained candidates, preserving existing constraints. Replaced stale phase reference with notebook links. Clarified fantasy sample count and pending not guaranteeing uniqueness; checked EPIG candidate bounds. All six have received theory/prose revisions; source/API review and individual execution evidence remain pending.
