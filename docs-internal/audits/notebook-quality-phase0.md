@@ -324,5 +324,7 @@ Phase 13: cross-cutting visualization and AI integration review. Phase 15: bench
 ### Phase 2 model-specific fitting review (04–23)
 
 - Inspected training call sites in notebooks 04–23. In 08, ALEBO now uses its public multi-start `fit(restarts=2)` rather than a single MLL fit; MAP-SAAS refit uses public `fit()`. Mixed OAK validates category and shape before evaluation.
-- In 15, ReplicateNoiseMultiFidelityGP inherits the fittable SingleTaskMultiFidelityGP API; replaced direct MLL fitting with `fit()` and added finite pool-score validation. Joint heteroskedastic models retain explicit Adam training because their public interface exposes `training_loss()` rather than `fit()`.
+- In 15, finite pool-score validation was added. An attempted switch to `fit()` failed because the runtime capability flag is false; the native MLL route was restored. Joint heteroskedastic models retain explicit Adam training because their public interface exposes `training_loss()` rather than `fit()`.
 - This targeted review covers fitting call sites, not every constructor or acquisition keyword. Latest changed notebook execution remains to be verified.
+
+- CI correction: shard 0 job 160108278849 at `634c17c` failed in notebook 15 with UnsupportedModelOperationError. Restored native MLL training in `6f45e81422eca9b73f418606a59a81b1d6688cc4`; retained finite score validation. Revalidation pending. Inheritance alone does not establish fit support.
