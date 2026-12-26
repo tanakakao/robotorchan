@@ -167,3 +167,38 @@ runtime and peak memory. No speed or superiority threshold.
 For analytic quadrature require constant/linear errors below 1e−10 in double
 on [0,1]. For smooth nonlinear functions report refinement error against a
 4097-node reference. Report NLL only for defined predictive densities.
+
+## Phase 02 — physical observations
+
+Run `python examples/functional_data.py` and `python -m pytest tests/functional`.
+The two voltage curves are 1 + 2t and 2t over two seconds. Their areas
+are 6 and 4 V s. The first curve has a missing interior reading.
+
+Use `from robotorchan.functional import FunctionalData, resample_curves`.
+Pass grid [m] and values [n,m,c] in the same floating dtype and device.
+For [n,m], supply mask and variance in that shape too. Storage always
+uses the trailing channel axis. Use one object per individual grid or
+batch sharing coordinates. Keep predictors and responses separate.
+Do not mutate the input tensors after validation. Split specimens before
+choosing any data-dependent common grid.
+
+* True marks observed values. False permits placeholders including NaN.
+  Noise is pointwise variance in squared channel units, not standard deviation.
+  Incomplete curves cannot be integrated directly. Complete curves use
+  physical trapezoid weights, so the result has units of channel × coordinate.
+* interpolate(grid) and resample_curves(batches, grid) return estimates
+  [n,k,c] on at least two increasing target nodes. For each channel use
+  (1−a)y_left + a y_right with a = (t−t_left)/(t_right−t_left) between
+  consecutive observed nodes. This bridges even long gaps. Restrict target
+  coordinates to the intersection of observed supports. No outside extension,
+  automatic sorting, duplicate merging or unit conversion is performed.
+  A resampled grid that omits a kink can change the area.
+* Preserve original observations for fitting. Interpolated values share
+  endpoint errors and are not independent measurements. Estimates carry
+  neither an observation mask nor propagated noise. The example wraps them
+  only to compute areas. Use different objects for different physical units.
+* descriptor() is a JSON summary for discovery, not a reconstruction.
+  Save data.state_dict() with torch.save and restore via
+  FunctionalData.from_state_dict(torch.load(path, weights_only=True)).
+  This restores observations, not model parameters or training history.
+  No model or acquisition registry entry applies to these data containers.
