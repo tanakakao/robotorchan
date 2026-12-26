@@ -87,9 +87,9 @@ All rows start pending (P). A = API; T = theory; W = writing; E = execution; PR 
 
 | Notebook path | A | T | W | E | PR |
 | --- | --- | --- | --- | --- | --- |
-| `examples/notebooks/47_turbo_trust_region.ipynb` | Pending | Pending | Revised | Pending | Phase 7 |
-| `examples/notebooks/48_robust_input_perturbation.ipynb` | Pending | Pending | Revised | Pending | Phase 7 |
-| `examples/notebooks/49_multifidelity_cost_aware.ipynb` | Pending | Pending | Revised | Pending | Phase 7 |
+| `examples/notebooks/47_turbo_trust_region.ipynb` | Pending | Revised | Revised | Pending | Phase 7 |
+| `examples/notebooks/48_robust_input_perturbation.ipynb` | Pending | Revised | Revised | Pending | Phase 7 |
+| `examples/notebooks/49_multifidelity_cost_aware.ipynb` | Pending | Revised | Revised | Pending | Phase 7 |
 | `examples/notebooks/50_safe_bo_usage_guide.ipynb` | Pending | Pending | Revised | Pending | Phase 7 |
 | `examples/notebooks/51_safe_bo_mixed_q_batch.ipynb` | Pending | Pending | Revised | Pending | Phase 7 |
 | `examples/notebooks/65_decoupled_bo_basics.ipynb` | Pending | Pending | Revised | Pending | Phase 7 |
@@ -417,3 +417,8 @@ Phase 13: cross-cutting visualization and AI integration review. Phase 15: bench
 ### Phase 7 initial review
 
 - Surveyed headings and major code paths in all eight notebooks; modified 22 cells for candidate shape/finite/bounds checks, mixed legality, mask validity, probability validity, budget affordability and heading corrections. Detailed theory, source contracts and execution pending. Phase 6 PR #2260 merged before execution evidence was recorded; its ledger execution status remains pending until reconciled.
+
+### Phase 7 theory follow-up (47–49)
+
+- Initial revision `ea74765`: 46 successful checks, no failures. Individual execution evidence not yet reconciled.
+- Reviewed turbo.py, objectives/risk.py and workflow/cost_budget.py for state threshold, geometry, risk aggregation and budget semantics. Corrected eight-iteration prose and heading sequence, added finite-scenario CVaR caveat, nominal observation assumption, MF-KG value equation and reservation/overspending distinction. Full public API review and latest execution pending.
