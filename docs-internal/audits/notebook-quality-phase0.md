@@ -50,11 +50,11 @@ All rows start pending (P). A = API; T = theory; W = writing; E = execution; PR 
 | Notebook path | A | T | W | E | PR |
 | --- | --- | --- | --- | --- | --- |
 | `examples/notebooks/26_classification_active_learning.ipynb` | Pending | Revised | Revised | Pending | Phase 3 |
-| `examples/notebooks/27_binary_classification_extensions.ipynb` | P | P | P | P | — |
+| `examples/notebooks/27_binary_classification_extensions.ipynb` | Pending | Revised | Revised | Pending | Phase 3 |
 | `examples/notebooks/28_classification_robust_uncertain.ipynb` | Pending | Revised | Revised | Pending | Phase 3 |
 | `examples/notebooks/29_classification_probability_layers.ipynb` | Pending | Revised | Revised | Pending | Phase 3 |
-| `examples/notebooks/30_multiclass_classification_active_learning.ipynb` | P | P | P | P | — |
-| `examples/notebooks/31_ordinal_classification_active_learning.ipynb` | P | P | P | P | — |
+| `examples/notebooks/30_multiclass_classification_active_learning.ipynb` | Pending | Revised | Revised | Pending | Phase 3 |
+| `examples/notebooks/31_ordinal_classification_active_learning.ipynb` | Pending | Revised | Revised | Pending | Phase 3 |
 
 ### Phase 4: Acquisition and optimization (6)
 
@@ -345,3 +345,10 @@ Phase 13: cross-cutting visualization and AI integration review. Phase 15: bench
 ### Phase 3 initial review (26, 28, 29)
 
 - Surveyed headings and selected classification learning/acquisition call sites across all six notebooks. Added candidate bounds, finite acquisition and binary-label checks in 26; stable categorical entropy using xlogy and finite pool scores in 28; finite and shape checks for ensemble selection in 29. Detailed theory/API review and fresh execution remain pending. 27, 30 and 31 have not yet been revised.
+
+### Phase 3 initial follow-up (27, 30, 31)
+
+- 27: validate continuous and mixed q-batch shape, bounds, category and finite acquisition before label acquisition.
+- 30: fit a final model after both acquired labels; compare initial and final models on the same holdout, with final model used for the confusion matrix.
+- 31: clarify normalized RPS and modal-class MAE versus posterior-median decisions; validate holdout probabilities and clarify basic-section heading hierarchy.
+- Initial targeted revisions now cover all six notebooks; detailed API/theory review and execution verification remain pending.
