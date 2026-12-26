@@ -112,15 +112,15 @@ All rows start pending (P). A = API; T = theory; W = writing; E = execution; PR 
 | --- | --- | --- | --- | --- | --- |
 | `examples/notebooks/70_temporal_gp.ipynb` | Pending | Pending | Revised | Pending | Phase 9
 | `examples/notebooks/71_additive_temporal_gp.ipynb` | Pending | Pending | Revised | Pending | Phase 9
-| `examples/notebooks/72_temporal_regimes.ipynb` | P | P | P | P | — |
+| `examples/notebooks/72_temporal_regimes.ipynb` | Pending | Pending | Revised | Pending | Phase 9 |
 | `examples/notebooks/73_gp_narx.ipynb` | Pending | Pending | Revised | Pending | Phase 9
 | `examples/notebooks/74_state_space_gp.ipynb` | Pending | Pending | Revised | Pending | Phase 9
-| `examples/notebooks/75_multioutput_spatiotemporal_gp.ipynb` | P | P | P | P | — |
-| `examples/notebooks/76_robust_temporal_gp.ipynb` | P | P | P | P | — |
-| `examples/notebooks/77_scalable_temporal_gp.ipynb` | P | P | P | P | — |
-| `examples/notebooks/78_online_temporal_gp.ipynb` | P | P | P | P | — |
-| `examples/notebooks/79_temporal_forecasting.ipynb` | P | P | P | P | — |
-| `examples/notebooks/80_temporal_classification.ipynb` | P | P | P | P | — |
+| `examples/notebooks/75_multioutput_spatiotemporal_gp.ipynb` | Pending | Pending | Revised | Pending | Phase 9 |
+| `examples/notebooks/76_robust_temporal_gp.ipynb` | Pending | Pending | Revised | Pending | Phase 9 |
+| `examples/notebooks/77_scalable_temporal_gp.ipynb` | Pending | Pending | Revised | Pending | Phase 9 |
+| `examples/notebooks/78_online_temporal_gp.ipynb` | Pending | Pending | Revised | Pending | Phase 9 |
+| `examples/notebooks/79_temporal_forecasting.ipynb` | Pending | Pending | Revised | Pending | Phase 9 |
+| `examples/notebooks/80_temporal_classification.ipynb` | Pending | Pending | Revised | Pending | Phase 9 |
 | `examples/notebooks/81_dynamic_bo.ipynb` | P | P | P | P | — |
 | `examples/notebooks/82_temporal_active_learning.ipynb` | P | P | P | P | — |
 | `examples/notebooks/83_dynamic_multiobjective.ipynb` | P | P | P | P | — |
@@ -462,3 +462,7 @@ Phase 13: cross-cutting visualization and AI integration review. Phase 15: bench
 
 - Started notebooks 70–74: candidate shape, finite score and bounds checks where applicable; corrected additive versus product kernel explanation (70), component cross-covariance (71), filter versus smoother leakage caveat (74); cleared outputs. Notebook 72 initial inspection/serialization only, substantive review pending. Remaining 16 notebooks and detailed source/API/execution checks pending.
 - Phase 8 PR #2262 merged with execution evidence for all five notebooks but final BED/heading review and ledger acceptance were not completed; retain pending acceptance rather than silently counting them complete.
+
+### Phase 9 second initial-review batch
+
+- Notebook 72 and 75–80: added gate covariance interpretation, ICM/LMC covariance formulas, replicate mean variance assumptions, dense versus state-space complexity caveat, elapsed-time forgetting and arrival-time caveat, aggregate forecast covariance, calibration leakage caveat. Added 11 candidate shape/finite-score guards across six notebooks; cleared outputs. Initial review only; detailed implementation/source and execution checks remain pending for all 11 notebooks 70–80. Remaining 81–90 not yet reviewed.
