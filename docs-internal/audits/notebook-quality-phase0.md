@@ -60,12 +60,12 @@ All rows start pending (P). A = API; T = theory; W = writing; E = execution; PR 
 
 | Notebook path | A | T | W | E | PR |
 | --- | --- | --- | --- | --- | --- |
-| `examples/notebooks/32_standard_acquisition.ipynb` | P | P | P | P | — |
-| `examples/notebooks/36_objective_posterior_transform.ipynb` | P | P | P | P | — |
-| `examples/notebooks/37_posterior_sampling.ipynb` | P | P | P | P | — |
-| `examples/notebooks/38_acquisition_initialization.ipynb` | P | P | P | P | — |
-| `examples/notebooks/39_acquisition_optimization.ipynb` | P | P | P | P | — |
-| `examples/notebooks/40_batch_async_fantasization.ipynb` | P | P | P | P | — |
+| `examples/notebooks/32_standard_acquisition.ipynb` | Pending | Pending | Revised | Pending | Phase 4 |
+| `examples/notebooks/36_objective_posterior_transform.ipynb` | Pending | Pending | Revised | Pending | Phase 4 |
+| `examples/notebooks/37_posterior_sampling.ipynb` | Pending | Pending | Revised | Pending | Phase 4 |
+| `examples/notebooks/38_acquisition_initialization.ipynb` | Pending | Pending | Revised | Pending | Phase 4 |
+| `examples/notebooks/39_acquisition_optimization.ipynb` | Pending | Pending | Revised | Pending | Phase 4 |
+| `examples/notebooks/40_batch_async_fantasization.ipynb` | Pending | Pending | Revised | Pending | Phase 4 |
 
 ### Phase 5: Multi-objective and constrained BO (5)
 
@@ -369,3 +369,8 @@ Phase 13: cross-cutting visualization and AI integration review. Phase 15: bench
 - Tested revision `9e09a02f57f525b08b8db419a0b61bee2c8480dc`: 45 successful checks, zero failures. Explicit notebook completion log entries: 26/31 job 160445119222; 28 job 160445118901; 29 job 160445118893; 30 job 160445118870; 27 job 160445118852.
 - Source review of multiclass single-task fit and probability posterior confirms Adam minibatch variational training and shared seeded Sobol softmax moments; ordinal single-task probability posterior confirms analytic ordered-probit mean, quadrature variance and sample-based marginal intervals. Existing notebook explanations match these contracts.
 - Accept Phase 3 within risk-based scope: all six individually revised and executed, public classification export names and selected learning/posterior/acquisition contracts checked. Not an exhaustive signature or numerical calibration audit of every extension. Ledger-only revision requires normal CI before merge.
+
+### Phase 4 initial review
+
+- Surveyed headings and optimization cells in all six notebooks. Added finite candidate/value and box-bound checks at 20 optimize_acqf call sites with explicit bounds; preserved optimizer choice and existing constraints. Standardized opening section heading and corrected 32 subsection hierarchy. Cleared saved outputs.
+- Detailed API, mathematical semantics, narrative structure and fresh execution remain pending. All six are grouped in one PR.
