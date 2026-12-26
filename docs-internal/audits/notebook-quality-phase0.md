@@ -81,20 +81,20 @@ All rows start pending (P). A = API; T = theory; W = writing; E = execution; PR 
 
 | Notebook path | A | T | W | E | PR |
 | --- | --- | --- | --- | --- | --- |
-| `examples/notebooks/53_combinatorial_bayesian_optimization.ipynb` | Reviewed | Revised | Revised | Pending | Phase 6 |
+| `examples/notebooks/53_combinatorial_bayesian_optimization.ipynb` | Reviewed | Revised | Revised | Passed | Phase 6 |
 
 ### Phase 7: Robust, high-dimensional, cost-aware, safe and decoupled BO (8)
 
 | Notebook path | A | T | W | E | PR |
 | --- | --- | --- | --- | --- | --- |
-| `examples/notebooks/47_turbo_trust_region.ipynb` | Pending | Revised | Revised | Passed | Phase 7 |
-| `examples/notebooks/48_robust_input_perturbation.ipynb` | Pending | Revised | Revised | Passed | Phase 7 |
-| `examples/notebooks/49_multifidelity_cost_aware.ipynb` | Pending | Revised | Revised | Passed | Phase 7 |
-| `examples/notebooks/50_safe_bo_usage_guide.ipynb` | Pending | Revised | Revised | Pending | Phase 7 |
-| `examples/notebooks/51_safe_bo_mixed_q_batch.ipynb` | Pending | Revised | Revised | Passed | Phase 7 |
-| `examples/notebooks/65_decoupled_bo_basics.ipynb` | Pending | Revised | Revised | Passed | Phase 7 |
-| `examples/notebooks/66_decoupled_cost_mixed_multifidelity.ipynb` | Pending | Revised | Revised | Passed | Phase 7 |
-| `examples/notebooks/67_decoupled_heterogeneous_classification.ipynb` | Pending | Revised | Revised | Passed | Phase 7 |
+| `examples/notebooks/47_turbo_trust_region.ipynb` | Reviewed | Revised | Revised | Passed | Phase 7 |
+| `examples/notebooks/48_robust_input_perturbation.ipynb` | Reviewed | Revised | Revised | Passed | Phase 7 |
+| `examples/notebooks/49_multifidelity_cost_aware.ipynb` | Reviewed | Revised | Revised | Passed | Phase 7 |
+| `examples/notebooks/50_safe_bo_usage_guide.ipynb` | Reviewed | Revised | Revised | Passed | Phase 7 |
+| `examples/notebooks/51_safe_bo_mixed_q_batch.ipynb` | Reviewed | Revised | Revised | Passed | Phase 7 |
+| `examples/notebooks/65_decoupled_bo_basics.ipynb` | Reviewed | Revised | Revised | Passed | Phase 7 |
+| `examples/notebooks/66_decoupled_cost_mixed_multifidelity.ipynb` | Reviewed | Revised | Revised | Passed | Phase 7 |
+| `examples/notebooks/67_decoupled_heterogeneous_classification.ipynb` | Reviewed | Revised | Revised | Passed | Phase 7 |
 
 ### Phase 8: Active learning, UQ and sensitivity (5)
 
@@ -436,3 +436,9 @@ Phase 13: cross-cutting visualization and AI integration review. Phase 15: bench
 - Head `4edbe94dad165a5597c3b690354caa5839527b27`: 46 successful checks. Explicit execution completion: 47/66 job 160600724948; 48/67 job 160600724829; 65 job 160600724867; 49 job 160600724827; 51 job 160600724828. Seven execution rows updated; final API review remains pending.
 - Phase 6 head `d9cfe3fa53bec29f28aa16b335e350cba21e116d`: 44 success, one skipped. Notebooks 50 and 53 are manual and were absent from CI targeted_manual allowlist. Added both to changed-manual CI and clarified 53 example scope to trigger its execution in this PR. Both execution statuses remain pending until explicit logs confirm success.
 - Reviewed models/partial_observations.py: masked entries ignored, observed values finite, per-output order/dtype preserved, empty updates unchanged, known/unspecified variance mixing rejected.
+
+### Phase 6–7 acceptance
+
+- Head `da9b195caceb38ac8986c744f837f6715e573d53`: 48 successful checks, no failures or skips. Explicit execution completion for 53 (job 160605571146) and 50 (job 160605570999); other seven execution records above remain applicable because their notebooks were unchanged. CI now targets both changed manual notebooks.
+- Checked Phase 7 robotorchan from-imports against package exports and concrete source definitions, including model, optimization, risk, safety, visualization, workflow, classification and decoupled benchmark APIs. Selected implementation contracts reviewed as documented above; risk-based source review, not exhaustive line-by-line library audit. No library implementation changes.
+- All nine Phase 6–7 rows accepted; cumulative 49/144. This final ledger-only commit requires its own CI confirmation before merge.
