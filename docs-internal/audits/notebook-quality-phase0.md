@@ -49,12 +49,12 @@ All rows start pending (P). A = API; T = theory; W = writing; E = execution; PR 
 
 | Notebook path | A | T | W | E | PR |
 | --- | --- | --- | --- | --- | --- |
-| `examples/notebooks/26_classification_active_learning.ipynb` | P | P | P | P | — |
-| `examples/notebooks/27_binary_classification_extensions.ipynb` | P | P | P | P | — |
-| `examples/notebooks/28_classification_robust_uncertain.ipynb` | P | P | P | P | — |
-| `examples/notebooks/29_classification_probability_layers.ipynb` | P | P | P | P | — |
-| `examples/notebooks/30_multiclass_classification_active_learning.ipynb` | P | P | P | P | — |
-| `examples/notebooks/31_ordinal_classification_active_learning.ipynb` | P | P | P | P | — |
+| `examples/notebooks/26_classification_active_learning.ipynb` | Reviewed | Revised | Revised | Passed | Phase 3 |
+| `examples/notebooks/27_binary_classification_extensions.ipynb` | Reviewed | Revised | Revised | Passed | Phase 3 |
+| `examples/notebooks/28_classification_robust_uncertain.ipynb` | Reviewed | Revised | Revised | Passed | Phase 3 |
+| `examples/notebooks/29_classification_probability_layers.ipynb` | Reviewed | Revised | Revised | Passed | Phase 3 |
+| `examples/notebooks/30_multiclass_classification_active_learning.ipynb` | Reviewed | Revised | Revised | Passed | Phase 3 |
+| `examples/notebooks/31_ordinal_classification_active_learning.ipynb` | Reviewed | Revised | Revised | Passed | Phase 3 |
 
 ### Phase 4: Acquisition and optimization (6)
 
@@ -341,3 +341,31 @@ Phase 13: cross-cutting visualization and AI integration review. Phase 15: bench
 - Explicit fit opt-in was added to ReplicateNoiseMultiFidelityGP at `761037f`; regression tests cover data and iteration fidelity, posterior, acquisition, replicate data preservation and subclass opt-in. Notebook 15 now uses public fit. This supersedes the earlier native MLL fallback, which remains available.
 - Final implementation revision `2f99f46025459863dca5a76e689dfd59f66ad320`: 44 successful checks, zero failures, one optional manual check skipped. Python 3.11–3.13 and all notebook shards succeeded; PR mergeable.
 - Phase 2 accepted within the targeted review scope defined above. API Reviewed denotes risk-based public API review, not exhaustive numerical or keyword validation. Ledger-only update requires normal CI before merge.
+
+### Phase 3 initial review (26, 28, 29)
+
+- Surveyed headings and selected classification learning/acquisition call sites across all six notebooks. Added candidate bounds, finite acquisition and binary-label checks in 26; stable categorical entropy using xlogy and finite pool scores in 28; finite and shape checks for ensemble selection in 29. Detailed theory/API review and fresh execution remain pending. 27, 30 and 31 have not yet been revised.
+
+### Phase 3 initial follow-up (27, 30, 31)
+
+- 27: validate continuous and mixed q-batch shape, bounds, category and finite acquisition before label acquisition.
+- 30: fit a final model after both acquired labels; compare initial and final models on the same holdout, with final model used for the confusion matrix.
+- 31: clarify normalized RPS and modal-class MAE versus posterior-median decisions; validate holdout probabilities and clarify basic-section heading hierarchy.
+- Initial targeted revisions now cover all six notebooks; detailed API/theory review and execution verification remain pending.
+
+### Phase 3 second-pass evidence
+
+- Revision `60e5a79`: 46 successful CI checks, no failures. Corrected stale workflow descriptions in 26 and 29, removed unused probability variable in 28, numbered 24 advanced headings in 30/31.
+- Checked direct imports from robotorchan.models.classification against explicit __all__: 83 per-notebook unique import occurrences across six notebooks, no missing names. This does not cover every nested import or constructor signature.
+- Read classification acquisition implementation: qPredictiveEntropy uses marginal aggregation; qBALD constructs conditional joint label probabilities and integrates over posterior samples. Added conditional independence and exponential label-space scaling explanation to 27. Latest revision execution evidence pending.
+
+### Phase 3 fidelity and calibration follow-up
+
+- Revision `966ce1f`: 45 successful CI checks, zero failures.
+- 30/31: validate probability simplex and finite entropy in multi-fidelity and mixed multi-fidelity examples, validate calibrated probabilities and finite decision risk, clarify disjoint synthetic calibration splits versus exchangeability and independent evaluation. 31 also checks upper continuous bound and finite mixed acquisition. Clarify highest current Bayes risk is a heuristic, not expected risk reduction. Latest execution pending.
+
+### Phase 3 acceptance evidence
+
+- Tested revision `9e09a02f57f525b08b8db419a0b61bee2c8480dc`: 45 successful checks, zero failures. Explicit notebook completion log entries: 26/31 job 160445119222; 28 job 160445118901; 29 job 160445118893; 30 job 160445118870; 27 job 160445118852.
+- Source review of multiclass single-task fit and probability posterior confirms Adam minibatch variational training and shared seeded Sobol softmax moments; ordinal single-task probability posterior confirms analytic ordered-probit mean, quadrature variance and sample-based marginal intervals. Existing notebook explanations match these contracts.
+- Accept Phase 3 within risk-based scope: all six individually revised and executed, public classification export names and selected learning/posterior/acquisition contracts checked. Not an exhaustive signature or numerical calibration audit of every extension. Ledger-only revision requires normal CI before merge.
