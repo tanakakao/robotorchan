@@ -88,7 +88,7 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - name: Restore pip download cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/pip
           key: ${{ runner.os }}-${{ runner.arch }}-pip-v2-${{ steps.python.outputs.python-version }}-core-${{ hashFiles('pyproject.toml') }}
@@ -1032,7 +1032,7 @@ jobs:
           python-version: "3.11"
       - name: Restore pip download cache
         id: notebook-cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: ~/.cache/pip
           key: ${{ runner.os }}-${{ runner.arch }}-pip-v1-${{ steps.python.outputs.python-version }}-examples-dataframe-${{ hashFiles('pyproject.toml') }}
@@ -1048,7 +1048,7 @@ jobs:
           --shard-index ${{ matrix.shard }} --shard-count 4
       - name: Save notebook pip download cache
         if: matrix.shard == 0 && steps.notebook-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: ~/.cache/pip
           key: ${{ steps.notebook-cache.outputs.cache-primary-key }}
@@ -1114,7 +1114,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Restore pip download cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: ~/.cache/pip
           key: ${{ runner.os }}-${{ runner.arch }}-pip-v1-${{ steps.python.outputs.python-version }}-examples-dataframe-${{ hashFiles('pyproject.toml') }}
