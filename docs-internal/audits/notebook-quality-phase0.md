@@ -447,3 +447,8 @@ Phase 13: cross-cutting visualization and AI integration review. Phase 15: bench
 
 - Initial revisions across five notebooks: candidate shape/bounds/finite checks, AL section ordering and updated observation plot, EPIG noise variance wording, UQ and sensitivity analytic reference assertions, unused imports, section numbering and feasible candidate guard. Cleared stored outputs.
 - Detailed API, theory (including BED sections 16–26 in notebook 35), source and individual execution checks pending. No library implementation changes.
+
+### Phase 8 AL/BED theory follow-up
+
+- Initial head `4dfda0ecd140e7b07cb4ae445c09ed364265ae6a`: 44 successful checks, one skipped, no failures; individual execution evidence pending.
+- Notebooks 34 and 35: reviewed EPIG and Straddle source, selected Gaussian parameter design, particle information and Bayesian information implementation contracts. Added Gaussian EPIG formula, marginal/joint/conditional distinction, qNIPV assumptions, Straddle aggregation, Gaussian design covariance and loss definitions, EIG estimators and EVSI loss formulation. Detailed BED remaining contracts and final API checks pending; no acceptance status change yet.
