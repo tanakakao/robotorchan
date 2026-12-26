@@ -115,12 +115,12 @@ All rows start pending (P). A = API; T = theory; W = writing; E = execution; PR 
 | `examples/notebooks/72_temporal_regimes.ipynb` | Reviewed | Revised | Revised | Passed | Phase 9 |
 | `examples/notebooks/73_gp_narx.ipynb` | Reviewed | Revised | Revised | Passed | Phase 9 |
 | `examples/notebooks/74_state_space_gp.ipynb` | Reviewed | Revised | Revised | Passed | Phase 9 |
-| `examples/notebooks/75_multioutput_spatiotemporal_gp.ipynb` | Pending | Revised | Revised | Passed | Phase 9 |
-| `examples/notebooks/76_robust_temporal_gp.ipynb` | Pending | Revised | Revised | Passed | Phase 9 |
-| `examples/notebooks/77_scalable_temporal_gp.ipynb` | Pending | Revised | Revised | Passed | Phase 9 |
-| `examples/notebooks/78_online_temporal_gp.ipynb` | Pending | Revised | Revised | Passed | Phase 9 |
-| `examples/notebooks/79_temporal_forecasting.ipynb` | Pending | Revised | Revised | Passed | Phase 9 |
-| `examples/notebooks/80_temporal_classification.ipynb` | Pending | Revised | Revised | Passed | Phase 9 |
+| `examples/notebooks/75_multioutput_spatiotemporal_gp.ipynb` | Reviewed | Revised | Revised | Passed | Phase 9 |
+| `examples/notebooks/76_robust_temporal_gp.ipynb` | Reviewed | Revised | Revised | Passed | Phase 9 |
+| `examples/notebooks/77_scalable_temporal_gp.ipynb` | Reviewed | Revised | Revised | Passed | Phase 9 |
+| `examples/notebooks/78_online_temporal_gp.ipynb` | Reviewed | Revised | Revised | Passed | Phase 9 |
+| `examples/notebooks/79_temporal_forecasting.ipynb` | Reviewed | Revised | Revised | Passed | Phase 9 |
+| `examples/notebooks/80_temporal_classification.ipynb` | Reviewed | Revised | Revised | Passed | Phase 9 |
 | `examples/notebooks/81_dynamic_bo.ipynb` | Pending | Revised | Revised | Passed | Phase 9 |
 | `examples/notebooks/82_temporal_active_learning.ipynb` | Pending | Revised | Revised | Passed | Phase 9 |
 | `examples/notebooks/83_dynamic_multiobjective.ipynb` | Pending | Revised | Revised | Passed | Phase 9 |
@@ -495,3 +495,7 @@ Phase 13: cross-cutting visualization and AI integration review. Phase 15: bench
 ### Phase 9 foundational final review
 
 - Notebooks 70–74: extracted 27 distinct module/symbol pairs across seven robotorchan modules; all names found in corresponding module source or package initializer. Successful execution corroborates import availability. Numbered level-two headings are sequential and relative parent-path Markdown link targets exist in repository tree. This is a risk-based review, not exhaustive API contract verification or anchor validation. Five rows accepted; 75–90 remain pending final review.
+
+### Phase 9 advanced temporal final review
+
+- Notebooks 75–80: 20 module paths and 110 distinct module/symbol pairs checked by name against corresponding source files or package initializers, corroborated by successful individual execution at c597a97. Numbered level-two headings sequential; relative parent-path Markdown link targets exist. Risk-based source review, not exhaustive API contract or anchor validation. Six rows accepted; 81–90 pending final review.
