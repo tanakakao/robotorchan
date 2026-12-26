@@ -112,7 +112,7 @@ All rows start pending (P). A = API; T = theory; W = writing; E = execution; PR 
 | --- | --- | --- | --- | --- | --- |
 | `examples/notebooks/70_temporal_gp.ipynb` | Pending | Pending | Revised | Pending | Phase 9
 | `examples/notebooks/71_additive_temporal_gp.ipynb` | Pending | Pending | Revised | Pending | Phase 9
-| `examples/notebooks/72_temporal_regimes.ipynb` | Pending | Pending | Revised | Pending | Phase 9 |
+| `examples/notebooks/72_temporal_regimes.ipynb` | Pending | Revised | Revised | Pending | Phase 9 |
 | `examples/notebooks/73_gp_narx.ipynb` | Pending | Pending | Revised | Pending | Phase 9
 | `examples/notebooks/74_state_space_gp.ipynb` | Pending | Pending | Revised | Pending | Phase 9
 | `examples/notebooks/75_multioutput_spatiotemporal_gp.ipynb` | Pending | Pending | Revised | Pending | Phase 9 |
@@ -471,3 +471,7 @@ Phase 13: cross-cutting visualization and AI integration review. Phase 15: bench
 
 - Prior head `5f290c2ae5bcaab3d14d828ac2837917b1c27848`: 44 successful checks, one skipped, no failures; individual notebook execution evidence not yet collected.
 - Notebooks 81–90: clarified dynamic regret, pending conditional information, time-specific Pareto comparison, joint cost quantiles, prequential transfer weights, intervention versus conditioning, shared contextual decisions, binary enumeration complexity, mixed feasibility, and arrival-order versus evaluation-order region metrics. Markdown changes and cleared outputs only. All 21 notebooks have received initial review/revision; detailed code/API/theory and execution acceptance remains pending.
+
+### Phase 9 foundational temporal theory follow-up
+
+- Inspected selected source contracts in temporal/kernels.py, decomposition.py, regimes.py, autoregression.py, state_space.py and kalman.py. Added active time dimension, conditional component covariance, gated covariance, target-time split and arrival assumptions, and continuous-to-discrete state covariance equations in 70–74. Selected source review, not exhaustive; final API and individual execution checks remain pending. No library changes.
