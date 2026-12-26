@@ -1,5 +1,6 @@
 """Runtime contracts for replicate-noise multi-fidelity regression."""
 
+import pytest
 import torch
 from botorch.acquisition.analytic import PosteriorMean
 from botorch.acquisition.cost_aware import InverseCostWeightedUtility
@@ -148,3 +149,39 @@ def test_replicate_noise_multifidelity_supports_native_mf_kg() -> None:
 
     assert value.shape == torch.Size([1])
     assert torch.isfinite(value).all()
+
+
+@pytest.mark.parametrize("fidelity_kwargs", [{"data_fidelities": [-1]}, {"iteration_fidelity": -1}])
+def test_replicate_noise_multifidelity_fit(fidelity_kwargs: dict) -> None:
+    train_x, train_y = _replicates()
+    model = ReplicateNoiseMultiFidelityGP.from_replicates(
+        train_x, train_y, **fidelity_kwargs
+    )
+    assert model.supports_fit is True
+    original_variance = model.raw_train_Yvar.clone()
+    assert model.fit(optimizer_kwargs={"options": {"maxiter": 3}}) is None
+    assert not model.training
+    assert torch.equal(model.raw_train_Yvar, original_variance)
+    assert torch.equal(model.raw_replicate_X, train_x)
+    assert torch.equal(model.raw_replicate_Y, train_y)
+    assert (model.replicate_counts == 2).all()
+
+    candidates = torch.tensor([[0.3, 1.0], [0.8, 1.0]], dtype=torch.double)
+    with torch.no_grad():
+        posterior = model.posterior(candidates)
+        assert posterior.mean.shape == (2, 1)
+        assert torch.isfinite(posterior.mean).all()
+        assert torch.isfinite(posterior.variance).all()
+    acquisition = qUpperConfidenceBound(
+        model=model,
+        beta=0.2,
+        sampler=IIDNormalSampler(sample_shape=torch.Size([8])),
+    )
+    assert torch.isfinite(acquisition(candidates[:1].unsqueeze(0))).all()
+
+
+def test_replicate_noise_multifidelity_subclass_requires_fit_opt_in() -> None:
+    class CustomReplicate(ReplicateNoiseMultiFidelityGP):
+        pass
+
+    assert not CustomReplicate.supports_fit
