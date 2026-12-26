@@ -121,10 +121,10 @@ All rows start pending (P). A = API; T = theory; W = writing; E = execution; PR 
 | `examples/notebooks/78_online_temporal_gp.ipynb` | Reviewed | Revised | Revised | Passed | Phase 9 |
 | `examples/notebooks/79_temporal_forecasting.ipynb` | Reviewed | Revised | Revised | Passed | Phase 9 |
 | `examples/notebooks/80_temporal_classification.ipynb` | Reviewed | Revised | Revised | Passed | Phase 9 |
-| `examples/notebooks/81_dynamic_bo.ipynb` | Pending | Revised | Revised | Passed | Phase 9 |
-| `examples/notebooks/82_temporal_active_learning.ipynb` | Pending | Revised | Revised | Passed | Phase 9 |
-| `examples/notebooks/83_dynamic_multiobjective.ipynb` | Pending | Revised | Revised | Passed | Phase 9 |
-| `examples/notebooks/84_temporal_heterogeneous_decoupled.ipynb` | Pending | Revised | Revised | Passed | Phase 9 |
+| `examples/notebooks/81_dynamic_bo.ipynb` | Reviewed | Revised | Revised | Passed | Phase 9 |
+| `examples/notebooks/82_temporal_active_learning.ipynb` | Reviewed | Revised | Revised | Passed | Phase 9 |
+| `examples/notebooks/83_dynamic_multiobjective.ipynb` | Reviewed | Revised | Revised | Passed | Phase 9 |
+| `examples/notebooks/84_temporal_heterogeneous_decoupled.ipynb` | Reviewed | Revised | Revised | Passed | Phase 9 |
 | `examples/notebooks/85_temporal_transfer_bo.ipynb` | Pending | Revised | Revised | Passed | Phase 9 |
 | `examples/notebooks/86_temporal_causal_bo.ipynb` | Pending | Revised | Revised | Passed | Phase 9 |
 | `examples/notebooks/87_temporal_contextual_bo_al.ipynb` | Pending | Revised | Revised | Passed | Phase 9 |
@@ -499,3 +499,7 @@ Phase 13: cross-cutting visualization and AI integration review. Phase 15: bench
 ### Phase 9 advanced temporal final review
 
 - Notebooks 75–80: 20 module paths and 110 distinct module/symbol pairs checked by name against corresponding source files or package initializers, corroborated by successful individual execution at c597a97. Numbered level-two headings sequential; relative parent-path Markdown link targets exist. Risk-based source review, not exhaustive API contract or anchor validation. Six rows accepted; 81–90 pending final review.
+
+### Phase 9 dynamic BO and AL final review
+
+- Notebooks 81–84: 25 module paths and 38 distinct module/symbol pairs checked by name against corresponding source files or package initializers, corroborated by individual execution at c597a97. Numbered level-two headings sequential; relative parent-path Markdown link targets exist. Risk-based review, not exhaustive API contract or anchor validation. Four rows accepted; 85–90 pending final review.
