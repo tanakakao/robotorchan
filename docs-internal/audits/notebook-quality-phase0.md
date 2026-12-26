@@ -92,9 +92,9 @@ All rows start pending (P). A = API; T = theory; W = writing; E = execution; PR 
 | `examples/notebooks/49_multifidelity_cost_aware.ipynb` | Pending | Revised | Revised | Pending | Phase 7 |
 | `examples/notebooks/50_safe_bo_usage_guide.ipynb` | Pending | Revised | Revised | Pending | Phase 7 |
 | `examples/notebooks/51_safe_bo_mixed_q_batch.ipynb` | Pending | Revised | Revised | Pending | Phase 7 |
-| `examples/notebooks/65_decoupled_bo_basics.ipynb` | Pending | Pending | Revised | Pending | Phase 7 |
-| `examples/notebooks/66_decoupled_cost_mixed_multifidelity.ipynb` | Pending | Pending | Revised | Pending | Phase 7 |
-| `examples/notebooks/67_decoupled_heterogeneous_classification.ipynb` | Pending | Pending | Revised | Pending | Phase 7 |
+| `examples/notebooks/65_decoupled_bo_basics.ipynb` | Pending | Revised | Revised | Pending | Phase 7 |
+| `examples/notebooks/66_decoupled_cost_mixed_multifidelity.ipynb` | Pending | Revised | Revised | Pending | Phase 7 |
+| `examples/notebooks/67_decoupled_heterogeneous_classification.ipynb` | Pending | Revised | Revised | Pending | Phase 7 |
 
 ### Phase 8: Active learning, UQ and sensitivity (5)
 
@@ -426,3 +426,7 @@ Phase 13: cross-cutting visualization and AI integration review. Phase 15: bench
 ### Phase 7 safety theory follow-up (50–51)
 
 - Compared safety_bounds.py, safety.py, selection.py and expansion.py: upper/lower margins, observed seeds, finite pool screening and recheck, all-point batch acceptance, sum of marginal standard deviations. Clarified lack of joint probability and formal guarantees, finite-pool limitations, and moved trained GP heading before its example. Latest execution and full API review pending.
+
+### Phase 7 decoupled theory follow-up (65–67)
+
+- Reviewed acquisition/decoupled.py and optim/decoupled.py contracts for mask shape, normalized EPIG weights, unnormalized AL weights, finite decision KG, likelihood-weighted particles, signed cost ranking, budget restrictions and joint assignment limits. Added partial observation and fidelity distinctions, Brier cross-task caveat. Latest execution, partial observation helper source and final API checks pending.
