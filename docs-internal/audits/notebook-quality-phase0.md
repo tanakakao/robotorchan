@@ -358,3 +358,8 @@ Phase 13: cross-cutting visualization and AI integration review. Phase 15: bench
 - Revision `60e5a79`: 46 successful CI checks, no failures. Corrected stale workflow descriptions in 26 and 29, removed unused probability variable in 28, numbered 24 advanced headings in 30/31.
 - Checked direct imports from robotorchan.models.classification against explicit __all__: 83 per-notebook unique import occurrences across six notebooks, no missing names. This does not cover every nested import or constructor signature.
 - Read classification acquisition implementation: qPredictiveEntropy uses marginal aggregation; qBALD constructs conditional joint label probabilities and integrates over posterior samples. Added conditional independence and exponential label-space scaling explanation to 27. Latest revision execution evidence pending.
+
+### Phase 3 fidelity and calibration follow-up
+
+- Revision `966ce1f`: 45 successful CI checks, zero failures.
+- 30/31: validate probability simplex and finite entropy in multi-fidelity and mixed multi-fidelity examples, validate calibrated probabilities and finite decision risk, clarify disjoint synthetic calibration splits versus exchangeability and independent evaluation. 31 also checks upper continuous bound and finite mixed acquisition. Clarify highest current Bayes risk is a heuristic, not expected risk reduction. Latest execution pending.
