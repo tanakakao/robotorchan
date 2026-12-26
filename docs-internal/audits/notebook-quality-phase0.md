@@ -71,11 +71,11 @@ All rows start pending (P). A = API; T = theory; W = writing; E = execution; PR 
 
 | Notebook path | A | T | W | E | PR |
 | --- | --- | --- | --- | --- | --- |
-| `examples/notebooks/33_multiobjective_acquisition.ipynb` | P | P | P | P | — |
-| `examples/notebooks/41_outcome_constrained_bo.ipynb` | P | P | P | P | — |
-| `examples/notebooks/42_nonlinear_candidate_constraints.ipynb` | P | P | P | P | — |
-| `examples/notebooks/43_heterogeneous_constrained_bo.ipynb` | P | P | P | P | — |
-| `examples/notebooks/61_heterogeneous_classification_constraints.ipynb` | P | P | P | P | — |
+| `examples/notebooks/33_multiobjective_acquisition.ipynb` | Pending | Pending | Revised | Pending | Phase 5 |
+| `examples/notebooks/41_outcome_constrained_bo.ipynb` | Pending | Pending | Revised | Pending | Phase 5 |
+| `examples/notebooks/42_nonlinear_candidate_constraints.ipynb` | Pending | Pending | Revised | Pending | Phase 5 |
+| `examples/notebooks/43_heterogeneous_constrained_bo.ipynb` | Pending | Pending | Revised | Pending | Phase 5 |
+| `examples/notebooks/61_heterogeneous_classification_constraints.ipynb` | Pending | Pending | Revised | Pending | Phase 5 |
 
 ### Phase 6: Combinatorial BO (1)
 
@@ -390,3 +390,7 @@ Phase 13: cross-cutting visualization and AI integration review. Phase 15: bench
 - Tested revision `a7756997a7b85ac13e31ab7fa9090cf3a96901e9`: 44 successful checks, zero failures, one skipped manual notebook job. Explicit completion logs: 32/36/40 job 160524869067; 37 job 160524869113; 38 job 160524869036; 39 job 160524869045.
 - Selected source contracts reviewed: optim/dispatch.py backend routing and capability checks; optim/backends/botorch.py native delegation and constraint forwarding; acquisition/sampling/thompson.py MaxPosteriorSampling and replacement; acquisition/active_learning/epig.py pending buffer and conditional evaluation. No optimizer implementation changes required within this review.
 - Accept six notebooks within risk-based audit scope; not exhaustive testing of every backend, signature or numerical property. Ledger-only revision requires normal CI before merge.
+
+### Phase 5 initial review
+
+- Surveyed headings and optimization cells in all five notebooks. Added finite candidate/value and box-bound checks at 16 call sites, explicit feasible-incumbent assertions in 41, and corrected duplicate section numbering in 42. Cleared saved outputs. Detailed theory/API, narrative and fresh execution pending.
