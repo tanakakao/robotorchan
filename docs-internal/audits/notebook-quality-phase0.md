@@ -100,11 +100,11 @@ All rows start pending (P). A = API; T = theory; W = writing; E = execution; PR 
 
 | Notebook path | A | T | W | E | PR |
 | --- | --- | --- | --- | --- | --- |
-| `examples/notebooks/34_active_learning_acquisition.ipynb` | P | P | P | P | — |
-| `examples/notebooks/35_regression_active_learning.ipynb` | P | P | P | P | — |
-| `examples/notebooks/101_uncertainty_quantification.ipynb` | P | P | P | P | — |
-| `examples/notebooks/102_sensitivity_analysis.ipynb` | P | P | P | P | — |
-| `examples/notebooks/103_uq_active_learning_robust_bo.ipynb` | P | P | P | P | — |
+| `examples/notebooks/34_active_learning_acquisition.ipynb` | Pending | Pending | Revised | Pending | Phase 8 |
+| `examples/notebooks/35_regression_active_learning.ipynb` | Pending | Pending | Revised | Pending | Phase 8 |
+| `examples/notebooks/101_uncertainty_quantification.ipynb` | Pending | Pending | Revised | Pending | Phase 8 |
+| `examples/notebooks/102_sensitivity_analysis.ipynb` | Pending | Pending | Revised | Pending | Phase 8 |
+| `examples/notebooks/103_uq_active_learning_robust_bo.ipynb` | Pending | Pending | Revised | Pending | Phase 8 |
 
 ### Phase 9: Temporal models and dynamic BO (21)
 
@@ -442,3 +442,8 @@ Phase 13: cross-cutting visualization and AI integration review. Phase 15: bench
 - Head `da9b195caceb38ac8986c744f837f6715e573d53`: 48 successful checks, no failures or skips. Explicit execution completion for 53 (job 160605571146) and 50 (job 160605570999); other seven execution records above remain applicable because their notebooks were unchanged. CI now targets both changed manual notebooks.
 - Checked Phase 7 robotorchan from-imports against package exports and concrete source definitions, including model, optimization, risk, safety, visualization, workflow, classification and decoupled benchmark APIs. Selected implementation contracts reviewed as documented above; risk-based source review, not exhaustive line-by-line library audit. No library implementation changes.
 - All nine Phase 6–7 rows accepted; cumulative 49/144. This final ledger-only commit requires its own CI confirmation before merge.
+
+### Phase 8 initial review
+
+- Initial revisions across five notebooks: candidate shape/bounds/finite checks, AL section ordering and updated observation plot, EPIG noise variance wording, UQ and sensitivity analytic reference assertions, unused imports, section numbering and feasible candidate guard. Cleared stored outputs.
+- Detailed API, theory (including BED sections 16–26 in notebook 35), source and individual execution checks pending. No library implementation changes.
