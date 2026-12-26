@@ -6,7 +6,7 @@ from dataclasses import dataclass, fields
 import torch
 from torch import Tensor
 
-from robotorchan.physics import trapezoid_weights
+from robotorchan.physics.integral import trapezoid_weights
 
 
 def _grid(grid: Tensor, reference: Tensor) -> None:
