@@ -71,9 +71,9 @@ All rows start pending (P). A = API; T = theory; W = writing; E = execution; PR 
 
 | Notebook path | A | T | W | E | PR |
 | --- | --- | --- | --- | --- | --- |
-| `examples/notebooks/33_multiobjective_acquisition.ipynb` | Pending | Pending | Revised | Pending | Phase 5 |
-| `examples/notebooks/41_outcome_constrained_bo.ipynb` | Pending | Pending | Revised | Pending | Phase 5 |
-| `examples/notebooks/42_nonlinear_candidate_constraints.ipynb` | Pending | Pending | Revised | Pending | Phase 5 |
+| `examples/notebooks/33_multiobjective_acquisition.ipynb` | Pending | Revised | Revised | Pending | Phase 5 |
+| `examples/notebooks/41_outcome_constrained_bo.ipynb` | Pending | Revised | Revised | Pending | Phase 5 |
+| `examples/notebooks/42_nonlinear_candidate_constraints.ipynb` | Pending | Revised | Revised | Pending | Phase 5 |
 | `examples/notebooks/43_heterogeneous_constrained_bo.ipynb` | Pending | Pending | Revised | Pending | Phase 5 |
 | `examples/notebooks/61_heterogeneous_classification_constraints.ipynb` | Pending | Pending | Revised | Pending | Phase 5 |
 
@@ -394,3 +394,8 @@ Phase 13: cross-cutting visualization and AI integration review. Phase 15: bench
 ### Phase 5 initial review
 
 - Surveyed headings and optimization cells in all five notebooks. Added finite candidate/value and box-bound checks at 16 call sites, explicit feasible-incumbent assertions in 41, and corrected duplicate section numbering in 42. Cleared saved outputs. Detailed theory/API, narrative and fresh execution pending.
+
+### Phase 5 theory follow-up (33, 41, 42)
+
+- Initial revision `83bdede`: 44 successful checks, zero failures, one skipped. Individual execution evidence pending.
+- Clarified hypervolume geometry and scale, log smoothing, initial-model comparison and augmented Chebyshev scalarization; outcome constraint sign and smooth feasibility, feasible-incumbent assumption and safety limits; nonlinear equality residual and two-inequality transformation. Nine verified text replacements, no model/optimizer code changes. Detailed source/API review and latest execution pending.
