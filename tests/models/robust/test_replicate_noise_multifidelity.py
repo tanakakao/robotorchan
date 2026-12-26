@@ -154,9 +154,7 @@ def test_replicate_noise_multifidelity_supports_native_mf_kg() -> None:
 @pytest.mark.parametrize("fidelity_kwargs", [{"data_fidelities": [-1]}, {"iteration_fidelity": -1}])
 def test_replicate_noise_multifidelity_fit(fidelity_kwargs: dict) -> None:
     train_x, train_y = _replicates()
-    model = ReplicateNoiseMultiFidelityGP.from_replicates(
-        train_x, train_y, **fidelity_kwargs
-    )
+    model = ReplicateNoiseMultiFidelityGP.from_replicates(train_x, train_y, **fidelity_kwargs)
     assert model.supports_fit is True
     original_variance = model.raw_train_Yvar.clone()
     assert model.fit(optimizer_kwargs={"options": {"maxiter": 3}}) is None
