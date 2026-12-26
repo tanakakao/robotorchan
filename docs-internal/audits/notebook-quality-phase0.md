@@ -90,8 +90,8 @@ All rows start pending (P). A = API; T = theory; W = writing; E = execution; PR 
 | `examples/notebooks/47_turbo_trust_region.ipynb` | Pending | Revised | Revised | Pending | Phase 7 |
 | `examples/notebooks/48_robust_input_perturbation.ipynb` | Pending | Revised | Revised | Pending | Phase 7 |
 | `examples/notebooks/49_multifidelity_cost_aware.ipynb` | Pending | Revised | Revised | Pending | Phase 7 |
-| `examples/notebooks/50_safe_bo_usage_guide.ipynb` | Pending | Pending | Revised | Pending | Phase 7 |
-| `examples/notebooks/51_safe_bo_mixed_q_batch.ipynb` | Pending | Pending | Revised | Pending | Phase 7 |
+| `examples/notebooks/50_safe_bo_usage_guide.ipynb` | Pending | Revised | Revised | Pending | Phase 7 |
+| `examples/notebooks/51_safe_bo_mixed_q_batch.ipynb` | Pending | Revised | Revised | Pending | Phase 7 |
 | `examples/notebooks/65_decoupled_bo_basics.ipynb` | Pending | Pending | Revised | Pending | Phase 7 |
 | `examples/notebooks/66_decoupled_cost_mixed_multifidelity.ipynb` | Pending | Pending | Revised | Pending | Phase 7 |
 | `examples/notebooks/67_decoupled_heterogeneous_classification.ipynb` | Pending | Pending | Revised | Pending | Phase 7 |
@@ -422,3 +422,7 @@ Phase 13: cross-cutting visualization and AI integration review. Phase 15: bench
 
 - Initial revision `ea74765`: 46 successful checks, no failures. Individual execution evidence not yet reconciled.
 - Reviewed turbo.py, objectives/risk.py and workflow/cost_budget.py for state threshold, geometry, risk aggregation and budget semantics. Corrected eight-iteration prose and heading sequence, added finite-scenario CVaR caveat, nominal observation assumption, MF-KG value equation and reservation/overspending distinction. Full public API review and latest execution pending.
+
+### Phase 7 safety theory follow-up (50–51)
+
+- Compared safety_bounds.py, safety.py, selection.py and expansion.py: upper/lower margins, observed seeds, finite pool screening and recheck, all-point batch acceptance, sum of marginal standard deviations. Clarified lack of joint probability and formal guarantees, finite-pool limitations, and moved trained GP heading before its example. Latest execution and full API review pending.
