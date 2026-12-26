@@ -115,12 +115,12 @@ All rows start pending (P). A = API; T = theory; W = writing; E = execution; PR 
 | `examples/notebooks/72_temporal_regimes.ipynb` | Pending | Revised | Revised | Pending | Phase 9 |
 | `examples/notebooks/73_gp_narx.ipynb` | Pending | Pending | Revised | Pending | Phase 9
 | `examples/notebooks/74_state_space_gp.ipynb` | Pending | Pending | Revised | Pending | Phase 9
-| `examples/notebooks/75_multioutput_spatiotemporal_gp.ipynb` | Pending | Pending | Revised | Pending | Phase 9 |
-| `examples/notebooks/76_robust_temporal_gp.ipynb` | Pending | Pending | Revised | Pending | Phase 9 |
-| `examples/notebooks/77_scalable_temporal_gp.ipynb` | Pending | Pending | Revised | Pending | Phase 9 |
-| `examples/notebooks/78_online_temporal_gp.ipynb` | Pending | Pending | Revised | Pending | Phase 9 |
-| `examples/notebooks/79_temporal_forecasting.ipynb` | Pending | Pending | Revised | Pending | Phase 9 |
-| `examples/notebooks/80_temporal_classification.ipynb` | Pending | Pending | Revised | Pending | Phase 9 |
+| `examples/notebooks/75_multioutput_spatiotemporal_gp.ipynb` | Pending | Revised | Revised | Pending | Phase 9 |
+| `examples/notebooks/76_robust_temporal_gp.ipynb` | Pending | Revised | Revised | Pending | Phase 9 |
+| `examples/notebooks/77_scalable_temporal_gp.ipynb` | Pending | Revised | Revised | Pending | Phase 9 |
+| `examples/notebooks/78_online_temporal_gp.ipynb` | Pending | Revised | Revised | Pending | Phase 9 |
+| `examples/notebooks/79_temporal_forecasting.ipynb` | Pending | Revised | Revised | Pending | Phase 9 |
+| `examples/notebooks/80_temporal_classification.ipynb` | Pending | Revised | Revised | Pending | Phase 9 |
 | `examples/notebooks/81_dynamic_bo.ipynb` | Pending | Pending | Revised | Pending | Phase 9 |
 | `examples/notebooks/82_temporal_active_learning.ipynb` | Pending | Pending | Revised | Pending | Phase 9 |
 | `examples/notebooks/83_dynamic_multiobjective.ipynb` | Pending | Pending | Revised | Pending | Phase 9 |
@@ -475,3 +475,7 @@ Phase 13: cross-cutting visualization and AI integration review. Phase 15: bench
 ### Phase 9 foundational temporal theory follow-up
 
 - Inspected selected source contracts in temporal/kernels.py, decomposition.py, regimes.py, autoregression.py, state_space.py and kalman.py. Added active time dimension, conditional component covariance, gated covariance, target-time split and arrival assumptions, and continuous-to-discrete state covariance equations in 70–74. Selected source review, not exhaustive; final API and individual execution checks remain pending. No library changes.
+
+### Phase 9 advanced temporal theory follow-up
+
+- Reviewed markdown and selected implementation contracts for 75–80: coregionalization, replicate handling, scalable inducing selection, streaming natural precision, recursive forecasting and rolling calibration. Clarified point-major indexing, total variance, mixed inducing constraints, prior-preserving forgetting, shared-function paths and resolved-label calibration. Selected source review only; final API and execution evidence pending.
