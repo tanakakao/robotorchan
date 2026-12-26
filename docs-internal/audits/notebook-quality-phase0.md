@@ -121,16 +121,16 @@ All rows start pending (P). A = API; T = theory; W = writing; E = execution; PR 
 | `examples/notebooks/78_online_temporal_gp.ipynb` | Pending | Pending | Revised | Pending | Phase 9 |
 | `examples/notebooks/79_temporal_forecasting.ipynb` | Pending | Pending | Revised | Pending | Phase 9 |
 | `examples/notebooks/80_temporal_classification.ipynb` | Pending | Pending | Revised | Pending | Phase 9 |
-| `examples/notebooks/81_dynamic_bo.ipynb` | P | P | P | P | — |
-| `examples/notebooks/82_temporal_active_learning.ipynb` | P | P | P | P | — |
-| `examples/notebooks/83_dynamic_multiobjective.ipynb` | P | P | P | P | — |
-| `examples/notebooks/84_temporal_heterogeneous_decoupled.ipynb` | P | P | P | P | — |
-| `examples/notebooks/85_temporal_transfer_bo.ipynb` | P | P | P | P | — |
-| `examples/notebooks/86_temporal_causal_bo.ipynb` | P | P | P | P | — |
-| `examples/notebooks/87_temporal_contextual_bo_al.ipynb` | P | P | P | P | — |
-| `examples/notebooks/88_temporal_combinatorial_bo_al.ipynb` | P | P | P | P | — |
-| `examples/notebooks/89_temporal_mixed_bo_al.ipynb` | P | P | P | P | — |
-| `examples/notebooks/90_dynamic_multi_region_bo.ipynb` | P | P | P | P | — |
+| `examples/notebooks/81_dynamic_bo.ipynb` | Pending | Pending | Revised | Pending | Phase 9 |
+| `examples/notebooks/82_temporal_active_learning.ipynb` | Pending | Pending | Revised | Pending | Phase 9 |
+| `examples/notebooks/83_dynamic_multiobjective.ipynb` | Pending | Pending | Revised | Pending | Phase 9 |
+| `examples/notebooks/84_temporal_heterogeneous_decoupled.ipynb` | Pending | Pending | Revised | Pending | Phase 9 |
+| `examples/notebooks/85_temporal_transfer_bo.ipynb` | Pending | Pending | Revised | Pending | Phase 9 |
+| `examples/notebooks/86_temporal_causal_bo.ipynb` | Pending | Pending | Revised | Pending | Phase 9 |
+| `examples/notebooks/87_temporal_contextual_bo_al.ipynb` | Pending | Pending | Revised | Pending | Phase 9 |
+| `examples/notebooks/88_temporal_combinatorial_bo_al.ipynb` | Pending | Pending | Revised | Pending | Phase 9 |
+| `examples/notebooks/89_temporal_mixed_bo_al.ipynb` | Pending | Pending | Revised | Pending | Phase 9 |
+| `examples/notebooks/90_dynamic_multi_region_bo.ipynb` | Pending | Pending | Revised | Pending | Phase 9 |
 
 ### Phase 10: Physics-informed models (9)
 
@@ -466,3 +466,8 @@ Phase 13: cross-cutting visualization and AI integration review. Phase 15: bench
 ### Phase 9 second initial-review batch
 
 - Notebook 72 and 75–80: added gate covariance interpretation, ICM/LMC covariance formulas, replicate mean variance assumptions, dense versus state-space complexity caveat, elapsed-time forgetting and arrival-time caveat, aggregate forecast covariance, calibration leakage caveat. Added 11 candidate shape/finite-score guards across six notebooks; cleared outputs. Initial review only; detailed implementation/source and execution checks remain pending for all 11 notebooks 70–80. Remaining 81–90 not yet reviewed.
+
+### Phase 9 third initial-review batch
+
+- Prior head `5f290c2ae5bcaab3d14d828ac2837917b1c27848`: 44 successful checks, one skipped, no failures; individual notebook execution evidence not yet collected.
+- Notebooks 81–90: clarified dynamic regret, pending conditional information, time-specific Pareto comparison, joint cost quantiles, prequential transfer weights, intervention versus conditioning, shared contextual decisions, binary enumeration complexity, mixed feasibility, and arrival-order versus evaluation-order region metrics. Markdown changes and cleared outputs only. All 21 notebooks have received initial review/revision; detailed code/API/theory and execution acceptance remains pending.
