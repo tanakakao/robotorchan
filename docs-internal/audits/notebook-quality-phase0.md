@@ -328,3 +328,10 @@ Phase 13: cross-cutting visualization and AI integration review. Phase 15: bench
 - This targeted review covers fitting call sites, not every constructor or acquisition keyword. Latest changed notebook execution remains to be verified.
 
 - CI correction: shard 0 job 160108278849 at `634c17c` failed in notebook 15 with UnsupportedModelOperationError. Restored native MLL training in `6f45e81422eca9b73f418606a59a81b1d6688cc4`; retained finite score validation. Revalidation pending. Inheritance alone does not establish fit support.
+
+### Phase 2 closing review (2026-12-26)
+
+- Reviewed mixed-space, fixed-feature and backend keyword call sites across 02–23 against the public optimize_acqf signature and dispatch implementation. Direct categorical specification and reusable variable spaces are supported alternatives; fixed features can be merged with discrete configurations. No additional correction identified in this targeted review.
+- Latest tested revision `fcead86c61455a003022e6a49c4c190f99eb606a`: 44 successful checks, one skipped, no failures. This supersedes the failed replicate-fidelity fit attempt.
+- Phase 2 acceptance scope: individual notebook review and revisions, targeted public API name/fitting/search review, structural review and successful notebook CI. Exhaustive semantic verification of every constructor keyword and numerical calibration is not claimed; these are ongoing maintenance concerns rather than a new blocking audit phase.
+- Phase 2 recommended for closure after this ledger-only commit passes CI. No further notebook changes required by the targeted closing review.
