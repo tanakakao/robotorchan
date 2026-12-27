@@ -136,15 +136,15 @@ All rows start pending (P). A = API; T = theory; W = writing; E = execution; PR 
 
 | Notebook path | A | T | W | E | PR |
 | --- | --- | --- | --- | --- | --- |
-| `examples/notebooks/92_physics_informed_foundation.ipynb` | P | P | P | P | — |
-| `examples/notebooks/93_physics_discrepancy.ipynb` | P | P | P | P | — |
-| `examples/notebooks/94_physics_kernels.ipynb` | P | P | P | P | — |
-| `examples/notebooks/95_physics_derivatives.ipynb` | P | P | P | P | — |
-| `examples/notebooks/96_physics_operators.ipynb` | P | P | P | P | — |
-| `examples/notebooks/97_physics_calibration.ipynb` | P | P | P | P | — |
-| `examples/notebooks/98_physics_multifidelity.ipynb` | P | P | P | P | — |
-| `examples/notebooks/99_physics_symbolic.ipynb` | P | P | P | P | — |
-| `examples/notebooks/100_physics_temporal.ipynb` | P | P | P | P | — |
+| `examples/notebooks/92_physics_informed_foundation.ipynb` | Reviewed | Revised | Revised | Passed | Phase 10 |
+| `examples/notebooks/93_physics_discrepancy.ipynb` | Reviewed | Revised | Revised | Passed | Phase 10 |
+| `examples/notebooks/94_physics_kernels.ipynb` | Reviewed | Revised | Revised | Passed | Phase 10 |
+| `examples/notebooks/95_physics_derivatives.ipynb` | Reviewed | Revised | Revised | Passed | Phase 10 |
+| `examples/notebooks/96_physics_operators.ipynb` | Reviewed | Revised | Revised | Passed | Phase 10 |
+| `examples/notebooks/97_physics_calibration.ipynb` | Reviewed | Revised | Revised | Passed | Phase 10 |
+| `examples/notebooks/98_physics_multifidelity.ipynb` | Reviewed | Revised | Revised | Passed | Phase 10 |
+| `examples/notebooks/99_physics_symbolic.ipynb` | Reviewed | Revised | Revised | Passed | Phase 10 |
+| `examples/notebooks/100_physics_temporal.ipynb` | Reviewed | Revised | Revised | Passed | Phase 10 |
 
 ### Phase 11: Preference, transfer, causal and contextual BO (5)
 
@@ -507,3 +507,48 @@ Phase 13: cross-cutting visualization and AI integration review. Phase 15: bench
 ### Phase 9 integrated temporal final review and acceptance
 
 - Notebooks 85–90: 26 module paths and 34 distinct module/symbol pairs checked by name against corresponding source files or package initializers, corroborated by individual execution at c597a97. Numbered level-two headings sequential; relative parent-path Markdown link targets exist. Risk-based review, not exhaustive API contract or anchor validation. All 21 Phase 9 rows now accepted. Phase 8 conditional acceptance remains outstanding and is not included in the formal count.
+
+### Phase 10 physics GP review — [#2269](https://github.com/tanakakao/robotorchan/pull/2269)
+
+Base a7d75ea. Each notebook passed in a fresh Python process with a fresh
+ipykernel in-process kernel at 87b3c09. Notebook 98 passed again at 7b370f8
+after switching the MC ranking to qLogEI to resolve the qEI numerics warning.
+TCP and IPC socket binding were unavailable. No cells skipped or external data required.
+Python 3.12.16, torch 2.8.0+cpu, BoTorch 0.18.1, GPyTorch 1.15.2,
+ipykernel 7.4.0, nbformat 5.11.1. Reproduce from the repository root:
+
+```bash
+export PYTHONPATH="$PWD/src:$PWD" OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MPLBACKEND=Agg
+for path in examples/notebooks/*_physics_*.ipynb; do
+  python - "$path" <<'PY' || exit 1
+import sys, nbformat
+from ipykernel.inprocess.manager import InProcessKernelManager
+km = InProcessKernelManager()
+km.start_kernel()
+for cell in nbformat.read(sys.argv[1], 4).cells:
+    if cell.cell_type == "code":
+        km.kernel.shell.run_cell(cell.source, store_history=True).raise_error()
+km.shutdown_kernel()
+PY
+done
+```
+
+| Notebook | Implementation and interpretation checked |
+| --- | --- |
+| 92 | PhysicsMean coordinate transforms and residual units |
+| 93 | ModulatedResidualKernel weights on both arguments and extrapolation split |
+| 94 | Double group average. Added reflection prediction check |
+| 95 | Cross derivatives and value-only BO incumbent. Maximum derivative mismatch 1.33e-15 |
+| 96 | Poisson sign and five-node quadrature target 5/32. Equality residual 0 |
+| 97 | Hessian precision and separate plug-in BO model without slope uncertainty |
+| 98 | FidelityBias gap, target-only incumbent and cost. Revised MC candidate 0.4286 |
+| 99 | Quadratic discovery target versus shifted objective with sinusoidal residual |
+| 100 | Restored section 1. Distinguished interpolated state from rate residuals |
+
+Sequential section headings and runtime imports checked. Pipeline audit with
+`--api-review` found no invalid Python cells across 144 notebooks.
+Schema and local Markdown link checks passed (repository-wide missing cell ID warning).
+`python -m pytest tests/physics -q` passed 241 tests with 32 warnings.
+Notebook warnings included unstandardized physical outputs and Cholesky jitter.
+Execution checks do not establish optimizer convergence, anchor validity or exhaustive API coverage.
+Phase 8 remains pending.
