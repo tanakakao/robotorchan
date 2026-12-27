@@ -150,11 +150,11 @@ All rows start pending (P). A = API; T = theory; W = writing; E = execution; PR 
 
 | Notebook path | A | T | W | E | PR |
 | --- | --- | --- | --- | --- | --- |
-| `examples/notebooks/24_pairwise_gp.ipynb` | P | P | P | P | — |
-| `examples/notebooks/25_mixed_preference_bo.ipynb` | P | P | P | P | — |
-| `examples/notebooks/52_transfer_bayesian_optimization.ipynb` | P | P | P | P | — |
-| `examples/notebooks/58_causal_bayesian_optimization.ipynb` | P | P | P | P | — |
-| `examples/notebooks/60_contextual_bayesian_optimization.ipynb` | P | P | P | P | — |
+| `examples/notebooks/24_pairwise_gp.ipynb` | Reviewed | Revised | Revised | Passed | Phase 11 |
+| `examples/notebooks/25_mixed_preference_bo.ipynb` | Reviewed | Revised | Revised | Passed | Phase 11 |
+| `examples/notebooks/52_transfer_bayesian_optimization.ipynb` | Reviewed | Revised | Revised | Passed | Phase 11 |
+| `examples/notebooks/58_causal_bayesian_optimization.ipynb` | Reviewed | Revised | Revised | Passed | Phase 11 |
+| `examples/notebooks/60_contextual_bayesian_optimization.ipynb` | Reviewed | Revised | Revised | Passed | Phase 11 |
 
 ### Phase 12: Factories and workflows (7)
 
@@ -551,4 +551,40 @@ Schema and local Markdown link checks passed (repository-wide missing cell ID wa
 `python -m pytest tests/physics -q` passed 241 tests with 32 warnings.
 Notebook warnings included unstandardized physical outputs and Cholesky jitter.
 Execution checks do not establish optimizer convergence, anchor validity or exhaustive API coverage.
+Phase 8 remains pending.
+
+### Phase 11 preference, transfer, causal and contextual BO — [#2271](https://github.com/tanakakao/robotorchan/pull/2271)
+
+Base 59ea779. All 58 code cells passed in order at 91d6a3c.
+Notebook 58 passed again in this ledger commit after switching scalar display
+to `.item()` to remove a gradient conversion warning. Reproduce using the
+Phase 10 environment and command above with the Bash loop header
+`for path in examples/notebooks/{24,25,52,58,60}_*.ipynb; do`.
+Each run started a fresh in-process kernel in a separate process.
+Synthetic data only, no skipped cells.
+
+| Notebook | Cells passed | Review and numerical checks |
+| --- | ---: | --- |
+| 24 | 13 | PairwiseGP posterior, EUBO with and without a previous winner. Checked centered pointwise variance against the full covariance projection. |
+| 25 | 7 | Corrected the initial winner from item 2 to item 3. Checked all seven comparisons against feedback and removed category truncation. Reviewed the pair loop index offset. |
+| 52 | 11 | Distinguished warm start from TAF history, seeded torch and checked nonnegative normalized RGPE weights. Source-free mixed example demonstrates the API only. |
+| 58 | 20 | Checked intervention-only incumbent, MC sample axis and convexity bound on EI against the GP-SCM proposal implementation. |
+| 60 | 7 | Verified exact values 0.94 and 1 and invariance to weight scaling. Reviewed separate q=1 searches in ask_contexts. |
+
+Added missing cell IDs in 25, 52 and 58. Numbered sections are consecutive
+(52 starts at 0). All 26 distinct from-import pairs across 14 modules ran.
+Schema, local Markdown links and pipeline Python parsing passed across 144 notebooks.
+Targeted pytest run passed 59 tests with 18 warnings:
+
+```bash
+PYTHONPATH=src:. OMP_NUM_THREADS=1 python -m pytest -q \
+  tests/causal/test_gp_scm{,_study}.py tests/models/preference \
+  tests/optim/test_contextual_policy.py tests/optim/transfer/test_rgpe*.py \
+  tests/acquisition/test_preference_mixed_batch_loop.py
+```
+
+Remaining warnings include Cholesky jitter (24), internal EI/qEI numerical
+warnings and random initial conditions (52), and input scaling (58).
+These examples check API usage and numerical identities. Candidate stability,
+causal identification and anchor validity are outside these checks.
 Phase 8 remains pending.
