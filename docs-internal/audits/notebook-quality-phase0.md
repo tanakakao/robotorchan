@@ -110,27 +110,27 @@ All rows start pending (P). A = API; T = theory; W = writing; E = execution; PR 
 
 | Notebook path | A | T | W | E | PR |
 | --- | --- | --- | --- | --- | --- |
-| `examples/notebooks/70_temporal_gp.ipynb` | P | P | P | P | — |
-| `examples/notebooks/71_additive_temporal_gp.ipynb` | P | P | P | P | — |
-| `examples/notebooks/72_temporal_regimes.ipynb` | P | P | P | P | — |
-| `examples/notebooks/73_gp_narx.ipynb` | P | P | P | P | — |
-| `examples/notebooks/74_state_space_gp.ipynb` | P | P | P | P | — |
-| `examples/notebooks/75_multioutput_spatiotemporal_gp.ipynb` | P | P | P | P | — |
-| `examples/notebooks/76_robust_temporal_gp.ipynb` | P | P | P | P | — |
-| `examples/notebooks/77_scalable_temporal_gp.ipynb` | P | P | P | P | — |
-| `examples/notebooks/78_online_temporal_gp.ipynb` | P | P | P | P | — |
-| `examples/notebooks/79_temporal_forecasting.ipynb` | P | P | P | P | — |
-| `examples/notebooks/80_temporal_classification.ipynb` | P | P | P | P | — |
-| `examples/notebooks/81_dynamic_bo.ipynb` | P | P | P | P | — |
-| `examples/notebooks/82_temporal_active_learning.ipynb` | P | P | P | P | — |
-| `examples/notebooks/83_dynamic_multiobjective.ipynb` | P | P | P | P | — |
-| `examples/notebooks/84_temporal_heterogeneous_decoupled.ipynb` | P | P | P | P | — |
-| `examples/notebooks/85_temporal_transfer_bo.ipynb` | P | P | P | P | — |
-| `examples/notebooks/86_temporal_causal_bo.ipynb` | P | P | P | P | — |
-| `examples/notebooks/87_temporal_contextual_bo_al.ipynb` | P | P | P | P | — |
-| `examples/notebooks/88_temporal_combinatorial_bo_al.ipynb` | P | P | P | P | — |
-| `examples/notebooks/89_temporal_mixed_bo_al.ipynb` | P | P | P | P | — |
-| `examples/notebooks/90_dynamic_multi_region_bo.ipynb` | P | P | P | P | — |
+| `examples/notebooks/70_temporal_gp.ipynb` | Reviewed | Revised | Revised | Passed | Phase 9 |
+| `examples/notebooks/71_additive_temporal_gp.ipynb` | Reviewed | Revised | Revised | Passed | Phase 9 |
+| `examples/notebooks/72_temporal_regimes.ipynb` | Reviewed | Revised | Revised | Passed | Phase 9 |
+| `examples/notebooks/73_gp_narx.ipynb` | Reviewed | Revised | Revised | Passed | Phase 9 |
+| `examples/notebooks/74_state_space_gp.ipynb` | Reviewed | Revised | Revised | Passed | Phase 9 |
+| `examples/notebooks/75_multioutput_spatiotemporal_gp.ipynb` | Reviewed | Revised | Revised | Passed | Phase 9 |
+| `examples/notebooks/76_robust_temporal_gp.ipynb` | Reviewed | Revised | Revised | Passed | Phase 9 |
+| `examples/notebooks/77_scalable_temporal_gp.ipynb` | Reviewed | Revised | Revised | Passed | Phase 9 |
+| `examples/notebooks/78_online_temporal_gp.ipynb` | Reviewed | Revised | Revised | Passed | Phase 9 |
+| `examples/notebooks/79_temporal_forecasting.ipynb` | Reviewed | Revised | Revised | Passed | Phase 9 |
+| `examples/notebooks/80_temporal_classification.ipynb` | Reviewed | Revised | Revised | Passed | Phase 9 |
+| `examples/notebooks/81_dynamic_bo.ipynb` | Reviewed | Revised | Revised | Passed | Phase 9 |
+| `examples/notebooks/82_temporal_active_learning.ipynb` | Reviewed | Revised | Revised | Passed | Phase 9 |
+| `examples/notebooks/83_dynamic_multiobjective.ipynb` | Reviewed | Revised | Revised | Passed | Phase 9 |
+| `examples/notebooks/84_temporal_heterogeneous_decoupled.ipynb` | Reviewed | Revised | Revised | Passed | Phase 9 |
+| `examples/notebooks/85_temporal_transfer_bo.ipynb` | Reviewed | Revised | Revised | Passed | Phase 9 |
+| `examples/notebooks/86_temporal_causal_bo.ipynb` | Reviewed | Revised | Revised | Passed | Phase 9 |
+| `examples/notebooks/87_temporal_contextual_bo_al.ipynb` | Reviewed | Revised | Revised | Passed | Phase 9 |
+| `examples/notebooks/88_temporal_combinatorial_bo_al.ipynb` | Reviewed | Revised | Revised | Passed | Phase 9 |
+| `examples/notebooks/89_temporal_mixed_bo_al.ipynb` | Reviewed | Revised | Revised | Passed | Phase 9 |
+| `examples/notebooks/90_dynamic_multi_region_bo.ipynb` | Reviewed | Revised | Revised | Passed | Phase 9 |
 
 ### Phase 10: Physics-informed models (9)
 
@@ -457,3 +457,53 @@ Phase 13: cross-cutting visualization and AI integration review. Phase 15: bench
 
 - Reviewed selected contracts in uq/propagation.py, reliability.py, active_learning.py and sensitivity/sobol.py, shapley.py, posterior.py. Added total variance, analytic moments and exceedance probability, Wilson interval scope, Sobol/DGSM definitions, correlated Gaussian Shapley interpretation, posterior path versus integration uncertainty, functional variance reduction and local risk linearization. Added Sobol analytic tolerance checks (absolute 0.08, finite-sample regression guard, not a general accuracy guarantee).
 - Final API checks, remaining BED contracts and individual execution evidence pending. No library implementation changes.
+
+### Phase 9 initial review
+
+- Started notebooks 70–74: candidate shape, finite score and bounds checks where applicable; corrected additive versus product kernel explanation (70), component cross-covariance (71), filter versus smoother leakage caveat (74); cleared outputs. Notebook 72 initial inspection/serialization only, substantive review pending. Remaining 16 notebooks and detailed source/API/execution checks pending.
+- Phase 8 PR #2262 merged with execution evidence for all five notebooks but final BED/heading review and ledger acceptance were not completed; retain pending acceptance rather than silently counting them complete.
+
+### Phase 9 second initial-review batch
+
+- Notebook 72 and 75–80: added gate covariance interpretation, ICM/LMC covariance formulas, replicate mean variance assumptions, dense versus state-space complexity caveat, elapsed-time forgetting and arrival-time caveat, aggregate forecast covariance, calibration leakage caveat. Added 11 candidate shape/finite-score guards across six notebooks; cleared outputs. Initial review only; detailed implementation/source and execution checks remain pending for all 11 notebooks 70–80. Remaining 81–90 not yet reviewed.
+
+### Phase 9 third initial-review batch
+
+- Prior head `5f290c2ae5bcaab3d14d828ac2837917b1c27848`: 44 successful checks, one skipped, no failures; individual notebook execution evidence not yet collected.
+- Notebooks 81–90: clarified dynamic regret, pending conditional information, time-specific Pareto comparison, joint cost quantiles, prequential transfer weights, intervention versus conditioning, shared contextual decisions, binary enumeration complexity, mixed feasibility, and arrival-order versus evaluation-order region metrics. Markdown changes and cleared outputs only. All 21 notebooks have received initial review/revision; detailed code/API/theory and execution acceptance remains pending.
+
+### Phase 9 foundational temporal theory follow-up
+
+- Inspected selected source contracts in temporal/kernels.py, decomposition.py, regimes.py, autoregression.py, state_space.py and kalman.py. Added active time dimension, conditional component covariance, gated covariance, target-time split and arrival assumptions, and continuous-to-discrete state covariance equations in 70–74. Selected source review, not exhaustive; final API and individual execution checks remain pending. No library changes.
+
+### Phase 9 advanced temporal theory follow-up
+
+- Reviewed markdown and selected implementation contracts for 75–80: coregionalization, replicate handling, scalable inducing selection, streaming natural precision, recursive forecasting and rolling calibration. Clarified point-major indexing, total variance, mixed inducing constraints, prior-preserving forgetting, shared-function paths and resolved-label calibration. Selected source review only; final API and execution evidence pending.
+
+### Phase 9 dynamic acquisition theory follow-up
+
+- Reviewed selected contracts in acquisition/dynamic_lookahead.py, acquisition/temporal/information.py, acquisition/temporal/multiobjective.py, optim/temporal_output_fidelity.py and temporal/cost.py. Clarified finite reference KG, latent reference conditional information, model-dependent Pareto partition, and reservation max(expected cost, empirical quantile) in notebooks 81–84. API and individual execution acceptance pending.
+
+### Phase 9 integrated temporal optimization theory follow-up
+
+- Reviewed selected source contracts in optim/temporal_transfer.py, causal/temporal_proposal.py, acquisition/forecast.py, acquisition/temporal/robust.py, optim/temporal_mixed.py and optim/trust_region/dynamic_multi_search.py. Clarified transfer weights, same-time pending incremental gain, log-space scenario aggregation, robust utility versus risk objective, fixed-feature alternating search and region-level Thompson allocation in 85–90. All 21 notebooks have received selected theory/source review; API and individual execution acceptance remain pending.
+
+### Phase 9 execution evidence
+
+- Implementation head `c597a97c60fcb2da48e3e697b96bc228f6b53ca7`, workflow run 51974540544: 44 successful checks, one skipped manual job, zero failures. Explicit notebook completion logs: job 160697010373 (70,74,78,82,86,90); 160697010364 (73,77,81,85,89); 160697010346 (71,75,79,83,87); 160697010323 (72,76,80,84,88). All 21 passed. Normalized four malformed ledger rows (70,71,73,74) and reconciled their theory status with the foundational theory follow-up. Final public API and cross-notebook link/heading audit remains pending.
+
+### Phase 9 foundational final review
+
+- Notebooks 70–74: extracted 27 distinct module/symbol pairs across seven robotorchan modules; all names found in corresponding module source or package initializer. Successful execution corroborates import availability. Numbered level-two headings are sequential and relative parent-path Markdown link targets exist in repository tree. This is a risk-based review, not exhaustive API contract verification or anchor validation. Five rows accepted; 75–90 remain pending final review.
+
+### Phase 9 advanced temporal final review
+
+- Notebooks 75–80: 20 module paths and 110 distinct module/symbol pairs checked by name against corresponding source files or package initializers, corroborated by successful individual execution at c597a97. Numbered level-two headings sequential; relative parent-path Markdown link targets exist. Risk-based source review, not exhaustive API contract or anchor validation. Six rows accepted; 81–90 pending final review.
+
+### Phase 9 dynamic BO and AL final review
+
+- Notebooks 81–84: 25 module paths and 38 distinct module/symbol pairs checked by name against corresponding source files or package initializers, corroborated by individual execution at c597a97. Numbered level-two headings sequential; relative parent-path Markdown link targets exist. Risk-based review, not exhaustive API contract or anchor validation. Four rows accepted; 85–90 pending final review.
+
+### Phase 9 integrated temporal final review and acceptance
+
+- Notebooks 85–90: 26 module paths and 34 distinct module/symbol pairs checked by name against corresponding source files or package initializers, corroborated by individual execution at c597a97. Numbered level-two headings sequential; relative parent-path Markdown link targets exist. Risk-based review, not exhaustive API contract or anchor validation. All 21 Phase 9 rows now accepted. Phase 8 conditional acceptance remains outstanding and is not included in the formal count.
