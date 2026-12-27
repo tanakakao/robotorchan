@@ -2,34 +2,66 @@
 
 from __future__ import annotations
 
+from typing import Protocol
+
 import torch
 from botorch.posteriors import Posterior
+from botorch.posteriors.gpytorch import GPyTorchPosterior
+from botorch.posteriors.transformed import TransformedPosterior
+from gpytorch.distributions import MultitaskMultivariateNormal
 from torch import Tensor
 
 from robotorchan.reduction.base import OutputReducer
 
 
-class LinearOutputPosterior(Posterior):
-    """Posterior restored from an independent latent linear-output posterior.
+class _Decoder(Protocol):
+    @property
+    def input_dim(self) -> int: ...
+
+    @property
+    def output_dim(self) -> int: ...
+
+    def inverse_transform(self, Y: Tensor, /) -> Tensor: ...
+
+
+def joint_covariance(posterior: Posterior) -> Tensor:
+    """Materialize covariance in candidate-major order [..., q*m, q*m]."""
+    if isinstance(posterior, LinearOutputPosterior):
+        return posterior.covariance_matrix
+    if type(posterior) is not GPyTorchPosterior:
+        raise NotImplementedError("Use a standard Gaussian posterior with exact joint moments.")
+    dist = posterior.distribution
+    if isinstance(dist, MultitaskMultivariateNormal):
+        # Paired public indices normalize both task-major and interleaved layouts.
+        q, m = dist.event_shape
+        i = torch.arange(q, device=posterior.device).repeat_interleave(m)
+        j = torch.arange(m, device=posterior.device).repeat(q)
+        return dist[..., i, j].covariance_matrix
+    return dist.covariance_matrix
+
+
+class LinearOutputPosterior(TransformedPosterior):
+    """Posterior restored from a latent linear-output posterior.
 
     Base samples and latent sampling are delegated to the wrapped posterior so
     BoTorch samplers retain common-random-number behavior. Samples are mapped
     back to the original output space through the reducer inverse transform.
-    Marginal variances assume independent latent outputs, matching the
-    independent-output ``SingleTaskGP`` representation used by reduced models.
+    Gaussian multitask marginals include cross-output covariance. Other
+    posterior types must have independent latent outputs.
     """
 
     def __init__(
         self,
         posterior: Posterior,
-        reducer: OutputReducer,
+        reducer: _Decoder,
         decoder: Tensor,
     ) -> None:
-        self._posterior = posterior
+        super().__init__(posterior, sample_transform=reducer.inverse_transform)
+        self.latent_posterior = posterior
         self._reducer = reducer
         self._decoder = decoder
 
-        latent_shape = posterior._extended_shape()
+        latent_shape = posterior.mean.shape
         if latent_shape[-1] != reducer.output_dim:
             raise ValueError(
                 "Latent posterior output dimension does not match the fitted reducer: "
@@ -42,59 +74,40 @@ class LinearOutputPosterior(Posterior):
             )
 
     @property
-    def base_sample_shape(self) -> torch.Size:
-        return self._posterior.base_sample_shape
-
-    @property
-    def batch_range(self) -> tuple[int, int]:
-        return self._posterior.batch_range
-
-    @property
     def batch_shape(self) -> torch.Size:
         """Batch shape used by BoTorch cached Monte Carlo samplers."""
-        return self._posterior.batch_shape
-
-    @property
-    def device(self) -> torch.device:
-        return self._posterior.device
-
-    @property
-    def dtype(self) -> torch.dtype:
-        return self._posterior.dtype
+        return self.latent_posterior.batch_shape
 
     @property
     def mean(self) -> Tensor:
-        return self._reducer.inverse_transform(self._posterior.mean)
+        return self._reducer.inverse_transform(self.latent_posterior.mean)
 
     @property
     def variance(self) -> Tensor:
-        latent_variance = self._posterior.variance
+        if type(self.latent_posterior) is GPyTorchPosterior:
+            dist = self.latent_posterior.distribution
+            if isinstance(dist, MultitaskMultivariateNormal):
+                blocks = dist.to_data_independent_dist(jitter_val=0.0).covariance_matrix
+                return ((blocks @ self._decoder) * self._decoder).sum(-2).clamp_min(0)
+        latent_variance = self.latent_posterior.variance
         return latent_variance @ self._decoder.square()
+
+    @property
+    def covariance_matrix(self) -> Tensor:
+        """Dense joint curve covariance, computed only on explicit request."""
+        q, rank = self.latent_posterior.mean.shape[-2:]
+        cov = joint_covariance(self.latent_posterior)
+        blocks = cov.reshape(*cov.shape[:-2], q, rank, q, rank).transpose(-3, -2)
+        decoded = self._decoder.T @ blocks @ self._decoder
+        width = q * self._decoder.size(-1)
+        return decoded.transpose(-3, -2).reshape(*cov.shape[:-2], width, width)
 
     def _extended_shape(
         self,
         sample_shape: torch.Size = torch.Size(),  # noqa: B008
     ) -> torch.Size:
-        latent_shape = self._posterior._extended_shape(sample_shape=sample_shape)
+        latent_shape = sample_shape + self.latent_posterior.mean.shape
         return torch.Size((*latent_shape[:-1], self._reducer.input_dim))
-
-    def rsample(
-        self,
-        sample_shape: torch.Size | None = None,
-    ) -> Tensor:
-        samples = self._posterior.rsample(sample_shape=sample_shape)
-        return self._reducer.inverse_transform(samples)
-
-    def rsample_from_base_samples(
-        self,
-        sample_shape: torch.Size,
-        base_samples: Tensor,
-    ) -> Tensor:
-        samples = self._posterior.rsample_from_base_samples(
-            sample_shape=sample_shape,
-            base_samples=base_samples,
-        )
-        return self._reducer.inverse_transform(samples)
 
 
 class OutputPCAReducer(OutputReducer):

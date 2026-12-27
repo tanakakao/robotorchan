@@ -4,10 +4,11 @@ import math
 from dataclasses import dataclass
 
 import torch
+from botorch.posteriors.gpytorch import GPyTorchPosterior
 from torch import Tensor
 
 from robotorchan.physics.integral import trapezoid_weights
-from robotorchan.reduction.output import OutputPCAReducer
+from robotorchan.reduction.output import LinearOutputPosterior, OutputPCAReducer
 
 
 def _weights(grid: Tensor) -> Tensor:
@@ -105,6 +106,23 @@ class FunctionalBasis:
             raise ValueError("Requested modes exceed the centered training rank or are invalid.")
         reducer = OutputPCAReducer(n_components, center=False).fit(weighted)
         return cls(grid.detach().clone(), reducer.components / root[:, None], train[0] + offset)
+
+    @property
+    def input_dim(self) -> int:
+        """Original grid width for linear posterior restoration."""
+        return self.matrix.size(0)
+
+    @property
+    def output_dim(self) -> int:
+        """Number of coefficient outputs."""
+        return self.matrix.size(1)
+
+    def restore_posterior(self, posterior: GPyTorchPosterior) -> LinearOutputPosterior:
+        """Decode exact Gaussian coefficients, including correlated tasks."""
+        if type(posterior) is not GPyTorchPosterior:
+            raise NotImplementedError("Use an exact GPyTorchPosterior for coefficient restoration.")
+        _compatible(posterior.mean, self.grid, self.output_dim)
+        return LinearOutputPosterior(posterior, self, self.matrix.T)
 
     @property
     def gram(self) -> Tensor:

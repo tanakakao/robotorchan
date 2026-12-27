@@ -110,7 +110,7 @@ Use visualization for curves and workflow for experiment history.
 ## Acceptance ledger
 
 One gate per phase, closed only after its implementation, numerical evidence
-and documentation pass review. Phases 01 through 06 merged. Phase 07 is under review. Freeze 15 core
+and documentation pass review. Phases 01 through 07 merged. Phase 08 is under review. Freeze 15 core
 contract groups (02–16), each requiring all checks in its row. No group is
 certified by this example. Track canonical configurable exports separately
 (FunctionalKernel is directly configurable, aliases excluded).
@@ -518,3 +518,75 @@ c channels and m input nodes. Posterior means and variances have shape
 vectorized means against individual predictions and differentiates through
 settings and input trajectories. Joint draws on dense output grids may
 require numerical jitter when the covariance is nearly singular.
+
+## Phase 08 — joint posterior and uncertainty checks
+
+Run `python examples/functional_uncertainty.py` for correlated coefficients
+and `python -m pytest tests/functional/test_functional_uncertainty.py`
+for analytic and Monte Carlo references.
+
+```python
+from botorch.sampling.get_sampler import get_sampler
+from robotorchan.functional import curve_covariance
+import torch
+
+coefficients = model.posterior(query)
+curves = basis.restore_posterior(coefficients)
+draws = get_sampler(curves, sample_shape=torch.Size([4096]), seed=17)(curves)
+joint = curve_covariance(curves)
+```
+
+Here model predicts coefficients, for example KroneckerMultiTaskGP with
+posterior_mode="exact". A ReducedGP built by make_functional_output_gp
+already returns decoded curves. Do not decode a second time. The new
+basis method accepts standard GPyTorchPosterior instances. Structured
+posterior subclasses may expose sampling distributions with different
+covariance semantics and are deliberately excluded from this conversion.
+No extra model configuration or registry entry is required.
+
+For q designs, r coefficients and m nodes, write the decoder matrix as B
+with shape [m,r]. If C_ij is the coefficient covariance between designs i
+and j, the full output block is B C_ij Bᵀ. The mean is μ + B E[a_i].
+Dropping off-diagonal coefficient terms changes even the pointwise
+variances. For standard Gaussian multitask posteriors, variance uses the
+within-design r by r blocks with no added jitter. Legacy non-Gaussian
+linear reducers still require independent coefficient marginals.
+
+The mean is [...,q,m] and joint draws are [S,...,q,m]. One channel is
+predicted at a time. Append a singleton axis for [...,q,m,1] display.
+The dense diagnostic orders nodes within each design, so entry (i,u)
+has flat index i*m+u regardless of latent task layout. It costs quadratic
+storage in q*m. Use joint draws for large grids. Sampling decodes latent
+draws directly and avoids factoring a singular restored covariance.
+The decoder preserves the native base sample shape for common random
+numbers, including automatic sampler selection, IID and Sobol normals.
+
+### Which uncertainty is included?
+
+The default forecast conditions on fixed transforms. It omits discarded
+modes, basis estimation and interpolation errors. Starting from a latent
+posterior, curve_covariance optionally adds a caller-supplied symmetric
+PSD residual_covariance [...,q*m,q*m] and independent node measurement
+observation_variance [...,q,m]. Both contributions are independent of
+the latent process and of one another. Estimate any residual model using
+separate data. Adding these terms changes only the reported covariance,
+not posterior draws. Avoid double counting observation noise. Requesting
+observation_noise=True on a coefficient model propagates coefficient
+noise through B and can correlate errors across nodes.
+
+### Conditioning and validation
+
+For an observed coordinate, the updated covariance is
+K − K_:o (K_oo + noise)⁻¹ K_o:. The test conditions the underlying
+scalar model on a packed (design, coordinate) row, compares with this
+formula, and checks that coordinate_posterior preserves fantasy batches.
+The input to fantasize is a proposed observation row, not an entire
+design. For a reduced model pass complete curves to condition_on_observations.
+Explicit per-node noise on that path remains unsupported. The checks
+cover learned-noise fantasies, not arbitrary structured fantasies.
+
+The finite Gaussian reference uses both task layouts, two batches,
+q=1 and q=3, and a nonzero cross-coefficient covariance. Tests compare
+against the dense Kronecker projection, check PSD and reproduce samples
+from the same latent base draws. The 4096-draw Sobol covariance check
+uses absolute tolerance 0.012 on this normalized fixture only.
