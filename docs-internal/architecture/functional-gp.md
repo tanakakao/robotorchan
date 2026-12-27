@@ -453,14 +453,19 @@ They do not enforce causal dependence on historical observations alone.
 
 ```python
 from robotorchan.functional import (
-    FunctionalBasis, make_function_to_function_gp, pack_functional_inputs,
+    FunctionalBasis,
+    make_function_to_function_gp,
+    pack_functional_inputs,
 )
 
 encoder = FunctionalBasis.piecewise_linear(u, u[[0, -1]])
 decoder = FunctionalBasis.fit_fpca(t, responses.values[..., 0], 3)
 model = make_function_to_function_gp(
-    profiles, responses, covariates=settings,
-    input_basis=encoder, output_basis=decoder,
+    profiles,
+    responses,
+    covariates=settings,
+    input_basis=encoder,
+    output_basis=decoder,
 )
 model.fit()
 query = pack_functional_inputs(new_profiles, new_settings)
