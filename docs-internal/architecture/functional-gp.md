@@ -110,7 +110,7 @@ Use visualization for curves and workflow for experiment history.
 ## Acceptance ledger
 
 One gate per phase, closed only after its implementation, numerical evidence
-and documentation pass review. Phases 01 through 03 merged. Phase 04 is under review. Freeze 15 core
+and documentation pass review. Phases 01 through 04 merged. Phase 05 is under review. Freeze 15 core
 contract groups (02–16), each requiring all checks in its row. No group is
 certified by this example. Track canonical configurable exports separately
 (FunctionalKernel is directly configurable, aliases excluded).
@@ -314,3 +314,46 @@ such as `{"grid":{"$ref":"nodes"},"derivative_scale":0.15}` or
 A nested base_kernel accepts a native kernel descriptor. Preserve physical
 coordinates, units and feature ordering alongside the model state. Rebuild
 the same architecture before loading buffers and learned hyperparameters.
+
+## Phase 05 — scalar response from profiles and settings
+
+Run `python examples/functional_input_gp.py` and
+`python -m pytest tests/functional/test_functional_input_gp.py`.
+The example holds out six entire profiles. For the linear profile
+f(t) = (1−t)a + tb over [0,1], the exact response is (a+b)/2 + 0.4s
+for scalar setting s. The two representations use the same split and
+quadrature. The second example adds a quadratic channel and a material grade.
+
+```python
+from robotorchan.functional import make_functional_input_gp, pack_functional_inputs
+
+model = make_functional_input_gp(train_profiles, train_Y, covariates=train_settings)
+model.fit()
+query = pack_functional_inputs(test_profiles, test_settings)
+posterior = model.posterior(query)
+```
+
+* Use FunctionalData [n,m,c] for complete curves or pass a tensor
+  [n,r,c] with gram=basis.gram for coefficients. The final channel axis
+  may be omitted for one channel. Use a common grid or shared basis across
+  channels. Estimate any learned basis on the training split only.
+  For a fitted basis, transform data.values.mT and transpose back.
+* The model receives [settings, channel 0 nodes, channel 1 nodes, ...].
+  Pass cat_dims as zero-based column indices in the settings matrix alone.
+  Query packing preserves gradients. Keep grid, units, mode order and
+  channel labels identical at prediction time. Native tensors cannot
+  detect a reordered grid. For batch prediction reshape packed rows to
+  [...,q,d+c*m]. Supply train_Y and optional response variance [n,1].
+* The continuous kernel sums an ARD RBF on noncategorical settings and
+  one physical RBF per channel with separate learned lengthscales.
+  MixedSingleTaskGP adds native categorical effects and interactions.
+  For a different kernel, compose FunctionalKernel directly as in Phase 04.
+  These helpers add no model type. Configuration uses existing SingleTaskGP,
+  ScaleKernel and FunctionalKernel descriptors, verified in the rebuild test.
+* A posterior without observation_noise gives latent response uncertainty.
+  These fits condition on fixed predictors. They do not propagate sensor
+  variance or coefficient estimation error. Validate calibration separately.
+* LogExpectedImprovement optimizes the setting and endpoint coefficients
+  in [0,1] before decoding. Linear interpolation respects these bounds.
+  Bounding arbitrary FPCA scores does not guarantee feasible trajectories.
+  This is a one-step proposal for an analytic example.
