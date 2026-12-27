@@ -110,7 +110,7 @@ Use visualization for curves and workflow for experiment history.
 ## Acceptance ledger
 
 One gate per phase, closed only after its implementation, numerical evidence
-and documentation pass review. Phase 01 is under review. Freeze 15 core
+and documentation pass review. Phases 01 and 02 merged. Phase 03 is under review. Freeze 15 core
 contract groups (02–16), each requiring all checks in its row. No group is
 certified by this example. Track canonical configurable exports separately
 (currently zero added, aliases excluded).
@@ -202,3 +202,53 @@ choosing any data-dependent common grid.
   FunctionalData.from_state_dict(torch.load(path, weights_only=True)).
   This restores observations, not model parameters or training history.
   No model or acquisition registry entry applies to these data containers.
+
+## Phase 03 — choosing and fitting a finite representation
+
+Run `python examples/functional_basis.py` and
+`python -m pytest tests/functional/test_functional_basis.py`.
+Use float32 or float64 coordinates in the original units. A sampled basis
+belongs to one grid. Align individual grids explicitly before pooling curves.
+
+```python
+from robotorchan.functional import FunctionalBasis
+
+# data is a FunctionalData batch on one physical grid.
+basis = FunctionalBasis.piecewise_linear(data.grid, data.grid[[0, -1]])
+scores = basis.transform(data.values.mT, mask=data.mask.mT, ridge=1e-5)
+estimates = basis.inverse_transform(scores).mT
+```
+
+The final axis is the node axis for transform and the coefficient axis for
+inverse_transform. Thus [n,m,c] becomes [n,c,m], then [n,c,r]. Transpose
+back after decoding. The example fits a separate straight line per channel.
+Keep quantities with different units separate when learning modes.
+
+* piecewise_linear uses hat functions. bspline(grid, breaks, degree=3)
+  clamps endpoints with repeated knots. Supply distinct physical breakpoints
+  including both ends. A cubic spline with five breaks has seven coefficients.
+  fourier(grid, harmonics=k) uses a constant followed by k sine/cosine pairs.
+  It identifies both endpoints, so use it for periodic signals only.
+* For sampled columns B and diagonal physical trapezoid weights W, gram
+  returns BᵀWB. The squared distance between two decoded curves sharing a
+  center is Δaᵀ gram Δa. This is a discrete approximation to the integral,
+  including off-diagonal overlaps, not an exact continuous spline integral.
+* transform minimizes the sum of w_j(y_j−μ_j−B_j a)² over observed nodes
+  plus ridge times the squared coefficient norm. QR solves the augmented
+  system with sqrt(ridge) I. Masked nodes contribute no residual and their
+  weights are not redistributed. A positive penalty shrinks all coefficients
+  including constants. With zero penalty rank deficiency raises an error.
+  Coefficients are point estimates. Noise variance is not propagated.
+* For complete training curves [n,m], fit_fpca centers across rows,
+  calls OutputPCAReducer on centered data multiplied by sqrt(W), then
+  divides learned columns by sqrt(W). Thus BᵀWB is identity up to roundoff.
+  The retained squared score norm measures represented centered energy.
+  Evaluate discarded energy on held-out curves as integrated squared residual.
+  The ordinary PCA baseline weights sampled nodes equally. The example uses
+  different ranks for splines and PCA, so it is not a fixed-budget ranking.
+* fit_fpca returns a ready-to-use object. transform never refits it.
+  Save basis.state_dict() and restore via FunctionalBasis.from_state_dict
+  to preserve center, exact modes and grid. Keep units, training split and
+  basis construction settings with the experiment. These fixed-grid tensors
+  do not define a decoder at unseen nodes. This is a direct preprocessing
+  API, not a GP or acquisition registry entry.
