@@ -110,10 +110,10 @@ Use visualization for curves and workflow for experiment history.
 ## Acceptance ledger
 
 One gate per phase, closed only after its implementation, numerical evidence
-and documentation pass review. Phases 01 and 02 merged. Phase 03 is under review. Freeze 15 core
+and documentation pass review. Phases 01 through 03 merged. Phase 04 is under review. Freeze 15 core
 contract groups (02–16), each requiring all checks in its row. No group is
 certified by this example. Track canonical configurable exports separately
-(currently zero added, aliases excluded).
+(FunctionalKernel is directly configurable, aliases excluded).
 
 | Phase | Required evidence |
 |---|---|
@@ -252,3 +252,65 @@ Keep quantities with different units separate when learning modes.
   basis construction settings with the experiment. These fixed-grid tensors
   do not define a decoder at unseen nodes. This is a direct preprocessing
   API, not a GP or acquisition registry entry.
+
+## Phase 04 — covariance over input functions
+
+Run `python examples/functional_kernel.py` for an additive scalar and curve
+GP with a held-out split. Run `python -m pytest tests/functional` for
+numerical references. The example uses dimensionless inputs.
+
+```python
+from robotorchan.functional import FunctionalKernel
+from robotorchan.models import SingleTaskGP
+
+# Complete aligned observations [n,m,1] and scalar responses [n,1].
+curve = FunctionalKernel(data.grid, derivative_scale=0.15)
+model = SingleTaskGP(data.values[..., 0], train_Y, covar_module=curve)
+model.fit()
+posterior = model.posterior(test_curves)
+```
+
+Select complete columns with active_dims on the outer kernel. Reject missing
+values upstream or explicitly align curves first. Pair-specific masks would
+change the feature map across pairs and can destroy positive semidefiniteness.
+Use one kernel per channel with its own physical scales. Sum kernels for
+independent additive effects or multiply them for interactions. For categorical
+columns use MixedSingleTaskGP with cont_kernel_factory as exercised in
+tests/functional/test_functional_kernel.py. Each continuous block there
+is one profile. Do not apply independent per-node normalization inadvertently.
+
+For positive spacings h and nonnegative nodal importance w, let q be physical
+trapezoid weights. The squared distance for a difference curve u is
+
+    sum_i q_i w_i u_i² + s² sum_i ((w_i+w_{i+1})/2) (u_{i+1}−u_i)² / h_i.
+
+The first term approximates weighted L2. The H1 term integrates the squared
+slope of a piecewise linear interpolant over adjacent intervals only, with
+no periodic wrap or boundary padding. s is derivative_scale in coordinate
+units. Zero disables derivatives. A jump can dominate H1 on refined grids.
+The test bounds absolute RBF covariance error by 0.00015 for a linear
+profile on [0,2] at 33, 65 and 129 nodes. It gives no bound for arbitrary data.
+
+FunctionalKernel maps each curve into scaled values and increments, then
+applies a native base_kernel. Default isotropic RBF uses exp(−d²/(2ℓ²)).
+Its lengthscale has units of amplitude times square root of domain length
+for dimensionless w. Matérn allows less smooth response surfaces. LinearKernel
+uses a scaled inner product. Separate ARD scales modify the physical metric.
+The metric is fixed at construction, while native parameters and candidate
+values support autograd. Grid mode uses O(m) feature storage per curve.
+
+For coefficients use FunctionalKernel(gram=basis.gram). A symmetric PSD G
+is factored as FFᵀ by eigendecomposition, with only roundoff-sized negative
+eigenvalues clipped. A row a maps to aF. The resulting distances reproduce
+those between decoded curves under the same quadrature and common center.
+A linear inner product also requires matching centers. For region weights
+or H1 use Z = curve.features(basis.matrix.T) and G = Z @ Z.T. Coefficients
+from a truncated representation omit residuals. Align and freeze the training
+basis before using it for new candidates.
+
+Configuration kind kernel, type FunctionalKernel, version 1 accepts params
+such as `{"grid":{"$ref":"nodes"},"derivative_scale":0.15}` or
+`{"gram":{"$ref":"G"}}`. Supply exactly one metric at construction.
+A nested base_kernel accepts a native kernel descriptor. Preserve physical
+coordinates, units and feature ordering alongside the model state. Rebuild
+the same architecture before loading buffers and learned hyperparameters.

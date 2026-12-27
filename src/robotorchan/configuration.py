@@ -876,6 +876,14 @@ _CONTRACTS = {
         "covariance": _CALLABLE,
         "coordinates": _component("coordinates"),
     },
+    ("kernel", "FunctionalKernel"): {
+        "grid": _OPTIONAL_TENSOR,
+        "gram": _OPTIONAL_TENSOR,
+        "weights": _OPTIONAL_TENSOR,
+        "derivative_scale": _NUMBER,
+        "base_kernel": _component("kernel"),
+        "active_dims": _INT_LIST,
+    },
     ("kernel", "PhysicalAnisotropicKernel"): {
         "local_factor": _CALLABLE,
         "coordinates": _component("coordinates"),
@@ -4731,6 +4739,7 @@ _SCIENTIFIC_MODULES = {
     },
     ("kernel", "ModulatedResidualKernel"): "robotorchan.physics.discrepancy",
     ("kernel", "PhysicalCovarianceKernel"): "robotorchan.physics.discrepancy",
+    ("kernel", "FunctionalKernel"): "robotorchan.functional.kernel",
     ("kernel", "PhysicalAnisotropicKernel"): "robotorchan.physics.anisotropic",
     ("kernel", "GreenFunctionKernel"): "robotorchan.physics.green",
     ("kernel", "CurlFreeRBFKernel"): "robotorchan.physics.vector_kernels",
