@@ -110,10 +110,10 @@ Use visualization for curves and workflow for experiment history.
 ## Acceptance ledger
 
 One gate per phase, closed only after its implementation, numerical evidence
-and documentation pass review. Phases 01 through 07 merged. Phase 08 is under review. Freeze 15 core
+and documentation pass review. Phases 01 through 08 merged. Phase 09 is under review. Freeze 15 core
 contract groups (02–16), each requiring all checks in its row. No group is
 certified by this example. Track canonical configurable exports separately
-(FunctionalKernel is directly configurable, aliases excluded).
+(FunctionalKernel and CurveObjective are directly configurable, aliases excluded).
 
 | Phase | Required evidence |
 |---|---|
@@ -590,3 +590,83 @@ q=1 and q=3, and a nonzero cross-coefficient covariance. Tests compare
 against the dense Kronecker projection, check PSD and reproduce samples
 from the same latent base draws. The 4096-draw Sobol covariance check
 uses absolute tolerance 0.012 on this normalized fixture only.
+
+## Phase 09 — scoring posterior curves
+
+Run `python examples/functional_objective.py` for a synthetic two-peak spectrum
+and `python -m pytest tests/objectives/test_curve_objective.py` for references.
+A scalar objective consumes one joint draw at a time. Reduce nodes and
+channels, preserving the sample, batch and candidate axes.
+
+```python
+from botorch.acquisition.logei import qLogExpectedImprovement
+from robotorchan.acquisition import BoTorchObjectiveBridge
+from robotorchan.objectives import CurveObjective
+
+utility = CurveObjective.from_target(target)
+bridge = BoTorchObjectiveBridge(model=model, objective=utility)
+acquisition = qLogExpectedImprovement(
+    bridge.model, objective=bridge.objective, best_f=utility.score_data(train).max()
+)
+```
+
+Use a complete single-row FunctionalData target and a GP whose posterior
+is already decoded on the same grid. For a coordinate GP, evaluate draws
+from coordinate_posterior explicitly. Its underlying scalar model predicts
+individual node values and cannot receive this curve objective directly.
+The example uses a fixed basis and noiseless best observed utility. For
+noisy measurements consider qLogNEI. A nonlinear loss on Gaussian draws
+generally has a non-Gaussian distribution, so scalar analytic EI is unsuitable.
+
+### Direction and physical meaning
+
+All metrics follow maximization. With grid t, channel y, target r and
+nonnegative quadrature weights w, the channel scores are:
+
+| metric | score |
+|---|---|
+| ise (default) | −Σ w (y−r)² |
+| l1 | −Σ w abs(y−r) |
+| rmse | −sqrt(Σ w (y−r)² / Σ w) |
+| area | Σ w y, signed area |
+| energy | −Σ w y² |
+| roughness | −Σ (Δy)² / Δt on adjacent cells |
+| peak_height | largest sampled value |
+| peak_position | coordinate of the first maximum, or soft location |
+| violation | negative integrated positive excess above upper or below lower |
+
+The default weights are physical trapezoid weights. Optional weights [m]
+multiply the nodal integrand. Supply band [left,right] or sorted,
+non-overlapping intervals [b,2] for integrated metrics. Partial cells
+integrate the linear interpolant of the weighted nodal integrand. This is
+not exact integration of a squared interpolated signal. A voltage ISE
+on a time grid in seconds has units V² s; RMSE has units V. Peak position
+has coordinate units. Hard argmax has no useful location gradient. Positive
+temperature in signal units uses the softmax-weighted mean node location,
+which depends on node density. Maxima, absolute errors and positive parts
+have kinks. Roughness uses piecewise linear slopes without end wrapping.
+
+For multiple channels flatten [...,q,m,c] to [...,q,m*c] in node-major
+order. Supply explicit nonnegative channel_weights [c] and target or
+bounds [m,c]. Scores are summed after channel weighting, without further
+normalization. Convert units or nondimensionalize before combining unlike
+measurements. Use GenericMCMultiOutputObjective to stack distinct scores
+from the same draws when tradeoffs should remain separate.
+
+### Uncertainty and envelopes
+
+For one channel E[ise(Y)] = ise(E[Y]) − Σ w Var(Y). The example compares
+this identity with Monte Carlo estimates. Target noise is not added.
+Use from_target and score_data to validate declared units, names, grid
+and complete observations. Raw sample tensors carry no unit labels.
+Configuration kind objective, type CurveObjective accepts grid and target
+tensor references and the same metric parameters. Preserve metadata with
+the dataset and reconstruct with the same metric and temperature.
+
+For a violation objective, band_residual(draws) returns the largest signed
+residual over **all** nodes and channels, independent of score weights and
+integration bands. Pass the bound method as a BoTorch sample constraint.
+The fraction of draws with residual ≤ 0 estimates simultaneous feasibility
+on this grid. Multiplying pointwise probabilities discards dependence.
+Neither pointwise intervals nor this discrete estimate guarantee continuous
+coverage or safety between nodes.
