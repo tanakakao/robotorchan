@@ -110,7 +110,7 @@ Use visualization for curves and workflow for experiment history.
 ## Acceptance ledger
 
 One gate per phase, closed only after its implementation, numerical evidence
-and documentation pass review. Phases 01 through 04 merged. Phase 05 is under review. Freeze 15 core
+and documentation pass review. Phases 01 through 05 merged. Phase 06 is under review. Freeze 15 core
 contract groups (02–16), each requiring all checks in its row. No group is
 certified by this example. Track canonical configurable exports separately
 (FunctionalKernel is directly configurable, aliases excluded).
@@ -357,3 +357,80 @@ posterior = model.posterior(query)
   in [0,1] before decoding. Linear interpolation respects these bounds.
   Bounding arbitrary FPCA scores does not guarantee feasible trajectories.
   This is a one-step proposal for an analytic example.
+
+## Phase 06 — curves as responses
+
+Run `python examples/functional_output_gp.py` and
+`python -m pytest tests/functional/test_functional_output_gp.py`.
+The example holds out two complete designs and evaluates 33 coordinates.
+The sparse and complete experiments have different observation budgets.
+Their RMSE values are checks on the implementation, not a method ranking.
+
+### Irregular grids and partial measurements
+
+```python
+from robotorchan.functional import coordinate_posterior, make_functional_output_gp
+
+model = make_functional_output_gp(train_X, measurements)
+model.fit()
+posterior = coordinate_posterior(model, test_X, query_grid)
+mean, variance = posterior.mean, posterior.variance
+```
+
+Supply one FunctionalData batch or a sequence in design order, one or more
+rows per block. Each block can have its own grid. Units, domain and channel
+order must match. Choose channel explicitly for multi-channel data. Only
+observed rows for this channel enter the fit. A single observation suffices
+per design if the grid has other masked nodes. Supply known variances for
+all blocks or none. Conditional measurement errors are independent; the
+latent GP correlates observations along a curve and across designs.
+
+A scalar SingleTaskGP maps (x,t) to y. Its default ARD RBF factors across
+design and coordinate dimensions, with the same coordinate scale at every
+design. Use an appropriate nonseparable kernel on the packed rows for
+design-dependent correlation lengths. Exact training can cost O(N_obs³)
+time and O(N_obs²) storage. Use consistent scaling for train and query
+coordinates. Configuration can rebuild SingleTaskGP using raw_train_X,
+raw_train_Y and raw_train_Yvar when present. Preserve original grids, masks,
+units, channel and design grouping separately from these observed rows.
+
+For test_X [...,q,d] and physical query_grid [k], the helper queries all qk
+pairs together. It reshapes the mean and retains the full lazy covariance
+in design-major order. Latent draws have shape [S,...,q,k]. Query coordinates
+need not coincide with training nodes. The default bounds check uses the
+global observed coordinate range, not local coverage at each design.
+Set allow_extrapolation=True only for deliberate coordinate extrapolation.
+This helper is for prediction. Acquisitions operating on designs alone must
+account for coordinate expansion before calling the scalar model.
+
+### Fixed grid and basis
+
+```python
+from robotorchan.functional import FunctionalBasis
+
+basis = FunctionalBasis.fit_fpca(grid, train_Y, n_components=2)
+low_rank = make_functional_output_gp(train_X, measurements, basis=basis)
+low_rank.fit()
+curve_posterior = low_rank.posterior(test_X)
+```
+
+Here measurements is a single complete batch on grid and train_Y is its
+selected [n,m] training channel. The ReducedGP adapter snapshots the basis
+and uses independent coefficient GPs. The existing LinearOutputPosterior
+decodes joint samples and marginal variances. For decoder B, mean μ and
+coefficients a, the curve is μ + Ba with covariance B Cov(a) Bᵀ.
+Samples at different nodes thus share coefficient draws. Querying new
+coordinates requires the coordinate route. Explicit node noise cannot be
+passed through as independent coefficient noise. The fixed-basis posterior
+excludes discarded modes, basis estimation error and interpolation error.
+Recreate the same architecture and training data before loading model state.
+
+### Structured and correlated alternatives
+
+The example uses KroneckerMultiTaskGP on complete coefficient vectors
+with posterior_mode="exact". Decode full latent draws through the basis
+to retain off-diagonal coefficient covariance. The independent variance
+formula does not apply. Complete [n,m,c] tensor observations with genuine
+channel and coordinate axes can use HigherOrderGP directly. The regression
+test checks [n,3,2] to [q,3,2]. No added singleton dimension, missing-grid
+support or arbitrary coordinate lookup is assumed for that route.
