@@ -151,7 +151,7 @@ def coordinate_posterior(
     if not allow_extrapolation and (grid.min() < nodes.min() or grid.max() > nodes.max()):
         raise ValueError("Query outside observed coordinate range.")
     joint = model.posterior(_rows(X, grid).flatten(-3, -2))
-    mean = joint.mean.reshape(*X.shape[:-1], grid.numel())
+    mean = joint.mean.reshape(*joint.mean.shape[:-2], X.size(-2), grid.numel())
     distribution = MultitaskMultivariateNormal(
         mean, joint.distribution.lazy_covariance_matrix, interleaved=True
     )
