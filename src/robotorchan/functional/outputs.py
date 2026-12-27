@@ -5,6 +5,7 @@ from collections.abc import Sequence
 import torch
 from botorch.posteriors.gpytorch import GPyTorchPosterior
 from gpytorch.distributions import MultitaskMultivariateNormal
+from gpytorch.kernels import Kernel
 from torch import Tensor
 
 from robotorchan.functional.basis import FunctionalBasis
@@ -63,13 +64,15 @@ def make_functional_output_gp(
     *,
     basis: FunctionalBasis | None = None,
     channel: int | None = None,
+    covar_module: Kernel | None = None,
 ) -> SingleTaskGP | ReducedGP:
     """Build an unfitted GP for one response channel.
 
     Without a basis, each observed value becomes one (design, coordinate) row.
     Sequence entries may use different grids and correspond to consecutive
     design rows. With a basis, pass one complete aligned batch.
-    Select a channel explicitly for multi-channel responses.
+    Select a channel explicitly for multi-channel responses. A custom kernel
+    sees the appended coordinate only in coordinate mode.
     """
     blocks = [outputs] if isinstance(outputs, FunctionalData) else list(outputs)
     if not blocks or train_X.ndim != 2 or sum(b.values.size(0) for b in blocks) != len(train_X):
@@ -92,7 +95,12 @@ def make_functional_output_gp(
             raise ValueError("Basis prediction requires a single matching grid.")
         if not first.mask[..., channel].all() or first.noise_variance is not None:
             raise ValueError("Use coordinate mode for missing values or explicit noise.")
-        return ReducedGP(train_X, first.values[..., channel], output_reducer=_BasisReducer(basis))
+        return ReducedGP(
+            train_X,
+            first.values[..., channel],
+            output_reducer=_BasisReducer(basis),
+            covar_module=covar_module,
+        )
 
     rows, targets, variances = [], [], []
     start = 0
@@ -119,7 +127,10 @@ def make_functional_output_gp(
             variances.append(block.noise_variance[..., channel][mask].unsqueeze(-1))
         start = stop
     return SingleTaskGP(
-        torch.cat(rows), torch.cat(targets), train_Yvar=torch.cat(variances) if variances else None
+        torch.cat(rows),
+        torch.cat(targets),
+        train_Yvar=torch.cat(variances) if variances else None,
+        covar_module=covar_module,
     )
 
 
