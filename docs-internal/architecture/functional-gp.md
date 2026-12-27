@@ -110,7 +110,7 @@ Use visualization for curves and workflow for experiment history.
 ## Acceptance ledger
 
 One gate per phase, closed only after its implementation, numerical evidence
-and documentation pass review. Phases 01 through 05 merged. Phase 06 is under review. Freeze 15 core
+and documentation pass review. Phases 01 through 06 merged. Phase 07 is under review. Freeze 15 core
 contract groups (02–16), each requiring all checks in its row. No group is
 certified by this example. Track canonical configurable exports separately
 (FunctionalKernel is directly configurable, aliases excluded).
@@ -434,3 +434,87 @@ formula does not apply. Complete [n,m,c] tensor observations with genuine
 channel and coordinate axes can use HigherOrderGP directly. The regression
 test checks [n,3,2] to [q,3,2]. No added singleton dimension, missing-grid
 support or arbitrary coordinate lookup is assumed for that route.
+
+## Phase 07 — predicting a response curve from an input profile
+
+Run `python examples/function_to_function.py` for two observation designs
+and `python -m pytest tests/functional/test_function_to_function_gp.py`
+for posterior, gradient, configuration and shape checks.
+
+The dimensionless thermal example uses a ramp f(t) = a + bt, initial
+temperature s and time constant τ = 0.25. The solution of τy′ + y = f
+with y(0) = s is a + b(t−τ) + (s−a+bτ) exp(−t/τ). The example splits
+24 trajectories into 18 training and six held-out cases before fitting
+any modes. It evaluates root mean integrated squared error on [0,1].
+These are whole-profile predictions with the entire forcing available.
+They do not enforce causal dependence on historical observations alone.
+
+### Complete response grid
+
+```python
+from robotorchan.functional import (
+    FunctionalBasis,
+    make_function_to_function_gp,
+    pack_functional_inputs,
+)
+
+encoder = FunctionalBasis.piecewise_linear(u, u[[0, -1]])
+decoder = FunctionalBasis.fit_fpca(t, responses.values[..., 0], 3)
+model = make_function_to_function_gp(
+    profiles,
+    responses,
+    covariates=settings,
+    input_basis=encoder,
+    output_basis=decoder,
+)
+model.fit()
+query = pack_functional_inputs(new_profiles, new_settings)
+posterior = model.posterior(query)
+```
+
+Here profiles and responses are separate FunctionalData objects with paired
+rows. The example uses 17 nonuniform input nodes and 25 output nodes. The
+two input hat functions and three output FPCA modes need not match.
+The returned ReducedGP models independent output coefficients. Its decoded
+posterior conditions on the selected basis. It omits truncation error and
+input measurement uncertainty. Supply the original input nodes at prediction
+time, even for projected models. Preserve channel order, units and grid.
+
+For input basis B and physical trapezoid weights W, factor sqrt(W) B = QR.
+The kernel projects each weighted row onto Q. The squared Euclidean
+distance equals Δaᵀ Bᵀ W B Δa for weighted least-squares coefficients a.
+A common center cancels in the difference. Components outside the span
+have no effect. The basis must have full column rank. Fitted directions
+and the response decoder are copied into model buffers. No refitting is
+performed at query time. Without an input basis the full grid L2 metric
+is used. The kernel adds channel-specific RBF terms and an optional ARD
+term for continuous settings. It does not encode categories or interactions
+between settings and profiles.
+
+### Partial or irregular responses
+
+```python
+from robotorchan.functional import coordinate_posterior
+
+model = make_function_to_function_gp(profiles, blocks, covariates=settings)
+model.fit()
+posterior = coordinate_posterior(model, query, t)
+```
+
+Omit output_basis for a SingleTaskGP on observed rows. The profile and
+settings kernel is multiplied by an RBF on the appended response
+coordinate. Each block may have a different grid, mask and known observation
+variance under the Phase 06 rules. Select one output channel when needed.
+Complete inputs are required. The example observes only six response nodes
+per training profile in this route, so the two errors are not a fair ranking.
+The unprojected single-channel model can be rebuilt with existing
+SingleTaskGP, ScaleKernel, ProductKernel, FunctionalKernel and RBFKernel
+configuration entries. Recreate the projected route with its original
+basis objects and training tensors before loading its state.
+
+For both routes reshape packed rows to [...,q,d+c*m] for d settings,
+c channels and m input nodes. Posterior means and variances have shape
+[...,q,k] and draws [S,...,q,k] for k output nodes. The test checks
+vectorized means against individual predictions and differentiates through
+settings and input trajectories. Joint draws on dense output grids may
+require numerical jitter when the covariance is nearly singular.
