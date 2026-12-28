@@ -110,10 +110,10 @@ Use visualization for curves and workflow for experiment history.
 ## Acceptance ledger
 
 One gate per phase, closed only after its implementation, numerical evidence
-and documentation pass review. Phases 01 through 14 merged. Phase 15 is under review. Freeze 15 core
+and documentation pass review. Phases 01 through 15 merged. Phase 16 is under review. Freeze 15 core
 contract groups (02–16), each requiring all checks in its row. No group is
 certified by this example. Track canonical configurable exports separately
-(FunctionalKernel and CurveObjective are directly configurable, aliases excluded).
+(see Phase 16 for the model and acquisition inventory, aliases excluded).
 
 | Phase | Required evidence |
 |---|---|
@@ -1077,3 +1077,57 @@ single cold runs have different training budgets and no tuning.
 | structured | 128 × 65 × 1 | 8 | 1 | 3.839 | 0.268 | 481.4 | 0.006637 |
 | basis | 128 × 65 × 3 | 8 | 1 | 2.010 | 0.244 | 392.1 | 0.000236 |
 | basis | 512 × 129 × 1 | 8 | 4 | 10.656 | 0.297 | 539.2 | 0.000167 |
+
+## Phase 16 — factories, configuration and experiment replay
+
+Use `describe_component(kind, name)` for aliases and capabilities,
+`configuration_schema(kind, name)` for the version 1 parameter contract and
+`configuration_coverage(kind)` for direct coverage. The functional integration
+tests exercise all three model IDs and all three acquisition IDs below.
+Builder aliases resolve to the same entries and do not increase coverage.
+
+| Kind | Canonical ID | Builder alias | Runtime contract |
+|---|---|---|---|
+| model | FunctionalInputGP | make_functional_input_gp | Functional inputs and scalar responses |
+| model | FunctionalOutputGP | make_functional_output_gp | Settings and curve responses |
+| model | FunctionToFunctionGP | make_function_to_function_gp | Functional inputs and outputs |
+| acquisition | CurveImprovement | make_curve_improvement | Decoded curves and CurveObjective |
+| acquisition | qFunctionalVariance | — | AL with matching posterior and grid mode |
+| acquisition | CurveKnowledgeGradient | — | Coordinate model, fixed decisions, q=1 |
+
+Pass native objects to `create_model` or `create_acquisition` directly.
+For configuration, resolve `{"$ref": "key"}` using the caller's reference
+mapping. Keep tensor data and fitted transforms outside JSON. FunctionalKernel
+and CurveObjective have separate contracts. For workflow checks use
+`structured_output=True` for a curve response with scalar utility. Grid
+locations are correlated observations of one response. A conditional result
+requires checking the actual grid, units, basis or coordinate representation
+and posterior before optimization.
+
+Run `python examples/functional_workflow.py` in an installed checkout. The
+example builds `robotorchan.workflow.functional.FunctionalStudy` using kind
+`functional_study`, type `FunctionalStudy`, nested SearchSpace and references
+to a target FunctionalData and a fixed FunctionalBasis. Use a physical basis
+or one fitted on prior training data. This adapter assumes continuous bounds,
+CPU float64, one complete channel on a common grid, no supplied measurement
+variance and one outstanding trial. After the initial Sobol design it optimizes
+log expected improvement on negative integrated squared error.
+
+Call `trial = run.ask()`, evaluate `trial.params`, then call
+`run.tell(trial, curve, cost=2.0, source_ref="sensor/0")`. The scalar Study
+history ranks trials by negative error. Retrieve raw responses with
+`run.measurement(trial.number)`. Cost, source references and named constraint
+residuals are logged only and do not affect ranking or acquisition.
+
+For service integration, `descriptor()` returns versioned JSON metadata
+including bounds, trial records, grid digest, basis rank and measurement
+keys. HTTP transport belongs to the external service. Save to a new directory
+with `run.save(path)`. The manifest records environment and SHA-256 for
+`curves.pt`, which contains target, transform, responses and optional fitted
+parameters. Use `FunctionalStudy.load(path)` only with trusted snapshots.
+Checksums detect corruption and do not authenticate the producer.
+
+A history snapshot preserves pending work. Complete that trial before asking
+again. Call `run.fit()` before saving to retain a trained posterior. Each
+successful tell invalidates that fit. Reload tests compare scores, posterior
+moments, fixed-seed QMC draws and next settings in the same environment.

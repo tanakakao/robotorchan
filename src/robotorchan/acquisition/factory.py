@@ -39,6 +39,7 @@ _LOCAL_MODULES = (
     "active_learning.bayesian_information",
     "active_learning.classification",
     "active_learning.epig",
+    "active_learning.functional",
     "active_learning.joint_entropy",
     "active_learning.parameter_design",
     "active_learning.particle_information",
@@ -90,6 +91,13 @@ def _builder_entry(
 ACQUISITION_BUILDER_REGISTRY = {
     entry.name: entry
     for entry in (
+        AcquisitionBuilderRegistryEntry(
+            "make_curve_improvement",
+            "CurveImprovement",
+            "robotorchan.optim.functional",
+            "Log improvement from joint curve samples.",
+            ("Requires complete decoded responses and a matching CurveObjective.",),
+        ),
         _builder_entry(
             "make_model_discrimination_information_gain",
             "ModelDiscriminationInformationGain",

@@ -189,6 +189,17 @@ def check_compatibility(
                 conditions.extend(messages)
             else:
                 conditions.extend(messages)
+    if acquisition in (
+        "CurveImprovement",
+        "make_curve_improvement",
+        "CurveKnowledgeGradient",
+    ) and model not in (
+        "FunctionalOutputGP",
+        "FunctionToFunctionGP",
+        "make_functional_output_gp",
+        "make_function_to_function_gp",
+    ):
+        reasons.append("requires a verified functional response builder")
     model_id = _model_registry_id(model)
     registered_model = model_id in MODEL_REGISTRY or model_id in CLASSIFICATION_MODEL_REGISTRY
     entry = ACQUISITION_REGISTRY.get(acquisition)
