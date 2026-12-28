@@ -6,6 +6,7 @@ import sys
 from time import perf_counter
 
 import torch
+from gpytorch.constraints import GreaterThan
 
 from robotorchan.functional import (
     FunctionalBasis,
@@ -17,7 +18,7 @@ from robotorchan.functional import (
 from robotorchan.models import KroneckerMultiTaskGP
 
 
-def run(method, n, m, c, rank, q, limit):
+def run(method, n, m, c, rank, q, limit, positive_noise=False):
     torch.manual_seed(17)
     grid = torch.linspace(0, 1, m, dtype=torch.double)
     x = torch.linspace(0, 1, n, dtype=grid.dtype)[:, None]
@@ -55,6 +56,11 @@ def run(method, n, m, c, rank, q, limit):
             else:
                 model = make_functional_output_gp(x, FunctionalData(grid, y), basis=basis)
         if method == "variational":
+            if positive_noise:
+                # Preserve the physical initialization when changing the parameterization.
+                noise = model.likelihood.noise.detach().clone()
+                model.likelihood.noise_covar.register_constraint("raw_noise", GreaterThan(1e-4))
+                model.likelihood.noise = noise
             model.fit(epochs=10, batch_size=256)
         else:
             model.fit(optimizer_kwargs={"options": {"maxiter": 15}})
@@ -87,6 +93,9 @@ def run(method, n, m, c, rank, q, limit):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("method", choices=("exact", "variational", "basis", "structured"))
+    parser.add_argument(
+        "--positive-noise", action="store_true", help="Use softplus for variational noise"
+    )
     for name, default in (
         ("n", 32),
         ("m", 33),

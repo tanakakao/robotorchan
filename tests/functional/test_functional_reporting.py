@@ -92,3 +92,9 @@ def test_campaign_evidence():
     panels = runpy.run_path(str(folder / "report.py"))["prepare"](report, 33)
     assert len(panels) == 6
     assert len(panels[0].series[0].x) == 21
+
+
+def test_positive_noise_scaling():
+    run = runpy.run_path(str(ROOT / "examples" / "functional_scaling.py"))["run"]
+    result = run("variational", 8, 9, 1, 2, 4, 2**24, positive_noise=True)
+    assert 0 <= result["rmse"] < float("inf")
