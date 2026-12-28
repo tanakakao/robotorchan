@@ -49,6 +49,7 @@ from robotorchan.optim.factory import (
     list_model_proposals,
     list_optimizers,
 )
+from robotorchan.optim.functional import make_curve_improvement, optimize_profile_acqf
 from robotorchan.optim.latent import (
     LatentReconstruction,
     LatentSpaceStrategy,
@@ -152,11 +153,13 @@ __all__ = [
     "list_model_proposals",
     "list_optimizers",
     "list_search_strategies",
+    "make_curve_improvement",
     "optimize_acqf",
     "optimize_acqf_at_time",
     "optimize_acqf_decoupled",
     "optimize_acqf_sequential",
     "optimize_mixed_one_shot_acqf",
+    "optimize_profile_acqf",
     "optimize_safe_acqf",
     "propose_bocs_candidate",
     "propose_combo_candidate",
