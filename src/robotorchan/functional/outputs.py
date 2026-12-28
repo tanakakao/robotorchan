@@ -13,6 +13,7 @@ from torch import Tensor
 from robotorchan.functional.basis import FunctionalBasis
 from robotorchan.functional.data import FunctionalData
 from robotorchan.models.high_dimensional.reduced.base import ReducedGP
+from robotorchan.models.standard.multi_fidelity import SingleTaskMultiFidelityGP
 from robotorchan.models.standard.single_task import SingleTaskGP
 from robotorchan.reduction.base import OutputReducer
 from robotorchan.reduction.output import LinearOutputPosterior
@@ -66,9 +67,10 @@ def make_functional_output_gp(
     *,
     basis: FunctionalBasis | None = None,
     channel: int | None = None,
+    data_fidelity: int | None = None,
     mean_module: Mean | None = None,
     covar_module: Kernel | None = None,
-) -> SingleTaskGP | ReducedGP:
+) -> SingleTaskGP | SingleTaskMultiFidelityGP | ReducedGP:
     """Build an unfitted GP for one response channel.
 
     Without a basis, each observed value becomes one (design, coordinate) row.
@@ -78,6 +80,8 @@ def make_functional_output_gp(
     sees the appended coordinate only in coordinate mode. A supplied mean
     consumes [design, coordinate] and returns the physical response. This
     disables automatic outcome standardization to preserve physical units.
+    data_fidelity selects a normalized design column in [0,1] before the
+    response coordinate is appended. The target fidelity is 1.
     """
     blocks = [outputs] if isinstance(outputs, FunctionalData) else list(outputs)
     if not blocks or train_X.ndim != 2 or sum(b.values.size(0) for b in blocks) != len(train_X):
@@ -89,6 +93,16 @@ def make_functional_output_gp(
         channel = 0
     if type(channel) is not int or not 0 <= channel < first.values.size(-1):
         raise ValueError("Invalid response channel.")
+    if data_fidelity is not None:
+        if basis is not None or covar_module is not None:
+            raise ValueError(
+                "Data fidelity requires coordinate mode and the native fidelity kernel."
+            )
+        if type(data_fidelity) is not int or not 0 <= data_fidelity < train_X.size(-1):
+            raise ValueError("Expected a data fidelity column in the original design.")
+        f = train_X[:, data_fidelity]
+        if ((f < 0) | (f > 1)).any():
+            raise ValueError("Data fidelity must lie in [0,1].")
     if basis is not None:
         if mean_module is not None:
             raise ValueError("A physical mean requires coordinate mode.")
@@ -133,6 +147,15 @@ def make_functional_output_gp(
         if block.noise_variance is not None:
             variances.append(block.noise_variance[..., channel][mask].unsqueeze(-1))
         start = stop
+    if data_fidelity is not None:
+        return SingleTaskMultiFidelityGP(
+            torch.cat(rows),
+            torch.cat(targets),
+            train_Yvar=torch.cat(variances) if variances else None,
+            data_fidelities=[data_fidelity],
+            mean_module=mean_module,
+            outcome_transform=None if mean_module is not None else DEFAULT,
+        )
     return SingleTaskGP(
         torch.cat(rows),
         torch.cat(targets),
@@ -144,7 +167,11 @@ def make_functional_output_gp(
 
 
 def coordinate_posterior(
-    model: SingleTaskGP, X: Tensor, grid: Tensor, *, allow_extrapolation: bool = False
+    model: SingleTaskGP | SingleTaskMultiFidelityGP,
+    X: Tensor,
+    grid: Tensor,
+    *,
+    allow_extrapolation: bool = False,
 ) -> GPyTorchPosterior:
     """Query a scalar coordinate GP jointly at [...,q,d] designs and k nodes.
 

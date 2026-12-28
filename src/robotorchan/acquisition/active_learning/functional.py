@@ -3,6 +3,7 @@
 import torch
 from botorch.acquisition.acquisition import AcquisitionFunction
 from botorch.models.model import Model
+from botorch.utils.sampling import draw_sobol_normal_samples
 from botorch.utils.transforms import t_batch_mode_transform
 from torch import Tensor
 
@@ -191,3 +192,86 @@ class qFunctionalVariance(AcquisitionFunction):
         if not torch.isfinite(scores).any():
             raise ValueError("No available measurements.")
         return scores
+
+
+class CurveKnowledgeGradient(AcquisitionFunction):
+    """One-step curve target value of information per experiment cost.
+
+    Decisions are a fixed finite set (typically at target fidelity).
+    X contains one proposed design including its actual fidelity per batch.
+    mask [1,m] selects the grid readings returned by this experiment.
+    The utility is negative integrated squared error on the decision grid.
+    """
+
+    def __init__(
+        self,
+        model: Model,
+        decisions: Tensor,
+        grid: Tensor,
+        target: Tensor,
+        *,
+        noise_variance: float | Tensor,
+        cost: float = 1.0,
+        mask: Tensor | None = None,
+        fantasies: int = 128,
+        seed: int = 0,
+    ) -> None:
+        super().__init__(model=model)
+        if decisions.ndim != 2 or not decisions.numel() or not torch.isfinite(decisions).all():
+            raise ValueError("Expected finite decisions [r,d].")
+        if grid.ndim != 1 or target.shape != grid.shape or not torch.isfinite(target).all():
+            raise ValueError("Expected a finite target on the reference grid.")
+        if any(v.dtype != grid.dtype or v.device != grid.device for v in (target, decisions)):
+            raise ValueError("Decisions, target and grid must share dtype and device.")
+        if type(fantasies) is not int or fantasies < 2:
+            raise ValueError("Use at least two fantasies.")
+        selected = _mask(mask, 1, grid)[0]
+        if not selected.any():
+            raise ValueError("Select at least one reading.")
+        noise = _measure(noise_variance, grid, "noise variance")
+        if noise.shape not in ((), grid.shape) or (noise <= 0).any():
+            raise ValueError("Expected positive scalar or per-node variance.")
+        price = _measure(cost, grid, "cost")
+        if price.ndim:
+            raise ValueError("Expected a scalar experiment cost.")
+        self.register_buffer("price", price)
+        self.register_buffer("grid", grid)
+        self.register_buffer("weights", trapezoid_weights(grid))
+        self.register_buffer("target", target)
+        self.register_buffer("decisions", decisions)
+        self.register_buffer("selected", selected.clone())
+        self.register_buffer("noise", noise.expand_as(grid)[selected])
+        self.register_buffer(
+            "normals",
+            draw_sobol_normal_samples(
+                d=int(selected.sum()), n=fantasies, seed=seed, dtype=grid.dtype, device=grid.device
+            ),
+        )
+
+    def set_X_pending(self, X_pending: Tensor | None = None) -> None:
+        if X_pending is not None:
+            raise NotImplementedError("Curve knowledge gradient requires completed experiments.")
+        super().set_X_pending(None)
+
+    @t_batch_mode_transform(expected_q=1)
+    def forward(self, X: Tensor) -> Tensor:
+        m = self.grid.numel()
+        points = torch.cat((X, self.decisions.expand(*X.shape[:-2], *self.decisions.shape)), -2)
+        posterior = coordinate_posterior(self.model, points, self.grid)
+        cov = curve_covariance(posterior)
+        obs = cov[..., :m, :m][..., self.selected, :][..., self.selected]
+        cross = cov[..., :m, m:][..., self.selected, :]
+        root = _whiten(obs, cross, self.noise)
+        mean = posterior.mean[..., 1:, :]
+        variance = cov[..., m:, m:].diagonal(dim1=-2, dim2=-1).reshape_as(mean)
+        current = ((mean - self.target).square() + variance) @ self.weights
+        # Gaussian conditional means for all decisions share each fantasy.
+        shift = (self.normals @ root).unflatten(-1, mean.shape[-2:])
+        remaining = variance - root.square().sum(-2).reshape_as(mean)
+        loss = (
+            (mean.unsqueeze(-3) + shift - self.target).square() + remaining.unsqueeze(-3)
+        ) @ self.weights
+        # Compare with retaining today's best decision under the same fantasy.
+        best = current.argmin(-1, keepdim=True).unsqueeze(-2).expand(*loss.shape[:-1], 1)
+        gain = loss.gather(-1, best).squeeze(-1) - loss.amin(-1)
+        return gain.mean(-1) / self.price
