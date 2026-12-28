@@ -1,5 +1,7 @@
 """Explicit dense covariance diagnostics for small sets of curves."""
 
+import math
+
 import torch
 from botorch.posteriors import Posterior
 from botorch.posteriors.gpytorch import GPyTorchPosterior
@@ -8,12 +10,32 @@ from linear_operator.operators import DenseLinearOperator
 from torch import Tensor
 
 from robotorchan.physics.integral import trapezoid_weights
-from robotorchan.reduction.output import joint_covariance
+from robotorchan.reduction.output import LinearOutputPosterior, joint_covariance
+
+
+def check_curve_covariance_size(
+    shape: tuple[int, ...], dtype: torch.dtype, max_bytes: int | None = None
+) -> int:
+    """Count bytes of one dense covariance for a mean shaped [...,q,m]."""
+    if (
+        len(shape) < 2
+        or any(type(n) is not int or n < 1 for n in shape)
+        or not dtype.is_floating_point
+    ):
+        raise ValueError("Expected positive dimensions [...,q,m] and floating dtype.")
+    size = math.prod(shape[:-2]) * (shape[-2] * shape[-1]) ** 2 * torch.finfo(dtype).bits // 8
+    if max_bytes is not None:
+        if type(max_bytes) is not int or max_bytes < 1:
+            raise ValueError("Expected a positive byte limit.")
+        if size > max_bytes:
+            raise MemoryError(f"Dense curve covariance needs {size} bytes, limit is {max_bytes}.")
+    return size
 
 
 def curve_covariance(
     posterior: Posterior,
     *,
+    max_covariance_bytes: int | None = None,
     residual_covariance: Tensor | None = None,
     observation_variance: Tensor | None = None,
 ) -> Tensor:
@@ -23,6 +45,9 @@ def curve_covariance(
     and independent measurement variances [...,q,m] must match the full batch.
     Both terms are assumed independent of the latent process and each other.
     """
+    if max_covariance_bytes is not None:
+        mean = posterior.mean
+        check_curve_covariance_size(mean.shape, mean.dtype, max_covariance_bytes)
     cov = joint_covariance(posterior)
     if residual_covariance is not None:
         r = residual_covariance
@@ -53,14 +78,13 @@ def curve_covariance(
     return cov
 
 
-def _integration_matrix(
+def _integration_weights(
     posterior: Posterior, grid: Tensor, interval: tuple[int, int] | None
 ) -> Tensor:
     mean = posterior.mean
-    q, m = mean.shape[-2:]
+    m = mean.size(-1)
     if grid.shape != (m,) or grid.device != mean.device or grid.dtype != mean.dtype:
         raise ValueError("Expected one matching physical grid for single-channel curves.")
-    identity = torch.eye(q, dtype=mean.dtype, device=mean.device)
     weights = trapezoid_weights(grid)
     if interval is not None:
         start, end = interval
@@ -69,19 +93,31 @@ def _integration_matrix(
         weights = torch.nn.functional.pad(
             trapezoid_weights(grid[start : end + 1]), (start, m - end - 1)
         )
-    return torch.kron(identity, weights[None])
+    return weights
 
 
 def curve_integral_moments(
-    posterior: Posterior, grid: Tensor, *, interval: tuple[int, int] | None = None
+    posterior: Posterior,
+    grid: Tensor,
+    *,
+    interval: tuple[int, int] | None = None,
+    max_covariance_bytes: int | None = None,
 ) -> tuple[Tensor, Tensor]:
     """Return joint trapezoidal area means [...,q] and covariance [...,q,q].
 
     interval selects inclusive grid indices. For responses in K over seconds,
     units are K s and (K s)^2 respectively.
     """
-    h = _integration_matrix(posterior, grid, interval)
-    return posterior.mean.flatten(-2) @ h.T, h @ curve_covariance(posterior) @ h.T
+    weights = _integration_weights(posterior, grid, interval)
+    mean = posterior.mean @ weights
+    if isinstance(posterior, LinearOutputPosterior):
+        latent = posterior.latent_posterior.mean
+        check_curve_covariance_size(latent.shape, latent.dtype, max_covariance_bytes)
+        return mean, posterior.projected_covariance(weights)
+    cov = curve_covariance(posterior, max_covariance_bytes=max_covariance_bytes)
+    q, m = posterior.mean.shape[-2:]
+    blocks = cov.reshape(*cov.shape[:-2], q, m, q, m).transpose(-3, -2)
+    return mean, (blocks @ weights) @ weights
 
 
 def condition_on_curve_integrals(
@@ -91,6 +127,7 @@ def condition_on_curve_integrals(
     noise_variance: Tensor,
     *,
     indices: Tensor | None = None,
+    max_covariance_bytes: int | None = None,
     interval: tuple[int, int] | None = None,
 ) -> GPyTorchPosterior:
     """Condition joint single-channel curves on independent area measurements.
@@ -101,7 +138,10 @@ def condition_on_curve_integrals(
     respectively. The update
     applies to this joint query only and leaves fitted parameters unchanged.
     """
-    h = _integration_matrix(posterior, grid, interval)
+    weights = _integration_weights(posterior, grid, interval)
+    mean = posterior.mean
+    check_curve_covariance_size(mean.shape, mean.dtype, max_covariance_bytes)
+    h = torch.kron(torch.eye(mean.size(-2), device=mean.device, dtype=mean.dtype), weights[None])
     if indices is not None:
         if (
             indices.ndim != 1
@@ -113,7 +153,6 @@ def condition_on_curve_integrals(
         ):
             raise ValueError("Expected valid design indices [k].")
         h = h[indices]
-    mean = posterior.mean
     for data in (observations, noise_variance):
         if (
             data.shape != (*mean.shape[:-2], len(h))

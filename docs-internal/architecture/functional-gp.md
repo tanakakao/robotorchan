@@ -110,7 +110,7 @@ Use visualization for curves and workflow for experiment history.
 ## Acceptance ledger
 
 One gate per phase, closed only after its implementation, numerical evidence
-and documentation pass review. Phases 01 through 13 merged. Phase 14 is under review. Freeze 15 core
+and documentation pass review. Phases 01 through 14 merged. Phase 15 is under review. Freeze 15 core
 contract groups (02–16), each requiring all checks in its row. No group is
 certified by this example. Track canonical configurable exports separately
 (FunctionalKernel and CurveObjective are directly configurable, aliases excluded).
@@ -996,3 +996,84 @@ seed 17 for fantasies the results were
 The selected actions can vary with numerical optimization. These small
 runs exercise budget accounting and two different evaluation criteria.
 They cannot establish a ranking across problems.
+
+## Phase 15 — scaling trajectory models
+
+Run `python -m pytest tests/functional/test_functional_scaling.py`.
+Use the public helpers in robotorchan.functional.
+
+### Choosing a representation
+
+For sparse observations, pass inducing_points to make_functional_output_gp
+in coordinate mode. A positive integer requests native inducing allocation.
+For large data supply explicit [r,d+1] locations with the response coordinate
+last to avoid an expensive allocation pass over all training rows. Normalize
+physical inputs consistently and cover the training domain. The existing
+SingleTaskVariationalGP learns the observation noise. Fit with
+`model.fit(epochs=10, batch_size=256)`. Minibatching controls ELBO steps.
+Training inputs and targets still reside in memory. Known per-row variances,
+basis reduction and data fidelity cannot be combined with this switch.
+
+For aligned complete curves, fit FunctionalBasis.fit_fpca on training rows
+only. Pass the frozen basis to make_functional_output_gp for independent
+scores or train KroneckerMultiTaskGP on basis.transform(y) for correlated
+scores. For the latter use posterior_mode="exact" with basis.restore_posterior.
+Compression discards unrepresented variation. High retained variance alone
+does not establish accuracy for moving peaks or narrow tolerance bands.
+
+### Memory and sampling contracts
+
+- check_curve_covariance_size(shape, dtype, max_bytes) counts one dense
+  covariance for a mean shaped [...,q,m]. Multiply the leading batch size
+  by (q m)² and the element size. For 512 curves of length 129, a single
+  double precision matrix would occupy 32.50 GiB.
+- Set max_covariance_bytes on coordinate_posterior to reject an oversized
+  joint query before constructing coordinate rows. curve_covariance and
+  condition_on_curve_integrals also accept limits. The check covers one
+  matrix only. Additional factors, caches, gradients, workspaces and model
+  parameters can raise process memory substantially. No default cap applies
+  to library calls. The benchmark uses 256 MiB for the exact coordinate
+  training matrix preflight and each coordinate query.
+- iter_curve_marginals(model, X, chunk_size=4, grid=t, node_chunk_size=32)
+  yields mean and variance pairs in design order without gradients. Consume
+  each block immediately for bounded output storage. Supply basis instead
+  of grid to decode coefficient predictions. Omit both for a model already
+  returning complete curves. Node splitting applies to coordinate models.
+- A joint draw requires one joint posterior. Concatenating separate random
+  draws destroys dependence between blocks. Use joint draws for maxima,
+  simultaneous feasibility and batch acquisitions. For linear area moments
+  curve_integral_moments projects the integration weights into coefficient
+  space, preserving cross-design covariance. Its byte limit then applies to
+  the latent covariance [...,q r,q r] for rank r. Conditioning an entire
+  curve on an area reading still requires dense decoded covariance.
+
+### CPU measurements
+
+Run each method in a fresh process, for example
+`python examples/functional_scaling.py basis --n 512 --m 129 --rank 8 --q 4`.
+The CLI accepts exact, variational, basis and structured. The structured
+method models correlated FPCA coefficients. The flag --c repeats independent
+channels sequentially, --q controls the prediction block size and --limit
+sets the coordinate preflight in bytes. Rank applies only to compressed models.
+
+Linux CPU, AMD EPYC 9V74, one Torch thread, Python 3.12.16, torch 2.8.0+cpu,
+BoTorch 0.18.1, GPyTorch 1.15.2 and linear_operator 0.6.2. Seed 17.
+Each run fits a nine-harmonic synthetic response in float64. Fit includes
+construction and compression. Prediction includes both marginal moments
+at 16 test designs. Error is the square root of mean integrated squared
+error across designs and channels. Linux peak RSS includes the interpreter
+and imported libraries. The benchmark reports null RSS outside Linux.
+The exact and compressed fits use at most 15 optimizer iterations.
+The variational fit uses 32 Sobol inducing sites and 10 epochs. These
+single cold runs have different training budgets and no tuning.
+
+| Method | n × m × c | Rank | q | Fit s | Predict s | Peak MiB | RMSE |
+|---|---|---|---|---|---|---|---|
+| exact | 32 × 33 × 1 | — | 4 | 6.165 | 0.220 | 462.1 | 0.000394 |
+| variational | 32 × 33 × 1 | — | 4 | 1.221 | 0.012 | 395.3 | 0.094425 |
+| basis | 32 × 33 × 1 | 2 | 4 | 0.581 | 0.017 | 374.2 | 0.014854 |
+| structured | 32 × 33 × 1 | 2 | 4 | 0.620 | 0.014 | 375.4 | 0.015266 |
+| variational | 128 × 65 × 1 | — | 1 | 3.233 | 0.114 | 396.3 | 0.059744 |
+| structured | 128 × 65 × 1 | 8 | 1 | 3.839 | 0.268 | 481.4 | 0.006637 |
+| basis | 128 × 65 × 3 | 8 | 1 | 2.010 | 0.244 | 392.1 | 0.000236 |
+| basis | 512 × 129 × 1 | 8 | 4 | 10.656 | 0.297 | 539.2 | 0.000167 |
