@@ -110,7 +110,7 @@ Use visualization for curves and workflow for experiment history.
 ## Acceptance ledger
 
 One gate per phase, closed only after its implementation, numerical evidence
-and documentation pass review. Phases 01 through 12 merged. Phase 13 is under review. Freeze 15 core
+and documentation pass review. Phases 01 through 13 merged. Phase 14 is under review. Freeze 15 core
 contract groups (02–16), each requiring all checks in its row. No group is
 certified by this example. Track canonical configurable exports separately
 (FunctionalKernel and CurveObjective are directly configurable, aliases excluded).
@@ -918,3 +918,81 @@ explicit scenarios. Each path contributes one peak. These are latent
 predictions conditional on the model, with no future instrument noise.
 The grid maximum can miss an inter-node peak. A single synthetic holdout
 illustrates prediction and cannot establish calibration or general accuracy.
+
+## Phase 14 — fidelity, resolution and observation cost
+
+Run `python examples/functional_multifidelity.py` and
+`python -m pytest tests/functional/test_functional_multifidelity.py`.
+
+### What changes between measurements?
+
+Pass data_fidelity=1 for designs [setting, fidelity] in
+make_functional_output_gp. The index refers to the original design
+before the physical response coordinate is appended. The native
+SingleTaskMultiFidelityGP uses a normalized fidelity in [0,1], with 1
+as the target. Keep queries in this domain as well. Use coordinate mode
+with the native fidelity kernel and one selected channel. Data fidelity
+here represents systematic simulator bias. Choose it from physical
+knowledge of the data source.
+
+Each FunctionalData block supplies its own grid, mask and optional
+measurement variance. The GP receives exactly one row per observed
+reading. Missing values have no likelihood term. A three-node measurement
+at fidelity 1 can cost less than a full measurement while retaining the
+same physical response model. A coarse grid can alias oscillations even
+at fidelity 1. In the test, sampling sin(4πt) at quarter intervals misses
+all oscillations and interpolation incurs integrated squared error 0.5
+on the nine-node grid.
+
+### Choosing an experiment
+
+Import CurveKnowledgeGradient and qFunctionalVariance from
+robotorchan.acquisition.active_learning.functional. Use a common evaluation
+grid covering all proposed readings and a boolean mask [1,m] per action.
+For distinct measurement nodes include them in the grid and evaluate the
+target there. Keep reference designs at fidelity 1. For each available
+instrument fix its fidelity and mask, quote its full cost including setup,
+and compare the resulting scores across instruments. Do not divide again.
+
+- BO uses CurveKnowledgeGradient with one candidate per t-batch and a
+  finite decision set. At each decision the expected integrated loss is
+  the trapezoidal integral of squared mean error plus latent variance.
+  Draw Sobol normal innovations for the selected noisy measurements.
+  Gaussian conditioning updates all decision means and variances together.
+  Compare each fantasy's optimal loss with the loss of retaining the current
+  decision under that same fantasy. Averaging this difference and dividing
+  by cost estimates the expected benefit of changing the decision per unit
+  cost. This criterion assumes fixed GP parameters during lookahead,
+  independent positive sensor variances and no pending observations.
+- AL uses qFunctionalVariance with coordinates=True, reference_points and
+  X_evaluation_mask. It evaluates integrated variance reduction at the
+  high-fidelity population per unit cost. Both policies exploit covariance
+  between measured nodes and target curves.
+
+### Equal-budget synthetic comparison
+
+Each policy starts with two complete target curves at settings 0 and 1.
+The budget of 12 includes these initial 8 units. Action IDs 0, 1 and 2
+denote nine target readings (4 units), three target readings (2 units)
+and five biased readings at fidelity 0.25 (1 unit). The history pairs
+setting indices with action IDs. The simulator is deterministic and
+the GP assumes a variance of 0.001 per reading. The interpolation
+comparator treats interpolated low-fidelity values as additional readings,
+which can overstate precision. The other policies use only observed values.
+
+After every purchase refit the model. Report integrated RMSE on eight
+held-out midpoint settings and simple regret of the recommended decision
+against the best of nine settings. Both use the high-fidelity simulator.
+Oracle scoring is offline and does not feed training. In one CPU run with
+seed 17 for fantasies the results were
+
+| Policy | Spent | RMSE | Regret |
+|---|---:|---:|---:|
+| Full target only | 12 | 0.03592 | 0 |
+| Interpolation | 12 | 0.01527 | 0.000798 |
+| Joint BO | 12 | 0.02324 | 0 |
+| Joint AL | 12 | 0.01877 | 0.000798 |
+
+The selected actions can vary with numerical optimization. These small
+runs exercise budget accounting and two different evaluation criteria.
+They cannot establish a ranking across problems.
