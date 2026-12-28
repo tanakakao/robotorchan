@@ -92,6 +92,21 @@ class LinearOutputPosterior(TransformedPosterior):
         latent_variance = self.latent_posterior.variance
         return latent_variance @ self._decoder.square()
 
+    def projected_covariance(self, weights: Tensor) -> Tensor:
+        """Joint covariance after the same scalar linear functional at every design."""
+        if (
+            weights.shape != (self._decoder.size(-1),)
+            or weights.device != self._decoder.device
+            or weights.dtype != self._decoder.dtype
+            or not torch.isfinite(weights).all()
+        ):
+            raise ValueError("Expected finite weights matching the decoded output width.")
+        vector = self._decoder @ weights
+        q, rank = self.latent_posterior.mean.shape[-2:]
+        cov = joint_covariance(self.latent_posterior)
+        blocks = cov.reshape(*cov.shape[:-2], q, rank, q, rank).transpose(-3, -2)
+        return (blocks @ vector) @ vector
+
     @property
     def covariance_matrix(self) -> Tensor:
         """Dense joint curve covariance, computed only on explicit request."""
