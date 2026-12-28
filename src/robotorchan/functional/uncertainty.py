@@ -2,8 +2,12 @@
 
 import torch
 from botorch.posteriors import Posterior
+from botorch.posteriors.gpytorch import GPyTorchPosterior
+from gpytorch.distributions import MultitaskMultivariateNormal
+from linear_operator.operators import DenseLinearOperator
 from torch import Tensor
 
+from robotorchan.physics.integral import trapezoid_weights
 from robotorchan.reduction.output import joint_covariance
 
 
@@ -47,3 +51,93 @@ def curve_covariance(
             raise ValueError("Expected finite nonnegative observation variance matching the mean.")
         cov = cov + torch.diag_embed(v.flatten(-2))
     return cov
+
+
+def _integration_matrix(
+    posterior: Posterior, grid: Tensor, interval: tuple[int, int] | None
+) -> Tensor:
+    mean = posterior.mean
+    q, m = mean.shape[-2:]
+    if grid.shape != (m,) or grid.device != mean.device or grid.dtype != mean.dtype:
+        raise ValueError("Expected one matching physical grid for single-channel curves.")
+    identity = torch.eye(q, dtype=mean.dtype, device=mean.device)
+    weights = trapezoid_weights(grid)
+    if interval is not None:
+        start, end = interval
+        if type(start) is not int or type(end) is not int or not 0 <= start < end < m:
+            raise ValueError("Expected inclusive node indices 0 <= start < end < m.")
+        weights = torch.nn.functional.pad(
+            trapezoid_weights(grid[start : end + 1]), (start, m - end - 1)
+        )
+    return torch.kron(identity, weights[None])
+
+
+def curve_integral_moments(
+    posterior: Posterior, grid: Tensor, *, interval: tuple[int, int] | None = None
+) -> tuple[Tensor, Tensor]:
+    """Return joint trapezoidal area means [...,q] and covariance [...,q,q].
+
+    interval selects inclusive grid indices. For responses in K over seconds,
+    units are K s and (K s)^2 respectively.
+    """
+    h = _integration_matrix(posterior, grid, interval)
+    return posterior.mean.flatten(-2) @ h.T, h @ curve_covariance(posterior) @ h.T
+
+
+def condition_on_curve_integrals(
+    posterior: Posterior,
+    grid: Tensor,
+    observations: Tensor,
+    noise_variance: Tensor,
+    *,
+    indices: Tensor | None = None,
+    interval: tuple[int, int] | None = None,
+) -> GPyTorchPosterior:
+    """Condition joint single-channel curves on independent area measurements.
+
+    interval selects inclusive grid indices. Observations and positive noise variances
+    have shape [...,k], matching the posterior batch and the selected designs.
+    By default k=q. Use physical area units and squared area units
+    respectively. The update
+    applies to this joint query only and leaves fitted parameters unchanged.
+    """
+    h = _integration_matrix(posterior, grid, interval)
+    if indices is not None:
+        if (
+            indices.ndim != 1
+            or not indices.numel()
+            or indices.dtype != torch.long
+            or indices.device != grid.device
+            or (indices < 0).any()
+            or (indices >= len(h)).any()
+        ):
+            raise ValueError("Expected valid design indices [k].")
+        h = h[indices]
+    mean = posterior.mean
+    for data in (observations, noise_variance):
+        if (
+            data.shape != (*mean.shape[:-2], len(h))
+            or data.dtype != mean.dtype
+            or data.device != mean.device
+            or not torch.isfinite(data).all()
+        ):
+            raise ValueError(
+                "Expected finite area readings and variances matching the joint query."
+            )
+    if (noise_variance <= 0).any():
+        raise ValueError("Area sensor variances must be positive.")
+    cov = curve_covariance(posterior)
+    cross = cov @ h.T
+    innovation = h @ cross + torch.diag_embed(noise_variance)
+    root = torch.linalg.cholesky((innovation + innovation.mT) * 0.5)
+    whitened = torch.linalg.solve_triangular(root, cross.mT, upper=False)
+    flat = mean.flatten(-2)
+    delta = (observations - flat @ h.T).unsqueeze(-1)
+    correction = whitened.mT @ torch.linalg.solve_triangular(root, delta, upper=False)
+    updated = cov - whitened.mT @ whitened
+    distribution = MultitaskMultivariateNormal(
+        (flat + correction.squeeze(-1)).reshape_as(mean),
+        DenseLinearOperator((updated + updated.mT) * 0.5),
+        interleaved=True,
+    )
+    return GPyTorchPosterior(distribution)

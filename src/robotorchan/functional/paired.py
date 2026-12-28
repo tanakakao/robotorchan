@@ -4,6 +4,7 @@ from collections.abc import Sequence
 
 import torch
 from gpytorch.kernels import AdditiveKernel, RBFKernel, ScaleKernel
+from gpytorch.means import Mean
 from torch import Tensor
 
 from robotorchan.functional.basis import FunctionalBasis
@@ -39,6 +40,7 @@ def make_function_to_function_gp(
     input_basis: FunctionalBasis | None = None,
     output_basis: FunctionalBasis | None = None,
     channel: int | None = None,
+    mean_module: Mean | None = None,
 ) -> SingleTaskGP | ReducedGP:
     """Build a native GP for paired profiles and optional continuous settings.
 
@@ -48,6 +50,7 @@ def make_function_to_function_gp(
 
     With output_basis, call model.posterior for complete fixed-grid responses.
     Otherwise use coordinate_posterior for arbitrary response coordinates.
+    In coordinate mode a physical mean sees [settings, profiles, coordinate].
     """
     x = pack_functional_inputs(inputs, covariates)
     grid = inputs.grid
@@ -81,5 +84,6 @@ def make_function_to_function_gp(
         outputs,
         basis=output_basis,
         channel=channel,
+        mean_module=mean_module,
         covar_module=ScaleKernel(kernel, batch_shape=batch),
     )

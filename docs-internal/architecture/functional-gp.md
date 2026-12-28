@@ -110,7 +110,7 @@ Use visualization for curves and workflow for experiment history.
 ## Acceptance ledger
 
 One gate per phase, closed only after its implementation, numerical evidence
-and documentation pass review. Phases 01 through 11 merged. Phase 12 is under review. Freeze 15 core
+and documentation pass review. Phases 01 through 12 merged. Phase 13 is under review. Freeze 15 core
 contract groups (02–16), each requiring all checks in its row. No group is
 certified by this example. Track canonical configurable exports separately
 (FunctionalKernel and CurveObjective are directly configurable, aliases excluded).
@@ -850,3 +850,71 @@ draws when the specification concerns noisy readings. The test applies
 only to the chosen nodes. Reassess the band on actual observations, exclude
 infeasible rows, then compute the nondominated set and its hypervolume.
 A single seed tests these operations without estimating relative performance.
+
+## Phase 13 — physical trajectories, delayed readings and uncertainty
+
+Run `python examples/functional_physics.py` and
+`python -m pytest tests/functional/test_functional_physics.py`.
+The example forecasts temperature rise for two fixed step amplitudes.
+All responses are in kelvin (K) and time is in seconds (s).
+
+### Physical mean and residual process
+
+Use mean_module=PhysicsMean(physical) in make_functional_output_gp or
+make_function_to_function_gp in coordinate mode. The mean receives a
+packed design with the response coordinate appended, and returns one
+value per row. In the paired model the design contains ordinary settings
+followed by the input profile. Only include input values known at decision
+time. A planned schedule and the realized trajectory have different
+availability times.
+
+The example uses a first-order step response A(1 − exp(−t/τ)), τ = 1 s.
+The temporal Matérn kernel times a kernel on A models residual correlations.
+The residual can depart from the physical equation. Providing a mean
+disables automatic outcome standardization, keeping measurements and the
+mean on the same scale. Use measurement variances in K². Omitting the
+mean retains the existing model defaults. A coefficient GP needs its own
+projected mean and rejects this coordinate option.
+
+### Time and observation boundaries
+
+The forecast origin is 2 s. Point labels arrive 0.15 s after measurement.
+rolling_origin_splits excludes any label arriving at or after the origin,
+including the 1.9 s point reading. The separate area sensor reports at
+1.95 s over [0, 1.9] s for the first setting only. Its error is assumed
+independent of point measurement errors. Never reuse a numerical integral
+of the training readings as an independent sensor. The example generates
+the simulated sensor from the latent signal. Only held-out truth enters the
+forecast error calculation. Extrapolation requires explicit opt-in.
+
+### Integral observations and derived metrics
+
+Import curve_integral_moments and condition_on_curve_integrals from
+robotorchan.functional. Supply joint single-channel Gaussian trajectories
+[...,q,m] on a shared physical grid [m]. An interval=(start,end) includes
+both node indices. Trapezoidal weights are recomputed on that subgrid.
+For measurements on k chosen designs, indices [k] selects rows of the
+integration matrix H. Give readings and strictly positive independent
+noise variances as [...,k] in K s and (K s)². Metadata labels do not
+convert units. Changing seconds to milliseconds scales the area by 1000
+and its variance by 1000000.
+
+With latent mean μ and covariance K, the area moments are Hμ and HKHᵀ.
+For measurement z and diagonal noise R, solve with S = HKHᵀ + R.
+
+    μ_updated = μ + KHᵀ S⁻¹ (z − Hμ)
+    K_updated = K − KHᵀ S⁻¹ HK
+
+The implementation uses Cholesky solves and preserves correlations across
+designs and times. Query historical and forecast nodes together before
+conditioning. The update returns a new posterior for that query with
+fixed hyperparameters. Later model.posterior calls do not retain it.
+Dense covariance requires quadratic storage in q times m.
+
+For the future interval [2,3] s, the example reports exact moments of the
+trapezoidal areas and a central 90% interval for the first trajectory's
+grid maximum. propagate_uncertainty treats 2048 joint posterior paths as
+explicit scenarios. Each path contributes one peak. These are latent
+predictions conditional on the model, with no future instrument noise.
+The grid maximum can miss an inter-node peak. A single synthetic holdout
+illustrates prediction and cannot establish calibration or general accuracy.
