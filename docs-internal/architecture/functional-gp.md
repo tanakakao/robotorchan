@@ -110,7 +110,7 @@ Use visualization for curves and workflow for experiment history.
 ## Acceptance ledger
 
 One gate per phase, closed only after its implementation, numerical evidence
-and documentation pass review. Phases 01 through 08 merged. Phase 09 is under review. Freeze 15 core
+and documentation pass review. Phases 01 through 09 merged. Phase 10 is under review. Freeze 15 core
 contract groups (02–16), each requiring all checks in its row. No group is
 certified by this example. Track canonical configurable exports separately
 (FunctionalKernel and CurveObjective are directly configurable, aliases excluded).
@@ -670,3 +670,60 @@ The fraction of draws with residual ≤ 0 estimates simultaneous feasibility
 on this grid. Multiplying pointwise probabilities discards dependence.
 Neither pointwise intervals nor this discrete estimate guarantee continuous
 coverage or safety between nodes.
+
+## Phase 10 — inverse design and profile search
+
+Run `python examples/functional_bo.py` and
+`python -m pytest tests/functional/test_functional_bo.py`.
+Import make_curve_improvement, optimize_acqf and optimize_profile_acqf
+from robotorchan.optim. These helpers compose native BoTorch acquisitions
+with the existing functional models.
+
+### Matching a measured response
+
+Use make_curve_improvement(model, objective) with a fitted fixed-grid GP
+and a CurveObjective on its output grid. Each joint posterior draw yields
+one utility per candidate. For noiseless observations the incumbent b is
+the maximum utility of the original measured curves, including any residual
+outside the fitted basis. LogEI uses a smooth log approximation to the
+expected positive part of maxᵢ U(Yᵢ) − b. For noisy=True, qLogNEI instead
+draws a new incumbent jointly with the candidates at every sample. Keeping
+all baseline designs and disabling root caching accommodates reduced-rank
+decoders at higher sampling cost. Pass pending designs in model coordinates.
+Use a positive temperature for peak position. Coordinate observations with
+missing nodes require a separate choice of common grid and baseline.
+
+For ordinary designs call optimize_acqf directly. The example starts from
+seven settings, measures the selected design and refits the basis and GP
+three times. The logged error is the best measured integrated squared
+distance. Acquisition values are log scores and have different units.
+
+### Designing an input ramp
+
+For a scalar GP on measured utilities use qLogExpectedImprovement directly.
+For a paired GP on complete responses use make_curve_improvement. Both
+models must accept the same packed input layout as pack_functional_inputs.
+Use a single input channel and the original training grid for the basis.
+
+Pass optimize_profile_acqf(acq, bounds, basis, q=2) a [2,d+r] box for d
+settings followed by r coefficients. Each acquisition evaluation decodes
+the last r columns to u = μ + Ba, so gradients propagate through B. Search
+is joint over q continuous designs. Integer and categorical settings use
+integer_dims and categorical_values with q=1. One-shot acquisitions with
+auxiliary variables are unsupported.
+
+For optional profile_bounds [2] or [2,m], every node contributes inequalities
+Bⱼ a ≥ lowerⱼ − μⱼ and −Bⱼ a ≥ μⱼ − upperⱼ. Native optimization uses
+these constraints for initialization and search. Recheck controls and
+decoded nodes within absolute tolerance 1e-6 without clipping. Node limits
+alone give no general guarantee between nodes. Within-batch duplicates
+(maximum absolute packed difference ≤ 1e-7) raise an error. Replication
+of an earlier experiment remains possible.
+
+SearchResult.candidates contains [settings, nodes] in model coordinates.
+Read settings, coefficients, profiles and grid from metadata for execution.
+In the thermal example both policies start from the same 18 experiments.
+Each independently measures two batches of two ramps, retaining measured
+curves for the next fit. The simulator assumes linear interpolation between
+two endpoints. A single seed illustrates the data flow and cannot establish
+a performance ranking.
