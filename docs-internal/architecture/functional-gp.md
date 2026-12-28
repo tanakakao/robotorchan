@@ -110,7 +110,7 @@ Use visualization for curves and workflow for experiment history.
 ## Acceptance ledger
 
 One gate per phase, closed only after its implementation, numerical evidence
-and documentation pass review. Phases 01 through 09 merged. Phase 10 is under review. Freeze 15 core
+and documentation pass review. Phases 01 through 10 merged. Phase 11 is under review. Freeze 15 core
 contract groups (02–16), each requiring all checks in its row. No group is
 certified by this example. Track canonical configurable exports separately
 (FunctionalKernel and CurveObjective are directly configurable, aliases excluded).
@@ -727,3 +727,64 @@ Each independently measures two batches of two ramps, retaining measured
 curves for the next fit. The simulator assumes linear interpolation between
 two endpoints. A single seed illustrates the data flow and cannot establish
 a performance ranking.
+
+## Phase 11 — active learning on curves
+
+Run `python examples/functional_al.py` and
+`python -m pytest tests/functional/test_functional_al.py`.
+Import qFunctionalVariance from robotorchan.acquisition.active_learning.functional.
+Use the direct BoTorch API with a fitted Gaussian model.
+
+### Which experiment reduces uncertainty?
+
+With no reference_points, the local criterion sums trapezoidal integrals
+of latent point variances at the proposed designs and divides by total cost.
+This is a trace with physical weights. Integrating a random curve before
+taking its variance would include cross terms. Local scoring can favor
+redundant designs. Prefer global reduction for simultaneous measurements.
+
+Supply reference_points [r,d] to measure the expected reduction in that
+population. Choose a representative population before optimizing. The
+reference_weights are normalized to sum to one. Physical grid weights and
+optional channel_weights retain their scale. For a candidate set A and
+reference outputs R, let K be their latent covariance after conditioning
+on completed observations. For independent measurement variances D, solve
+
+    L Lᵀ = K_AA + D
+    L Z = K_AR
+    gain = Σ_j w_j Σ_i Z_ij²
+
+This equals the drop in integrated posterior variance at fixed model
+parameters. Gaussian conditional covariance is independent of the measured
+values, so no fantasy draws are required. Apply the same conditional update
+for pending readings before evaluating A, excluding their cost and gain.
+Use set_X_pending(points, mask) to replace both together. Supply positive
+noise_variance in squared response units, scalar or one per packed output.
+A scalar cost is per experiment, a vector charges each selected reading.
+Both criteria divide the combined utility by the combined cost.
+
+### Observation choices
+
+- Full curves use fixed-grid basis posteriors or coordinates=True for a GP
+  fitted on augmented design and coordinate rows. Optimize with optimize_acqf.
+- Partial curves use a boolean X_evaluation_mask [q,m*c] in node-major order.
+  True selects a reading. For finite designs, measurement_scores(pool,
+  observed=mask) ranks individual design, node and channel choices in one
+  pass. Flatten FunctionalData.mask over the last two axes. The observed
+  mask excludes readings and the fitted GP supplies their information.
+  Pending rows are matched exactly. Use unique pool designs. Decode the
+  winning output index with divmod(index, c). Only reveal that reading, then
+  update the training data and refit. The example repeats this twice.
+- For independent sensor GPs, qDecoupledActiveLearning selects rows per
+  sensor and combines component utilities with explicit weights. Its mask
+  selects models. Use joint packed covariance for correlated channels.
+- For a scalar response to an input profile, omit grid, pass reference
+  profiles in packed model coordinates and call optimize_profile_acqf.
+  A paired model instead uses the response grid and the same input decoder.
+
+The implementation materializes joint covariance over designs, reference
+points and pending rows. Memory grows quadratically in total scalar outputs.
+Use small representative sets. Non-Gaussian posteriors, zero measurement
+variance and updates of hyperparameters inside a proposed batch are outside
+this analytic calculation. The example illustrates acquisition decisions,
+without estimating a performance advantage over random sampling.
