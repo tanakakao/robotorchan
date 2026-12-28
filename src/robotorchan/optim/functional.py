@@ -1,5 +1,6 @@
 """Curve improvement and joint acquisition search over profile coefficients."""
 
+import math
 from collections.abc import Mapping, Sequence
 from typing import Any
 
@@ -16,6 +17,7 @@ from robotorchan.optim.backend_support.runtime import validate_bounds
 from robotorchan.optim.base import SearchResult
 from robotorchan.optim.constraints.contracts import LinearConstraint
 from robotorchan.optim.dispatch import optimize_acqf
+from robotorchan.physics.integral import trapezoid_weights
 
 
 def make_curve_improvement(
@@ -82,27 +84,60 @@ class _ProfileAcquisition(AcquisitionFunction):
         return self.acquisition(self.decode(X))
 
 
-def _profile_limits(
-    basis: FunctionalBasis, bounds: Tensor, limits: Tensor
-) -> tuple[LinearConstraint, ...]:
-    """Translate the two sides of lower <= mean + B a <= upper."""
-    if (
-        limits.device != bounds.device
-        or limits.dtype != bounds.dtype
-        or not torch.isfinite(limits).all()
-    ):
-        raise ValueError("Profile limits must be finite and match bounds dtype and device.")
-    if limits.shape != (2, basis.input_dim) or (limits[0] >= limits[1]).any():
-        raise ValueError("Expected ordered profile_bounds [2,m].")
+def _profile_constraints(
+    basis: FunctionalBasis,
+    bounds: Tensor,
+    profile_bounds: Tensor | None,
+    slope_bounds: Tensor | None,
+    integral_bounds: Tensor | None,
+    fixed_endpoints: tuple[float | None, float | None] | None,
+) -> tuple[list[LinearConstraint], list[LinearConstraint]]:
+    """Map physical linear functionals of mean + B a to control coordinates."""
     idx = torch.arange(bounds.size(1) - basis.output_dim, bounds.size(1), device=bounds.device)
-    constraints = []
-    for row, offset, lo, hi in zip(basis.matrix, basis.mean, limits[0], limits[1], strict=True):
-        if not row.any():
-            if not lo <= offset <= hi:
-                raise ValueError("Infeasible fixed profile value.")
-            continue
-        constraints.extend([(idx, row, float(lo - offset)), (idx, -row, float(offset - hi))])
-    return tuple(constraints)
+    inequalities: list[LinearConstraint] = []
+    equalities: list[LinearConstraint] = []
+
+    def add(matrix: Tensor, mean: Tensor, limits: Tensor) -> None:
+        if (
+            limits.device != bounds.device
+            or limits.dtype != bounds.dtype
+            or not torch.isfinite(limits).all()
+        ):
+            raise ValueError("Profile limits must be finite and match bounds dtype and device.")
+        if limits.shape == (2,):
+            limits = limits[:, None].expand(2, len(mean))
+        if limits.shape != (2, len(mean)) or (limits[0] >= limits[1]).any():
+            raise ValueError("Expected ordered lower and upper bounds for each quantity.")
+        for row, offset, lo, hi in zip(matrix, mean, *limits, strict=True):
+            if not row.any():
+                if not lo <= offset <= hi:
+                    raise ValueError("Infeasible fixed profile value.")
+                continue
+            inequalities.extend([(idx, row, float(lo - offset)), (idx, -row, float(offset - hi))])
+
+    matrix, mean = basis.matrix, basis.mean
+    if profile_bounds is not None:
+        add(matrix, mean, profile_bounds)
+    if slope_bounds is not None:
+        step = basis.grid.diff()
+        add(matrix.diff(dim=0) / step[:, None], mean.diff() / step, slope_bounds)
+    if integral_bounds is not None:
+        if integral_bounds.shape != (2,):
+            raise ValueError("Expected integral_bounds [2].")
+        w = trapezoid_weights(basis.grid)[None]
+        add(w @ matrix, w @ mean, integral_bounds)
+    if fixed_endpoints is not None:
+        for i, value in zip((0, -1), fixed_endpoints, strict=True):
+            if value is None:
+                continue
+            rhs = float(value - mean[i])
+            if not math.isfinite(rhs):
+                raise ValueError("Expected finite fixed endpoints.")
+            if matrix[i].any():
+                equalities.append((idx, matrix[i], rhs))
+            elif abs(rhs) > 1e-6:
+                raise ValueError("Infeasible fixed endpoint.")
+    return inequalities, equalities
 
 
 def optimize_profile_acqf(
@@ -114,6 +149,9 @@ def optimize_profile_acqf(
     num_restarts: int = 10,
     raw_samples: int = 512,
     profile_bounds: Tensor | None = None,
+    slope_bounds: Tensor | None = None,
+    integral_bounds: Tensor | None = None,
+    fixed_endpoints: tuple[float | None, float | None] | None = None,
     fixed_features: dict[int, float] | None = None,
     integer_dims: Sequence[int] | None = None,
     categorical_values: Mapping[int, Sequence[float]] | None = None,
@@ -123,6 +161,8 @@ def optimize_profile_acqf(
 
     bounds columns are [settings, coefficients]. The GP receives [settings,
     decoded nodes]. Optional profile_bounds [2] or [2,m] apply at grid nodes.
+    slope_bounds [2] or [2,m-1] constrain physical secants. integral_bounds
+    [2] limit trapezoidal area. Use None for a free first or last endpoint.
     Return packed GP candidates with controls and profiles in metadata.
     """
     validate_bounds(bounds)
@@ -142,11 +182,9 @@ def optimize_profile_acqf(
         )
     frozen = FunctionalBasis.from_state_dict(basis.state_dict())
     wrapped = _ProfileAcquisition(acq_function, frozen)
-    constraints = None
-    if profile_bounds is not None:
-        if profile_bounds.shape == (2,):
-            profile_bounds = profile_bounds[:, None].expand(2, frozen.input_dim)
-        constraints = _profile_limits(frozen, bounds, profile_bounds) or None
+    inequalities, equalities = _profile_constraints(
+        frozen, bounds, profile_bounds, slope_bounds, integral_bounds, fixed_endpoints
+    )
     controls, _ = optimize_acqf(
         wrapped,
         bounds,
@@ -155,7 +193,8 @@ def optimize_profile_acqf(
         raw_samples=raw_samples,
         options=options,
         fixed_features=fixed_features,
-        inequality_constraints=constraints,
+        inequality_constraints=tuple(inequalities) or None,
+        equality_constraints=tuple(equalities) or None,
         integer_dims=integer_dims,
         categorical_values=categorical_values,
     )
@@ -164,7 +203,22 @@ def optimize_profile_acqf(
         profiles = candidates[..., d:]
         if not torch.isfinite(candidates).all():
             raise RuntimeError("Nonfinite decoded candidate.")
-        for values, limits in ((controls, bounds), (profiles, profile_bounds)):
+        slopes = profiles.diff() / frozen.grid.diff()
+        area = torch.trapezoid(profiles, frozen.grid)
+        if slope_bounds is not None and not torch.isfinite(slopes).all():
+            raise RuntimeError("Nonfinite reconstructed slope.")
+        if integral_bounds is not None and not torch.isfinite(area).all():
+            raise RuntimeError("Nonfinite reconstructed integral.")
+        if fixed_endpoints is not None:
+            for i, endpoint in zip((0, -1), fixed_endpoints, strict=True):
+                if endpoint is not None and ((profiles[..., i] - endpoint).abs() > 1e-6).any():
+                    raise RuntimeError("Candidate violates a fixed endpoint after reconstruction.")
+        for values, limits in (
+            (controls, bounds),
+            (profiles, profile_bounds),
+            (slopes, slope_bounds),
+            (area, integral_bounds),
+        ):
             if (
                 limits is not None
                 and ((values < limits[0] - 1e-6) | (values > limits[1] + 1e-6)).any()
@@ -182,6 +236,8 @@ def optimize_profile_acqf(
             "settings": controls[..., :d],
             "coefficients": controls[..., d:],
             "profiles": profiles,
+            "slopes": slopes,
+            "integral": area,
             "grid": frozen.grid,
         },
     )

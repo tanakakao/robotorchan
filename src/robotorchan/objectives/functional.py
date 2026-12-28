@@ -3,10 +3,12 @@
 import math
 
 import torch
+from botorch.acquisition.multi_objective.objective import MCMultiOutputObjective
 from botorch.acquisition.objective import MCAcquisitionObjective
 from torch import Tensor
 
 from robotorchan.functional.data import FunctionalData
+from robotorchan.objectives.chance import ChanceConstraint
 from robotorchan.physics.integral import trapezoid_weights
 
 
@@ -149,6 +151,30 @@ class CurveObjective(MCAcquisitionObjective):
         """Maximum signed violation across every grid node and channel, feasible if <= 0."""
         return self._residual(self._curves(samples)).amax(dim=(-2, -1))
 
+    def band_chance_residual(
+        self,
+        samples: Tensor,
+        max_probability: float,
+        *,
+        joint_batch: bool = False,
+        temperature: float | None = None,
+    ) -> Tensor:
+        """Return posterior band violation frequency minus the allowed probability.
+
+        Samples have shape [S,...,q,m*c] with one leading MC dimension.
+        Reduce nodes and channels within a draw, optionally also reducing q.
+        For temperature=None, equality to either band edge counts as feasible.
+        """
+        if samples.ndim < 3 or not samples.numel():
+            raise ValueError("Expected nonempty joint draws [S,...,q,m*c].")
+        if not torch.isfinite(samples).all():
+            raise ValueError("Expected finite posterior draws.")
+        residual = self.band_residual(samples)
+        if joint_batch:
+            residual = residual.amax(-1)
+        risk = ChanceConstraint(0.0, max_probability, temperature=temperature)
+        return risk(residual.movedim(0, -1))
+
     def forward(self, samples: Tensor, X: Tensor | None = None) -> Tensor:
         """Reduce only nodes and channels, preserving samples, batches and q."""
         del X
@@ -179,3 +205,26 @@ class CurveObjective(MCAcquisitionObjective):
                 values = y
             score = (values * w).sum(-2)
         return (score * self.channel_weights).sum(-1)
+
+
+class CurveMultiObjective(MCMultiOutputObjective):
+    """Stack two or more maximization utilities of the same joint curve draw."""
+
+    def __init__(self, *objectives: CurveObjective) -> None:
+        super().__init__()
+        if len(objectives) < 2:
+            raise ValueError("Supply at least two curve objectives.")
+        first = objectives[0]
+        for obj in objectives[1:]:
+            if (
+                obj.grid.dtype != first.grid.dtype
+                or obj.grid.device != first.grid.device
+                or not torch.equal(obj.grid, first.grid)
+                or obj.channel_weights.shape != first.channel_weights.shape
+            ):
+                raise ValueError("Objectives must share a grid and channel layout.")
+        self.objectives = torch.nn.ModuleList(objectives)
+
+    def forward(self, samples: Tensor, X: Tensor | None = None) -> Tensor:
+        """Preserve sample, t-batch and q dimensions, replacing nodes by utilities."""
+        return torch.stack([obj(samples, X=X) for obj in self.objectives], dim=-1)

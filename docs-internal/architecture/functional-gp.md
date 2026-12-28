@@ -110,7 +110,7 @@ Use visualization for curves and workflow for experiment history.
 ## Acceptance ledger
 
 One gate per phase, closed only after its implementation, numerical evidence
-and documentation pass review. Phases 01 through 10 merged. Phase 11 is under review. Freeze 15 core
+and documentation pass review. Phases 01 through 11 merged. Phase 12 is under review. Freeze 15 core
 contract groups (02–16), each requiring all checks in its row. No group is
 certified by this example. Track canonical configurable exports separately
 (FunctionalKernel and CurveObjective are directly configurable, aliases excluded).
@@ -788,3 +788,65 @@ Use small representative sets. Non-Gaussian posteriors, zero measurement
 variance and updates of hyperparameters inside a proposed batch are outside
 this analytic calculation. The example illustrates acquisition decisions,
 without estimating a performance advantage over random sampling.
+
+## Phase 12 — physical limits, joint band risk and Pareto trade-offs
+
+Run `python examples/functional_constraints.py` and
+`python -m pytest tests/functional/test_functional_constraints.py`.
+The example designs a dimensionless triangular input and models its complete
+response. Both the time axis and the response use normalized units.
+
+### Constraining the experiment before measurement
+
+For a profile u = μ + Ba on a strictly increasing grid t, every linear
+measurement H gives Hμ + HBa. Subtract Hμ from each limit and constrain
+the coefficients a, leaving ordinary setting columns free. Use the following
+keywords with optimize_profile_acqf.
+
+| Argument | Shape | Physical quantity |
+|---|---|---|
+| profile_bounds | [2] or [2,m] | Values at the nodes |
+| slope_bounds | [2] or [2,m−1] | (uⱼ₊₁ − uⱼ)/(tⱼ₊₁ − tⱼ) |
+| integral_bounds | [2] | Signed area from trapezoidal quadrature |
+| fixed_endpoints | Pair | Exact first and last values, None frees either end |
+
+The first row gives lower limits, the second upper limits. Use a zero
+lower slope limit for a nondecreasing profile. Area has units of value
+times coordinate. Squared energy is a separate nonlinear quantity.
+The solver receives native equality and inequality constraints. After
+decoding, the optimizer checks the physical quantities again with absolute
+tolerance 1e-6. Inspect metadata entries slopes and integral before execution.
+
+For linear interpolation between these nodes, secants give the segment
+slopes and trapezoids integrate exactly. A smooth basis evaluated on a
+coarse grid can overshoot or turn between nodes. Include every break point
+of a piecewise linear controller. Validate the actual actuator trajectory
+separately if its interpolation rule differs.
+
+### Matching a target with less energy
+
+CurveMultiObjective from robotorchan.objectives stacks utilities evaluated
+on each shared draw. A draw [S,...,q,m*c] gives [S,...,q,k] for k metrics.
+The example maximizes negative integrated squared error and negative
+integrated response energy. The hypervolume reference is in these same
+maximization coordinates. Keep it fixed across comparisons. The model
+returns decoded curves and the acquisition uses the original training
+designs, with root caching and baseline pruning disabled.
+
+For a violation CurveObjective, pass constraints=[band.band_residual] to
+qLogNoisyExpectedHypervolumeImprovement. This weights improvement using
+sample feasibility. An explicit probability threshold requires another
+check. Draw a fresh joint posterior sample at the proposal and call
+band.band_chance_residual(draws, max_probability=0.05). Accept nonpositive
+results only. Each draw contributes one event if any node or channel
+violates the band. With joint_batch=True, a breach at any proposed design
+also counts as one event. The default returns separate residuals per design.
+Use a single leading sample dimension. Positive temperature smooths the
+event indicator for gradients. Recheck with temperature=None for counts.
+
+The example tests a latent response using 512 draws. Zero observed breaches
+cannot establish zero risk. Include the measurement noise model in the
+draws when the specification concerns noisy readings. The test applies
+only to the chosen nodes. Reassess the band on actual observations, exclude
+infeasible rows, then compute the nondominated set and its hypervolume.
+A single seed tests these operations without estimating relative performance.
