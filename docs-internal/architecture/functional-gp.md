@@ -110,7 +110,7 @@ Use visualization for curves and workflow for experiment history.
 ## Acceptance ledger
 
 One gate per phase, closed only after its implementation, numerical evidence
-and documentation pass review. Phases 01 through 15 merged. Phase 16 is under review. Freeze 15 core
+and documentation pass review. Phases 01 through 16 merged. Phase 17 is under review. Freeze 15 core
 contract groups (02–16), each requiring all checks in its row. No group is
 certified by this example. Track canonical configurable exports separately
 (see Phase 16 for the model and acquisition inventory, aliases excluded).
@@ -146,7 +146,7 @@ profile BO, AL, constrained physics/UQ, fidelity/scaling and workflow respective
 Reserve final numbers after checking the existing sequence (currently through 103).
 
 PR smoke: seed 17, float64 CPU, 33 nodes, 256 draws, held-out RMSE <0.03,
-expected utility atol 0.001 and rtol 0.03. Performance suite (0/9 run):
+expected utility atol 0.001 and rtol 0.03. Performance suite (9/9 exercised, see Phase 17):
 seeds 0–9, same 12 initial designs, 64 held-out designs, grids 33/65/129,
 20 additional full-curve cost units per method, partial cost observed fraction
 plus 0.05 setup, capped at 1. Report paired mean, median, SD, failures,
@@ -1131,3 +1131,120 @@ A history snapshot preserves pending work. Complete that trial before asking
 again. Call `run.fit()` before saving to retain a trained posterior. Each
 successful tell invalidates that fit. Reload tests compare scores, posterior
 moments, fixed-seed QMC draws and next settings in the same environment.
+
+## Phase 17 — visual diagnostics and synthetic experiments
+
+Run from the root of an installed checkout. The gallery uses Matplotlib.
+The public plotting helpers also accept Plotly. See the
+[visualization guide](../../docs/guide/visualization.md) for channel selection,
+physical units, observation masks, joint draws and pointwise intervals.
+
+```bash
+python examples/functional_visualization.py
+python benchmarks/functional/campaign.py --output campaign.json
+python benchmarks/functional/report.py campaign.json --nodes 33 --output comparison.png
+```
+
+The [recorded results](../../benchmarks/functional/results.json) also work
+as report input. Each summary metric stores mean, median and sample SD
+in that order. Records include individual seeds, elapsed seconds and,
+for sequential searches, selected indices or measurement actions. Elapsed
+times include setup and scoring. Runs shared the CPU with other tasks.
+Peak RSS of 984.3 MiB covers the whole campaign process. Use the separate
+scaling measurements below for model-specific memory comparisons.
+
+### Paired protocol
+
+The 720 runs cover 24 method and task combinations at 33, 65 and 129
+nodes with seeds 0–9. All returned finite metrics. The runner records
+exceptions and exits unsuccessfully after writing partial evidence.
+Torch used one CPU thread and float64. The JSON contains package versions.
+These are synthetic experiments with no equipment or material validation.
+
+Each seed uses scrambled Sobol settings with 12 common initial designs.
+Prediction tasks use 64 held-out designs. BO searches a separate pool of
+64 candidates without replacement. AL has both a pool and a disjoint
+64-design test set. The additional budget is 20 full evaluations or
+equivalent cost. Metrics use trapezoids on the normalized domain, except
+coverage, which counts individual nodes. Coverage refers to marginal
+95% Gaussian intervals. FPCA uses training observations only.
+
+* Analytic inputs combine integrated squared amplitude, gradient energy
+  and a local response around level one. Labels use 4097 nodes. Grid
+  drift compares predictions with a refit on every other node.
+* Thermal lag uses three piecewise linear input controls and a first-order
+  response with zero initial state. The coordinate baseline conditions a
+  separable RBF on the Cartesian grid. Vibration uses load-dependent peaks
+  over 0–100 Hz with a misspecified single-resonance reference.
+* Peak inversion compares scalar lower confidence bounds with 64-draw
+  expected improvement for independent nodes or five FPCA coefficients.
+  Firing minimizes negative scaled mean Arrhenius rate over 60 minutes.
+  Known limits are 1180 K, 10 K/min and normalized mean energy 0.75.
+  The initial design can violate these limits. Subsequent points are filtered.
+* Pareto objectives are integrated loss and normalized energy. Feasibility
+  requires maximum absolute deviation at most 0.85. Both policies penalize
+  predicted violations. The hypervolume policy uses optimistic plug-in
+  values and a minimization reference of (1, 1). Violation rates include
+  the initial designs.
+* The acquisition comparisons use fixed RBF conditioning with length
+  0.35 and diagonal regularization 1e-5. These are small reference policies,
+  not timings for native qLogEI or qNEHVI. The analytic, paired and vibration
+  experiments fit library models with an 18-iteration optimizer cap.
+* AL uses a finite-feature Gaussian prior and exact noisy updates with
+  node SD from 0.02 to 0.08. Global variance reduction integrates over
+  reference settings without reading their responses. Partial measurements
+  allow every fourth node with one of four offsets, or the full curve.
+  Cost is the observed fraction plus 0.05 capped at one. Unspent fractions
+  remain when no action fits. Action pairs identify pool index and mask
+  (zero for full and one through four for the offsets).
+* Fidelity compares 20 fine curves with 10 fine and 40 coarse curves at
+  quarter cost. Interpolation pools both sources. The joint predictor adds
+  a fine residual GP to the cheap emulator. Regret evaluates the predicted
+  best test setting against the best true fine response on that test set.
+
+### Observed tradeoffs
+
+Mean results over ten seeds at 33 nodes follow. No superiority threshold
+was used. Check the other resolutions before using these rankings.
+
+| Case | Metric | Result |
+|---|---|---|
+| Analytic | RMSE | Flat 0.235, basis and functional kernel 0.184. Coverage fell from 94.1% to 78.6%. |
+| Thermal | Integrated RMSE | Linear below 1e-12, coefficient 0.00422, coordinate 0.0969. The simulator is linear. |
+| Vibration | Integrated RMSE | Physics 0.112, residual 0.00877, basis 0.0122. Basis had lower peak error at 0.117 Hz versus 0.200 Hz for residual. |
+| Inversion | Best loss | All three reached 0.000828. Earlier gains did not persist at the final budget. |
+| Firing | Feasible minimum | Sobol −1.655, control and profile GP −1.682. |
+| Pareto | Feasible hypervolume | Scalarization 0.929, hypervolume policy 0.957. Violations rose from 6.56% to 17.81%. |
+| AL | Integrated MSE | Random 1.85e-5, local 2.04e-5, global 1.91e-5, partial 1.96e-5. Differences were small compared with seed variability. |
+| Fidelity | Fine RMSE | Fine 0.00842, interpolation 0.0822, joint 0.0144. At 129 nodes the joint error dropped to 0.00638 against 0.00842 for fine only. |
+
+### Scaling replay
+
+The ninth case uses the deterministic Phase 15 signal with seed 17.
+Run each setting in a fresh process with the example above. There are
+three representative sizes per method. Dimensions vary together, so this
+experiment cannot isolate the effect of changing rank or batch size alone.
+
+Run `python benchmarks/functional/scaling.py --output scaling.json` to
+reproduce the [12 measurements and preflight decisions](../../benchmarks/functional/scaling-results.json).
+Ten configurations finished. The 256 MiB single-matrix preflight rejected
+exact coordinate fits at 128 × 65 and 512 × 129 before allocation
+(553,779,200 and 34,898,706,432 bytes respectively). Rank is ignored
+by exact and variational models.
+
+The initial variational run at 512 × 129 × 3 violated the positive noise
+prior during Adam updates at both 0.03 and 0.003 learning rates. The
+reported variational series uses `--positive-noise` at all sizes with
+the original 0.03 learning rate. This option preserves the initial noise
+and enforces a 1e-4 lower bound via softplus. It is local to the example.
+General variational model defaults are unchanged.
+
+| 512 × 129 × 3, q=4 | Fit s | Predict s | Peak MiB | Integrated RMSE |
+|---|---:|---:|---:|---:|
+| Independent coefficients, rank 8 | 28.78 | 0.792 | 668.6 | 0.000128 |
+| Structured coefficients, rank 8 | 546.97 | 21.156 | 1938.8 | 0.003251 |
+| Variational coordinates | 39.59 | 0.089 | 407.3 | 0.026939 |
+
+The independent basis fit was fastest and most accurate on this smooth
+low-rank signal. Variational prediction used less memory and returned
+marginals faster. The trial does not establish general model rankings.

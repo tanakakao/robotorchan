@@ -84,6 +84,7 @@ interval_alpha、title、xlabel、ylabel、xlim、ylim、xscale、yscale です�
 | 分類 | 関数 |
 | --- | --- |
 | GP・回帰 | `plot_posterior`、`plot_posterior_slices`、`plot_posterior_samples`、`plot_prediction_surface`、`plot_uncertainty`、`plot_covariance`、`plot_kernel`、`plot_predicted_vs_actual`、`plot_residuals`、`plot_calibration` |
+| 関数データ | `plot_functional_curves`、`plot_functional_map` |
 | 分類 | `plot_class_probability`、`plot_ordinal_probability`、`plot_classification_uncertainty`、`plot_decision_boundary`、`plot_confusion_matrix`、`plot_reliability_diagram` |
 | 探索・最適化 | `plot_acquisition`、`plot_acquisition_batches`、`plot_acquisition_surface`、`plot_candidates`、`plot_optimization_history`、`plot_regret`、`plot_pareto_front`、`plot_hypervolume`、`plot_mixed_slice`、`plot_partial_dependence`、`plot_feasibility`、`plot_probability_of_feasibility`、`plot_trust_region` |
 | 能動学習・実験計画 | `plot_learning_curve`、`plot_pool_scores`、`plot_uncertainty_reduction`、`plot_integrated_uncertainty`、`plot_design_scores`、`plot_parameter_information`、`plot_parameter_uncertainty`、`plot_design_covariance` |
@@ -101,6 +102,7 @@ interval_alpha、title、xlabel、ylabel、xlim、ylim、xscale、yscale です�
 | 分類 | データ準備関数 |
 | --- | --- |
 | GP・回帰 | `prepare_calibration_data`、`prepare_covariance_data`、`prepare_kernel_data`、`prepare_posterior_data`、`prepare_posterior_samples_data`、`prepare_predicted_vs_actual_data`、`prepare_prediction_surface_data`、`prepare_regression_predictions`、`prepare_residuals_data` |
+| 関数データ | `prepare_functional_curves_data`、`prepare_functional_map_data` |
 | 分類 | `prepare_class_probability_data`、`prepare_classification_uncertainty_data`、`prepare_confusion_matrix_data`、`prepare_decision_boundary_data`、`prepare_reliability_data` |
 | 探索・最適化 | `prepare_acquisition_batches_data`、`prepare_acquisition_data`、`prepare_acquisition_surface_data`、`prepare_candidate_data`、`prepare_feasibility_data`、`prepare_hypervolume_data`、`prepare_mixed_slice_data`、`prepare_optimization_history_data`、`prepare_pareto_front_data`、`prepare_partial_dependence_data`、`prepare_probability_of_feasibility_data`、`prepare_regret_data`、`prepare_study_history_data`、`prepare_trust_region_data` |
 | 能動学習・実験計画 | `prepare_design_covariance_data`、`prepare_design_scores_data`、`prepare_integrated_uncertainty_data`、`prepare_learning_curve_data`、`prepare_parameter_information_data`、`prepare_parameter_uncertainty_data`、`prepare_pool_scores_data`、`prepare_uncertainty_reduction_data` |
@@ -210,3 +212,40 @@ plot_acquisition(
 複数出力の GP では `reference="best"` と `output_index` を組み合わせると、
 指定出力の有限な観測値から最良点を選択できます。
 `direction="minimize"` で最小化にも対応します。
+
+## 関数データの予測と部分観測
+
+`plot_functional_curves` には、観測値を格納した `FunctionalData` と同じグリッド・単位の予測値を渡します。
+複数チャネルの場合は表示するチャネルを選択します。
+事後平均が `[q, m]` のとき、同時事後分布からサンプルを生成した後で表示する候補を選びます。
+予測の帯は各座標での正規近似区間で、曲線全体の同時区間ではありません。
+目標値の許容幅は応答と同じ単位で指定します。
+
+```python
+import torch
+from robotorchan.visualization import plot_functional_curves, plot_functional_map
+
+ax = plot_functional_curves(
+    observed,
+    channel=0,
+    mean=posterior.mean[0],
+    variance=posterior.variance[0],
+    samples=posterior.rsample(torch.Size([3]))[:, 0],
+    target=target,
+    tolerance=0.06,
+    profiles={"Alternative": alternative},
+    title="Vibration at load 0.375",
+)
+fig = plot_functional_map(
+    partial,
+    sd,
+    channel=0,
+    settings=loads,
+    setting_label="Load fraction",
+    backend="plotly",
+)
+```
+
+`plot_functional_map` では、標準偏差 `sd` の形状を `[実験数, 座標数]` とし、行に対応する設定値を昇順で渡します。
+点は観測マスクが真の座標です。Matplotlib の既存の軸には `render_options={"ax": ax}` で描画できます。
+`examples/functional_visualization.py` では、補間、基底と係数、再構成誤差、焼成候補、実行可能な Pareto 前線も確認できます。

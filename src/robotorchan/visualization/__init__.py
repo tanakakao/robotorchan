@@ -113,6 +113,12 @@ from robotorchan.visualization._forecast import (
     prepare_forecast_data,
     prepare_forecast_metrics_data,
 )
+from robotorchan.visualization._functional import (
+    plot_functional_curves,
+    plot_functional_map,
+    prepare_functional_curves_data,
+    prepare_functional_map_data,
+)
 from robotorchan.visualization._gp import (
     make_slice_grid,
     plot_covariance,
@@ -209,6 +215,8 @@ __all__ = [
     "plot_fidelity",
     "plot_forecast",
     "plot_forecast_metrics",
+    "plot_functional_curves",
+    "plot_functional_map",
     "plot_hypervolume",
     "plot_identifiability",
     "plot_integrated_uncertainty",
@@ -275,6 +283,8 @@ __all__ = [
     "prepare_fidelity_data",
     "prepare_forecast_data",
     "prepare_forecast_metrics_data",
+    "prepare_functional_curves_data",
+    "prepare_functional_map_data",
     "prepare_hypervolume_data",
     "prepare_identifiability_data",
     "prepare_integrated_uncertainty_data",
