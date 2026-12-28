@@ -185,6 +185,28 @@ def _model_builder(spec: ProblemSpec, name: str) -> ComponentSelection | None:
     requested_name = name
     name = entry.name
     reasons = []
+    if entry.module.startswith("robotorchan.functional."):
+        curve = name != "make_functional_input_gp"
+        if spec.structured_output != curve:
+            reasons.append("structured_output must reflect a curve response")
+        if (
+            spec.observation_kind is not ObservationKind.REGRESSION
+            or spec.task_type is not TaskType.SINGLE
+        ):
+            reasons.append("requires single-task regression")
+        if spec.preference or spec.decoupled or spec.robust or spec.temporal:
+            reasons.append("use an explicit functional observation workflow")
+        if spec.multi_fidelity and name != "make_functional_output_gp":
+            reasons.append("data fidelity requires FunctionalOutputGP")
+        if spec.input_type is InputType.MIXED and name != "make_functional_input_gp":
+            reasons.append("requires continuous inputs")
+        if spec.output_type is OutputType.MULTI and spec.objective_type is not ObjectiveType.MULTI:
+            reasons.append("select one response channel")
+        return _result(
+            requested_name,
+            reasons,
+            (entry.input_contract, entry.output_contract, *entry.limitations),
+        )
     if not spec.temporal:
         reasons.append("requires a temporal problem")
     heterogeneous = name == "make_temporal_heterogeneous_model"
@@ -491,6 +513,34 @@ def _acquisition_builder(spec: ProblemSpec, name: str) -> ComponentSelection | N
 
 
 def _acquisition(spec: ProblemSpec, name: str) -> ComponentSelection:
+    if name in (
+        "CurveImprovement",
+        "make_curve_improvement",
+        "CurveKnowledgeGradient",
+        "qFunctionalVariance",
+    ):
+        reasons = []
+        learning = name == "qFunctionalVariance"
+        if (spec.purpose.value == "active_learning") != learning:
+            reasons.append("functional acquisition purpose mismatch")
+        if not learning and not spec.structured_output:
+            reasons.append("requires a curve response")
+        if (
+            spec.observation_kind is not ObservationKind.REGRESSION
+            or spec.objective_type is ObjectiveType.MULTI
+        ):
+            reasons.append("requires regression with a scalar utility")
+        if name == "CurveKnowledgeGradient" and spec.q != 1:
+            reasons.append("curve knowledge gradient requires q=1")
+        if spec.multi_fidelity and name in ("CurveImprovement", "make_curve_improvement"):
+            reasons.append("use coordinate knowledge gradient for data fidelity")
+        if spec.constrained or spec.decoupled or spec.preference or spec.robust:
+            reasons.append("unsupported functional acquisition combination")
+        condition = {
+            "CurveKnowledgeGradient": "coordinate GP and fixed target decisions",
+            "qFunctionalVariance": "match response grid and coordinate mode to the posterior",
+        }.get(name, "complete basis-decoded curves with a matching objective")
+        return _result(name, reasons, (condition,))
     builder = _acquisition_builder(spec, name)
     if builder is not None:
         return builder

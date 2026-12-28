@@ -227,6 +227,36 @@ def describe_component(kind: ComponentKind, name: str, /) -> dict[str, Any]:
             "metadata": None,
             "configuration_status": "supported" if name in supported else "unverified",
         }
+    if canonical in ("FunctionalInputGP", "FunctionalOutputGP", "FunctionToFunctionGP"):
+        curves = canonical != "FunctionalInputGP"
+        metadata = {
+            **_data(metadata),
+            "capabilities": {
+                "functional_input": canonical != "FunctionalOutputGP",
+                "functional_output": curves,
+                "response_shape": "coordinate rows or [...,q,m]" if curves else "[...,q,1]",
+                "partial_observations": "coordinate mode" if curves else False,
+                "joint_samples": True,
+                "fantasy": "verify native posterior",
+                "data_fidelity": canonical == "FunctionalOutputGP",
+            },
+        }
+    elif canonical in ("CurveImprovement", "CurveKnowledgeGradient", "qFunctionalVariance"):
+        metadata = {
+            **(_data(metadata) or {}),
+            "capabilities": {
+                "purpose": "active_learning"
+                if canonical == "qFunctionalVariance"
+                else "bayesian_optimization",
+                "posterior": {
+                    "CurveImprovement": "decoded joint draws",
+                    "CurveKnowledgeGradient": "coordinate Gaussian",
+                    "qFunctionalVariance": "joint Gaussian",
+                }[canonical],
+                "partial_measurements": canonical != "CurveImprovement",
+                "q_batch": canonical != "CurveKnowledgeGradient",
+            },
+        }
     status, parameters = _parameters(constructor)
     if route == "dispatcher":
         # The selected backend is already bound by the factory; it is not

@@ -33,6 +33,8 @@ def make_curve_improvement(
     Use the original observed scores for noiseless improvement. For noisy
     improvement jointly resample all training designs and candidates.
     """
+    if not isinstance(objective, CurveObjective):
+        raise ValueError("Curve improvement requires a CurveObjective.")
     x = getattr(model, "raw_train_X", None)
     y = getattr(model, "raw_train_Y", None)
     if x is None or y is None or x.ndim != 2 or y.ndim != 2 or x.size(0) != y.size(0):

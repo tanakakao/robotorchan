@@ -170,6 +170,46 @@ def _builder_entry(
 MODEL_BUILDER_REGISTRY = {
     entry.name: entry
     for entry in (
+        *(
+            ModelBuilderRegistryEntry(
+                name,
+                public,
+                "robotorchan.functional." + module,
+                "Functional regression using the native GP selected by the representation.",
+                ("Coordinate outputs use augmented rows. Basis outputs need complete curves.",),
+                inputs,
+                outputs,
+                "Freeze training grids and fitted transforms across replay.",
+                DocumentationLinks(
+                    "docs-internal/architecture/functional-gp.md",
+                    "docs-internal/architecture/functional-gp.md",
+                    "examples/notebooks/18_reduced_gp.ipynb",
+                ),
+            )
+            for name, public, module, inputs, outputs in (
+                (
+                    "make_functional_input_gp",
+                    "FunctionalInputGP",
+                    "inputs",
+                    "packed profiles and settings",
+                    "scalar regression",
+                ),
+                (
+                    "make_functional_output_gp",
+                    "FunctionalOutputGP",
+                    "outputs",
+                    "continuous",
+                    "coordinate or decoded curve",
+                ),
+                (
+                    "make_function_to_function_gp",
+                    "FunctionToFunctionGP",
+                    "paired",
+                    "packed profiles and settings",
+                    "coordinate or decoded curve",
+                ),
+            )
+        ),
         _builder_entry(
             "make_dynamic_gp",
             "DynamicGP",

@@ -279,7 +279,74 @@ _INFINITE_WIDTH_PARAMS = {
     "eps": _NUMBER,
 }
 
+_CURVES = _Parameter("reference", True, "functional_data")
+_BASIS = _Parameter("reference", runtime_type="functional_basis", nullable=True)
 _CONTRACTS = {
+    ("functional_study", "FunctionalStudy"): {
+        "search_space": _component("search_space", required=True),
+        "target": _Parameter("reference", True, "functional_input"),
+        "basis": _Parameter("reference", True, "functional_basis"),
+        "seed": _INT,
+        "n_initial_trials": _INT,
+    },
+    ("model", "FunctionalInputGP"): {
+        "inputs": _Parameter("reference", True, "functional_inputs"),
+        "train_Y": _TENSOR,
+        "covariates": _OPTIONAL_TENSOR,
+        "cat_dims": _INT_LIST,
+        "gram": _OPTIONAL_TENSOR,
+        "train_Yvar": _OPTIONAL_TENSOR,
+    },
+    ("model", "FunctionalOutputGP"): {
+        "train_X": _TENSOR,
+        "outputs": _CURVES,
+        "basis": _BASIS,
+        "channel": _INT,
+        "mean_module": _component("mean"),
+        "covar_module": _component("kernel"),
+        "data_fidelity": _INT,
+        "inducing_points": _VARIATIONAL["inducing_points"],
+    },
+    ("model", "FunctionToFunctionGP"): {
+        "inputs": _Parameter("reference", True, "functional_input"),
+        "outputs": _CURVES,
+        "covariates": _OPTIONAL_TENSOR,
+        "input_basis": _BASIS,
+        "output_basis": _BASIS,
+        "channel": _INT,
+        "mean_module": _component("mean"),
+    },
+    ("acquisition", "CurveImprovement"): {
+        **_ACQ_MODEL,
+        "objective": _component("objective", required=True),
+        "noisy": _BOOL,
+        "sampler": _component("sampler"),
+        "X_pending": _OPTIONAL_TENSOR,
+    },
+    ("acquisition", "CurveKnowledgeGradient"): {
+        **_ACQ_MODEL,
+        "decisions": _TENSOR,
+        "grid": _TENSOR,
+        "target": _TENSOR,
+        "noise_variance": _REQUIRED_NUMBER_OR_TENSOR,
+        "cost": _NUMBER,
+        "mask": _Parameter("reference", runtime_type="tensor", nullable=True),
+        "fantasies": _INT,
+        "seed": _INT,
+    },
+    ("acquisition", "qFunctionalVariance"): {
+        **_ACQ_MODEL,
+        "grid": _OPTIONAL_TENSOR,
+        "reference_points": _OPTIONAL_TENSOR,
+        "reference_weights": _OPTIONAL_TENSOR,
+        "channel_weights": _OPTIONAL_TENSOR,
+        "coordinates": _BOOL,
+        "noise_variance": _REQUIRED_NUMBER_OR_TENSOR,
+        "cost": _NUMBER_OR_TENSOR,
+        "X_pending": _OPTIONAL_TENSOR,
+        "X_evaluation_mask": _Parameter("reference", runtime_type="tensor", nullable=True),
+        "pending_mask": _Parameter("reference", runtime_type="tensor", nullable=True),
+    },
     ("input_reducer", "PCAInputReducer"): {"n_components": _REQUIRED_INT, "center": _BOOL},
     ("input_reducer", "PLSInputReducer"): {
         "n_components": _REQUIRED_INT,
@@ -4319,6 +4386,27 @@ def _resolve_reference(
 
         if not isinstance(result, Tensor):
             _fail(path, "runtime reference must be a Tensor")
+    elif spec.runtime_type in (
+        "functional_data",
+        "functional_input",
+        "functional_inputs",
+        "functional_basis",
+    ):
+        from torch import Tensor
+
+        from robotorchan.functional.basis import FunctionalBasis
+        from robotorchan.functional.data import FunctionalData
+
+        if spec.runtime_type == "functional_basis":
+            valid = isinstance(result, FunctionalBasis)
+        elif spec.runtime_type == "functional_data" and isinstance(result, (list, tuple)):
+            valid = bool(result) and all(isinstance(block, FunctionalData) for block in result)
+        else:
+            valid = isinstance(result, FunctionalData) or (
+                spec.runtime_type == "functional_inputs" and isinstance(result, Tensor)
+            )
+        if not valid:
+            _fail(path, f"Expected a {spec.runtime_type} runtime reference.")
     elif spec.runtime_type == "callable":
         if not callable(result):
             _fail(path, "runtime reference must be callable")
@@ -4732,6 +4820,7 @@ def _resolve_linear_constraint(
 # Fixed source modules for scientific entry points absent from the generic
 # factories. User-supplied module paths are never used.
 _SCIENTIFIC_MODULES = {
+    ("functional_study", "FunctionalStudy"): "robotorchan.workflow.functional",
     **{
         ("input_reducer", name): "robotorchan.reduction.input"
         for name in ("PCAInputReducer", "PLSInputReducer", "RandomProjectionInputReducer")
