@@ -11,7 +11,7 @@ from botorch.sampling.normal import SobolQMCNormalSampler
 from robotorchan.acquisition.factory import create_acquisition
 from robotorchan.functional.basis import FunctionalBasis
 from robotorchan.functional.data import FunctionalData
-from robotorchan.models.factory import create_model
+from robotorchan.functional.outputs import make_functional_output_gp
 from robotorchan.objectives.functional import CurveObjective
 from robotorchan.optim.dispatch import optimize_acqf
 from robotorchan.reproducibility import environment_provenance, trial_from_record, trial_to_record
@@ -110,9 +110,7 @@ class FunctionalStudy:
             raise ValueError("Fit requires two complete curves.")
         x = self.target.grid.new_tensor([[t.params[n] for n in names] for t in done])
         y = torch.cat([self.measurement(t.number).values for t in done])
-        return create_model(
-            "FunctionalOutputGP", x, FunctionalData(self.target.grid, y), basis=self.basis
-        )
+        return make_functional_output_gp(x, FunctionalData(self.target.grid, y), basis=self.basis)
 
     def fit(self):
         model = self._build_model()
