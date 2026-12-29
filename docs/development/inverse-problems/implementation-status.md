@@ -7,8 +7,8 @@ Baseline: 7d746d225b98e49787e0ea265db3b541a62973b1.
 | --- | --- | --- | --- |
 | 1 | Audit and prototype | Merged | [Reuse matrix](architecture.md#reuse-matrix) and [numerical evidence](#deterministic-smoke-evidence) |
 | 2 | Problem contracts | Merged | [Contract](architecture.md#continuous-inverse-problems) and [tests](#phase-2-evidence) |
-| 3 | Priors and likelihoods | Ready for review | [Target contract](architecture.md#priors-and-additive-observation-errors) and [tests](#phase-3-evidence) |
-| 4 | Deterministic and MAP | Not started | Pending |
+| 3 | Priors and likelihoods | Merged | [Target contract](architecture.md#priors-and-additive-observation-errors) and [tests](#phase-3-evidence) |
+| 4 | Deterministic and MAP | Ready for review | [Estimators](architecture.md#multistart-estimation-in-physical-coordinates) and [tests](#phase-4-evidence) |
 | 5 | Sampling | Not started | Pending |
 | 6 | SMC and VI | Not started | Pending |
 | 7 | GP forward surrogate | Not started | Pending |
@@ -170,4 +170,42 @@ Phase 4 should compare constrained and multistart MAP in declared coordinates.
 documentation commit `7a0f7d9de`. Local results were 105 tests passed with
 one existing BoTorch standardization warning. Ruff lint and format, the
 architecture example and documentation-links.yml commands passed.
-Remote CI pending at submission.
+Phase 3 final CI passed at 98a23d5cb (43 successes, one manual skip).
+
+## Phase 4 evidence
+
+Based on main `d3e62957c37ef05c732cd4711b5a6d41678c6863` after #2292 merged.
+Commit `73c104103` adds inverse/optimization.py, public exports in
+inverse/__init__.py and tests/inverse/test_inverse_optimization.py.
+InverseFit, fit_inverse_least_squares and fit_inverse_map reuse the existing
+calibration solver for free parameters and BoTorch scipy_minimize for boxes.
+See architecture.md for usage and diagnostics. No new dependencies.
+
+```bash
+ruff check .
+ruff format --check .
+OMP_NUM_THREADS=1 pytest -q tests/inverse tests/test_import_boundaries.py tests/test_public_namespace_contracts.py tests/physics/test_*calibration*.py tests/physics/test_inverse_linear_gaussian.py
+```
+
+Deterministic CPU float64 smoke, Python 3.12.14, torch 2.15.0+cpu,
+BoTorch 0.18.1, SciPy 1.18.1. No seed or jitter. Use the architecture
+example with y=4, standard normal prior and error, starts (0, -1.5, 1.5)
+and max_iter=100. For linear cases replace square with the identity.
+Counts include final diagnostics and exclude separate Laplace evaluation.
+
+| Forward and box | Least squares estimates | MAP estimates | LS calls | MAP calls |
+| --- | --- | --- | --- | --- |
+| Identity, free | 4, 4, 4 | 2, 2, 2 | 4, 4, 4 | 4, 4, 4 |
+| Identity, [-3, 3] | 3, 3, 3 | 2, 2, 2 | 3, 3, 3 | 4, 4, 5 |
+| Square, [-3, 3] | 0, -2.00000027, 2.00000027 | 0, -1.87082874, 1.87082874 | 2, 8, 8 | 2, 8, 8 |
+
+The nonzero solutions match ±2 and ±sqrt(3.5) within 3e-7. Starting
+at zero stalled for both methods despite zero gradient. Laplace rejected
+negative curvature there. At the selected nonzero MAP the local variance
+was 0.0714285663 versus 1/14. Linear MAP variance was 0.5 to rounding.
+A separate masked two-parameter example hits opposing bounds with a nonzero
+raw gradient and zero projected gradient. The tests also retain an iteration
+limit report. These smoke checks provide no global optimality guarantee.
+
+No CUDA, full local regression, notebooks or research benchmarks were run
+locally. Phase 5 should evaluate chain mixing across the two signs.
