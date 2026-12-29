@@ -87,9 +87,7 @@ problem = InverseProblem(
 result = problem.evaluate(y.new_tensor([1.2]))
 r = y.new_tensor([[1.0, 0.0, 0.5], [0.0, 2.0, 0.0], [0.5, 0.0, 1.0]])
 i = result.indices
-log_likelihood = gaussian_calibration_log_likelihood(
-    result.observed, result.predicted, r[i][:, i]
-)
+log_likelihood = gaussian_calibration_log_likelihood(result.observed, result.predicted, r[i][:, i])
 ```
 
 - Parameters have shape [..., d]. Omit bounds for unconstrained coordinates.

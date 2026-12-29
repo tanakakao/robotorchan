@@ -127,3 +127,7 @@ address prior support, normalized observation densities and correlated noise.
 [PR #2291](https://github.com/tanakakao/robotorchan/pull/2291) includes
 documentation commit `38ca5c34a`. The architecture example and all commands
 in documentation-links.yml passed locally. Remote CI pending at submission.
+
+The first Python 3.11 CI run flagged formatting in the newly added Markdown
+example. Applied Ruff to architecture.md and repeated both repository-wide
+Ruff checks including documentation.
