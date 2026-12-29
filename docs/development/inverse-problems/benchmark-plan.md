@@ -34,3 +34,31 @@ Report paired differences and uncertainty, not only averages. Record unsuccessfu
 runs and numerical failures. Claim benefit only when accuracy/cost tradeoff supports
 it; no mandatory superiority threshold. Use existing benchmark artifact conventions
 and CI validation. Phase 1 freezes the detailed protocol and records any deviations.
+
+## Phase 1 protocol freeze
+
+- CPU float64 smoke uses the two fixed designs in [the prototype](phase-1.md).
+  No stochastic replication or budget sweep applies to deterministic conditioning.
+  Count forward evaluations separately from analytic matrix operations.
+- For research use paired seeds 1000–1019, independent reference streams
+  2000–2019 and development seeds 0–9. Share ten initial Sobol points across
+  surrogate policies. Score cumulative budgets 10, 25, 50 and 100, including
+  initialization, failures and repeated calls. Count each batch member. Log
+  likelihood calls separately from simulator calls. Use equal cumulative declared
+  cost for multi-fidelity and report any unused budget.
+- Record Euclidean mean and Frobenius covariance errors. Use 2048 draws per
+  distribution for unbiased squared MMD (Gaussian kernel, exclude within-sample
+  diagonals, bandwidth fixed to median nonzero pair distance on independent
+  reference draws). Retain negative estimates. Report held-out log predictive
+  density, mode masses where applicable and 90% equal-tail marginal coverage.
+  For quadrature double grid resolution and extend bounds until changes in
+  moments fall below 1e-6 relative plus 1e-8 absolute, otherwise flag unresolved.
+- Use 200 prior-predictive datasets (seeds 3000–3199), 99 independent posterior
+  draws per rank where feasible, ten equal rank bins and Wilson 95% coverage
+  intervals. Report dependence or inadequate ESS. Estimate MC error from
+  independent replicate estimates. Report paired mean differences with 95%
+  paired bootstrap intervals (10000 resamples, seed 4000), paired completion
+  counts and all failures separately.
+- Record wall seconds for simulation, fitting, acquisition and inference, peak
+  process RSS, hardware, versions, settings and diagnostics. Use existing benchmark
+  report provenance and CI validation. Record deviations before evaluation.
