@@ -1,12 +1,12 @@
 # Implementation status
 
-Phase 1 evidence is limited to the checks below.
+Phase 1 baseline and subsequent evidence are recorded below.
 Baseline: 7d746d225b98e49787e0ea265db3b541a62973b1.
 
 | Phase | Topic | Status | Evidence |
 | --- | --- | --- | --- |
-| 1 | Audit and prototype | Ready for review | [Reuse matrix](architecture.md#reuse-matrix) and [numerical evidence](#deterministic-smoke-evidence) |
-| 2 | Problem contracts | Not started | Pending |
+| 1 | Audit and prototype | Merged | [Reuse matrix](architecture.md#reuse-matrix) and [numerical evidence](#deterministic-smoke-evidence) |
+| 2 | Problem contracts | Ready for review | [Contract](architecture.md#continuous-inverse-problems) and [tests](#phase-2-evidence) |
 | 3 | Priors and likelihoods | Not started | Pending |
 | 4 | Deterministic and MAP | Not started | Pending |
 | 5 | Sampling | Not started | Pending |
@@ -63,7 +63,7 @@ phase file under the layout and inventory contracts. Moved its content to
 architecture.md and this ledger without changing those checks.
 
 After relocation, all commands in .github/workflows/documentation-links.yml
-passed locally, as did the following 26 tests. Remote rerun pending at push.
+passed locally, as did the following 26 tests. Final PR checks passed (43 successes, one manual skip) after retrying UCI HTTP 504 failures.
 
 ```bash
 OMP_NUM_THREADS=1 pytest -q tests/test_repository_layout.py tests/docs/test_documentation_inventory.py tests/physics/test_inverse_linear_gaussian.py
@@ -97,3 +97,29 @@ and getResult().getParameterPosterior(). Max mean/covariance errors were
 prediction and analytic Jacobian per case, zero internal simulator callbacks.
 The initially tried LinearBayesianCalibration lookup failed. No speed ranking
 is justified across these different access models.
+
+## Phase 2 evidence
+
+Base main `80337399a2c8d63457316e48863037fce83752e8` includes merged PR #2290.
+Implementation `cecf6605f` adds inverse/problem.py and inverse/__init__.py,
+tests/inverse/test_problem.py and a public namespace check. InverseProblem
+and InverseEvaluation reuse continuous bounds validation and compose with
+the existing physics likelihood and solver results. No dependency changes.
+
+```bash
+ruff check .
+ruff format --check .
+OMP_NUM_THREADS=1 pytest -q tests/inverse tests/test_import_boundaries.py tests/test_public_namespace_contracts.py tests/test_repository_layout.py tests/physics/test_*calibration*.py tests/physics/test_inverse_linear_gaussian.py
+```
+
+Local Python 3.12.14, torch 2.15.0+cpu, BoTorch 0.18.1. Both Ruff checks
+passed. 110 tests passed with one existing BoTorch standardization warning.
+The deterministic masked Gaussian test uses no seed, unit prior variance,
+zero prior mean, sensitivities [1, 2] and retained noise correlation 0.5
+with unit variances. From zero initialization the float64 MAP absolute error
+against 1.2 was zero, gradient norm 4.44e-16 and Laplace variance absolute
+error against 0.2 was 2.78e-17. This is a smoke test with no benchmark artifacts.
+
+Device mismatch tests use meta tensors. CUDA, full local regression,
+notebooks and research benchmarks were not run locally. Phase 3 should
+address prior support, normalized observation densities and correlated noise.

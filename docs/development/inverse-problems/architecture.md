@@ -65,3 +65,51 @@ Phase 2 should test finite values, simulator failure, mask, batch/event and dtyp
 contracts around the existing callables before choosing any new namespace. In Phase 7
 use public BoTorch Model.posterior with observation_noise=False for latent predictions.
 A callable remains sufficient for the direct baseline.
+
+## Continuous inverse problems
+
+`robotorchan.inverse.InverseProblem` describes one fixed observation event
+shared by a batch of candidate parameters. Bind fixed experimental inputs in
+the forward callable. A separate observation operator can map a simulated
+state to measurements. Both callbacks are vectorized over all leading
+parameter axes. No batch axis is inferred from observations.
+
+```python
+import torch
+from robotorchan.inverse import InverseProblem
+from robotorchan.physics import gaussian_calibration_log_likelihood
+
+y = torch.tensor([1.0, float("nan"), 3.0], dtype=torch.double)
+a = y.new_tensor([1.0, -1.0, 2.0])
+problem = InverseProblem(
+    parameter_dim=1, observed=y, mask=y.isfinite(), forward=lambda theta: theta * a
+)
+result = problem.evaluate(y.new_tensor([1.2]))
+r = y.new_tensor([[1.0, 0.0, 0.5], [0.0, 2.0, 0.0], [0.5, 0.0, 1.0]])
+i = result.indices
+log_likelihood = gaussian_calibration_log_likelihood(
+    result.observed, result.predicted, r[i][:, i]
+)
+```
+
+- Parameters have shape [..., d]. Omit bounds for unconstrained coordinates.
+  A finite [2, d] box uses the existing continuous validate_bounds utility
+  and includes both endpoints. It defines admissible inputs only. Handle prior
+  support before evaluation and use appropriate transforms for unconstrained
+  solvers. robotorchan.study.SearchSpace also carries discrete optimization semantics
+  that do not apply to this continuous contract.
+- Supply at least one event axis, including [1] for a scalar observation.
+  FunctionalData.values and its True-means-observed mask can provide the
+  event tensors when the full collection is observed together. The caller
+  retains grid, units, noise model and discretization choices.
+- InverseEvaluation holds theta, selected observed [m], predicted [..., m]
+  and flattened indices in row-major order. Residual is observed minus
+  predicted. The example uses one candidate because the existing Gaussian
+  helper takes vectors. Keep the native CalibrationResult, CalibrationMCMCResult
+  and CalibrationVIResult for solver-specific diagnostics.
+- Treat input tensors as immutable. No implicit casts, clipping, retries,
+  imputation or invalid-candidate penalties. Invalid inputs fail before the
+  simulator runs. Callback exceptions propagate and nonfinite output anywhere
+  rejects the whole batch. A successful evaluation preserves autograd.
+- Native BoTorch posterior adapters remain Phase 7 work. The direct callable
+  does not assume a GP, a likelihood or an acquisition function.
