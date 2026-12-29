@@ -7831,6 +7831,41 @@
       "path": "docs-internal/architecture/functional-gp.md",
       "category": "Architecture",
       "reason": "Functional GP design decisions, reuse audit, numerical contracts and benchmark plan."
+    },
+    {
+      "path": "docs/development/inverse-problems/AGENTS.md",
+      "category": "Engineering architecture",
+      "reason": "Topic-specific development instructions"
+    },
+    {
+      "path": "docs/development/inverse-problems/architecture.md",
+      "category": "Engineering architecture",
+      "reason": "Reuse boundaries and proposed architecture"
+    },
+    {
+      "path": "docs/development/inverse-problems/benchmark-plan.md",
+      "category": "Engineering architecture",
+      "reason": "Numerical reference cases and comparison protocol"
+    },
+    {
+      "path": "docs/development/inverse-problems/development-plan.md",
+      "category": "Engineering architecture",
+      "reason": "Phase roadmap and completion gates"
+    },
+    {
+      "path": "docs/development/inverse-problems/implementation-status.md",
+      "category": "Engineering architecture",
+      "reason": "Implementation evidence and phase ledger"
+    },
+    {
+      "path": "docs/development/inverse-problems/numerical-contracts.md",
+      "category": "Engineering architecture",
+      "reason": "Probability, inference and numerical contracts"
+    },
+    {
+      "path": "docs/development/inverse-problems/research-survey.md",
+      "category": "Engineering architecture",
+      "reason": "Initial literature and comparison agenda"
     }
   ],
   "status": "Documentation restructuring complete; local validation passed. Remote CI has not been run.",
