@@ -402,3 +402,18 @@ Accuracy・NLL・Brier score・ordinal MAEをCSVへ記録します。
 - [101. 不確実性定量化](notebooks/101_uncertainty_quantification.ipynb)
 - [102. 感度分析](notebooks/102_sensitivity_analysis.ipynb)
 - [103. UQ能動学習とロバストBO](notebooks/103_uq_active_learning_robust_bo.ipynb)
+
+### 関数データのGP・ベイズ最適化・能動学習
+
+[理論](../docs/theory/37_functional_gp.md) ・ [実装ガイド](../docs/guide/37_functional_gp.md)
+
+- [104. 関数データの格子・基底・距離](notebooks/104_functional_data.ipynb)
+- [105. 焼成温度の履歴から品質を予測する](notebooks/105_functional_input.ipynb)
+- [106. スペクトル予測と不確実性](notebooks/106_functional_output.ipynb)
+- [107. 入力波形から応答波形への写像](notebooks/107_functional_paired.ipynb)
+- [108. 目標曲線に近づけるベイズ最適化](notebooks/108_functional_target_bo.ipynb)
+- [109. 実行可能な焼成プロファイルを設計する](notebooks/109_functional_profile_bo.ipynb)
+- [110. 曲線全体と部分観測の能動学習](notebooks/110_functional_active_learning.ipynb)
+- [111. 熱応答の多目的最適化と確率制約](notebooks/111_functional_risk.ipynb)
+- [112. 忠実度・観測費用と大規模な曲線予測](notebooks/112_functional_fidelity.ipynb)
+- [113. Factory・Studyと実験の再開](notebooks/113_functional_workflow.ipynb)

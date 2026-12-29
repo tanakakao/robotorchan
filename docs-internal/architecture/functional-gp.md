@@ -110,7 +110,7 @@ Use visualization for curves and workflow for experiment history.
 ## Acceptance ledger
 
 One gate per phase, closed only after its implementation, numerical evidence
-and documentation pass review. Phases 01 through 16 merged. Phase 17 is under review. Freeze 15 core
+and documentation pass review. Phases 01 through 17 merged. Phase 18 evidence follows below. Track 15 core
 contract groups (02–16), each requiring all checks in its row. No group is
 certified by this example. Track canonical configurable exports separately
 (see Phase 16 for the model and acquisition inventory, aliases excluded).
@@ -140,10 +140,10 @@ Compatibility denominator starts at six explicit routes. Test PCA prediction
 (q=2, no fantasy), PCA + qLogEI (continuous q=1), coordinate + qLogNEI
 (q=2, noisy), profile + constrained optimize_acqf (q=1), multi-output +
 qLogNEHVI (q=2, output constraints), coordinate + partial IVR (q=2, conditioning).
-Only the first is targeted here. Track unsupported routes explicitly.
+The initial prototype targets the first route. See Phase 18 for all six.
 Notebook slots F01–F10 cover data, inputs, outputs, paired functions, target BO,
 profile BO, AL, constrained physics/UQ, fidelity/scaling and workflow respectively.
-Reserve final numbers after checking the existing sequence (currently through 103).
+The corresponding public numbers are 104–113.
 
 PR smoke: seed 17, float64 CPU, 33 nodes, 256 draws, held-out RMSE <0.03,
 expected utility atol 0.001 and rtol 0.03. Performance suite (9/9 exercised, see Phase 17):
@@ -1248,3 +1248,113 @@ General variational model defaults are unchanged.
 The independent basis fit was fastest and most accurate on this smooth
 low-rank signal. Variational prediction used less memory and returned
 marginals faster. The trial does not establish general model rankings.
+
+## Phase 18 — acceptance review
+
+Main at 175d7f190f3aa15bded02e0070e30bf63e00737d contains phases 01–17
+([baseline CI](https://github.com/tanakakao/robotorchan/actions/runs/52408578253)).
+The final phase adds the [theory chapter](../../docs/theory/37_functional_gp.md),
+[implementation guide and executable index](../../docs/guide/37_functional_gp.md)
+and the following audit. Count 18/18 on the feature branch only after its
+required CI checks pass. A passing branch does not imply a merge or release.
+
+### Core contracts and reuse
+
+The 15 groups frozen in the acceptance ledger have representative runtime
+tests. The following map uses file stems under `tests/functional/` unless
+a path is specified. It counts groups, not individual method combinations.
+
+| Phase | Contract | Test evidence |
+|---|---|---|
+| 02 | Sampling grids, masks, units, interpolation | test_functional_data |
+| 03 | Fixed and fitted bases and reconstruction | test_functional_basis |
+| 04 | Geometry, gradients and kernel composition | test_functional_kernel |
+| 05 | Functional predictors, mixed settings | test_functional_input_gp |
+| 06 | Partial, dense and structured output paths | test_functional_output_gp |
+| 07 | Paired grids and frozen transforms | test_function_to_function_gp |
+| 08 | Joint sampling, conditioning and noise | test_functional_uncertainty |
+| 09 | Curve utility, bands, peaks and gradients | tests/objectives/test_curve_objective.py |
+| 10 | Improvement and profile proposals | test_functional_bo |
+| 11 | Partial and full AL, costs, pending | test_functional_al |
+| 12 | Feasibility, chance and Pareto updates | test_functional_constraints |
+| 13 | Causal splits, integral sensor and physics | test_functional_physics |
+| 14 | Cost and fidelity decisions | test_functional_multifidelity |
+| 15 | Approximation, shape and memory checks | test_functional_scaling |
+| 16 | Discovery, configuration, Study and reload | test_functional_workflow |
+
+The Phase 01 smoke case lives in `tests/examples/test_functional_curve.py`.
+Phase 17 has `test_functional_reporting` plus the measured results above.
+Native reuse includes GP fitting, BoTorch sampling and log improvement,
+optimization, scalar Study records and the two plotting backends. Adapters
+pack observations, decode posteriors, translate profile constraints and
+save measurement state. Functional geometry, curve objectives, partial
+variance reduction and finite-decision curve knowledge gradient supply the
+domain-specific calculations. No new library runtime dependency or public
+model class was introduced in the final phase.
+
+**Configuration.** Nine canonical contracts have schemas and construction
+checks. Six factory IDs are listed under Phase 16. The other three are
+`kernel/FunctionalKernel`, `objective/CurveObjective` and
+`functional_study/FunctionalStudy`. The latter uses the dedicated scientific
+entry point. The four builder aliases are excluded. FunctionalData and
+FunctionalBasis are runtime references. CurveMultiObjective, the notebook
+grid adapter and the profile optimizer are direct Python composition in
+these examples. The 9/9 count does not cover arbitrary exported callables.
+
+### Six planned routes
+
+| Representation | Decision and solver | q | Evidence and limits |
+|---|---|---:|---|
+| Weighted PCA | Prediction and joint draws | 2 | 106, held-out settings, no fantasies |
+| Weighted PCA | qLogEI via optimize_acqf | 1 | 108, continuous box, complete curves |
+| Coordinate | qLogNEI via optimize_acqf | 2 | 108, known training noise, fixed-grid latent adapter, explicit baseline |
+| Profile | LogEI via optimize_profile_acqf | 1 | 109, bounds, slopes, area and fixed endpoints |
+| Decoded multi-output | qLogNEHVI via optimize_acqf | 2 | 111, output constraint and separate joint risk screen |
+| Partial coordinate | Global IVR over enumerated pairs | 2 | 110, analytic conditioning, single-reading update and direct Schur test in test_functional_al |
+
+All six examples execute. Five use existing interfaces directly. The
+coordinate qLogNEI route needs the notebook-local BoTorch Model adapter.
+The bare scalar coordinate GP cannot supply complete curves to the
+improvement factory. The q=2 AL case scores pairs without sampled fantasies.
+Separate basis and coordinate fantasy tests in test_functional_uncertainty
+do not certify arbitrary structured models. Likewise the constrained
+qLogNEHVI example uses posterior samples, not a continuous safety guarantee.
+
+### Reproduction
+
+Run `python examples/run_notebooks.py` for the default suite, or repeat
+`--only` with the filenames in the guide. All ten notebooks are in the
+default CI shards. Outputs stay out of version control. The local run
+executed each notebook in a fresh IPython process using the Agg backend
+because this sandbox disallowed Jupyter socket binding. Timings below cover
+all code cells including imports, excluding interpreter startup. Seed 17,
+CPU double, one Torch thread, Python 3.12, IPython 9.19.1, Matplotlib 3.10.8,
+Torch 2.8.0+cpu, BoTorch 0.18.1, GPyTorch 1.15.2 and linear_operator 0.6.2.
+
+| Notebook | Code cells | Seconds | Check |
+|---|---:|---:|---|
+| 104 | 4 | 3.90 | Gram metric and kernel parity |
+| 105 | 4 | 3.19 | Held-out quality and pool proposal |
+| 106 | 4 | 3.25 | Joint draws and partial observation prediction |
+| 107 | 4 | 4.06 | Analytic and sampled variance of area difference |
+| 108 | 4 | 4.30 | Three updates and noisy two-design proposal |
+| 109 | 3 | 4.81 | Physical ramp limits after decoding |
+| 110 | 4 | 4.33 | Partial queries and conditional variance |
+| 111 | 4 | 5.02 | Forecast split, two-objective proposal and band risk |
+| 112 | 4 | 4.82 | Fidelity decision, chunk equivalence and variational fit |
+| 113 | 4 | 4.12 | Restored posterior and next proposal |
+
+The final local regression selection covered tests/functional, tests/docs,
+tests/visualization, import boundaries, repository layout, the initial
+curve example, output reduction, reduced fit and curve objective tests.
+All 348 tests and 577 subtests passed. Notebook schema validation covered
+154 files. The local runner checked 39 code cells across the ten new files.
+
+**Benchmark replay.** Run `python benchmarks/functional/campaign.py --grids 33 --output replay.json`.
+All 240 records (24 methods across eight tasks, ten seeds) completed.
+For each group, every non-timing metric mean agreed with the Phase 17
+snapshot within 1e-7 absolute tolerance. The separate ninth case used
+`python examples/functional_scaling.py basis --n 32 --m 33 --c 1 --rank 2 --q 1`.
+Integrated RMSE was 0.01485409, peak RSS 374.13 MiB. This is a representative
+replay. The larger configurations, negative results and memory limits are
+reported under Phase 17. These measurements concern synthetic signals.

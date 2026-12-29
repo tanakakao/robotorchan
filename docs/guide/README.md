@@ -180,6 +180,7 @@ TheoryとGuideは主要章の章番号とファイル名を対応させていま
 | [34_uncertainty_quantification.md](../theory/34_uncertainty_quantification.md) | [Guide](34_uncertainty_quantification.md) |
 | [35_sensitivity_analysis.md](../theory/35_sensitivity_analysis.md) | [Guide](35_sensitivity_analysis.md) |
 | [36_uq_active_learning_robust_bo.md](../theory/36_uq_active_learning_robust_bo.md) | [Guide](36_uq_active_learning_robust_bo.md) |
+| [37_functional_gp.md](../theory/37_functional_gp.md) | [Guide](37_functional_gp.md) |
 
 ## 獲得関数：理論13サブ章と1対1対応
 
