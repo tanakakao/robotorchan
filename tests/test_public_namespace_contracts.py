@@ -50,6 +50,7 @@ def test_public_namespaces_import() -> None:
 def test_extension_namespace_exports_resolve() -> None:
     for module_name in (
         "robotorchan.causal",
+        "robotorchan.inverse",
         "robotorchan.models.temporal",
         "robotorchan.physics",
         "robotorchan.semantics",
