@@ -209,3 +209,9 @@ limit report. These smoke checks provide no global optimality guarantee.
 
 No CUDA, full local regression, notebooks or research benchmarks were run
 locally. Phase 5 should evaluate chain mixing across the two signs.
+
+[PR #2293](https://github.com/tanakakao/robotorchan/pull/2293) includes
+documentation commit `0abf13b7b`. Local results were 119 passing tests and
+one existing BoTorch standardization warning. Ruff lint and format, the
+architecture example and all documentation-links.yml commands passed.
+Remote CI pending at submission.
