@@ -9,8 +9,8 @@ Baseline: 7d746d225b98e49787e0ea265db3b541a62973b1.
 | 2 | Problem contracts | Merged | [Contract](architecture.md#continuous-inverse-problems) and [tests](#phase-2-evidence) |
 | 3 | Priors and likelihoods | Merged | [Target contract](architecture.md#priors-and-additive-observation-errors) and [tests](#phase-3-evidence) |
 | 4 | Deterministic and MAP | Merged | [Estimators](architecture.md#multistart-estimation-in-physical-coordinates) and [tests](#phase-4-evidence) |
-| 5 | Sampling | Ready for review | [Usage](architecture.md#sampling-in-inference-coordinates) and [diagnostics](#phase-5-evidence) |
-| 6 | SMC and VI | Not started | Pending |
+| 5 | Sampling | Merged | [Usage](architecture.md#sampling-in-inference-coordinates) and [diagnostics](#phase-5-evidence) |
+| 6 | SMC and VI | Ready for review | [Usage](architecture.md#tempered-smc-and-diagonal-vi) and [experiments](#phase-6-evidence) |
 | 7 | GP forward surrogate | Not started | Pending |
 | 8 | Uncertainty-aware inference | Not started | Pending |
 | 9 | Active inverse inference | Not started | Pending |
@@ -272,4 +272,57 @@ VI against reference moments before deciding on tempered SMC.
 
 [PR #2294](https://github.com/tanakakao/robotorchan/pull/2294) includes
 documentation commit `9f4458083`. All documentation-links.yml commands
-passed locally. Remote CI pending at submission.
+passed locally. Phase 5 final CI passed at 99eaffa19 (43 successes, one manual skip).
+
+## Phase 6 evidence
+
+Base main `e62bd5336c0d5c8ebbff07565d0e0e03b486d89a` includes merged PR #2294.
+Commit `b08dbd1c9` adds inverse/smc.py, exports TemperedSMCResult and
+sample_inverse_smc from inverse/__init__.py, and adds tests/inverse/test_inverse_smc.py.
+The architecture guide records why the static likelihood path needs a separate
+sampler and why fit_calibration_variational can be reused unchanged.
+No dependency, registry, CI or notebook changes.
+
+```bash
+ruff check .
+ruff format --check .
+OMP_NUM_THREADS=1 pytest -q tests/inverse tests/test_import_boundaries.py tests/test_public_namespace_contracts.py tests/physics/test_*calibration*.py tests/physics/test_inverse_linear_gaussian.py
+```
+
+### Numerical checks
+
+CPU float64, Python 3.12.14, torch 2.15.0+cpu, BoTorch 0.18.1.
+SMC uses 4096 particles, ESS fraction 0.8, two moves per resampling
+and a 100-stage cap. Seeds 1000–1019. Report means and Monte Carlo
+standard errors across independent runs. The automated moment tests use
+12 seeds and 2048 particles with six-standard-error smoke tolerances.
+
+For the architecture example, y=1 measures the sum of two independent
+standard normal coordinates with noise SD 0.5. Posterior precision is
+I + 4 11ᵀ. The exact mean is (4/9, 4/9), marginal variances are 5/9 and
+covariance is −4/9. The optimal diagonal reverse-KL variance is 1/5.
+VI runs Adam for 250 steps with 16 draws per step, learning rate 0.03,
+zero initial location and unit initial scales. At seed 1000 the average
+reported objective rose from −6.115 in the first 25 steps to −4.884 in
+the last 25. Estimated variances were 0.206 and 0.192.
+
+| Linear quantity | SMC mean | Standard error |
+| --- | ---: | ---: |
+| First location | 0.44417 | 0.00353 |
+| Second location | 0.44438 | 0.00329 |
+| First variance | 0.55816 | 0.00380 |
+| Second variance | 0.55842 | 0.00438 |
+| Covariance | −0.44673 | 0.00398 |
+
+At seed 1000, temperatures were 0.12096, 0.41511 and 1 with pre-resampling
+ESS 3276.8, 3276.8 and 3430.9. Move acceptance rates were 0.715 and 0.491.
+Each linear run used 20480 forward inputs.
+
+For y=4, forward θ², Gaussian prior SD 2 centered at zero and noise SD 0.2,
+SMC used eight stages and 61440 inputs per run. The estimated probability
+of θ > 0 was 0.49808 (SE 0.00400, range 0.46004–0.53638), versus 0.5.
+The second moment was 3.98979 (SE 0.00156). Normalized grid quadrature
+gave 3.98997473 on both [-6, 6] with 12001 nodes and [-12, 12] with
+48001 nodes. At seed 1000, move acceptance fell from 0.727 to 0.047.
+Both modes were represented here, but prior proposals can become inefficient
+and resampling can lose modes.

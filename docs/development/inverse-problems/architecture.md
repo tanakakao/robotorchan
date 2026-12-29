@@ -282,3 +282,79 @@ physical_draws = result.samples.exp()
   determined by the refreshed momentum. Adaptation and discretization change
   this idealization. Compare diagnostics before using a fixed length. NUTS
   chooses its path dynamically and rejects a trajectory_length argument.
+
+## Tempered SMC and diagonal VI
+
+Use `sample_inverse_smc` for a fixed dataset and a deterministic, vectorized
+forward model. The prior must support independent torch draws on CPU.
+For comparison, use `physics.fit_calibration_variational` on the same target.
+
+```python
+import torch
+from torch.distributions import Independent, Normal
+
+from robotorchan.inverse import InversePosterior, InverseProblem, sample_inverse_smc
+from robotorchan.physics import fit_calibration_variational
+
+y = torch.ones(1, dtype=torch.double)
+target = InversePosterior(
+    problem=InverseProblem(parameter_dim=2, observed=y, forward=lambda x: x.sum(-1, keepdim=True)),
+    prior=Independent(Normal(y.new_zeros(2), 1.0), 1),
+    noise=Independent(Normal(y.new_zeros(1), 0.5), 1),
+)
+result = sample_inverse_smc(target, seed=1000, num_particles=4096)
+x, w = result.particles, result.weights
+mean = w @ x
+centered = x - mean
+covariance = centered.mT @ (w[:, None] * centered)
+vi = fit_calibration_variational(
+    target,
+    y.new_zeros(2),
+    num_steps=250,
+    mc_samples=16,
+    generator=torch.Generator().manual_seed(1000),
+)
+```
+
+### Reuse decisions
+
+- The existing calibration VI maximizes a Monte Carlo estimate of expected
+  log target plus diagonal Gaussian entropy, omitting the constant
+  d/2 log(2πe). Its history is a noisy optimization trace. The reverse-KL
+  optimum can underestimate marginal variance and cannot represent posterior
+  correlation. Retain its existing posterior and history types. Supply
+  unconstrained coordinates with finite density throughout the Gaussian support.
+- The temporal bootstrap filter advances a latent state across observations.
+  Finite-hypothesis updates take normalized observation laws. Neither supplies
+  adaptive powers of a fixed likelihood or a move kernel invariant to each
+  intermediate posterior. The new sampler uses InversePosterior.log_likelihood,
+  torch distributions, softmax and multinomial resampling directly. The
+  existing symmetric random walk would need a different acceptance ratio.
+- SMC targets the physical prior times the box indicator times likelihood
+  raised to β. It samples physical parameters directly even if the target
+  has a raw transform. No Jacobian is needed in these coordinates. Convert
+  raw VI draws to physical coordinates before comparing transformed problems.
+
+### Schedule and diagnostics
+
+Each stage starts equally weighted. Increase β from zero toward one using
+bisection. Normalize Δβ times the centered log likelihood with softmax.
+The ESS target is ess_fraction times the number with finite likelihood
+inside bounds, since any positive increment excludes the rest. Stop at
+one when its ESS meets the target. Empty support, failure to advance and
+stage exhaustion raise errors. A small surviving count is a warning even
+if the population is later replenished.
+
+After every intermediate update, resample with replacement. At one retain
+the weighted population unless hard exclusions require resampling. Each
+resampling is followed by move_steps independent-prior Metropolis sweeps.
+Prior factors cancel, leaving β times the proposed minus current log
+likelihood for the log acceptance ratio. Proposals outside bounds never
+call the simulator. Concentrated likelihoods can cause low acceptance.
+
+Use final weights for summaries. Diagnostic stage_weights and ESS are
+pre-resampling float64 values in temperature order. acceptance_rates maps
+to temperatures[resampled]. This weight ESS is distinct from MCMC ESS and
+does not measure particle ancestry. The seed scopes torch CPU randomness.
+The algorithm has no evidence API. Its adaptive schedule, possible prior
+truncation and normalization estimator require separate evidence validation.
