@@ -3,12 +3,22 @@
 from robotorchan.inverse.optimization import InverseFit, fit_inverse_least_squares, fit_inverse_map
 from robotorchan.inverse.posterior import InversePosterior
 from robotorchan.inverse.problem import InverseEvaluation, InverseProblem
+from robotorchan.inverse.sampling import (
+    ChainDiagnostics,
+    PyroSamplingResult,
+    inverse_chain_diagnostics,
+    sample_inverse_pyro,
+)
 
 __all__ = [
+    "ChainDiagnostics",
     "InverseEvaluation",
     "InverseFit",
     "InversePosterior",
     "InverseProblem",
+    "PyroSamplingResult",
     "fit_inverse_least_squares",
     "fit_inverse_map",
+    "inverse_chain_diagnostics",
+    "sample_inverse_pyro",
 ]
