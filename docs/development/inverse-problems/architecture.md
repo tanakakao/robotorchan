@@ -165,3 +165,59 @@ already accounts for its scalar Jacobian.
 Keep GaussianCalibration for parameter-dependent GP discrepancy and conditional
 prediction. This direct target assumes fixed additive error laws independent of
 the parameters. It does not marginalize a surrogate or model simulator noise.
+
+## Multistart estimation in physical coordinates
+
+Pass explicit starts of shape [restarts, d] in the observations' dtype and
+device. For example, both signs of a square root can explain one measurement.
+
+```python
+import torch
+from torch.distributions import Independent, Normal
+
+from robotorchan.inverse import (
+    InversePosterior,
+    InverseProblem,
+    fit_inverse_least_squares,
+    fit_inverse_map,
+)
+
+y = torch.tensor([4.0], dtype=torch.double)
+problem = InverseProblem(
+    parameter_dim=1, observed=y, forward=torch.square, bounds=y.new_tensor([[-3.0], [3.0]])
+)
+standard = Independent(Normal(y.new_zeros(1), 1.0), 1)
+target = InversePosterior(problem=problem, prior=standard, noise=standard)
+starts = y.new_tensor([[0.0], [-1.5], [1.5]])
+ls = fit_inverse_least_squares(problem, starts)
+fit = fit_inverse_map(target, starts)
+print(ls.estimates, fit.estimates, fit.projected_gradient_norms, fit.evaluations)
+```
+
+The least squares loss is half the sum of squared retained residuals in
+observation units. MAP minimizes the negative physical log target, including
+the prior. Use InversePosterior for correlated noise. A transformed target
+has a different density, so fit_inverse_map requires transform=None.
+For an explicit raw-coordinate mode use fit_calibration_map directly.
+
+- Without bounds both estimators reuse physics.fit_calibration_map and its
+  strong Wolfe LBFGS search. The least squares score is the unit-variance
+  Gaussian log likelihood up to a constant. With a finite box, use public
+  botorch.optim.scipy_minimize (L-BFGS-B) to allow exact boundary solutions.
+  The objective is a scalar function of a parameter vector. It has no GP
+  or acquisition function requirement. SciPy uses host-side optimization.
+- InverseFit keeps one row per start. Check losses, projected_gradient_norms,
+  and reports before using estimate. The norm is the Euclidean norm of the
+  feasible descent direction after zeroing components pointing out of the
+  box at active bounds. Interior points use the full gradient. Bounded reports
+  include termination status and message. Unbounded reports are None because
+  the existing calibration solver does not expose a termination code.
+- best_index selects the first lowest loss even when an iteration limit
+  stopped a run. A stationary point need not be a minimum. Compare restarts
+  and check curvature. Use physics.calibration_laplace only at an interior
+  stationary mode with positive definite negative log posterior Hessian.
+  A local Gaussian cannot represent both signs in the example.
+- Use deterministic differentiable objectives finite across the search
+  region. A box must lie within the finite prior and likelihood domains.
+  Starts outside the box, nonfinite objectives and simulator exceptions
+  abort the fit. No infeasible start is silently projected or penalized.
