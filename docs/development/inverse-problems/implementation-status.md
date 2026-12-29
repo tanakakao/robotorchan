@@ -326,3 +326,22 @@ gave 3.98997473 on both [-6, 6] with 12001 nodes and [-12, 12] with
 48001 nodes. At seed 1000, move acceptance fell from 0.727 to 0.047.
 Both modes were represented here, but prior proposals can become inefficient
 and resampling can lose modes.
+
+Across the same 20 linear seeds, VI mean coordinates averaged 0.4341
+and 0.4343 (SE 0.0079, 0.0081), variances 0.1994 and 0.1986 (SE 0.0032,
+0.0032), and covariance exactly zero by construction. Paired absolute
+errors (VI minus SMC) averaged 0.0162 and 0.0189 for locations (SE 0.0047,
+0.0047) and 0.3430 and 0.3415 for variances (SE 0.0040, 0.0044).
+VI used 4000 scalar evaluations per seed versus 20480 batched inputs for
+SMC. This comparison illustrates the diagonal approximation at different
+budgets. It does not establish a cost advantage. A preliminary standalone
+comparison script omitted target initialization and was corrected before
+collecting these results.
+
+[PR #2295](https://github.com/tanakakao/robotorchan/pull/2295) includes
+documentation commit `ac24667ec`. All 148 local tests selected above passed
+with one existing BoTorch standardization warning. Ruff lint and format,
+the architecture example and documentation-links.yml commands passed.
+Remote CI pending at submission. No evidence estimate, SBC, CUDA tests,
+research artifacts or full local regression or notebook runs. Next, Phase 7
+should compare direct inference with a native BoTorch forward surrogate.
