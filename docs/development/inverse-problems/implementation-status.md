@@ -165,3 +165,9 @@ from a lognormal physical prior, including the target gradient.
 Limitations include fixed additive noise and equal-dimensional bijections.
 CUDA, full regression, notebooks and research benchmarks were not run locally.
 Phase 4 should compare constrained and multistart MAP in declared coordinates.
+
+[PR #2292](https://github.com/tanakakao/robotorchan/pull/2292) includes
+documentation commit `7a0f7d9de`. Local results were 105 tests passed with
+one existing BoTorch standardization warning. Ruff lint and format, the
+architecture example and documentation-links.yml commands passed.
+Remote CI pending at submission.
