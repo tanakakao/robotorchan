@@ -8,8 +8,8 @@ Baseline: 7d746d225b98e49787e0ea265db3b541a62973b1.
 | 1 | Audit and prototype | Merged | [Reuse matrix](architecture.md#reuse-matrix) and [numerical evidence](#deterministic-smoke-evidence) |
 | 2 | Problem contracts | Merged | [Contract](architecture.md#continuous-inverse-problems) and [tests](#phase-2-evidence) |
 | 3 | Priors and likelihoods | Merged | [Target contract](architecture.md#priors-and-additive-observation-errors) and [tests](#phase-3-evidence) |
-| 4 | Deterministic and MAP | Ready for review | [Estimators](architecture.md#multistart-estimation-in-physical-coordinates) and [tests](#phase-4-evidence) |
-| 5 | Sampling | Not started | Pending |
+| 4 | Deterministic and MAP | Merged | [Estimators](architecture.md#multistart-estimation-in-physical-coordinates) and [tests](#phase-4-evidence) |
+| 5 | Sampling | Ready for review | [Usage](architecture.md#sampling-in-inference-coordinates) and [diagnostics](#phase-5-evidence) |
 | 6 | SMC and VI | Not started | Pending |
 | 7 | GP forward surrogate | Not started | Pending |
 | 8 | Uncertainty-aware inference | Not started | Pending |
@@ -214,4 +214,62 @@ locally. Phase 5 should evaluate chain mixing across the two signs.
 documentation commit `0abf13b7b`. Local results were 119 passing tests and
 one existing BoTorch standardization warning. Ruff lint and format, the
 architecture example and all documentation-links.yml commands passed.
-Remote CI pending at submission.
+Phase 4 final CI passed at dcdcdc58f (43 successes, one manual skip).
+
+## Phase 5 evidence
+
+Base main `ab84e208e3ab7905c559801e8961b5fdbc4dc205` includes merged PR #2293.
+Commit `58c4d7202` adds inverse/sampling.py, exports sample_inverse_pyro,
+PyroSamplingResult, inverse_chain_diagnostics and ChainDiagnostics, and adds
+tests/inverse/test_inverse_sampling.py. The inverse-sampling extra in
+pyproject.toml is exercised by the existing fully-bayesian-extra CI job.
+See architecture.md for use and research-survey.md for dependency choices.
+
+```bash
+ruff check .
+ruff format --check .
+OMP_NUM_THREADS=1 pytest -q tests/inverse tests/test_import_boundaries.py tests/test_public_namespace_contracts.py tests/physics/test_*calibration*.py tests/physics/test_inverse_linear_gaussian.py
+```
+
+Local Python 3.12.14, torch 2.15.0+cpu, BoTorch 0.18.1, Pyro 1.9.3,
+ArviZ Stats 1.4.0. After a Ruff SIM300 fix and the HMC comparison below,
+both Ruff checks passed and 134 tests passed with one existing BoTorch
+standardization warning. Seed replay, caller torch RNG restoration on success
+and failure, folded scale detection and constant chains are covered.
+
+### Transformed Gaussian smoke comparison
+
+Use the architecture example, float64, seed 1000, starts (-1, 0, 1, 2),
+150 warmup and 500 retained per chain. The raw posterior has mean and
+variance 0.5. Run sample_calibration_mcmc with scale 1 and a local generator,
+then sample_inverse_pyro with target acceptance 0.8. ESS and rank R-hat
+are computed on raw draws. Counts include adaptation. Times in seconds
+are single local observations including sampler setup, excluding ArviZ.
+The runs share draw counts, not cost. No superiority claim is intended.
+
+| Method | Mean | Variance | Acceptance range | Divergences | R-hat | Bulk ESS | Tail ESS | Target calls | Seconds |
+| --- | ---: | ---: | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Random walk | 0.5311 | 0.4965 | 0.568–0.612 | N/A | 1.0058 | 381 | 425 | 2604 | 1.26 |
+| NUTS | 0.4907 | 0.5046 | 0.934–0.968 | 0 | 1.0049 | 703 | 1055 | 6823 | 33.14 |
+| HMC default 2π | 0.4121 | 0.4480 | 0.932–0.984 | 0 | 1.0337 | 126 | 408 | 17496 | 90.08 |
+| HMC π/2 | 0.5122 | 0.4958 | 0.878–0.932 | 0 | 1.0018 | 824 | 1162 | 3332 | 15.65 |
+
+The random walk missed the initial bulk ESS target of 400. Default HMC
+missed that and the R-hat target of 1.01. In the first short HMC test
+(two chains, 100 warmup, 250 draws), bulk ESS 38.47 failed the preselected
+smoke floor of 40. Added a trajectory length option and checked the Gaussian
+quarter-period with the same seed and unchanged floor. This follow-up is
+exploratory. It does not select a universal default or use final research seeds.
+
+For the bimodal target proportional to exp(-0.5 ((θ² − 4)/0.1)²), two
+random walks from ±2 (seed 1000, scale 0.05, 50 warmup, 400 retained)
+never switched sign. ArviZ Stats 0.8.0 reported R-hat 1.8477, bulk ESS
+2.99 and tail ESS 174 despite acceptance rates 0.4925 and 0.55.
+
+CPU serial chains only. No research artifacts, SBC, CUDA runs, full local
+regression or local notebook suite. Phase 6 should compare existing diagonal
+VI against reference moments before deciding on tempered SMC.
+
+[PR #2294](https://github.com/tanakakao/robotorchan/pull/2294) includes
+documentation commit `9f4458083`. All documentation-links.yml commands
+passed locally. Remote CI pending at submission.

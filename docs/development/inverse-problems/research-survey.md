@@ -88,3 +88,13 @@ lognormal variance correction. Compare expected reduction of integrated
 unnormalized density variance to weighting local uncertainty by current posterior
 mass. The latter may miss undiscovered modes, so retain a space-filling baseline
 and report mode mass. Physical parameter EIG instead averages over future data.
+
+## Phase 5 diagnostics backend
+
+[ArviZ Stats](https://github.com/arviz-devs/arviz-stats) provides rank and
+folded split R-hat and bulk and quantile ESS through the NumPy array interface.
+Tested the Apache-2.0 distributions 1.4.0 and 0.8.0 (the latter also supports
+Python 3.11). Use the array interface to avoid requiring plotting, xarray or
+a new diagnostics implementation. Pyro 1.9.3 supplies the HMC and NUTS kernels.
+Pyro's own sampler metadata provides acceptance and divergence information.
+The optional inverse-sampling extra keeps both libraries outside core imports.

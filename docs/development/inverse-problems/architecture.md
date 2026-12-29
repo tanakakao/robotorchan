@@ -221,3 +221,64 @@ For an explicit raw-coordinate mode use fit_calibration_map directly.
   region. A box must lie within the finite prior and likelihood domains.
   Starts outside the box, nonfinite objectives and simulator exceptions
   abort the fit. No infeasible start is silently projected or penalized.
+
+## Sampling in inference coordinates
+
+Use physics.sample_calibration_mcmc with an InversePosterior and a local
+torch.Generator for the existing random-walk baseline. Install
+`pip install -e ".[inverse-sampling]"` for Pyro and ArviZ Stats.
+The optional libraries are imported only by the corresponding functions.
+
+```python
+import torch
+from torch.distributions import Independent, LogNormal, Normal, transforms
+
+from robotorchan.inverse import (
+    InversePosterior,
+    InverseProblem,
+    inverse_chain_diagnostics,
+    sample_inverse_pyro,
+)
+
+y = torch.ones(1, dtype=torch.double)
+zero = torch.zeros_like(y)
+target = InversePosterior(
+    problem=InverseProblem(parameter_dim=1, observed=y, forward=torch.log),
+    prior=Independent(LogNormal(zero, 1.0), 1),
+    noise=Independent(Normal(zero, 1.0), 1),
+    transform=transforms.ExpTransform(),
+)
+starts = y.new_tensor([[-1.0], [0.0], [1.0], [2.0]])
+result = sample_inverse_pyro(target, starts, seed=1000, method="nuts", warmup=150, num_samples=500)
+diagnostics = inverse_chain_diagnostics(result.samples)
+physical_draws = result.samples.exp()
+```
+
+- Each row initializes a separate CPU chain. Pyro runs serially with a
+  fresh kernel per chain, using one seeded torch CPU stream that advances
+  between chains. The caller's torch RNG state is restored on exit. Use
+  deterministic callbacks and avoid concurrent global RNG changes. Keep
+  versions and hardware fixed for replay.
+- Pyro receives the negative scalar log target directly. It applies no
+  additional transformation. Starts and retained samples are in the same
+  coordinates, with shape [chains, parameters] and [chains, draws, parameters].
+  Transform draws explicitly for physical summaries. The target must be
+  smooth with finite potential and gradients along trajectories. Use a
+  support-matching bijection for constrained parameters. Hard rejections
+  are supported by the random walk. A nonfinite Pyro potential fails the run.
+- PyroSamplingResult extends CalibrationMCMCResult with method, seed,
+  warmup, per-chain evaluation counts and retained divergence indices.
+  Inspect Pyro's reported acceptance rates separately from the adaptation
+  target. Neither high acceptance nor zero divergences ensures mixing.
+- inverse_chain_diagnostics accepts either sampler's draws. ArviZ Stats
+  computes rank-normalized split R-hat with folding, bulk ESS and tail ESS
+  at 5% and 95%. Calculations use CPU float64 and return the input dtype
+  and device. Any constant chain flags that coordinate with infinite R-hat
+  and unavailable ESS. Retain calibration_split_rhat for classical comparisons.
+  Inspect mode coverage, R-hat and both ESS measures for key quantities.
+- For method="hmc", trajectory_length=None preserves Pyro's default.
+  On a standardized Gaussian, exact Hamiltonian flow with unit mass returns
+  to its start after 2π. A quarter-period (π/2) instead gives a position
+  determined by the refreshed momentum. Adaptation and discretization change
+  this idealization. Compare diagnostics before using a fixed length. NUTS
+  chooses its path dynamically and rejects a trajectory_length argument.
