@@ -111,3 +111,57 @@ log_likelihood = gaussian_calibration_log_likelihood(result.observed, result.pre
   rejects the whole batch. A successful evaluation preserves autograd.
 - Native BoTorch posterior adapters remain Phase 7 work. The direct callable
   does not assume a GP, a likelihood or an acquisition function.
+
+## Priors and additive observation errors
+
+Use `InversePosterior` with one continuous torch distribution over physical
+parameters. It can be passed directly to the existing scalar calibration
+solvers. For example, consider a positive slope measured with correlated noise.
+
+```python
+import torch
+from torch.distributions import Independent, LogNormal, StudentT, transforms
+
+from robotorchan.inverse import InversePosterior, InverseProblem
+
+y = torch.tensor([1.0, 2.0], dtype=torch.double)
+design = y.new_tensor([1.0, 2.5])
+problem = InverseProblem(parameter_dim=1, observed=y, forward=lambda theta: theta * design)
+prior = Independent(LogNormal(y.new_zeros(1), 1.0), 1)
+target = InversePosterior(
+    problem=problem,
+    prior=prior,
+    noise=y.new_tensor([[0.4, 0.1], [0.1, 0.3]]),
+    transform=transforms.ExpTransform(),
+)
+raw_log_target = target(y.new_zeros(1))
+physical_log_likelihoods = target.log_likelihood(y.new_tensor([[1.0], [2.0]]))
+
+errors = Independent(StudentT(5.0, torch.zeros_like(y), 0.2), 1)
+robust = InversePosterior(problem=problem, prior=prior, noise=errors)
+physical_log_target = robust(y.new_ones(1))
+```
+
+The deterministic forward model defines a location family. Supply either
+a positive definite Gaussian covariance over the full flattened event, or
+a normalized joint distribution of observed minus predicted over retained
+entries only. Both distributions require empty batch shape and one vector
+event. Use the observations' dtype and device for all distribution parameters.
+For a masked covariance, select the same principal submatrix for every
+candidate. This marginalizes the missing observations. Direct vector calls
+reuse gaussian_calibration_log_likelihood. Batches use the same torch
+MultivariateNormal density with shared covariance.
+
+A target call accepts a single vector. Bounds and prior support can exclude
+a proposal before forward evaluation. The resulting log posterior omits the
+evidence and any normalization for restricting the prior to the box.
+log_likelihood always accepts physical parameters, even with a transform.
+For a bijection T the raw log target adds log |det DT| to the physical
+log target at T(raw). Coordinatewise log derivatives are summed once.
+Choose a bijection covering the intended support. A raw MAP may differ from
+the physical MAP. Do not also add PhysicalParameter.raw_log_prior, which
+already accounts for its scalar Jacobian.
+
+Keep GaussianCalibration for parameter-dependent GP discrepancy and conditional
+prediction. This direct target assumes fixed additive error laws independent of
+the parameters. It does not marginalize a surrogate or model simulator noise.

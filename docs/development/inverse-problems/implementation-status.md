@@ -6,8 +6,8 @@ Baseline: 7d746d225b98e49787e0ea265db3b541a62973b1.
 | Phase | Topic | Status | Evidence |
 | --- | --- | --- | --- |
 | 1 | Audit and prototype | Merged | [Reuse matrix](architecture.md#reuse-matrix) and [numerical evidence](#deterministic-smoke-evidence) |
-| 2 | Problem contracts | Ready for review | [Contract](architecture.md#continuous-inverse-problems) and [tests](#phase-2-evidence) |
-| 3 | Priors and likelihoods | Not started | Pending |
+| 2 | Problem contracts | Merged | [Contract](architecture.md#continuous-inverse-problems) and [tests](#phase-2-evidence) |
+| 3 | Priors and likelihoods | Ready for review | [Target contract](architecture.md#priors-and-additive-observation-errors) and [tests](#phase-3-evidence) |
 | 4 | Deterministic and MAP | Not started | Pending |
 | 5 | Sampling | Not started | Pending |
 | 6 | SMC and VI | Not started | Pending |
@@ -126,7 +126,7 @@ address prior support, normalized observation densities and correlated noise.
 
 [PR #2291](https://github.com/tanakakao/robotorchan/pull/2291) includes
 documentation commit `38ca5c34a`. The architecture example and all commands
-in documentation-links.yml passed locally. Remote CI pending at submission.
+in documentation-links.yml passed locally. Final Phase 2 CI passed at 2bb7df8fd (43 successes, one manual skip).
 
 The first Python 3.11 CI run flagged formatting in the newly added Markdown
 example. Applied Ruff to architecture.md and repeated both repository-wide
@@ -135,3 +135,39 @@ Ruff checks including documentation.
 Full collection then revealed an import collision with tests/workflow/test_problem.py.
 Renamed the inverse test module to test_inverse_problem.py and checked collection
 alongside the workflow tests. Production code is unchanged.
+
+## Phase 3 evidence
+
+Based on main `e3f9375016ae2837ccb205ee03220202963962c6` after PR #2291 merged.
+Commit `8da51fd52` adds inverse/posterior.py, exports InversePosterior from
+inverse/__init__.py and adds tests/inverse/test_inverse_posterior.py.
+See architecture.md for the physical and raw coordinate conventions.
+Reuses the calibration likelihood, torch distributions and transforms.
+No new solver, registry entry, dependency or notebook.
+
+```bash
+ruff check .
+ruff format --check .
+OMP_NUM_THREADS=1 pytest -q tests/inverse tests/test_import_boundaries.py tests/test_public_namespace_contracts.py tests/physics/test_*calibration*.py tests/physics/test_inverse_linear_gaussian.py
+```
+
+Deterministic CPU float64 smoke, Python 3.12.14, torch 2.15.0+cpu,
+BoTorch 0.18.1. No seed, jitter or research artifacts. With unit slope,
+trapezoidal integration over [-100, 100] at 20001 nodes gave masses
+1.0000000000000002 (standard normal) and 0.9999999981039985 (Student t,
+5 degrees of freedom, unit scale). The finite interval excludes some tail mass.
+Masked Gaussian log likelihoods agreed with a marginal times a conditional
+to maximum absolute error 3.55e-15. MAP from zero was 1.2 with gradient
+norm 4.44e-16 and Laplace variance 0.19999999999999998. Elementwise and
+vector exponential transforms recovered the standard normal raw prior
+from a lognormal physical prior, including the target gradient.
+
+Limitations include fixed additive noise and equal-dimensional bijections.
+CUDA, full regression, notebooks and research benchmarks were not run locally.
+Phase 4 should compare constrained and multistart MAP in declared coordinates.
+
+[PR #2292](https://github.com/tanakakao/robotorchan/pull/2292) includes
+documentation commit `7a0f7d9de`. Local results were 105 tests passed with
+one existing BoTorch standardization warning. Ruff lint and format, the
+architecture example and documentation-links.yml commands passed.
+Remote CI pending at submission.
