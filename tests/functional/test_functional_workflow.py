@@ -171,3 +171,40 @@ def test_external_configured_study():
     ]()
     assert len(result.study.trials) == 4
     assert result.model is None
+
+
+def test_configured_geometry_and_study_contracts(data):
+    from robotorchan.functional import FunctionalKernel
+    from robotorchan.objectives import CurveObjective
+
+    _, curves, basis = data
+    t = curves.grid
+    target = FunctionalData(t, curves.values[:1], units=curves.units)
+    grid = {"$ref": "t"}
+    refs = {"t": t, "target": target, "basis": basis, "y": target.values[0, :, 0]}
+    kernel = config("kernel", "FunctionalKernel", grid=grid, derivative_scale=0.3)
+    objective = config("objective", "CurveObjective", grid=grid, target={"$ref": "y"})
+    study = config(
+        "functional_study",
+        "FunctionalStudy",
+        target={"$ref": "target"},
+        basis={"$ref": "basis"},
+        seed=17,
+        search_space=config("search_space", "SearchSpace", bounds={"power": [0, 1]}),
+    )
+    for item in (kernel, objective, study):
+        schema = configuration_schema(item["kind"], item["type"])
+        assert schema["properties"]["type"]["const"] == item["type"]
+    profiles = curves.values[..., 0]
+    expected = FunctionalKernel(grid=t, derivative_scale=0.3)
+    actual = build_component(kernel, references=refs)
+    torch.testing.assert_close(actual(profiles).to_dense(), expected(profiles).to_dense())
+    torch.testing.assert_close(
+        build_component(objective, references=refs)(profiles),
+        CurveObjective.from_target(target)(profiles),
+    )
+    direct = FunctionalStudy(SearchSpace({"power": (0.0, 1.0)}), target, basis, seed=17)
+    restored = build_component(study, references=refs)
+    assert direct.ask().params == restored.ask().params
+    with pytest.raises(ConfigurationError, match="functional_input"):
+        build_component(study, references={**refs, "target": t})

@@ -7073,6 +7073,16 @@
   ],
   "generated_documents": [
     {
+      "path": "docs/theory/37_functional_gp.md",
+      "category": "Theory",
+      "reason": "Functional GP geometry, uncertainty and decisions."
+    },
+    {
+      "path": "docs/guide/37_functional_gp.md",
+      "category": "Guide",
+      "reason": "Functional GP public APIs and notebook navigation."
+    },
+    {
       "path": ".github/project-records/benchmarks/probability-objective-e2e.md",
       "category": "Project Record",
       "reason": "責務別の入口または理論と実装を接続する学習文書。"
