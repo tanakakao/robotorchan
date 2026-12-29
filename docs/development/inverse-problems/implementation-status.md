@@ -123,3 +123,7 @@ error against 0.2 was 2.78e-17. This is a smoke test with no benchmark artifacts
 Device mismatch tests use meta tensors. CUDA, full local regression,
 notebooks and research benchmarks were not run locally. Phase 3 should
 address prior support, normalized observation densities and correlated noise.
+
+[PR #2291](https://github.com/tanakakao/robotorchan/pull/2291) includes
+documentation commit `38ca5c34a`. The architecture example and all commands
+in documentation-links.yml passed locally. Remote CI pending at submission.
