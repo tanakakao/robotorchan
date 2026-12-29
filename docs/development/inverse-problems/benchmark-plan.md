@@ -37,7 +37,7 @@ and CI validation. Phase 1 freezes the detailed protocol and records any deviati
 
 ## Phase 1 protocol freeze
 
-- CPU float64 smoke uses the two fixed designs in [the prototype](phase-1.md).
+- CPU float64 smoke uses the two fixed designs in [the prototype](implementation-status.md#deterministic-smoke-evidence).
   No stochastic replication or budget sweep applies to deterministic conditioning.
   Count forward evaluations separately from analytic matrix operations.
 - For research use paired seeds 1000–1019, independent reference streams

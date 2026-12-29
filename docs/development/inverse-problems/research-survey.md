@@ -28,7 +28,7 @@ parameter inference from ordinary objective optimization and experimental design
 
 Versions below are installed distributions in a disposable Python 3.12 CPU environment.
 Each listed symbol resolved by import and attribute lookup. Only OpenTURNS also
-ran external inference (see [errors and call accounting](phase-1.md)).
+ran external inference (see [errors and call accounting](implementation-status.md#deterministic-smoke-evidence)).
 Sources are distribution metadata, bundled licenses and implementation docstrings.
 Links identify upstream projects. No optional library was added to pyproject.toml.
 
@@ -69,11 +69,18 @@ The following cross-checks use upstream source references.
   and arviz_stats/sampling_diagnostics.py. Folding checks scale disagreement
   missed by location-only diagnostics.
 
-Remaining bibliographic checks cover Stuart (prior support and stability),
-Kennedy and O'Hagan (discrepancy confounding), Kaipio and Somersalo (discretization
-error), Del Moral et al. (target sequence and invariant moves), Kandasamy et al.
-(active log-density estimation) and Cranmer et al. (simulator-based inference).
-Keep these as reading leads. No reproduction is claimed.
+Additional bibliographic cross-checks use pinned research bibliographies and
+project documentation. These support identification of the papers and book.
+The last column records assumptions to test in this project.
+
+| Reference | Source checked | Implication |
+| --- | --- | --- |
+| [Stuart (2010)](https://doi.org/10.1017/S0962492910000061), Acta Numerica 19, 451–559 | [stuart-bayes-2010](https://github.com/oseledets/bibtex/blob/3d1802c94b669c6286574f2833b13565c9198b7e/stochastic.bib) | Verify prior support and stability under perturbed observations. |
+| [Kennedy and O'Hagan (2001)](https://doi.org/10.1111/1467-9868.00294), JRSS B 63, 425–464 | [kennedy_ohagan_2001](https://github.com/CliMA/EnsembleKalmanProcesses.jl/blob/1048768/JOSS/paper.bib) | Vary the discrepancy prior to expose confounding with the physical response. |
+| Kaipio and Somersalo (2005), Springer, Applied Mathematical Sciences 160 | [KaSo05](https://github.com/libqueso/queso/blob/6111753d30da95878f1a2223431b60386f195fb8/manual/users/uq.bib) | Check whether discretization errors depend on the inferred parameters before treating them as independent noise. |
+| Del Moral, Doucet and Jasra (2006), JRSS B 68(3), 411–436 | [AdvancedPS reference 7](https://github.com/TuringLang/AdvancedPS.jl/blob/e6e615b/README.md) | Specify the sequence of targets, incremental weights and invariant moves at each temperature. |
+| [Kandasamy, Schneider and Póczos (2017)](https://doi.org/10.1016/j.artint.2016.11.002), Artificial Intelligence 243, 45–56 | [Kandasamy2017](https://github.com/dflemin3/trappist/blob/1aeb273f49678d685addc540cd4444ff045bc601/Paper/trappist.bib) and [Auton Lab](https://github.com/autonlab/autonlab.github.io/blob/cf3b94d9cda4d8f139eb63e563aca854591d385e/publications/pubdb.bib) | Evaluate active queries by posterior error at equal cost, including undiscovered modes. |
+| [Cranmer, Brehmer and Louppe (2020)](https://doi.org/10.1073/pnas.1912789117), PNAS | [sbi documentation](https://github.com/sbi-dev/sbi/blob/d25171f/docs/index.rst) | Record whether an estimator learns a likelihood, ratio or posterior and where its simulation distribution has support. |
 
 For Phase 9 compare GP regression on log likelihood at fixed observations with
 forward emulation. Exponentiating a Gaussian log-likelihood mean omits the
