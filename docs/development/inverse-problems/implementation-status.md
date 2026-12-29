@@ -269,3 +269,7 @@ never switched sign. ArviZ Stats 0.8.0 reported R-hat 1.8477, bulk ESS
 CPU serial chains only. No research artifacts, SBC, CUDA runs, full local
 regression or local notebook suite. Phase 6 should compare existing diagonal
 VI against reference moments before deciding on tempered SMC.
+
+[PR #2294](https://github.com/tanakakao/robotorchan/pull/2294) includes
+documentation commit `9f4458083`. All documentation-links.yml commands
+passed locally. Remote CI pending at submission.
