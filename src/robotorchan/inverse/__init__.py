@@ -9,6 +9,7 @@ from robotorchan.inverse.sampling import (
     inverse_chain_diagnostics,
     sample_inverse_pyro,
 )
+from robotorchan.inverse.smc import TemperedSMCResult, sample_inverse_smc
 
 __all__ = [
     "ChainDiagnostics",
@@ -17,8 +18,10 @@ __all__ = [
     "InversePosterior",
     "InverseProblem",
     "PyroSamplingResult",
+    "TemperedSMCResult",
     "fit_inverse_least_squares",
     "fit_inverse_map",
     "inverse_chain_diagnostics",
     "sample_inverse_pyro",
+    "sample_inverse_smc",
 ]
