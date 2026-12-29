@@ -55,3 +55,6 @@ Warnings include existing GP scaling and sensitivity Cholesky jitter.
 Full local regression, notebooks, research benchmarks and stochastic accuracy
 comparisons were not run. Complete blocked primary-source checks before closing
 the audit. Next technical work is Phase 2 shape and failure contracts.
+
+[PR #2290](https://github.com/tanakakao/robotorchan/pull/2290) includes
+protocol commit `1220f2219`. GitHub Actions pending verification at submission.
