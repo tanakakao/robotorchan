@@ -102,7 +102,7 @@ is justified across these different access models.
 
 Base main `80337399a2c8d63457316e48863037fce83752e8` includes merged PR #2290.
 Implementation `cecf6605f` adds inverse/problem.py and inverse/__init__.py,
-tests/inverse/test_problem.py and a public namespace check. InverseProblem
+tests/inverse/test_inverse_problem.py and a public namespace check. InverseProblem
 and InverseEvaluation reuse continuous bounds validation and compose with
 the existing physics likelihood and solver results. No dependency changes.
 
@@ -131,3 +131,7 @@ in documentation-links.yml passed locally. Remote CI pending at submission.
 The first Python 3.11 CI run flagged formatting in the newly added Markdown
 example. Applied Ruff to architecture.md and repeated both repository-wide
 Ruff checks including documentation.
+
+Full collection then revealed an import collision with tests/workflow/test_problem.py.
+Renamed the inverse test module to test_inverse_problem.py and checked collection
+alongside the workflow tests. Production code is unchanged.
