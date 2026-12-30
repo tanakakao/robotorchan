@@ -62,3 +62,19 @@ and CI validation. Phase 1 freezes the detailed protocol and records any deviati
 - Record wall seconds for simulation, fitting, acquisition and inference, peak
   process RSS, hardware, versions, settings and diagnostics. Use existing benchmark
   report provenance and CI validation. Record deviations before evaluation.
+
+## Phase 9 numerical comparison
+
+Before evaluation, fix the design in
+[the executable comparison](../../../benchmarks/active_learning/inverse_design.py).
+Use the paired seeds and budgets above with a common scrambled Sobol pool
+of 256, the first ten shared, then one query without replacement. Compare
+uniform random pool selection, Sobol order, maximum variance, local
+posterior times variance, posterior-weighted forward IVR and log-likelihood
+GP density IVR. Use the integrated forward likelihood for the first five.
+Report absolute errors in physical posterior mean, variance and left-mode
+mass against a direct grid, paired bootstrap differences and acquisition
+overhead. This is a fixed-data numerical test on a compact interval. Exact
+grid sums replace sampling diagnostics and independent reference draws.
+Defer MMD, predictive scores, replicated coverage, SBC and persistent
+research reports to broader validation. Do not tune on evaluation seeds.

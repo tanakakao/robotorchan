@@ -1,5 +1,6 @@
 """Contracts for direct inverse problems."""
 
+from robotorchan.inverse.active import make_inverse_variance_reduction
 from robotorchan.inverse.optimization import InverseFit, fit_inverse_least_squares, fit_inverse_map
 from robotorchan.inverse.posterior import InversePosterior
 from robotorchan.inverse.problem import InverseEvaluation, InverseProblem
@@ -25,6 +26,7 @@ __all__ = [
     "fit_inverse_least_squares",
     "fit_inverse_map",
     "inverse_chain_diagnostics",
+    "make_inverse_variance_reduction",
     "sample_inverse_pyro",
     "sample_inverse_smc",
 ]
