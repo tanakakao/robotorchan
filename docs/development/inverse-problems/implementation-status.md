@@ -14,8 +14,8 @@ Baseline: 7d746d225b98e49787e0ea265db3b541a62973b1.
 | 7 | GP forward surrogate | Merged | [Adapter](architecture.md#botorch-forward-surrogates) and [comparison](#phase-7-evidence) |
 | 8 | Uncertainty-aware inference | Merged | [Likelihood](architecture.md#integrated-likelihoods) and [comparison](#phase-8-evidence) |
 | 9 | Active inverse inference | Merged | [Design](architecture.md#posterior-weighted-simulation-design) and [comparison](#phase-9-evidence) |
-| 10 | Likelihood-free inference | Ready for review | [Usage](architecture.md#likelihood-free-inference) and [validation](#phase-10-evidence) |
-| 11 | Neural SBI adapters | Not started | Pending |
+| 10 | Likelihood-free inference | Merged | [Usage](architecture.md#likelihood-free-inference) and [validation](#phase-10-evidence) |
+| 11 | Neural SBI adapters | Ready for review | [Usage](architecture.md#neural-sbi-adapters) and [validation](#phase-11-evidence) |
 | 12 | Functional inverse problems | Not started | Pending |
 | 13 | Physics-informed inversion | Not started | Pending |
 | 14 | Dynamic inverse problems | Not started | Pending |
@@ -681,10 +681,82 @@ SBI adapters.
 
 [PR #2300](https://github.com/tanakakao/robotorchan/pull/2300) includes
 documentation commit `8b086757a`. The documentation-links.yml checks
-passed locally. Remote CI pending at submission.
+passed locally. Phase 10 final CI passed at a626d085c (44 successes, one manual skip).
 
 Review identified that the relative rank cutoff could reject valid float32
 covariances when summary units differ. The final check uses Cholesky
 factorization. A regression test rescales one coordinate by 1e-4 and
 verifies both covariance and the log density shift. Rerunning the full
 comparison reproduced all estimates and calibration ranks.
+
+## Phase 11 evidence
+
+Base main `b78657d4959ec4caa7c194eaa48be5c9c8de9a63` includes merged PR #2300.
+Commit `057e869c9` adds inverse/neural.py, exports fit_inverse_sbi and
+SBIResult, introduces the inverse-sbi extra and exercises it in the existing
+fully-bayesian-extra job. Core dependencies stay unchanged. The new
+[adapter](architecture.md#neural-sbi-adapters) uses the inverse physical
+prior sampler, InverseProblem.evaluate and the ABC summary checks.
+GaussianCalibration and InversePosterior assume explicit observation
+densities. GP active learning selects where to run simulators, and
+experimental design chooses future physical measurements. Here the
+training distribution is the physical prior times the simulator law.
+The adapter runs no acquisition and implements no neural training loop.
+
+### Backend and contract checks
+
+Tested the Apache-2.0 [sbi](https://sbi.readthedocs.io/) 0.28.1 package
+on CPU. The removed SNPE, SNLE and SNRE trainer names now correspond
+to NPE (NPE_C), NLE (NLE_A) and NRE (NRE_B). These build the backend's
+DirectPosterior, MCMCPosterior and MCMCPosterior respectively. A
+development run on seed 0 with 256 simulated pairs and two epochs
+produced finite potentials for all three. The short runs reached the
+epoch limit. A float64 default torch dtype caused an upstream network
+matrix dtype mismatch even with float32 data. The adapter now reports
+that configuration before simulation.
+
+```bash
+ruff check .
+ruff format --check .
+# Core environment without sbi
+OMP_NUM_THREADS=1 pytest -q tests/inverse/test_inverse_neural.py tests/inverse/test_inverse_likelihood_free.py
+# With inverse-sbi and inverse-sampling
+OMP_NUM_THREADS=1 pytest -q tests/inverse tests/test_import_boundaries.py tests/test_public_namespace_contracts.py tests/physics/test_{foundation,external_solver_fidelity,physics_calibration,inverse_linear_gaussian}.py tests/acquisition/test_simulation_design.py tests/uq/test_propagation.py
+OMP_NUM_THREADS=1 python benchmarks/uq/inverse_sbi.py > inverse-sbi.jsonl
+```
+
+Core-only testing passed 21 tests, skipping five backend cases.
+The integration tests exercise actual training, native potentials, direct
+sampling, replay, preservation of prior validation and CPU RNG state,
+masks, summaries, bounds, extrapolation and invalid simulator output.
+
+### Numerical comparison
+
+See the [protocol](benchmark-plan.md#phase-11-numerical-comparison)
+and [executable script](../../../benchmarks/uq/inverse_sbi.py).
+Python 3.12.14, torch 2.15.0+cpu, BoTorch 0.18.1 and GPyTorch 1.15.2,
+one thread on Intel Xeon Platinum 8573C. Use the standard normal prior,
+two independent unit-variance normal readings conditional on theta,
+and data (0, 2). Exact posterior mean and variance are 2/3 and 1/3.
+For each seed 1000–1019 each trainer gets the same 1024 prior-predictive
+pairs in one round, using its default network and validation split.
+Use float32 for training and native posterior potentials, float64 for
+trapezoidal weights, normalization, moments and references. No MCMC
+samples enter the comparison.
+
+For each seed-1000 fit evaluate 200 independent prior-predictive
+datasets. Draw 99 independent samples per dataset from the discrete
+posterior on the fine grid. Report the ten equal bins of ranks 0–99,
+central rank coverage (5 through 94) and Wilson 95% intervals.
+
+| Method | Rank counts | Coverage | Interval |
+| --- | --- | ---: | ---: |
+| SNPE | 9, 14, 24, 20, 26, 22, 25, 22, 18, 20 | 189/200 | 0.904–0.969 |
+| SNLE | 9, 14, 25, 19, 22, 21, 27, 23, 15, 25 | 188/200 | 0.898–0.965 |
+| SNRE | 9, 14, 20, 22, 20, 22, 26, 25, 16, 26 | 184/200 | 0.874–0.950 |
+
+All three seed-1000 fits reached the epoch limit. SNPE coverage exceeded
+nominal 90% even at the lower endpoint of this interval. The first bin
+was underpopulated in all three fits on the shared datasets. These ranks
+are conditional on a single training set per method. They do not establish
+calibration across fits or sampling reliability.

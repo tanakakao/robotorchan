@@ -648,3 +648,81 @@ laws and optional quasi-random designs. Here independent prior draws and
 replicated outputs are needed. The design likelihood adapters describe
 future experiments. Neither a BoTorch surrogate nor a neural training
 backend is required for this direct baseline.
+
+## Neural SBI adapters
+
+Install the optional backend with `python -m pip install -e ".[inverse-sbi]"`.
+The core inverse namespace and likelihood-free baselines work without it.
+The adapter targets sbi 0.28.1 through the 0.28 series. These releases use
+NPE, NLE and NRE for the former SNPE, SNLE and SNRE trainer names.
+
+| fit_inverse_sbi method | Learned quantity for simulated pairs (theta, x) | Native posterior |
+| --- | --- | --- |
+| SNPE | Conditional posterior density of theta given x | DirectPosterior |
+| SNLE | Conditional likelihood density of x given theta | MCMCPosterior using the prior and learned likelihood |
+| SNRE | Joint to product-of-marginals ratio via contrastive classification | MCMCPosterior using the prior and learned ratio |
+
+The methods identify estimator families. The adapter performs **one
+prior-predictive round**. Do not replace the prior with a proposal fitted
+to the observation. That changes the training distribution and can require
+proposal corrections. Use the upstream trainers directly for sequential
+rounds, custom networks or non-default samplers. Neural inference uses
+no GP fit and never changes a BoTorch model.
+
+```python
+import torch
+from torch.distributions import Independent, Normal
+
+from robotorchan.inverse import InverseProblem, fit_inverse_sbi
+
+
+def simulate(theta):
+    return theta + torch.randn(len(theta), 2, dtype=theta.dtype)
+
+
+y = torch.tensor([0.0, 2.0], dtype=torch.float32)
+problem = InverseProblem(parameter_dim=1, observed=y, forward=simulate)
+prior = Independent(Normal(y.new_zeros(1), 1.0), 1)
+fit = fit_inverse_sbi(
+    problem, prior, method="SNPE", num_simulations=1024, seed=1000, max_num_epochs=50
+)
+print(fit.epochs_trained, fit.converged, fit.outside_training_range)
+if not fit.outside_training_range.any():
+    grid = torch.linspace(-5, 5, 1001, dtype=y.dtype)[:, None]
+    log_target = fit.posterior.potential(grid)
+```
+
+Use one CPU float32 physical vector event per prior draw. The default
+torch dtype must also be float32 because the backend constructs its
+network using that default. The adapter leaves global settings unchanged.
+For bounded problems use a prior with explicit interval support contained in the box,
+for example an Independent Uniform. A finite training sample cannot prove
+that a wider prior is restricted to the box. The adapter rejects this
+mismatch before simulation. It prepares a copy of the prior since sbi can
+disable validation on the supplied distribution.
+
+Each row generates an independent complete observation. Use the same
+mask, observation operator and deterministic summary contract as rejection
+ABC. Retained features form **one** vector observation. The adapter
+passes the full simulated batch to append_simulations and delegates the
+validation split, training and posterior construction to sbi. Use at least
+20 rows for the default split. This minimum does not ensure training
+quality. Training uses the backend defaults with an explicit epoch cap.
+A temporary TensorBoard directory is removed on return. The seed scopes
+torch CPU randomness for fitting. External RNGs and subsequent draws
+require separate control.
+
+SBIResult records the seed, call count, method, observed summary, epoch
+count, validation stopping status and best validation loss. Loss values
+are specific to each objective. Inspect outside_training_range before
+using the posterior. This coordinatewise check applies
+only to the supplied observation and can miss joint extrapolation or
+holes in the training distribution. Validate posterior accuracy on
+held-out simulations. In particular the default one-dimensional NPE
+flow is restricted to Gaussian shapes.
+
+The native posterior already conditions on the observed summary.
+Use potential for unnormalized log scores without adding the prior again.
+Calling sample on a likelihood or ratio posterior runs a separate sampler
+whose chains and mixing need their own checks. The training convergence
+flag concerns validation loss only.
