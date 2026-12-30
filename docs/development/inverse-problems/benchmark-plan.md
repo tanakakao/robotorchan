@@ -144,3 +144,19 @@ on 17, 33 and 65 squared-coordinate nodes against the analytic integral.
 This deterministic comparison has no random designs, acquisition, tuning
 or stochastic reference. Defer predictive scores, MMD, budget sweeps and
 persistent research reports to the broader benchmark phase.
+
+## Phase 13 numerical comparison
+
+Freeze a deterministic CPU float64 spring calibration on five signed
+displacements x = (-1, -0.5, 0, 0.5, 1) mm. Use forces y = 1.2 x N
+and independent measurement SD 0.1 N. Restrict stiffness to (0, 2)
+N/mm with normal prior SD 0.5 and centers 0.5 and 1.5. Compare zero
+discrepancy, a random slope with SD 0.5 N/mm and a random offset with
+the same covariance trace. The offset direction is orthogonal to x.
+Check physical posterior moments against the truncated normal law using
+513 raw nodes on [-20, 20] and 1025 on [-25, 25]. Require changes and
+reference errors below 1e-6 relative plus 1e-8 absolute. Report sensitivity
+to prior center and the covariance-whitened mean Jacobian in physical
+units. This isolates structural confounding with fixed data and known
+covariances. Use exact conditioning and quadrature without stochastic
+replication, acquisition, surrogate training, MMD or predictive scoring.

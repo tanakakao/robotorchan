@@ -806,3 +806,74 @@ assert measurement.predicted.shape == (1,) and latent.shape == (1, 1)
   counts individual scalar calls. A curve design would need an explicit
   choice of nodes and cost. Temporal dynamics, experimental design and UQ
   propagation remain separate from the likelihood of fixed observations.
+
+## Physics-informed inversion
+
+Use [Gaussian calibration](../../guide/physics_calibration.md) for a scalar
+physical response with a centered GP discrepancy. The inverse factory
+binds independent PhysicalParameter priors and transforms to that existing
+target. It accepts differentiable torch functions and evaluation-only
+[simulators](../../guide/physics_informed_foundation.md).
+
+```python
+import torch
+from gpytorch.priors import NormalPrior
+
+from robotorchan.inverse import make_physical_calibration
+from robotorchan.physics import PhysicalParameter, SimulatorAdapter
+
+x = torch.linspace(-1, 1, 5, dtype=torch.double)[:, None]  # mm
+y = 1.2 * x[:, 0]  # N
+stiffness = PhysicalParameter(
+    x.new_tensor(1.0), trainable=True, lower=0, upper=2, prior=NormalPrior(0.5, 0.5)
+).double()
+target = make_physical_calibration(
+    x,
+    y,
+    parameters=[stiffness],
+    physical_model=SimulatorAdapter(lambda row: row[0] * row[1]),
+    discrepancy_covariance=lambda u, v, theta: 0.25 * u @ v.T,
+    noise_variance=0.01,
+)
+raw = stiffness.raw_value.detach().reshape(1)
+log_target = target(raw)
+log_likelihood = target.log_likelihood(raw)
+prediction = target.conditional_prediction(x.new_tensor([[0.8]]), raw)
+assert prediction.mean.shape == (1,)
+torch.testing.assert_close(log_target, log_likelihood + stiffness.raw_log_prior(raw[0]))
+```
+
+- The return value is GaussianCalibration. Its likelihood, target and
+  conditional prediction all take **raw** vectors. The mean callback
+  receives (X, theta) and returns [n]. The discrepancy callback receives
+  (X, Z, theta) and returns a dense [n, m] covariance. Both see **physical**
+  theta in the supplied order, including any inferred discrepancy scales.
+  Fixed constants belong in the callbacks. Use matching floating dtype and
+  device for all tensors and modules. No parameter assignments occur.
+- The target sums PhysicalParameter.raw_log_prior once per coordinate.
+  Each term contains its own Jacobian. A prior extending outside the open
+  physical bounds is restricted up to a constant. The target omits both
+  this normalization and the evidence. Proposals outside prior support
+  have zero density. Numerical saturation at a bound raises an error.
+  A raw mode can differ from a physical MAP. Transform each posterior
+  draw with value_from_raw before computing physical summaries.
+- A SimulatorAdapter receives one detached CPU row containing a design
+  followed by the entire physical vector. It supports random-walk
+  sample_calibration_mcmc. For gradients use a differentiable callback
+  such as `lambda u, theta: theta[0] * u[:, 0]`. For dependent priors
+  or other coordinate conventions use GaussianCalibration directly.
+- Use scalar or per-observation positive measurement variances in squared
+  output units. Subset missing rows consistently before construction.
+  The independent discrepancy excludes measurement noise. A
+  [ModulatedResidualKernel](../../guide/physics_discrepancy.md) in physical
+  units can supply `kernel(u, v).to_dense()`. Each self covariance is
+  checked for symmetry and positive semidefiniteness before adding noise.
+  Cross blocks must form a valid joint kernel. Conditional prediction
+  propagates the learned residual to new sites and excludes new noise.
+  Use explicit numerical jitter if a degenerate latent prediction needs it.
+- Here a random slope and stiffness affect the same trend. Inspect prior
+  sensitivity as well as calibration_identifiability. Its whitened mean
+  Jacobian holds covariance fixed and omits any information from covariance
+  derivatives. A full local rank alone cannot demonstrate separation.
+  The [numerical comparison](implementation-status.md#phase-13-evidence)
+  contrasts the random slope with an equal-trace random offset.
