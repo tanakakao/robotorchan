@@ -760,3 +760,40 @@ nominal 90% even at the lower endpoint of this interval. The first bin
 was underpopulated in all three fits on the shared datasets. These ranks
 are conditional on a single training set per method. They do not establish
 calibration across fits or sampling reliability.
+
+### Paired errors and limitations
+
+All 60 fits returned finite grid scores. The fixed observation lay
+inside the simulated marginal ranges for every fit. Doubling resolution
+and extending the grid from [-8, 8] to [-16, 16] changed moments by
+at most 1.33e-7, within rtol 1e-6 and atol 1e-8. This checks integration
+accuracy on these grids only. Report mean absolute errors with standard
+errors across 20 seeds. The stopping column counts fits satisfying the
+backend validation stopping rule. Wall seconds are averages per fit
+including simulations, and per pair of grids excluding calibration.
+
+| Method | Mean error (SE) | Variance error (SE) | Stopping rule | Fit seconds | Grid seconds |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| SNPE | 0.06182 (0.01465) | 0.05721 (0.00857) | 7/20 | 8.08 | 0.38 |
+| SNLE | 0.06392 (0.00913) | 0.04609 (0.00660) | 0/20 | 9.75 | 0.37 |
+| SNRE | 0.04278 (0.00709) | 0.03953 (0.00637) | 9/20 | 7.44 | 0.11 |
+
+Using compare_paired_bootstrap with 10000 resamples and seed 4000,
+SNLE minus SNPE mean error was 0.00211 (95% interval -0.02226 to
+0.02281) and variance error was -0.01111 (-0.02743 to 0.00287).
+SNRE minus SNPE mean error was -0.01903 (-0.04794 to 0.00762)
+and variance error was -0.01768 (-0.03119 to -0.00402).
+The intervals are pointwise. With 44 fits hitting the 50-epoch limit
+without satisfying the stopping rule, these results describe the
+fixed budget only. They do not establish a general ranking. Peak
+process RSS was 598580 KiB. Concurrent tests affected some timings.
+
+[PR #2301](https://github.com/tanakakao/robotorchan/pull/2301) includes
+documentation commit `70f4d2161`. With the optional backend installed
+216 tests passed and one core-only check skipped. Eight warnings cover
+the scalar flow limitation, deliberately short training and existing
+BoTorch scaling checks. Ruff lint and format, the architecture example
+and documentation-links.yml checks passed locally. No full local suite,
+notebooks, CUDA, multi-round training, predictive scoring or MMD.
+Phase 12 will address functional inverse problems. Remote CI pending
+at submission.
