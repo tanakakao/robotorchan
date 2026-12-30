@@ -408,3 +408,10 @@ Tests check task-major and interleaved covariance, masking across both axes,
 native single and multiple outputs, gradients, shape errors, memory limits
 and unsupported joint moments. Phase 8 should add the latent covariance to
 the observation law only under explicit independence assumptions.
+
+[PR #2296](https://github.com/tanakakao/robotorchan/pull/2296) includes
+documentation commit `d4eb29925`. The local selection passed 167 tests
+with one existing BoTorch standardization warning. Ruff lint and format,
+the architecture example and documentation-links.yml commands passed.
+Full local regression, notebooks, CUDA and research-scale SBC were not run.
+Remote CI pending at submission.
