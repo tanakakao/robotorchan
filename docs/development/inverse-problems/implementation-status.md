@@ -947,3 +947,6 @@ jitter in posterior sensitivity. The new calibration tests emitted no
 warnings. Ruff lint and format and the documentation-links.yml checks
 passed. No full local suite, CUDA, notebook execution or multi-seed
 recovery study. Phase 14 covers dynamic inverse problems.
+
+[PR #2303](https://github.com/tanakakao/robotorchan/pull/2303) includes
+documentation commit `ef42207e5`. Remote CI pending at submission.
