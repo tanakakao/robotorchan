@@ -88,8 +88,11 @@ class InverseProblem:
 
     def evaluate(self, theta: Tensor) -> InverseEvaluation:
         """Validate all candidates before simulation. Fail the whole batch on error."""
-        y = self.observed
-        _check_tensor("theta", theta, y)
+        self._validate_theta(theta)
+        return self._evaluate_prediction(theta, self.forward(theta))
+
+    def _validate_theta(self, theta: Tensor) -> None:
+        _check_tensor("theta", theta, self.observed)
         if not theta.numel() or theta.ndim == 0 or theta.size(-1) != self.parameter_dim:
             raise ValueError("theta must have nonempty shape [..., parameter_dim].")
         if not torch.isfinite(theta).all():
@@ -99,8 +102,9 @@ class InverseProblem:
             if ((theta < lower) | (theta > upper)).any():
                 raise ValueError("theta is outside bounds.")
 
+    def _evaluate_prediction(self, theta: Tensor, prediction: Tensor) -> InverseEvaluation:
+        y = self.observed
         batch = theta.shape[:-1]
-        prediction = self.forward(theta)
         _check_tensor("forward output", prediction, y)
         if prediction.shape[: len(batch)] != batch or not prediction.numel():
             raise ValueError("forward must preserve batch shape and return nonempty output.")

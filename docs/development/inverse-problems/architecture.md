@@ -358,3 +358,76 @@ to temperatures[resampled]. This weight ESS is distinct from MCMC ESS and
 does not measure particle ancestry. The seed scopes torch CPU randomness.
 The algorithm has no evidence API. Its adaptive schedule, possible prior
 truncation and normalization estimator require separate evidence validation.
+
+## BoTorch forward surrogates
+
+Use a deterministic callable directly or wrap a native BoTorch Model in
+`BoTorchForward`. This adapter only queries the public latent posterior.
+It adds no GP training interface or model registry entry. Fit and configure
+the model separately. For an explicit plug-in baseline, keep the observation
+law and prior fixed and change only the forward callable.
+
+```python
+from dataclasses import replace
+
+import torch
+from botorch.models import SingleTaskGP
+from torch.distributions import Independent, Normal
+
+from robotorchan.inverse import (
+    BoTorchForward,
+    InversePosterior,
+    InverseProblem,
+    evaluate_surrogate,
+    fit_inverse_map,
+)
+
+
+def simulate(theta):
+    return theta + 0.1 * torch.sin(2 * torch.pi * theta)
+
+
+y = torch.tensor([0.6], dtype=torch.double)
+problem = InverseProblem(
+    parameter_dim=1, observed=y, forward=simulate, bounds=y.new_tensor([[0.0], [1.0]])
+)
+direct = InversePosterior(
+    problem=problem,
+    prior=Independent(Normal(y.new_tensor([0.5]), 0.35), 1),
+    noise=Independent(Normal(y.new_zeros(1), 0.08), 1),
+)
+x = torch.linspace(0, 1, 25, dtype=y.dtype)[:, None]
+model = SingleTaskGP(x, simulate(x), torch.full_like(x, 1e-6))
+surrogate = replace(problem, forward=BoTorchForward(model))
+plugin = replace(direct, problem=surrogate)
+starts = y.new_tensor([[0.2], [0.5], [0.8]])
+direct_map = fit_inverse_map(direct, starts)
+plugin_map = fit_inverse_map(plugin, starts)
+evaluation, latent_covariance = evaluate_surrogate(surrogate, plugin_map.estimate)
+```
+
+This example conditions on 25 observations with a fixed training variance
+of 1e-6 and uses the initial GP hyperparameters. Measurement noise SD is
+0.08. The plug-in log likelihood uses only the latent prediction mean.
+It can be overconfident where the simulator is poorly approximated.
+Phase 8 will address marginalization of the emulator uncertainty.
+
+- Each physical parameter vector is a separate candidate for inference.
+  For input [..., d], the default query is [..., 1, d] and the returned
+  mean has event shape [m]. An explicit input_map must produce [..., q, p]
+  and preserves both event axes [q, m], even for one output. For instance,
+  `lambda t: t.unsqueeze(-2) + offsets` can query q locations jointly.
+  The model must expose an empty model batch shape. Align its device and
+  dtype with the observations. No implicit coordinate conversion is applied.
+- `BoTorchForward.posterior` returns the native posterior before observation
+  masking. `evaluate_surrogate` queries it once with observation_noise=False.
+  It reuses functional.curve_covariance and reduction.output.joint_covariance
+  for supported Gaussian and linear-output posteriors. The dense matrix is
+  flattened in query-major order and indexed on both axes by the retained
+  observation indices. For k retained values its shape is [..., k, k].
+  max_covariance_bytes limits the full dense matrix before selection.
+- A model that supplies only a mean may still be used for plug-in inference.
+  Unsupported joint representations raise an error. A general observation
+  operator can act on the plug-in mean, but moments through that operator
+  require an explicit probabilistic mapping. No diagonal substitute or
+  implicit noise term is used.

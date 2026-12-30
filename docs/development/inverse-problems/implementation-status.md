@@ -10,8 +10,8 @@ Baseline: 7d746d225b98e49787e0ea265db3b541a62973b1.
 | 3 | Priors and likelihoods | Merged | [Target contract](architecture.md#priors-and-additive-observation-errors) and [tests](#phase-3-evidence) |
 | 4 | Deterministic and MAP | Merged | [Estimators](architecture.md#multistart-estimation-in-physical-coordinates) and [tests](#phase-4-evidence) |
 | 5 | Sampling | Merged | [Usage](architecture.md#sampling-in-inference-coordinates) and [diagnostics](#phase-5-evidence) |
-| 6 | SMC and VI | Ready for review | [Usage](architecture.md#tempered-smc-and-diagonal-vi) and [experiments](#phase-6-evidence) |
-| 7 | GP forward surrogate | Not started | Pending |
+| 6 | SMC and VI | Merged | [Usage](architecture.md#tempered-smc-and-diagonal-vi) and [experiments](#phase-6-evidence) |
+| 7 | GP forward surrogate | Ready for review | [Adapter](architecture.md#botorch-forward-surrogates) and [comparison](#phase-7-evidence) |
 | 8 | Uncertainty-aware inference | Not started | Pending |
 | 9 | Active inverse inference | Not started | Pending |
 | 10 | Likelihood-free inference | Not started | Pending |
@@ -342,6 +342,76 @@ collecting these results.
 documentation commit `ac24667ec`. All 148 local tests selected above passed
 with one existing BoTorch standardization warning. Ruff lint and format,
 the architecture example and documentation-links.yml commands passed.
-Remote CI pending at submission. No evidence estimate, SBC, CUDA tests,
+Phase 6 final CI passed at 3b484a88a (43 successes, one manual skip). No evidence estimate, SBC, CUDA tests,
 research artifacts or full local regression or notebook runs. Next, Phase 7
 should compare direct inference with a native BoTorch forward surrogate.
+
+## Phase 7 evidence
+
+Base main `2dab7af398b1c1107870aa2a5c9a4808559bb910` includes merged PR #2295.
+Commit `13d3b3a4c` adds inverse/surrogate.py, exports BoTorchForward and
+evaluate_surrogate, shares validation and selection in inverse/problem.py,
+and adds tests/inverse/test_inverse_surrogate.py. See architecture.md for
+usage. No changes to models, registries, dependencies, notebooks or CI.
+
+```bash
+ruff check .
+ruff format --check .
+OMP_NUM_THREADS=1 pytest -q tests/inverse tests/test_import_boundaries.py tests/test_public_namespace_contracts.py tests/functional/test_functional_uncertainty.py tests/physics/test_*calibration*.py tests/physics/test_inverse_linear_gaussian.py
+```
+
+### Direct and plug-in inference
+
+CPU float64, Python 3.12.14, torch 2.15.0+cpu, BoTorch 0.18.1,
+GPyTorch 1.15.2. Use the nonlinear example in architecture.md, y=0.6,
+normal prior (mean 0.5, SD 0.35) restricted to [0,1], noise SD 0.08
+and starts 0.2, 0.5, 0.8. For quadrature sum target.log_likelihood(grid)
+and target.prior.log_prob(grid) on 4097 equally spaced points, subtract
+log(2) at the endpoints and normalize by softmax. Direct mean and variance
+changed by less than 4e-12 from 2049 points on this bounded support.
+The reference uses 4097 direct predictions, independently of training.
+
+| Forward model | Mean | Variance | MAP from first start |
+| --- | ---: | ---: | ---: |
+| Direct callable | 0.619071715 | 0.013732123 | 0.676798572 |
+| GP mean, 25 equally spaced points | 0.619048851 | 0.013732721 | 0.676951561 |
+| Same data, fitted GP mean | 0.619110431 | 0.013728680 | 0.676766462 |
+
+For the third row set torch.manual_seed(1000) and call BoTorch
+fit_gpytorch_mll on ExactMarginalLogLikelihood(model.likelihood, model)
+before inference. Fitted lengthscale 0.424005. The MAP moved closer to
+the direct estimate while the errors in both posterior moments increased.
+No universal improvement from marginal likelihood optimization is inferred.
+
+### Paired training designs
+
+Use the first N points of torch.quasirandom.SobolEngine(1, scramble=True,
+seed=seed) in double precision per seed 1000–1019. Condition SingleTaskGP on
+N simulator calls with variance 1e-6 and the initial hyperparameters.
+Report mean absolute differences from the direct moments and their standard
+errors over 20 paired designs. Each plug-in grid uses 4097 surrogate means
+without further simulator calls.
+
+| N | Mean error | SE | Variance error | SE |
+| ---: | ---: | ---: | ---: | ---: |
+| 10 | 2.9572e-4 | 5.9779e-5 | 4.6598e-5 | 1.4364e-5 |
+| 25 | 1.6108e-5 | 2.5338e-6 | 4.5508e-6 | 5.3275e-7 |
+| 50 | 1.4030e-5 | 1.4857e-6 | 1.2004e-6 | 1.5342e-7 |
+| 100 | 1.3318e-5 | 4.3287e-7 | 4.2671e-7 | 6.9991e-8 |
+
+Paired error decreases from 10 to 100 were 2.8240e-4 (SE 5.9902e-5)
+for mean and 4.6172e-5 (SE 1.4329e-5) for variance. This is a numerical
+comparison on one smooth simulator. It does not measure calibration,
+equal-cost superiority or the benefit of integrated GP uncertainty.
+
+Tests check task-major and interleaved covariance, masking across both axes,
+native single and multiple outputs, gradients, shape errors, memory limits
+and unsupported joint moments. Phase 8 should add the latent covariance to
+the observation law only under explicit independence assumptions.
+
+[PR #2296](https://github.com/tanakakao/robotorchan/pull/2296) includes
+documentation commit `d4eb29925`. The local selection passed 167 tests
+with one existing BoTorch standardization warning. Ruff lint and format,
+the architecture example and documentation-links.yml commands passed.
+Full local regression, notebooks, CUDA and research-scale SBC were not run.
+Remote CI pending at submission.
