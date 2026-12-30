@@ -355,9 +355,11 @@ def _resolve_groups(model, dimension, group_by, group_values, fixed_features):
 def _group_palette(backend):
     if backend == "matplotlib":
         import matplotlib.pyplot as plt
+
         palette = plt.rcParams["axes.prop_cycle"].by_key().get("color", ["C0"])
     elif backend == "plotly":
         from plotly.colors import qualitative
+
         palette = qualitative.Plotly
     else:
         raise ValueError("Unknown backend.")
