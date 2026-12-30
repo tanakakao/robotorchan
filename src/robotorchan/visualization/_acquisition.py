@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import torch
 from torch import Tensor
 
 from robotorchan.visualization._data import PlotData, PlotSeries
 from robotorchan.visualization._field import FieldPlotData, render_field
-from robotorchan.visualization._gp import _inputs, _ordered, _vector, make_slice_grid
+from robotorchan.visualization._gp import _inputs, _ordered, _resolve_groups, _vector, make_slice_grid
 from robotorchan.visualization._render import render_plot
 
 
@@ -140,7 +142,9 @@ def prepare_acquisition_data(
     )
 
 
-def plot_acquisition(acq_func=None, X=None, *, data=None, **kwargs):
+def plot_acquisition(
+    acq_func=None, X=None, *, data=None, group_by=None, group_values=None, **kwargs
+):
     """Draw a native acquisition slice or redraw prepared numerical data."""
     preparation = {}
     for key in (
@@ -162,6 +166,37 @@ def plot_acquisition(acq_func=None, X=None, *, data=None, **kwargs):
     ):
         if key in kwargs:
             preparation[key] = kwargs.pop(key)
+    if group_by is not None:
+        if acq_func is None or X is not None or data is not None:
+            raise ValueError("Grouped plots require an acquisition and automatic grids.")
+        dimension = preparation.get("dimension", 0)
+        dims, groups, fixed = _resolve_groups(
+            getattr(acq_func, "model", None),
+            dimension,
+            group_by,
+            group_values,
+            preparation.pop("fixed_features", None),
+        )
+        series = []
+        preparation.setdefault("point_mode", "slice")
+        for values in groups:
+            if len(values) != len(dims):
+                raise ValueError("Group values must match group dimensions.")
+            label = ", ".join(f"x{i}={v:g}" for i, v in zip(dims, values, strict=True))
+            panel = prepare_acquisition_data(
+                acq_func,
+                fixed_features={**fixed, **dict(zip(dims, values, strict=True))},
+                **preparation,
+            )
+            for item in panel.series:
+                name = label if item.name == "Acquisition" else f"{label}: {item.name}"
+                series.append(replace(item, name=name))
+        return render_plot(
+            PlotData(tuple(series), type(acq_func).__name__, f"x{dimension}", "Acquisition value"),
+            **kwargs,
+        )
+    if group_values is not None:
+        raise ValueError("group_values requires group_by.")
     if data is None:
         if acq_func is None:
             raise ValueError("Provide acq_func or prepared data.")
