@@ -586,3 +586,6 @@ Gauss-Hermite integration of conditional density means. Ruff checks,
 the combined Phase 7–9 example and documentation-links.yml checks passed.
 No full local suite, notebooks, CUDA, SBC or persisted research report.
 Phase 10 will address likelihood-free inference.
+
+[PR #2299](https://github.com/tanakakao/robotorchan/pull/2299) includes
+documentation commit `afd154ffd`. Remote CI pending at submission.
