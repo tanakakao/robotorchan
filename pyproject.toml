@@ -51,6 +51,9 @@ causal = [
 dataframe = [
   "pandas>=2.0",
 ]
+inverse-sbi = [
+  "sbi>=0.28.1,<0.29",
+]
 inverse-sampling = [
   "pyro-ppl>=1.9.1,<2",
   "arviz-stats>=0.8,<2",
