@@ -13,8 +13,8 @@ Baseline: 7d746d225b98e49787e0ea265db3b541a62973b1.
 | 6 | SMC and VI | Merged | [Usage](architecture.md#tempered-smc-and-diagonal-vi) and [experiments](#phase-6-evidence) |
 | 7 | GP forward surrogate | Merged | [Adapter](architecture.md#botorch-forward-surrogates) and [comparison](#phase-7-evidence) |
 | 8 | Uncertainty-aware inference | Merged | [Likelihood](architecture.md#integrated-likelihoods) and [comparison](#phase-8-evidence) |
-| 9 | Active inverse inference | Ready for review | [Design](architecture.md#posterior-weighted-simulation-design) and [comparison](#phase-9-evidence) |
-| 10 | Likelihood-free inference | Not started | Pending |
+| 9 | Active inverse inference | Merged | [Design](architecture.md#posterior-weighted-simulation-design) and [comparison](#phase-9-evidence) |
+| 10 | Likelihood-free inference | Ready for review | [Usage](architecture.md#likelihood-free-inference) and [validation](#phase-10-evidence) |
 | 11 | Neural SBI adapters | Not started | Pending |
 | 12 | Functional inverse problems | Not started | Pending |
 | 13 | Physics-informed inversion | Not started | Pending |
@@ -588,4 +588,93 @@ No full local suite, notebooks, CUDA, SBC or persisted research report.
 Phase 10 will address likelihood-free inference.
 
 [PR #2299](https://github.com/tanakakao/robotorchan/pull/2299) includes
-documentation commit `afd154ffd`. Remote CI pending at submission.
+documentation commit `afd154ffd`. Phase 9 final CI passed at 64f275bf4 (43 successes, one manual skip).
+
+## Phase 10 evidence
+
+Base main `651eb37741d9e711b61173e39351a51d9c229af7` includes merged PR #2299.
+Commit `12cbb5102` adds inverse/likelihood_free.py and public exports
+sample_rejection_abc, RejectionABCResult, gaussian_synthetic_log_likelihood
+and SyntheticLikelihoodResult. The optional extension here is synthetic
+likelihood. Sequential ABC is deferred. InverseProblem evaluates simulated
+observations, including the observation operator and mask. posterior.py
+and smc.py share the physical prior sampler and bounds check with ABC.
+Gaussian calibration supplies the normalized log density. No model,
+acquisition, registry, dependency, notebook or workflow changes.
+
+See [usage](architecture.md#likelihood-free-inference),
+[protocol](benchmark-plan.md#phase-10-numerical-comparison) and
+[executable comparison](../../../benchmarks/uq/inverse_likelihood_free.py).
+
+```bash
+ruff check .
+ruff format --check .
+OMP_NUM_THREADS=1 pytest -q tests/inverse tests/test_import_boundaries.py tests/test_public_namespace_contracts.py tests/physics/test_{foundation,external_solver_fidelity,physics_calibration,inverse_linear_gaussian}.py tests/acquisition/test_simulation_design.py tests/uq/test_propagation.py
+OMP_NUM_THREADS=1 python benchmarks/uq/inverse_likelihood_free.py > likelihood-free.jsonl
+```
+
+### ABC tolerance and summary loss
+
+CPU float64, one thread, Intel Xeon Platinum 8573C, Python 3.12.14,
+torch 2.15.0+cpu, BoTorch 0.18.1. The direct posterior for the two
+readings has mean 2/3 and variance 1/3. For the mean Z of k readings
+the prior predictive variance is 1 + 1/k. Conditional on Z, theta has
+mean kZ/(k+1) and variance 1/(k+1). Integrate those moments over the
+truncated normal for Z within tolerance of the observed statistic.
+Use k=2 for the mean and k=1 for the first reading.
+
+All settings completed 20 paired seeds with 131072 independent
+simulations each. Estimates show averages and Monte Carlo standard
+errors over seeds. The reference conditions on the acceptance event.
+Times are total seconds per setting including simulation and inference.
+
+| Summary | Tolerance | Mean accepted | Reference mean, variance | ABC mean (SE) | ABC variance (SE) | Seconds |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Mean | 0.05 | 3069.15 | 0.66630, 0.33370 | 0.66449 (0.00226) | 0.33519 (0.00156) | 1.06 |
+| Mean | 0.25 | 15255.30 | 0.65748, 0.34249 | 0.65732 (0.00129) | 0.34282 (0.00079) | 1.04 |
+| Mean | 1.00 | 58752.60 | 0.53452, 0.45918 | 0.53501 (0.00079) | 0.45943 (0.00053) | 1.02 |
+| First | 0.05 | 3709.85 | 0, 0.50021 | -0.00215 (0.00252) | 0.49535 (0.00217) | 0.77 |
+
+Increasing tolerance from 0.05 to 1 increased acceptance but shifted
+the mean by -0.12948 (paired 95% interval [-0.13302, -0.12572]).
+Using only the first reading at 0.05 shifted it by -0.66664
+([-0.67287, -0.66032]). Even at zero limiting tolerance this summary
+loses the second reading. The script uses compare_paired_bootstrap
+with 10000 resamples and seed 4000.
+
+### Synthetic density and calibration checks
+
+At theta = 0.5 the known joint log likelihood is -3.087877. The simulated
+two-dimensional summary is exactly Gaussian here. Finite replicates alone
+cause error in its estimated mean and covariance and bias the score.
+
+| Replicates | Mean signed error | Mean absolute error (SE) | Seconds for 20 seeds |
+| ---: | ---: | ---: | ---: |
+| 10 | -1.116 | 1.232 (0.522) | 1.435 |
+| 25 | -0.204 | 0.313 (0.080) | 0.025 |
+| 50 | -0.197 | 0.239 (0.057) | 0.033 |
+| 100 | -0.115 | 0.201 (0.030) | 0.030 |
+
+Timing includes first-call overhead. Peak process RSS was 502088 KiB.
+Calibration used the tolerance-smoothed data law in the protocol and
+ranked truth against 99 accepted draws. At the fixed budget, seed 3019
+gave only 30 draws. The 199 complete cases gave ten rank bins
+[16, 16, 18, 23, 27, 16, 30, 13, 20, 20] and central rank coverage
+184/199 (Wilson 95% interval 0.879–0.954).
+
+A supplemental check retained those 30 draws and added three independent
+batches for seed 3019 (seeds 23019, 33019, 43019), reaching 112 accepted.
+Using the first 99 gave full-sample bins
+[16, 16, 18, 23, 27, 17, 30, 13, 20, 20] and coverage 185/200 for ranks
+5 through 94 (0.925, Wilson 95% interval 0.880–0.954). Calibration took
+10.46 seconds including supplemental draws. This tests the smoothed model
+only. Neither summary sufficiency in other models nor accuracy of Gaussian
+synthetic likelihood follows from this rank check.
+
+All 208 selected tests passed with two existing BoTorch standardization
+warnings. tests/inverse/test_inverse_likelihood_free.py covers analytical
+event moments, masks, bounds, summary and metric validation, empty results,
+random stream restoration and singular covariance. Ruff checks and the
+architecture example passed. No full local suite, notebooks, CUDA or
+distribution-distance benchmark. Phase 11 will consider optional neural
+SBI adapters.

@@ -559,3 +559,92 @@ expm1(r). The script ranks the sum on equal-volume nodes in log space,
 omitting the common cell width. This model depends on y and can overweight
 high-variance tails. It targets a different quantity from local posterior
 times variance and from weighted forward prediction risk.
+
+## Likelihood-free inference
+
+Use InverseProblem with a simulator that independently generates **complete
+observations** for every physical parameter row. Include simulator variability
+and measurement error once. Any observation_operator is applied to simulated
+outputs before selecting observed entries. Apply a deterministic row-wise
+summary to both simulated and real data after masking.
+
+```python
+import torch
+from torch.distributions import Independent, Normal
+
+from robotorchan.inverse import (
+    InverseProblem,
+    gaussian_synthetic_log_likelihood,
+    sample_rejection_abc,
+)
+
+
+def simulate_readings(theta):
+    return theta + torch.randn(len(theta), 2, dtype=theta.dtype)
+
+
+def average(readings):
+    return readings.mean(-1, keepdim=True)
+
+
+y = torch.tensor([0.0, 2.0], dtype=torch.double)
+problem = InverseProblem(parameter_dim=1, observed=y, forward=simulate_readings)
+prior = Independent(Normal(y.new_zeros(1), 1.0), 1)
+abc = sample_rejection_abc(
+    problem, prior, num_proposals=131072, seed=1000, tolerance=0.25, summary=average
+)
+if len(abc.samples) >= 2:
+    mean = abc.samples.mean(0)
+    variance = abc.samples.var(0)
+synthetic = gaussian_synthetic_log_likelihood(
+    problem, y.new_tensor([0.5]), num_replicates=100, seed=1000
+)
+```
+
+### Rejection ABC
+
+The approximate Bayesian computation (ABC) target in physical coordinates
+is proportional to prior density inside the bounds times the probability
+that simulated and observed summaries are within the inclusive tolerance.
+The default summary retains the whole flattened event. A summary maps
+[m] and [n,m] to [s] and [n,s]. A custom distance receives the simulated
+[n,s] and observed [s] and returns [n] finite nonnegative values. Default
+Euclidean distance depends on units. Choose meaningful scales before
+fixing the tolerance. Zero tolerance can work for exact discrete matches.
+
+Use a continuous torch prior with one vector event. Draw num_proposals
+once, simulate only in-bounds rows and retain accepted parameters without
+resampling. RejectionABCResult.samples and distances contain accepted rows
+in order. The acceptance_rate denominator is all proposals. evaluations
+counts simulated rows. An empty result means that the budget yielded no
+accepted samples. Report that outcome before considering more proposals.
+Changing the tolerance changes the posterior. A sufficient summary can
+still have tolerance bias. A lossy summary can discard information even
+as the tolerance approaches zero.
+
+### Gaussian synthetic likelihood
+
+At one physical theta, request independent replicate observations. Fit
+the sample mean and covariance (divisor n − 1) of their summaries. Evaluate
+the normalized Gaussian log density of the observed summary with the
+existing Gaussian calibration helper. SyntheticLikelihoodResult includes
+the score, estimated moments, seed and simulation count. Supply more
+replicates than summary coordinates. Constant, rank-deficient or nonfinite
+moments fail without jitter. Prefer many more replicates than dimensions
+and check stability across seeds. Non-Gaussian summaries introduce model
+error even with unlimited simulations.
+
+Both routines run a single vectorized batch on CPU float32 or float64
+without gradients. The seed scopes torch CPU randomness and restores it
+on exit. It does not control external solvers, NumPy or Python RNGs.
+Simulators must draw independent noise per row, including repeated theta.
+A fixed replay seed does not make the synthetic score exact. This random
+plug-in density has no unbiasedness guarantee. Do not pass it to standard
+MCMC or the deterministic tempered SMC target.
+
+Reuse the SMC physical prior draw and box filter. SimulatorAdapter covers
+deterministic scalar callbacks. UQ sample_inputs supports selected input
+laws and optional quasi-random designs. Here independent prior draws and
+replicated outputs are needed. The design likelihood adapters describe
+future experiments. Neither a BoTorch surrogate nor a neural training
+backend is required for this direct baseline.
