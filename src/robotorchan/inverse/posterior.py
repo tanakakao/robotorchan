@@ -41,6 +41,15 @@ def _retained(matrix: Tensor, indices: Tensor) -> Tensor:
     return matrix.index_select(-2, indices).index_select(-1, indices)
 
 
+def _check_discrepancy_covariance(d: Tensor, reference: Tensor, n: int) -> None:
+    _check_tensor("discrepancy covariance", d, reference)
+    if d.shape != (n, n) or not torch.isfinite(d).all():
+        raise ValueError("Expected finite discrepancy covariance over the full event.")
+    tol = torch.finfo(d.dtype).eps * n * d.abs().max()
+    if (d - d.mT).abs().max() > tol or torch.linalg.eigvalsh(d).min() < -tol:
+        raise ValueError("Discrepancy covariance must be symmetric positive semidefinite.")
+
+
 def _error_density(noise: Distribution, residual: Tensor) -> Tensor:
     valid = noise.support.check(residual)
     if valid.all():
@@ -124,12 +133,7 @@ class InversePosterior:
             raise ValueError("max_covariance_bytes requires surrogate marginalization.")
         d = self.discrepancy_covariance
         if d is not None:
-            _check_tensor("discrepancy covariance", d, y)
-            if d.shape != (n, n) or not torch.isfinite(d).all():
-                raise ValueError("Expected finite discrepancy covariance over the full event.")
-            tol = torch.finfo(d.dtype).eps * n * d.abs().max()
-            if (d - d.mT).abs().max() > tol or torch.linalg.eigvalsh(d).min() < -tol:
-                raise ValueError("Discrepancy covariance must be symmetric positive semidefinite.")
+            _check_discrepancy_covariance(d, y, n)
         gaussian = (
             isinstance(self.noise, Tensor)
             or type(self.noise) is MultivariateNormal
