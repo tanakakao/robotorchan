@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+from itertools import product
 from statistics import NormalDist
 
 import torch
@@ -329,6 +331,8 @@ def plot_posterior(
     observation_kwargs=None,
     candidate_kwargs=None,
     interval_kwargs=None,
+    group_by=None,
+    group_values=None,
     **kwargs,
 ):
     """Plot a posterior directly or redraw previously prepared data.
@@ -336,6 +340,69 @@ def plot_posterior(
     Preparation arguments are explicit in prepare_posterior_data; remaining
     keyword arguments are passed to the common renderer.
     """
+    if group_by is not None:
+        if model is None or X is not None or data is not None:
+            raise ValueError("Grouped plots require a model and automatic grids.")
+        dims = (group_by,) if isinstance(group_by, int) else tuple(group_by)
+        training_model, _ = _training_model(model, kwargs.get("output_index"))
+        raw = getattr(training_model, "raw_train_X", None)
+        if not isinstance(raw, Tensor):
+            raise ValueError("Grouped plots require raw_train_X.")
+        dimension = kwargs.get("dimension", 0)
+        if not dims or len(set(dims)) != len(dims) or any(
+            not 0 <= i < raw.shape[1] or i == dimension for i in dims
+        ):
+            raise ValueError("Invalid group dimensions.")
+        fixed = dict(kwargs.pop("fixed_features", {}) or {})
+        if set(fixed).intersection(dims):
+            raise ValueError("Group dimensions cannot also be fixed.")
+        if group_values is None:
+            cats = {i % raw.shape[1] for i in getattr(training_model, "cat_dims", ())}
+            if not set(dims).issubset(cats):
+                raise ValueError("Specify group_values for noncategorical dimensions.")
+            groups = list(product(*(raw[:, i].unique().tolist() for i in dims)))
+        else:
+            groups = [
+                (v,) if len(dims) == 1 and not isinstance(v, (tuple, list)) else tuple(v)
+                for v in group_values
+            ]
+        if not groups or len(groups) > 50 or len(set(groups)) != len(groups):
+            raise ValueError("Specify 1 to 50 distinct groups.")
+        prep_keys = {
+            "x_range", "step", "resolution", "reference", "direction", "train_X",
+            "train_Y", "candidates", "show_observations", "point_mode", "slice_atol",
+            "dimension", "output_index", "observation_noise", "interval",
+            "interval_method", "num_samples",
+        }
+        prep = {k: kwargs.pop(k) for k in tuple(kwargs) if k in prep_keys}
+        series = []
+        styles = dict(kwargs.pop("series_kwargs", {}) or {})
+        bands = {}
+        for values in groups:
+            if len(values) != len(dims):
+                raise ValueError("Group values must match group dimensions.")
+            label = ", ".join(f"x{i}={v:g}" for i, v in zip(dims, values, strict=True))
+            panel = prepare_posterior_data(
+                model, fixed_features={**fixed, **dict(zip(dims, values, strict=True))},
+                **prep,
+            )
+            for item in panel.series:
+                name = label if item.name == "Mean" else f"{label}: {item.name}"
+                series.append(replace(item, name=name))
+                options = {
+                    "Mean": mean_kwargs, "Observations": observation_kwargs,
+                    "Candidates": candidate_kwargs,
+                }.get(item.name)
+                if options is not None:
+                    styles[name] = {**styles.get(name, {}), **options}
+                if item.lower is not None and interval_kwargs is not None:
+                    bands[name] = interval_kwargs
+        return render_plot(
+            PlotData(tuple(series), "Grouped posterior", f"x{dimension}", "Response"),
+            series_kwargs=styles, interval_kwargs=bands, **kwargs,
+        )
+    if group_values is not None:
+        raise ValueError("group_values requires group_by.")
     preparation = {}
     for key in (
         "x_range",
