@@ -12,8 +12,8 @@ Baseline: 7d746d225b98e49787e0ea265db3b541a62973b1.
 | 5 | Sampling | Merged | [Usage](architecture.md#sampling-in-inference-coordinates) and [diagnostics](#phase-5-evidence) |
 | 6 | SMC and VI | Merged | [Usage](architecture.md#tempered-smc-and-diagonal-vi) and [experiments](#phase-6-evidence) |
 | 7 | GP forward surrogate | Merged | [Adapter](architecture.md#botorch-forward-surrogates) and [comparison](#phase-7-evidence) |
-| 8 | Uncertainty-aware inference | Ready for review | [Likelihood](architecture.md#integrated-likelihoods) and [comparison](#phase-8-evidence) |
-| 9 | Active inverse inference | Not started | Pending |
+| 8 | Uncertainty-aware inference | Merged | [Likelihood](architecture.md#integrated-likelihoods) and [comparison](#phase-8-evidence) |
+| 9 | Active inverse inference | Ready for review | [Design](architecture.md#posterior-weighted-simulation-design) and [comparison](#phase-9-evidence) |
 | 10 | Likelihood-free inference | Not started | Pending |
 | 11 | Neural SBI adapters | Not started | Pending |
 | 12 | Functional inverse problems | Not started | Pending |
@@ -478,4 +478,111 @@ tests with two existing BoTorch scaling warnings. Rerunning
 Student-t plus latent GP trapezoidal reference and gradient check passed
 all 17 tests (179 distinct tests across both runs). Ruff lint and format,
 the architecture example and documentation-links.yml checks passed.
-Remote CI pending at submission.
+Phase 8 final CI passed at ad473448b (43 successes, one manual skip).
+
+## Phase 9 evidence
+
+Base main `19abb26d1b5d71a813f07d1b21f16257d97d20c9` includes merged PR #2297.
+Commit `f8f53fd9c` adds inverse/active.py, exports
+`inverse.make_inverse_variance_reduction`, tests it in
+tests/inverse/test_inverse_active.py and adds the paired experiment
+in benchmarks/active_learning/inverse_design.py. See
+[the protocol](benchmark-plan.md#phase-9-numerical-comparison) and
+[the acquisition assumptions](architecture.md#posterior-weighted-simulation-design).
+The factory derives physical posterior masses using InversePosterior and
+returns the existing scalar qFunctionalVariance. No acquisition class,
+capability, registry, dependency, notebook or CI changes.
+
+```bash
+ruff check .
+ruff format --check .
+OMP_NUM_THREADS=1 pytest -q tests/inverse tests/test_import_boundaries.py tests/test_public_namespace_contracts.py tests/functional/test_functional_al.py tests/physics/test_physics_active_learning.py tests/acquisition/test_{parameter_design,particle_information,simulation_design}.py tests/temporal/test_temporal_active.py tests/uq/test_advanced_propagation.py
+OMP_NUM_THREADS=1 python benchmarks/active_learning/inverse_design.py --budget 100 --seeds $(seq 1000 1019) > inverse-design.jsonl
+```
+
+### Fixed-data comparison
+
+CPU float64, Intel Xeon Platinum 8573C, Python 3.12.14, torch 2.15.0+cpu,
+BoTorch 0.18.1 and GPyTorch 1.15.2. On [0, 1] use
+g(x) = (2x − 1)² + 0.1 sin(4πx), Normal prior (mean 0.55, SD 0.35)
+restricted to this interval, observation 0.36, Gaussian error SD 0.08.
+Trapezoidal quadrature at 4097 points gives mean 0.626902291,
+variance 0.069799925 and mass below 0.5 of 0.286847626. The shared
+direct reference uses 4097 simulator values outside the training budget.
+Each script run recomputes this reference for each method and seed.
+The acquisition never sees the reference solution.
+
+Use 256 scrambled Sobol points per seed, ten shared initial calls and
+q=1 without replacement. Random uses a uniform index with a local generator
+seeded by the design seed. Sobol takes the next point in order. Variance
+uses qPosteriorVariance. Local multiplies that score by posterior mass.
+Weighted IVR uses 128 equal-volume midpoints and measurement_scores.
+The log density comparison uses the same nodes and models log likelihood
+directly. Each new log likelihood uses one simulator call. Rebuild
+SingleTaskGP with default hyperparameters and updated standardization
+at each step. Use a fixed training variance 1e-6 in the modeled units
+as a numerical nugget for this deterministic simulator. On development
+seed 0 the default GPyTorch floor increased the log GP noise after
+standardization. Set min_fixed_noise(double_value=1e-10) during model
+construction to preserve the declared variance before evaluation.
+The forward methods use the Phase 8 integrated likelihood and the log
+GP uses the lognormal expectation. The comparison changes both the
+surrogate and acquisition for the last method.
+
+All 20 paired seeds completed for each method (480 checkpoint records).
+Doubling the grid resolution from 2049 to 4097 passed rtol 1e-6 and
+atol 1e-8 for all three statistics at every checkpoint. Each cell gives
+mean absolute errors in mean, variance and left mass, in that order.
+
+| Policy | 10 calls | 25 calls | 50 calls | 100 calls |
+| --- | --- | --- | --- | --- |
+| random | 0.00172, 0.000338, 0.00247 | 0.000405, 6.83e-05, 0.000603 | 8.57e-05, 2.61e-05, 0.000161 | 7.69e-05, 1.46e-05, 0.00011 |
+| sobol | 0.00172, 0.000338, 0.00247 | 0.000125, 3.42e-05, 0.000236 | 6.79e-05, 1.41e-05, 9.53e-05 | 0.000116, 1.67e-05, 0.00015 |
+| variance | 0.00172, 0.000338, 0.00247 | 0.000186, 3.07e-05, 0.00023 | 0.000182, 3.16e-05, 0.000253 | 0.000164, 2.83e-05, 0.000238 |
+| local | 0.00172, 0.000338, 0.00247 | 0.00037, 0.000114, 0.000647 | 0.000241, 7.63e-05, 0.000404 | 0.00014, 2.71e-05, 0.000213 |
+| weighted_ivr | 0.00172, 0.000338, 0.00247 | 0.000337, 7.56e-05, 0.00058 | 0.000194, 5.79e-05, 0.000382 | 9.98e-05, 4.06e-05, 0.000221 |
+| log_density_ivr | 0.051, 0.00784, 0.0811 | 2.49e-05, 8.93e-06, 4.39e-05 | 1.76e-05, 2.54e-06, 1.54e-05 | 0.000119, 1.72e-05, 0.00018 |
+
+At 100 calls subtract each row's errors from weighted IVR errors.
+Use robotorchan.benchmarks.compare_paired_bootstrap on seed-keyed error
+vectors with 10000 resamples and seed 4000. Entries are mean differences
+with pointwise 95% percentile intervals. Negative favors weighted IVR.
+
+| Comparator | Mean | Variance | Left mass |
+| --- | --- | --- | --- |
+| random | 2.29e-05 [-3.47e-06, 4.73e-05] | 2.59e-05 [2.03e-05, 3.14e-05] | 0.000111 [6.77e-05, 0.00015] |
+| sobol | -1.6e-05 [-3.55e-05, 2.38e-06] | 2.38e-05 [1.93e-05, 2.81e-05] | 7.06e-05 [3.55e-05, 0.000104] |
+| variance | -6.46e-05 [-8.16e-05, -4.8e-05] | 1.22e-05 [8.17e-06, 1.61e-05] | -1.68e-05 [-4.85e-05, 1.34e-05] |
+| local | -3.99e-05 [-8.97e-05, 8.2e-06] | 1.35e-05 [4.39e-06, 2.23e-05] | 8.13e-06 [-6.63e-05, 8.04e-05] |
+| log_density_ivr | -1.92e-05 [-3.3e-05, -5.47e-06] | 2.33e-05 [2.02e-05, 2.64e-05] | 4.07e-05 [1.54e-05, 6.55e-05] |
+
+Weighted IVR reduced mean error relative to variance sampling at 100
+calls but increased variance error against every comparator. Random
+and Sobol yielded smaller left-mass errors. The log GP performed poorly
+at initialization and its errors rose again from 50 to 100. No method
+consistently dominated. This fixed example cannot establish coverage.
+
+Mean cumulative wall seconds at 100 calls follow. Simulation includes
+conversion to log likelihood for the log GP. Fit includes cache creation,
+acquisition includes pool updates, inference includes grid checks.
+Reference construction is excluded. Peak process RSS was 588628 KiB.
+Other tests ran concurrently for part of the run. Treat timing as
+indicative only.
+
+| Policy | Simulation | Fit | Acquisition | Inference |
+| --- | ---: | ---: | ---: | ---: |
+| random | 0.0273 | 1.88 | 0.0264 | 0.219 |
+| sobol | 0.0331 | 2.05 | 0.0177 | 0.226 |
+| variance | 0.0287 | 1.96 | 0.83 | 0.216 |
+| local | 0.0191 | 2.02 | 1.98 | 0.239 |
+| weighted_ivr | 0.0278 | 2.05 | 2.62 | 0.241 |
+| log_density_ivr | 0.14 | 2.01 | 1.44 | 0.197 |
+
+The 206 selected tests passed with seven existing BoTorch scaling
+warnings in physics and UQ. Tests check physical posterior weights,
+joint reduction against a dense solve, gradients, pending points,
+optimize_acqf and actual conditioning, and the log GP score against
+Gauss-Hermite integration of conditional density means. Ruff checks,
+the combined Phase 7–9 example and documentation-links.yml checks passed.
+No full local suite, notebooks, CUDA, SBC or persisted research report.
+Phase 10 will address likelihood-free inference.

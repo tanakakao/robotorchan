@@ -397,7 +397,8 @@ direct = InversePosterior(
     noise=Independent(Normal(y.new_zeros(1), 0.08), 1),
 )
 x = torch.linspace(0, 1, 25, dtype=y.dtype)[:, None]
-model = SingleTaskGP(x, simulate(x), torch.full_like(x, 1e-6))
+model_data = simulate(x)
+model = SingleTaskGP(x, model_data, torch.full_like(x, 1e-6))
 surrogate = replace(problem, forward=BoTorchForward(model))
 plugin = replace(direct, problem=surrogate)
 starts = y.new_tensor([[0.2], [0.5], [0.8]])
@@ -474,3 +475,87 @@ Double the order and check log likelihoods and posterior summaries against
 an independent reference. Narrow peaks and restricted support can be missed
 entirely. A fixed rule gives a deterministic approximation for inference,
 with no automatic accuracy guarantee.
+
+## Posterior-weighted simulation design
+
+The observation y stays fixed. Spend the next simulator call at a physical
+parameter value to improve a scalar GP where the current inverse posterior
+has mass. Continue the integrated example above with a larger covariance
+budget for the grid. The simulator training variance is 1e-6, independent
+of the physical measurement variance 0.08² and discrepancy variance 0.02².
+
+```python
+from botorch.optim import optimize_acqf
+
+from robotorchan.inverse import make_inverse_variance_reduction
+from robotorchan.physics.integral import trapezoid_weights
+
+ref = torch.linspace(0, 1, 129, dtype=y.dtype)[:, None]
+acq = make_inverse_variance_reduction(
+    replace(integrated, max_covariance_bytes=4096),
+    ref,
+    quadrature_weights=trapezoid_weights(ref[:, 0]),
+    simulator_variance=1e-6,
+)
+candidate, score = optimize_acqf(
+    acq,
+    bounds=problem.bounds,
+    q=1,
+    num_restarts=3,
+    batch_initial_conditions=starts[:, None],
+)
+new_x = torch.cat((x, candidate))
+new_y = torch.cat((model_data, simulate(candidate)))
+updated_gp = SingleTaskGP(new_x, new_y, torch.full_like(new_y, 1e-6))
+updated = replace(
+    integrated,
+    max_covariance_bytes=4096,
+    problem=replace(problem, forward=BoTorchForward(updated_gp)),
+)
+```
+
+Rebuild the acquisition with the updated posterior after each round.
+Count every simulator call, including initialization. Use physical bounds
+and feasible candidates in the optimizer. For a finite pool call
+`acq.measurement_scores(pool)`, excluding previously measured rows.
+Use `set_X_pending` for launched calls. The previous posterior weights
+stay frozen until the results arrive.
+
+For reference points z in the prior support, normalize the products of
+physical volume, prior density and likelihood
+at z. Sum the log weights, prior log density and target.log_likelihood before applying softmax. The inference-coordinate Jacobian does
+not enter a physical grid. For importance points include the inverse
+proposal density in quadrature_weights. Equal volumes are appropriate
+for a regular midpoint grid. Do not weight posterior draws a second time.
+
+The factory returns the existing qFunctionalVariance in scalar mode.
+It computes the weighted reduction in forward prediction variance per
+new evaluation, accounting for cross-covariance and joint batch redundancy
+by Gaussian conditioning. With fixed GP hyperparameters this is the
+reduction in squared emulator prediction risk averaged under the current
+discretized parameter posterior. It approximates the importance of
+simulation error for inference. It ignores changes in posterior weights,
+likelihood sensitivity and normalization after the next call. Narrow or
+unseen modes can receive negligible weight. Check a space-filling baseline.
+
+Use a scalar Gaussian BoTorchForward in physical coordinates with no
+input map or observation operator. The joint covariance must fit in
+memory, including the reference set and any pending points. The Phase 8
+byte limit applies to likelihood evaluation only. The scalar functional
+API already provides explicit quadrature weights, simulation variance,
+pending conditioning and pool scores. BoTorch's qNegIntegratedPosteriorVariance
+uses an empirical reference measure. The temporal criteria have a temporal
+design contract. Calibration EIG and particle design concern new physical
+measurements. None of these require a new registry entry here.
+
+The comparison script also fits a scalar GP directly to the log likelihood
+at the same observations. If its latent mean and variance are m and v,
+the expected unnormalized density is prior times exp(m + v/2). For one
+candidate, let r be the reduction in log likelihood variance at a node.
+The conditional mean shifts by a zero-mean Gaussian with variance r,
+leaving variance v − r. By total variance, the expected reduction in
+unnormalized density variance is the squared expected density times
+expm1(r). The script ranks the sum on equal-volume nodes in log space,
+omitting the common cell width. This model depends on y and can overweight
+high-variance tails. It targets a different quantity from local posterior
+times variance and from weighted forward prediction risk.
