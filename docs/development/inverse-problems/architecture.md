@@ -164,7 +164,7 @@ already accounts for its scalar Jacobian.
 
 Keep GaussianCalibration for parameter-dependent GP discrepancy and conditional
 prediction. This direct target assumes fixed additive error laws independent of
-the parameters. It does not marginalize a surrogate or model simulator noise.
+the parameters. Surrogate integration is opt-in. Simulator noise remains separate.
 
 ## Multistart estimation in physical coordinates
 
@@ -410,7 +410,7 @@ This example conditions on 25 observations with a fixed training variance
 of 1e-6 and uses the initial GP hyperparameters. Measurement noise SD is
 0.08. The plug-in log likelihood uses only the latent prediction mean.
 It can be overconfident where the simulator is poorly approximated.
-Phase 8 will address marginalization of the emulator uncertainty.
+See [integrated likelihoods](#integrated-likelihoods) for the marginal model.
 
 - Each physical parameter vector is a separate candidate for inference.
   For input [..., d], the default query is [..., 1, d] and the returned
@@ -431,3 +431,46 @@ Phase 8 will address marginalization of the emulator uncertainty.
   operator can act on the plug-in mean, but moments through that operator
   require an explicit probabilistic mapping. No diagonal substitute or
   implicit noise term is used.
+
+## Integrated likelihoods
+
+Continue the SingleTaskGP example above. Compare at identical physical
+parameters and keep the measurement law and discrepancy fixed.
+
+```python
+baseline = replace(plugin, discrepancy_covariance=y.new_tensor([[0.02**2]]))
+integrated = replace(baseline, marginalize_surrogate=True, max_covariance_bytes=1024)
+log_plugin = baseline.log_likelihood(starts)
+log_integrated = integrated.log_likelihood(starts)
+integrated_map = fit_inverse_map(integrated, starts)
+```
+
+Use this model only when measurement error, centered Gaussian discrepancy
+and latent GP error are independent conditional on the parameters and
+training data. In observation units, let R denote measurement covariance,
+D the optional fixed discrepancy covariance and K the latent covariance
+returned by evaluate_surrogate. For Gaussian errors the normalized density
+has mean GP mean plus measurement bias and covariance R + D + K. The
+baseline omits K. The log determinant depends on the candidate and must
+remain in the target. A tensor R and positive semidefinite D use the full
+flattened event before masking. MultivariateNormal and Independent(Normal)
+use the retained event, including any nonzero location.
+
+Use BoTorchForward with the Phase 7 joint moment restrictions. The byte
+limit covers one dense latent covariance before masking. Factorization
+and quadrature require additional memory. Do not include K or D again in R,
+or add training noise to the latent prediction. GP hyperparameters stay
+fixed. Correlated error sources require a joint model. Increasing D can
+hide parameter effects, so check sensitivity to the discrepancy assumption.
+Use GaussianCalibration for parameter-dependent discrepancy prediction.
+
+For other continuous additive noise distributions supply quadrature_order
+(2–128) when adding Gaussian uncertainty. For small events the UQ
+Gauss-Hermite rule integrates the error **density** over a Cholesky
+transform of standard normal nodes, with logsumexp over weighted terms.
+The added covariance must be positive definite. Cost grows as order to
+the number of retained entries, capped at 65,536 nodes per candidate.
+Double the order and check log likelihoods and posterior summaries against
+an independent reference. Narrow peaks and restricted support can be missed
+entirely. A fixed rule gives a deterministic approximation for inference,
+with no automatic accuracy guarantee.

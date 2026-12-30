@@ -1,13 +1,15 @@
-"""Direct posterior targets for continuous inverse problems."""
+"""Posterior targets for continuous inverse problems."""
 
 from dataclasses import dataclass
 
 import torch
 from torch import Tensor
-from torch.distributions import Distribution, MultivariateNormal, Transform
+from torch.distributions import Distribution, Independent, MultivariateNormal, Normal, Transform
 
 from robotorchan.inverse.problem import InverseProblem, _check_tensor
+from robotorchan.inverse.surrogate import evaluate_surrogate
 from robotorchan.physics.calibration import gaussian_calibration_log_likelihood
+from robotorchan.uq.quadrature import quadrature_rule
 
 
 def _check_event(name: str, distribution: Distribution, size: int) -> None:
@@ -19,14 +21,52 @@ def _check_event(name: str, distribution: Distribution, size: int) -> None:
         raise ValueError(f"{name} must be continuous.")
 
 
+def _retained(matrix: Tensor, indices: Tensor) -> Tensor:
+    if matrix.size(-1) == indices.numel():
+        return matrix
+    return matrix.index_select(-2, indices).index_select(-1, indices)
+
+
+def _error_density(noise: Distribution, residual: Tensor) -> Tensor:
+    valid = noise.support.check(residual)
+    if valid.all():
+        return noise.log_prob(residual)
+    value = residual.new_full(residual.shape[:-1], -torch.inf)
+    if valid.any():
+        scores = noise.log_prob(residual[valid])
+        _check_tensor("log likelihood", scores, residual)
+        value[valid] = scores
+    return value
+
+
+def _integrate_error(
+    noise: Distribution, residual: Tensor, covariance: Tensor, order: int
+) -> Tensor:
+    # Transform fixed standard nodes here so gradients also flow through the factor.
+    standard = Independent(Normal(residual.new_zeros(residual.size(-1)), 1.0), 1)
+    rule = quadrature_rule(standard, order)
+    offsets = rule.inputs @ torch.linalg.cholesky(covariance).mT
+    scores = _error_density(noise, residual.unsqueeze(-2) - offsets)
+    _check_tensor("quadrature scores", scores, residual)
+    if scores.shape != (*residual.shape[:-1], rule.weights.numel()):
+        raise ValueError("Expected one log likelihood per quadrature node.")
+    return torch.logsumexp(scores + rule.weights.log(), dim=-1)
+
+
 @dataclass(frozen=True, eq=False, kw_only=True)
 class InversePosterior:
-    """Unnormalized scalar log posterior for a deterministic forward model.
+    """Unnormalized scalar log posterior for direct and surrogate forward models.
 
     prior is a joint distribution in physical coordinates. noise is either
     a full covariance [n, n] for centered Gaussian errors before masking, or
     a joint additive error distribution over the m retained entries, ordered
     as in InverseEvaluation. Use Independent for products of scalar densities.
+
+    Set marginalize_surrogate to integrate a BoTorchForward latent Gaussian.
+    discrepancy_covariance is an independent centered Gaussian term [n, n].
+    These errors and measurement noise must be conditionally independent.
+    For non-Gaussian noise, integrating either term requires an explicit
+    Gauss-Hermite quadrature_order and positive definite added covariance.
 
     An optional bijection maps a raw vector to a physical vector of equal
     dimension. Calling the target includes its log absolute Jacobian once.
@@ -37,6 +77,10 @@ class InversePosterior:
     prior: Distribution
     noise: Tensor | Distribution
     transform: Transform | None = None
+    marginalize_surrogate: bool = False
+    discrepancy_covariance: Tensor | None = None
+    max_covariance_bytes: int | None = None
+    quadrature_order: int | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.problem, InverseProblem):
@@ -60,31 +104,67 @@ class InversePosterior:
             mask = self.problem.mask
             _check_event("noise", self.noise, n if mask is None else int(mask.sum().item()))
 
+        if type(self.marginalize_surrogate) is not bool:
+            raise TypeError("marginalize_surrogate must be boolean.")
+        if self.max_covariance_bytes is not None and not self.marginalize_surrogate:
+            raise ValueError("max_covariance_bytes requires surrogate marginalization.")
+        d = self.discrepancy_covariance
+        if d is not None:
+            _check_tensor("discrepancy covariance", d, y)
+            if d.shape != (n, n) or not torch.isfinite(d).all():
+                raise ValueError("Expected finite discrepancy covariance over the full event.")
+            tol = torch.finfo(d.dtype).eps * n * d.abs().max()
+            if (d - d.mT).abs().max() > tol or torch.linalg.eigvalsh(d).min() < -tol:
+                raise ValueError("Discrepancy covariance must be symmetric positive semidefinite.")
+        gaussian = (
+            isinstance(self.noise, Tensor)
+            or type(self.noise) is MultivariateNormal
+            or (type(self.noise) is Independent and type(self.noise.base_dist) is Normal)
+        )
+        if (self.marginalize_surrogate or d is not None) and not gaussian:
+            if type(self.quadrature_order) is not int or not 2 <= self.quadrature_order <= 128:
+                raise ValueError("Non-Gaussian integration requires quadrature_order in [2, 128].")
+        elif self.quadrature_order is not None:
+            raise ValueError("quadrature_order is only for non-Gaussian integration.")
+
     def log_likelihood(self, theta: Tensor) -> Tensor:
         """Normalized log density of retained observations at physical theta [..., d]."""
-        result = self.problem.evaluate(theta)
-        if isinstance(self.noise, Tensor):
-            covariance = self.noise
-            if self.problem.mask is not None:
-                i = result.indices
-                covariance = covariance.index_select(0, i).index_select(1, i)
-            if theta.ndim == 1:
-                value = gaussian_calibration_log_likelihood(
-                    result.observed, result.predicted, covariance
-                )
-            else:
-                value = MultivariateNormal(result.predicted, covariance).log_prob(result.observed)
+        extra = None
+        if self.marginalize_surrogate:
+            result, extra = evaluate_surrogate(
+                self.problem, theta, max_covariance_bytes=self.max_covariance_bytes
+            )
         else:
-            residual = result.residual
-            valid = self.noise.support.check(residual)
-            if valid.all():
-                value = self.noise.log_prob(residual)
+            result = self.problem.evaluate(theta)
+        if self.discrepancy_covariance is not None:
+            d = _retained(self.discrepancy_covariance, result.indices)
+            d = (d + d.mT) * 0.5
+            extra = d if extra is None else extra + d
+
+        noise = self.noise
+        if isinstance(noise, Distribution) and extra is None:
+            value = _error_density(noise, result.residual)
+        elif isinstance(noise, Distribution) and self.quadrature_order is not None:
+            value = _integrate_error(noise, result.residual, extra, self.quadrature_order)
+        else:
+            predicted = result.predicted
+            if isinstance(noise, Tensor):
+                covariance = _retained(noise, result.indices)
             else:
-                value = theta.new_full(theta.shape[:-1], -torch.inf)
-                if valid.any():
-                    scores = self.noise.log_prob(residual[valid])
-                    _check_tensor("log likelihood", scores, theta)
-                    value[valid] = scores
+                _check_tensor("noise mean", noise.mean, theta)
+                predicted = predicted + noise.mean
+                covariance = (
+                    noise.covariance_matrix
+                    if isinstance(noise, MultivariateNormal)
+                    else torch.diag(noise.variance)
+                )
+                _check_tensor("noise covariance", covariance, theta)
+            if extra is not None:
+                covariance = covariance + extra
+            if theta.ndim == 1:
+                value = gaussian_calibration_log_likelihood(result.observed, predicted, covariance)
+            else:
+                value = MultivariateNormal(predicted, covariance).log_prob(result.observed)
         _check_tensor("log likelihood", value, theta)
         if (
             value.shape != theta.shape[:-1]
