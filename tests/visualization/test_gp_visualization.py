@@ -289,9 +289,7 @@ def test_grouped_mixed_slice_matches_native(backend, acquisition):
     X = torch.tensor([[0.0, 0.0], [0.5, 2.0], [1.0, 2.0]], dtype=torch.double)
     model = MixedSingleTaskGP(X, X[:, :1], cat_dims=[1]).eval()
     if acquisition:
-        result = plot_acquisition(
-            PosteriorMean(model), group_by=1, resolution=5, backend=backend
-        )
+        result = plot_acquisition(PosteriorMean(model), group_by=1, resolution=5, backend=backend)
     else:
         result = plot_posterior(
             model, group_by=1, resolution=5, backend=backend, show_observations=False
