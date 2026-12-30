@@ -9,7 +9,13 @@ from torch import Tensor
 
 from robotorchan.visualization._data import PlotData, PlotSeries
 from robotorchan.visualization._field import FieldPlotData, render_field
-from robotorchan.visualization._gp import _inputs, _ordered, _resolve_groups, _vector, make_slice_grid
+from robotorchan.visualization._gp import (
+    _inputs,
+    _ordered,
+    _resolve_groups,
+    _vector,
+    make_slice_grid,
+)
 from robotorchan.visualization._render import render_plot
 
 
