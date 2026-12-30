@@ -872,3 +872,7 @@ limits, invalid noise and mixed area and sensor measurements. The usage
 example and repository Ruff lint and format passed. No full local suite,
 CUDA, notebook execution, multichannel joint GP, MMD or predictive score.
 Phase 13 covers physics-informed inversion.
+
+[PR #2302](https://github.com/tanakakao/robotorchan/pull/2302) includes
+documentation commit `4836ab0fb`. The documentation-links.yml checks
+passed locally. Remote CI pending at submission.
