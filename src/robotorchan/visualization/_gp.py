@@ -322,6 +322,36 @@ def prepare_posterior_data(
     return PlotData(tuple(series), title, f"x{dimension}", "Response")
 
 
+def _resolve_groups(model, dimension, group_by, group_values, fixed_features):
+    """Resolve shared categorical and explicit slice groups."""
+    dims = (group_by,) if isinstance(group_by, int) else tuple(group_by)
+    raw = getattr(model, "raw_train_X", None)
+    if not isinstance(raw, Tensor):
+        raise ValueError("Grouped plots require raw_train_X.")
+    if (
+        not dims
+        or len(set(dims)) != len(dims)
+        or any(not 0 <= i < raw.shape[1] or i == dimension for i in dims)
+    ):
+        raise ValueError("Invalid group dimensions.")
+    fixed = dict(fixed_features or {})
+    if set(fixed).intersection(dims):
+        raise ValueError("Group dimensions cannot also be fixed.")
+    if group_values is None:
+        cats = {i % raw.shape[1] for i in getattr(model, "cat_dims", ())}
+        if not set(dims).issubset(cats):
+            raise ValueError("Specify group_values for noncategorical dimensions.")
+        groups = list(product(*(raw[:, i].unique().tolist() for i in dims)))
+    else:
+        groups = [
+            (v,) if len(dims) == 1 and not isinstance(v, (tuple, list)) else tuple(v)
+            for v in group_values
+        ]
+    if not groups or len(groups) > 50 or len(set(groups)) != len(groups):
+        raise ValueError("Specify 1 to 50 distinct groups.")
+    return dims, groups, fixed
+
+
 def plot_posterior(
     model=None,
     X=None,
@@ -343,33 +373,11 @@ def plot_posterior(
     if group_by is not None:
         if model is None or X is not None or data is not None:
             raise ValueError("Grouped plots require a model and automatic grids.")
-        dims = (group_by,) if isinstance(group_by, int) else tuple(group_by)
         training_model, _ = _training_model(model, kwargs.get("output_index"))
-        raw = getattr(training_model, "raw_train_X", None)
-        if not isinstance(raw, Tensor):
-            raise ValueError("Grouped plots require raw_train_X.")
         dimension = kwargs.get("dimension", 0)
-        if (
-            not dims
-            or len(set(dims)) != len(dims)
-            or any(not 0 <= i < raw.shape[1] or i == dimension for i in dims)
-        ):
-            raise ValueError("Invalid group dimensions.")
-        fixed = dict(kwargs.pop("fixed_features", {}) or {})
-        if set(fixed).intersection(dims):
-            raise ValueError("Group dimensions cannot also be fixed.")
-        if group_values is None:
-            cats = {i % raw.shape[1] for i in getattr(training_model, "cat_dims", ())}
-            if not set(dims).issubset(cats):
-                raise ValueError("Specify group_values for noncategorical dimensions.")
-            groups = list(product(*(raw[:, i].unique().tolist() for i in dims)))
-        else:
-            groups = [
-                (v,) if len(dims) == 1 and not isinstance(v, (tuple, list)) else tuple(v)
-                for v in group_values
-            ]
-        if not groups or len(groups) > 50 or len(set(groups)) != len(groups):
-            raise ValueError("Specify 1 to 50 distinct groups.")
+        dims, groups, fixed = _resolve_groups(
+            training_model, dimension, group_by, group_values, kwargs.pop("fixed_features", None)
+        )
         prep_keys = {
             "x_range",
             "step",
