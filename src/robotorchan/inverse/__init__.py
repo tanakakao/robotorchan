@@ -10,8 +10,10 @@ from robotorchan.inverse.sampling import (
     sample_inverse_pyro,
 )
 from robotorchan.inverse.smc import TemperedSMCResult, sample_inverse_smc
+from robotorchan.inverse.surrogate import BoTorchForward, evaluate_surrogate
 
 __all__ = [
+    "BoTorchForward",
     "ChainDiagnostics",
     "InverseEvaluation",
     "InverseFit",
@@ -19,6 +21,7 @@ __all__ = [
     "InverseProblem",
     "PyroSamplingResult",
     "TemperedSMCResult",
+    "evaluate_surrogate",
     "fit_inverse_least_squares",
     "fit_inverse_map",
     "inverse_chain_diagnostics",
