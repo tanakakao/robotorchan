@@ -249,3 +249,32 @@ fig = plot_functional_map(
 `plot_functional_map` では、標準偏差 `sd` の形状を `[実験数, 座標数]` とし、行に対応する設定値を昇順で渡します。
 点は観測マスクが真の座標です。Matplotlib の既存の軸には `render_options={"ax": ax}` で描画できます。
 `examples/functional_visualization.py` では、補間、基底と係数、再構成誤差、焼成候補、実行可能な Pareto 前線も確認できます。
+
+
+
+### グループ別の断面比較
+
+`group_by` を指定すると、同じ横軸上で固定条件ごとの曲線を比較できます。
+カテゴリ変数は学習データに含まれる水準を自動取得します。
+
+```python
+from robotorchan.visualization import plot_acquisition, plot_posterior, plot_posterior_slices
+
+plot_posterior(model, dimension=0, group_by=2)
+plot_posterior_slices(model, group_by=2)
+plot_acquisition(acq_func, dimension=0, group_by=2)
+```
+
+連続変数のグループ化では `group_values` を明示します。
+複数変数の場合は、各グループを変数順のタプルで指定します。
+
+```python
+plot_posterior(model, dimension=0, group_by=1, group_values=[0.2, 0.5, 0.8])
+plot_posterior(model, dimension=0, group_by=[1, 2], group_values=[(0.2, 0), (0.8, 1)])
+```
+
+自動グリッド生成が必要なため、明示的な `X` や準備済み `data` とは併用できません。
+横軸とグループ変数は異なる必要があり、グループ変数を `fixed_features` に重複指定できません。
+グループ数は最大50です。Matplotlib と Plotly の両方に対応し、
+デフォルトでは同一グループの曲線・点・区間の色を揃えます。
+複数パネルで `dimensions` を省略するとグループ変数は横軸候補から除外されます。
