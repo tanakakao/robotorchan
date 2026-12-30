@@ -156,7 +156,7 @@ def gaussian_synthetic_log_likelihood(
     covariance = torch.cov(simulated.mT).reshape(len(observed), len(observed))
     if not torch.isfinite(mean).all() or not torch.isfinite(covariance).all():
         raise ValueError("Expected finite summary moments.")
-    if torch.linalg.matrix_rank(covariance, hermitian=True) < len(observed):
+    if torch.linalg.cholesky_ex(covariance).info.item():
         raise ValueError("Summary covariance must be positive definite.")
     score = gaussian_calibration_log_likelihood(observed, mean, covariance)
     if not torch.isfinite(score):

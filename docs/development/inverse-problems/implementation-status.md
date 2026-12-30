@@ -671,7 +671,7 @@ Using the first 99 gave full-sample bins
 only. Neither summary sufficiency in other models nor accuracy of Gaussian
 synthetic likelihood follows from this rank check.
 
-All 208 selected tests passed with two existing BoTorch standardization
+All 209 selected tests passed with two existing BoTorch standardization
 warnings. tests/inverse/test_inverse_likelihood_free.py covers analytical
 event moments, masks, bounds, summary and metric validation, empty results,
 random stream restoration and singular covariance. Ruff checks and the
@@ -682,3 +682,9 @@ SBI adapters.
 [PR #2300](https://github.com/tanakakao/robotorchan/pull/2300) includes
 documentation commit `8b086757a`. The documentation-links.yml checks
 passed locally. Remote CI pending at submission.
+
+Review identified that the relative rank cutoff could reject valid float32
+covariances when summary units differ. The final check uses Cholesky
+factorization. A regression test rescales one coordinate by 1e-4 and
+verifies both covariance and the log density shift. Rerunning the full
+comparison reproduced all estimates and calibration ranks.

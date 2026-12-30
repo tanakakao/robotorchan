@@ -166,9 +166,16 @@ def test_singular_summary_rejected_without_jitter(location):
     def duplicate(x):
         return x[..., :1].expand(*x.shape[:-1], 2)
 
+    # Exact unit sample variance keeps the singular Cholesky pivot at zero
+    # across BLAS implementations.
+    readings = location.observed.new_tensor([[-1.0, 2.0], [0.0, 0.0], [1.0, 2.0]])
     with pytest.raises(ValueError, match="positive definite"):
         gaussian_synthetic_log_likelihood(
-            location, location.observed[:1], num_replicates=30, seed=2, summary=duplicate
+            replace(location, forward=lambda _: readings),
+            location.observed[:1],
+            num_replicates=3,
+            seed=2,
+            summary=duplicate,
         )
 
 
@@ -182,3 +189,19 @@ def test_invalid_prior_and_summary_shape(location):
         gaussian_synthetic_log_likelihood(
             location, y[:1], num_replicates=4, seed=1, summary=lambda z: z[:1]
         )
+
+
+def test_synthetic_density_under_change_of_units(location):
+    problem = replace(location, observed=location.observed.float())
+    theta = problem.observed[:1]
+    scale = theta.new_tensor([1.0, 1e-4])
+    original = gaussian_synthetic_log_likelihood(problem, theta, num_replicates=128, seed=7)
+    converted = gaussian_synthetic_log_likelihood(
+        problem, theta, num_replicates=128, seed=7, summary=lambda x: x * scale
+    )
+    torch.testing.assert_close(
+        converted.covariance, original.covariance * scale.outer(scale), rtol=1e-5, atol=1e-13
+    )
+    torch.testing.assert_close(
+        converted.log_likelihood, original.log_likelihood - scale.log().sum()
+    )
