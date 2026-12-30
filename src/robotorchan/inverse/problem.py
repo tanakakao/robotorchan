@@ -35,6 +35,26 @@ def _check_tensor(name: str, value: Tensor, reference: Tensor) -> None:
         raise ValueError(f"{name} must match observed dtype and device.")
 
 
+@dataclass(frozen=True, eq=False)
+class LinearObservation:
+    """Apply a fixed [measurements, nodes] matrix to the last output axis."""
+
+    matrix: Tensor
+
+    def __post_init__(self) -> None:
+        h = self.matrix
+        if not isinstance(h, Tensor) or not h.is_floating_point():
+            raise TypeError("Expected a floating observation matrix.")
+        if h.ndim != 2 or not h.numel() or not torch.isfinite(h).all():
+            raise ValueError("Expected a finite nonempty [measurements, nodes] matrix.")
+
+    def __call__(self, prediction: Tensor) -> Tensor:
+        _check_tensor("observation matrix", self.matrix, prediction)
+        if prediction.ndim == 0 or prediction.size(-1) != self.matrix.size(-1):
+            raise ValueError("Observation matrix width must match the final prediction axis.")
+        return prediction @ self.matrix.mT
+
+
 @dataclass(frozen=True, eq=False, kw_only=True)
 class InverseProblem:
     """Evaluate a continuous simulator against one fixed observation event.

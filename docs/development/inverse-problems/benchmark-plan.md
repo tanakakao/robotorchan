@@ -122,3 +122,25 @@ Use 99 independent categorical draws per rank on the fine grid and
 report central coverage and rank counts. This checks inference conditional
 on one training set and finite grid. It does not test MCMC mixing.
 Defer held-out predictive scoring and MMD to the broader benchmark suite.
+
+## Phase 12 numerical comparison
+
+Freeze two CPU float64 checks before evaluation. First use a scalar standard
+normal location on four retained sensors, common error variance 0.25 and
+independent variance 0.04. Compare the joint Gaussian and its pointwise
+diagonal using the same 200 prior-predictive datasets, ranks, coverage and
+paired bootstrap protocol above. Use exact Gaussian moments as the reference
+and recover the implemented moments from log density differences at -1, 0, 1.
+No training budget applies.
+
+Then condition one coordinate GP with fixed initial hyperparameters on
+ten deterministic curves of theta times (1 + t squared) over [0, 1].
+Observe the curve at theta 0.43 on an irregular grid with missing nodes,
+measurement SD 0.05 and uniform parameter prior on [0, 1]. Compare direct,
+plug-in, joint and diagonal latent covariance at 2049 and 4097 trapezoid
+nodes. Check the joint likelihood against dense scalar GP rows and an
+explicit sensor matrix. For the integral measurement check discretization
+on 17, 33 and 65 squared-coordinate nodes against the analytic integral.
+This deterministic comparison has no random designs, acquisition, tuning
+or stochastic reference. Defer predictive scores, MMD, budget sweeps and
+persistent research reports to the broader benchmark phase.

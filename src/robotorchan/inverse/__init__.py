@@ -1,6 +1,7 @@
 """Contracts for inverse problems."""
 
 from robotorchan.inverse.active import make_inverse_variance_reduction
+from robotorchan.inverse.functional import make_functional_inverse_posterior
 from robotorchan.inverse.likelihood_free import (
     RejectionABCResult,
     SyntheticLikelihoodResult,
@@ -10,7 +11,7 @@ from robotorchan.inverse.likelihood_free import (
 from robotorchan.inverse.neural import SBIResult, fit_inverse_sbi
 from robotorchan.inverse.optimization import InverseFit, fit_inverse_least_squares, fit_inverse_map
 from robotorchan.inverse.posterior import InversePosterior
-from robotorchan.inverse.problem import InverseEvaluation, InverseProblem
+from robotorchan.inverse.problem import InverseEvaluation, InverseProblem, LinearObservation
 from robotorchan.inverse.sampling import (
     ChainDiagnostics,
     PyroSamplingResult,
@@ -27,6 +28,7 @@ __all__ = [
     "InverseFit",
     "InversePosterior",
     "InverseProblem",
+    "LinearObservation",
     "PyroSamplingResult",
     "RejectionABCResult",
     "SBIResult",
@@ -38,6 +40,7 @@ __all__ = [
     "fit_inverse_sbi",
     "gaussian_synthetic_log_likelihood",
     "inverse_chain_diagnostics",
+    "make_functional_inverse_posterior",
     "make_inverse_variance_reduction",
     "sample_inverse_pyro",
     "sample_inverse_smc",
