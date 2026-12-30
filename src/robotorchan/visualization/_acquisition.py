@@ -10,6 +10,8 @@ from torch import Tensor
 from robotorchan.visualization._data import PlotData, PlotSeries
 from robotorchan.visualization._field import FieldPlotData, render_field
 from robotorchan.visualization._gp import (
+    _group_palette,
+    _group_style,
     _inputs,
     _ordered,
     _resolve_groups,
@@ -184,8 +186,11 @@ def plot_acquisition(
             preparation.pop("fixed_features", None),
         )
         series = []
+        styles = dict(kwargs.pop("series_kwargs", {}) or {})
+        backend = kwargs.get("backend", "matplotlib")
+        palette = _group_palette(backend)
         preparation.setdefault("point_mode", "slice")
-        for values in groups:
+        for index, values in enumerate(groups):
             if len(values) != len(dims):
                 raise ValueError("Group values must match group dimensions.")
             label = ", ".join(f"x{i}={v:g}" for i, v in zip(dims, values, strict=True))
@@ -197,8 +202,12 @@ def plot_acquisition(
             for item in panel.series:
                 name = label if item.name == "Acquisition" else f"{label}: {item.name}"
                 series.append(replace(item, name=name))
+                styles[name] = _group_style(
+                    dict(styles.get(name, {})), item, label, palette[index % len(palette)], backend
+                )
         return render_plot(
             PlotData(tuple(series), type(acq_func).__name__, f"x{dimension}", "Acquisition value"),
+            series_kwargs=styles,
             **kwargs,
         )
     if group_values is not None:
