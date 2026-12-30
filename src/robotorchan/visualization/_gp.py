@@ -352,6 +352,32 @@ def _resolve_groups(model, dimension, group_by, group_values, fixed_features):
     return dims, groups, fixed
 
 
+def _group_palette(backend):
+    if backend == "matplotlib":
+        import matplotlib.pyplot as plt
+        palette = plt.rcParams["axes.prop_cycle"].by_key().get("color", ["C0"])
+    elif backend == "plotly":
+        from plotly.colors import qualitative
+        palette = qualitative.Plotly
+    else:
+        raise ValueError("Unknown backend.")
+    return palette
+
+
+def _group_style(settings, item, label, color, backend):
+    if backend == "matplotlib":
+        if not {"color", "c", "facecolor", "facecolors"}.intersection(settings):
+            settings["color"] = color
+    else:
+        key = "line" if item.kind == "line" else "marker"
+        nested = dict(settings.get(key, {}))
+        if f"{key}_color" not in settings:
+            nested.setdefault("color", color)
+        settings[key] = nested
+        settings.setdefault("legendgroup", label)
+    return settings
+
+
 def plot_posterior(
     model=None,
     X=None,
@@ -402,16 +428,7 @@ def plot_posterior(
         styles = dict(kwargs.pop("series_kwargs", {}) or {})
         bands = {}
         backend = kwargs.get("backend", "matplotlib")
-        if backend == "matplotlib":
-            import matplotlib.pyplot as plt
-
-            palette = plt.rcParams["axes.prop_cycle"].by_key().get("color", ["C0"])
-        elif backend == "plotly":
-            from plotly.colors import qualitative
-
-            palette = qualitative.Plotly
-        else:
-            raise ValueError("Unknown backend.")
+        palette = _group_palette(backend)
         for index, values in enumerate(groups):
             if len(values) != len(dims):
                 raise ValueError("Group values must match group dimensions.")
@@ -430,17 +447,9 @@ def plot_posterior(
                     "Candidates": candidate_kwargs,
                 }.get(item.name)
                 settings = {**(options or {}), **styles.get(name, {})}
-                color = palette[index % len(palette)]
-                if backend == "matplotlib":
-                    if not {"color", "c", "facecolor", "facecolors"}.intersection(settings):
-                        settings["color"] = color
-                else:
-                    key = "line" if item.kind == "line" else "marker"
-                    nested = dict(settings.get(key, {}))
-                    if f"{key}_color" not in settings:
-                        nested.setdefault("color", color)
-                    settings[key] = nested
-                    settings.setdefault("legendgroup", label)
+                settings = _group_style(
+                    settings, item, label, palette[index % len(palette)], backend
+                )
                 styles[name] = settings
                 if item.lower is not None:
                     band = dict(interval_kwargs or {})
