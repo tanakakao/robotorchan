@@ -21,6 +21,20 @@ def _check_event(name: str, distribution: Distribution, size: int) -> None:
         raise ValueError(f"{name} must be continuous.")
 
 
+def _draw_prior(
+    problem: InverseProblem, prior: Distribution, count: int
+) -> tuple[Tensor, Tensor | None]:
+    """Draw physical parameters and identify rows inside optional bounds."""
+    points = prior.sample((count,))
+    _check_tensor("prior samples", points, problem.observed)
+    if points.shape != (count, problem.parameter_dim) or not torch.isfinite(points).all():
+        raise ValueError("Expected finite physical prior samples [particles, parameters].")
+    if problem.bounds is None:
+        return points, None
+    lower, upper = problem.bounds
+    return points, ((points >= lower) & (points <= upper)).all(-1)
+
+
 def _retained(matrix: Tensor, indices: Tensor) -> Tensor:
     if matrix.size(-1) == indices.numel():
         return matrix
