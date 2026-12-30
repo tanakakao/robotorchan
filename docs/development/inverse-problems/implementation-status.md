@@ -678,3 +678,7 @@ random stream restoration and singular covariance. Ruff checks and the
 architecture example passed. No full local suite, notebooks, CUDA or
 distribution-distance benchmark. Phase 11 will consider optional neural
 SBI adapters.
+
+[PR #2300](https://github.com/tanakakao/robotorchan/pull/2300) includes
+documentation commit `8b086757a`. The documentation-links.yml checks
+passed locally. Remote CI pending at submission.
