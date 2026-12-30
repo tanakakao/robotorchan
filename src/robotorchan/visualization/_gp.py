@@ -393,7 +393,18 @@ def plot_posterior(
         series = []
         styles = dict(kwargs.pop("series_kwargs", {}) or {})
         bands = {}
-        for values in groups:
+        backend = kwargs.get("backend", "matplotlib")
+        if backend == "matplotlib":
+            import matplotlib.pyplot as plt
+
+            palette = plt.rcParams["axes.prop_cycle"].by_key().get("color", ["C0"])
+        elif backend == "plotly":
+            from plotly.colors import qualitative
+
+            palette = qualitative.Plotly
+        else:
+            raise ValueError("Unknown backend.")
+        for index, values in enumerate(groups):
             if len(values) != len(dims):
                 raise ValueError("Group values must match group dimensions.")
             label = ", ".join(f"x{i}={v:g}" for i, v in zip(dims, values, strict=True))
@@ -410,10 +421,27 @@ def plot_posterior(
                     "Observations": observation_kwargs,
                     "Candidates": candidate_kwargs,
                 }.get(item.name)
-                if options is not None:
-                    styles[name] = {**styles.get(name, {}), **options}
-                if item.lower is not None and interval_kwargs is not None:
-                    bands[name] = interval_kwargs
+                settings = {**(options or {}), **styles.get(name, {})}
+                color = palette[index % len(palette)]
+                if backend == "matplotlib":
+                    if not {"color", "c", "facecolor", "facecolors"}.intersection(settings):
+                        settings["color"] = color
+                else:
+                    key = "line" if item.kind == "line" else "marker"
+                    nested = dict(settings.get(key, {}))
+                    if f"{key}_color" not in settings:
+                        nested.setdefault("color", color)
+                    settings[key] = nested
+                    settings.setdefault("legendgroup", label)
+                styles[name] = settings
+                if item.lower is not None:
+                    band = dict(interval_kwargs or {})
+                    if backend == "matplotlib":
+                        band.setdefault("label", "_nolegend_")
+                    else:
+                        band.setdefault("showlegend", False)
+                        band.setdefault("legendgroup", label)
+                    bands[name] = band
         return render_plot(
             PlotData(tuple(series), "Grouped posterior", f"x{dimension}", "Response"),
             series_kwargs=styles,
@@ -480,6 +508,13 @@ def plot_posterior_slices(
         raise ValueError("Automatic slices require raw_train_X.")
     _inputs(raw, 0)
     dims = list(range(raw.shape[1])) if dimensions is None else list(dimensions)
+    group_by = kwargs.get("group_by")
+    if group_by is not None:
+        grouped = {group_by} if isinstance(group_by, int) else set(group_by)
+        if dimensions is None:
+            dims = [dim for dim in dims if dim not in grouped]
+        elif grouped.intersection(dims):
+            raise ValueError("Slice dimensions cannot also be group dimensions.")
     if not dims or len(set(dims)) != len(dims) or columns < 1:
         raise ValueError("Specify distinct dimensions and positive columns.")
     if any(not 0 <= i < raw.shape[1] for i in dims):
