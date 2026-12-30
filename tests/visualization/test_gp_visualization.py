@@ -12,6 +12,7 @@ from robotorchan.models.standard.single_task import MixedSingleTaskGP
 from robotorchan.models.standard.single_task import SingleTaskGP as RobotorchanSingleTaskGP
 from robotorchan.visualization import (
     make_slice_grid,
+    plot_acquisition,
     plot_posterior,
     plot_posterior_slices,
     prepare_acquisition_data,
@@ -279,3 +280,44 @@ def test_acquisition_marker_legacy_strict_validation():
     model, X = _automatic_model()
     with pytest.raises(ValueError, match="Markers must lie"):
         prepare_acquisition_data(PosteriorMean(model), reference=X[1], candidates=X)
+
+
+@pytest.mark.parametrize("backend", ["matplotlib", "plotly"])
+@pytest.mark.parametrize("acquisition", [False, True])
+def test_grouped_mixed_slice_matches_native(backend, acquisition):
+    pytest.importorskip(backend)
+    X = torch.tensor([[0.0, 0.0], [0.5, 2.0], [1.0, 2.0]], dtype=torch.double)
+    model = MixedSingleTaskGP(X, X[:, :1], cat_dims=[1]).eval()
+    if acquisition:
+        result = plot_acquisition(
+            PosteriorMean(model), group_by=1, resolution=5, backend=backend
+        )
+    else:
+        result = plot_posterior(
+            model, group_by=1, resolution=5, backend=backend, show_observations=False
+        )
+    if backend == "matplotlib":
+        import matplotlib.pyplot as plt
+
+        try:
+            curves = [(line.get_label(), line.get_ydata()) for line in result.lines]
+        finally:
+            plt.close(result.figure)
+    else:
+        curves = [(trace.name, trace.y) for trace in result.data if trace.fill != "toself"]
+    assert [name for name, _ in curves] == ["x1=0", "x1=2"]
+    for level, (_, values) in zip((0, 2), curves, strict=True):
+        grid = make_slice_grid(model, resolution=5, fixed_features={1: level})
+        with torch.no_grad():
+            expected = model.posterior(grid).mean.squeeze(-1)
+        torch.testing.assert_close(torch.tensor(values, dtype=X.dtype), expected)
+
+
+def test_grouped_slice_validation():
+    model, _ = _automatic_model()
+    with pytest.raises(ValueError, match="group_values"):
+        plot_posterior(model, group_by=1)
+    with pytest.raises(ValueError, match="group dimensions"):
+        plot_posterior(model, group_by=0)
+    with pytest.raises(ValueError, match="group_by"):
+        plot_acquisition(PosteriorMean(model), group_values=[0.5])
