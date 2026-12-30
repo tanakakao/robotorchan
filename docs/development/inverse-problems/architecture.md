@@ -726,3 +726,83 @@ Use potential for unnormalized log scores without adding the prior again.
 Calling sample on a likelihood or ratio posterior runs a separate sampler
 whose chains and mixing need their own checks. The training convergence
 flag concerns validation loss only.
+
+## Functional inverse problems
+
+Use a scalar coordinate GP per response channel. The training curves can
+have different grids as in the [functional GP guide](../../guide/37_functional_gp.md).
+Here the training data, measurement errors and prior use physical units.
+This example keeps the GP's initial hyperparameters fixed.
+
+```python
+import torch
+from torch.distributions import Independent, Uniform
+
+from robotorchan.functional import FunctionalData, make_functional_output_gp
+from robotorchan.inverse import (
+    BoTorchForward,
+    InverseProblem,
+    LinearObservation,
+    evaluate_surrogate,
+    make_functional_inverse_posterior,
+)
+from robotorchan.physics.integral import trapezoid_weights
+
+x = torch.linspace(0, 1, 10, dtype=torch.double)[:, None]
+nodes = x.new_tensor([0, 0.1, 0.35, 0.8, 1])
+training = FunctionalData(nodes, x * (1 + nodes.square()))
+model = make_functional_output_gp(x, training)
+grid = x.new_tensor([0.08, 0.23, 0.42, 0.47, 0.65, 0.9])
+y = x.new_tensor([[0.43, torch.nan, 0.51, 0.52, 0.61, 0.78]])
+data = FunctionalData(grid, y, y.isfinite(), torch.full_like(y, 0.05**2))
+prior = Independent(Uniform(x.new_zeros(1), x.new_ones(1)), 1)
+target = make_functional_inverse_posterior(model, data, prior)
+log_density = target.log_likelihood(x[1:-1])
+assert log_density.shape == (8,)
+
+# A separate instrument observes an area over the whole physical interval.
+t = torch.linspace(0, 1, 65, dtype=x.dtype).square()
+area = InverseProblem(
+    parameter_dim=1,
+    observed=x.new_tensor([0.57]),
+    forward=BoTorchForward(model, coordinate_grid=t),
+    observation_operator=LinearObservation(trapezoid_weights(t)[None]),
+)
+measurement, latent = evaluate_surrogate(area, x[3])
+assert measurement.predicted.shape == (1,) and latent.shape == (1, 1)
+```
+
+- The factory selects one observed curve. Specify the same channel index
+  used to train the scalar GP for multichannel data. The final GP input
+  column is the physical coordinate. The other columns are the unknowns.
+  True entries select the grid and values before calling coordinate_posterior.
+  This keeps masked endpoints out of the query. Retained nodes must be
+  within the training coordinate range. No interpolation or extrapolation
+  is implicit. Indices and any added discrepancy refer to the compact event.
+- Provide positive measurement variances or a full-grid noise_covariance
+  for the selected channel. Its retained principal block must be positive
+  definite. Both axes follow the same increasing node order. Point sensors
+  have no quadrature factor. The factory returns the Phase 8 integrated
+  target with independent measurement and latent errors. Training noise
+  enters through conditioning only. Joint K from curve_covariance includes
+  cross-node terms, even with diagonal measurement errors.
+- For an observed linear functional, give a finite matrix H with one
+  row per measurement. LinearObservation maps the vector mean to H m and
+  evaluate_surrogate propagates H K Hᵀ before applying any measurement
+  mask. Supply noise and discrepancy to InversePosterior in measurement
+  units. Physical trapezoid weights integrate model values on a declared
+  grid. This does not impute missing observations. Refine the quadrature
+  to check discretization. A single integral can also be checked with
+  functional.curve_integral_moments. Packed physics operators describe
+  GP training rows, a separate task from these observation projections.
+- For multiple joint designs use BoTorchForward with input_map and
+  coordinate_grid, an explicit [q, k] observed event and a matching mask.
+  The full covariance uses design-major order. The byte cap covers each
+  dense covariance before masking, including the projected matrix. Joint
+  linear projection currently accepts only a single vector without input_map.
+  Arbitrary callbacks remain plug-in only. Fixed-basis outputs still use
+  the native posterior path without coordinate_grid.
+- Phase 9 scalar design rejects coordinate inputs. Its simulator budget
+  counts individual scalar calls. A curve design would need an explicit
+  choice of nodes and cost. Temporal dynamics, experimental design and UQ
+  propagation remain separate from the likelihood of fixed observations.

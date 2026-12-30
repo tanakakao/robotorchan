@@ -15,8 +15,8 @@ Baseline: 7d746d225b98e49787e0ea265db3b541a62973b1.
 | 8 | Uncertainty-aware inference | Merged | [Likelihood](architecture.md#integrated-likelihoods) and [comparison](#phase-8-evidence) |
 | 9 | Active inverse inference | Merged | [Design](architecture.md#posterior-weighted-simulation-design) and [comparison](#phase-9-evidence) |
 | 10 | Likelihood-free inference | Merged | [Usage](architecture.md#likelihood-free-inference) and [validation](#phase-10-evidence) |
-| 11 | Neural SBI adapters | Ready for review | [Usage](architecture.md#neural-sbi-adapters) and [validation](#phase-11-evidence) |
-| 12 | Functional inverse problems | Not started | Pending |
+| 11 | Neural SBI adapters | Merged | [Usage](architecture.md#neural-sbi-adapters) and [validation](#phase-11-evidence) |
+| 12 | Functional inverse problems | Ready for review | [Usage](architecture.md#functional-inverse-problems) and [validation](#phase-12-evidence) |
 | 13 | Physics-informed inversion | Not started | Pending |
 | 14 | Dynamic inverse problems | Not started | Pending |
 | 15 | Multi-fidelity inversion | Not started | Pending |
@@ -795,5 +795,80 @@ the scalar flow limitation, deliberately short training and existing
 BoTorch scaling checks. Ruff lint and format, the architecture example
 and documentation-links.yml checks passed locally. No full local suite,
 notebooks, CUDA, multi-round training, predictive scoring or MMD.
-Phase 12 will address functional inverse problems. Remote CI pending
-at submission.
+Phase 11 merged with 44 successful checks and one skip at `f722fb409`.
+
+## Phase 12 evidence
+
+Baseline `6674abcf10b2e356125a02c4bfb92bdffbaee634`. Implementation,
+tests and executable comparison in `1d7e164b7`. The
+[functional adapter](architecture.md#functional-inverse-problems)
+adds coordinate_grid to BoTorchForward, make_functional_inverse_posterior
+and LinearObservation. FunctionalData supplies node order, masks and noise.
+Reuse coordinate_posterior, curve_covariance, the existing integrated
+likelihood and Gaussian calibration. No GP, optimizer, quadrature rule,
+acquisition function, sampling backend or dependency added.
+
+```bash
+OMP_NUM_THREADS=1 pytest -q -rs tests/inverse tests/test_import_boundaries.py tests/test_public_namespace_contracts.py tests/functional/test_functional_{data,output_gp,uncertainty,al}.py tests/physics/test_inverse_linear_gaussian.py tests/physics/test_*calibration*.py
+OMP_NUM_THREADS=1 python benchmarks/functional/inverse.py
+```
+
+CPU float64 on Xeon Platinum 8573C, Python 3.12.14, torch 2.15.0+cpu,
+BoTorch 0.18.1, GPyTorch 1.15.2 and SciPy 1.18.1. The
+[script](../../../benchmarks/functional/inverse.py) emits JSON Lines
+following the [protocol](benchmark-plan.md#phase-12-numerical-comparison).
+
+### Correlated sensor errors
+
+All 200 paired datasets completed (3000–3199). With common variance
+0.25 and independent variance 0.04 the average reading has variance
+0.26 conditional on the parameter. Under the standard normal prior the
+exact posterior variance is 0.26 / 1.26. Three target calls per fit
+(1200 total) recovered the quadratic density. No simulator training.
+The two methods shared 99 standard normal draws per dataset for ranks.
+
+| Noise model | Mean absolute posterior mean error | Posterior variance | 90% coverage (Wilson 95%) | Rank counts in ten bins |
+| --- | ---: | ---: | --- | --- |
+| Joint | 3.05e-16 | 0.206349 | 184/200 (0.874–0.950) | 14,25,21,22,15,20,19,19,24,21 |
+| Pointwise | 0.128355 | 0.067599 | 124/200 (0.551–0.684) | 48,22,9,10,6,12,8,14,20,51 |
+
+Joint minus pointwise paired differences with percentile 95% intervals
+(10000 bootstrap resamples, seed 4000) were -0.12836 [-0.14239, -0.11458]
+in absolute mean error and +0.300 [0.240, 0.365] in coverage. The
+variance difference was constant at +0.13875. Ignoring this positive
+common noise counted shared information repeatedly. Total time 10.05 s.
+
+### Irregular coordinate GP
+
+Ten curves with five nodes each, fixed initial hyperparameters, seed 0.
+Five sensors retained from eight, with independent variance 0.0025.
+The largest absolute joint log likelihood difference from dense scalar
+GP rows and a selection matrix was 2.77e-11 or less. Doubling from 2048
+to 4096 subintervals over the full prior support changed all moments by
+less than 1e-14. Direct evaluation used one curve per quadrature node.
+
+| Likelihood | Posterior mean | Posterior variance |
+| --- | ---: | ---: |
+| Direct simulator | 0.43000000 | 0.000272125 |
+| Plug-in mean | 0.43283882 | 0.000281145 |
+| Joint latent covariance | 0.42796775 | 0.000503893 |
+| Diagonal latent covariance | 0.42960899 | 0.000567420 |
+
+The diagonal approximation gave the closest mean here. The plug-in
+variance was closest to direct inference. The dense comparison checks
+the integrated GP likelihood and does not establish surrogate fidelity.
+Absolute area errors for 17, 33 and 65 squared-coordinate nodes were
+5.588e-4, 1.399e-4 and 3.499e-5. The coarsest two refinements show
+approximately second-order convergence. Even the finest grid retains
+discretization error. GP setup took 0.021 s, both comparisons including
+direct and dense checks took 0.414 and 0.689 s respectively. Peak process
+RSS was 564236 KiB. Timings include contention with local tests.
+
+Local checks passed with 230 tests, one skip (sbi installed) and seven
+existing warnings from scalar flows, short training and BoTorch scaling.
+The five new tests include gradients, cross-design blocks, masked
+out-of-range nodes, channel selection, singleton dimensions, covariance
+limits, invalid noise and mixed area and sensor measurements. The usage
+example and repository Ruff lint and format passed. No full local suite,
+CUDA, notebook execution, multichannel joint GP, MMD or predictive score.
+Phase 13 covers physics-informed inversion.
