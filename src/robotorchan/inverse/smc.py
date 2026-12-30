@@ -5,8 +5,7 @@ from dataclasses import dataclass
 import torch
 from torch import Tensor
 
-from robotorchan.inverse.posterior import InversePosterior
-from robotorchan.inverse.problem import _check_tensor
+from robotorchan.inverse.posterior import InversePosterior, _draw_prior
 
 
 @dataclass(frozen=True, eq=False)
@@ -101,18 +100,10 @@ def sample_inverse_smc(
 
     def draw() -> tuple[Tensor, Tensor]:
         nonlocal evaluations
-        points = posterior.prior.sample((num_particles,))
-        _check_tensor("prior samples", points, y)
-        if (
-            points.shape != (num_particles, posterior.problem.parameter_dim)
-            or not torch.isfinite(points).all()
-        ):
-            raise ValueError("Expected finite physical prior samples [particles, parameters].")
-        bounds = posterior.problem.bounds
-        if bounds is None:
+        points, valid = _draw_prior(posterior.problem, posterior.prior, num_particles)
+        if valid is None:
             evaluations += num_particles
             return points, posterior.log_likelihood(points).double()
-        valid = ((points >= bounds[0]) & (points <= bounds[1])).all(-1)
         scores = torch.full((num_particles,), -torch.inf, dtype=torch.double)
         if valid.any():
             evaluations += int(valid.sum().item())

@@ -78,3 +78,25 @@ overhead. This is a fixed-data numerical test on a compact interval. Exact
 grid sums replace sampling diagnostics and independent reference draws.
 Defer MMD, predictive scores, replicated coverage, SBC and persistent
 research reports to broader validation. Do not tune on evaluation seeds.
+
+## Phase 10 numerical comparison
+
+Use the standard normal location prior, two conditionally independent
+unit-variance normal readings and fixed data (0, 2). Compare rejection
+ABC using the mean at tolerances 0.05, 0.25 and 1, and the first reading
+at 0.05. Pair 131072 proposals per seed 1000–1019 across settings.
+The larger budget replaces small design prefixes because rejection
+at narrow tolerances leaves few usable draws. Compare moments with the
+exact event-conditioned distribution and the direct posterior. Measure
+the two-reading Gaussian synthetic log density error at theta = 0.5
+with 10, 25, 50 and 100 replicates per seed. This is a density estimate,
+so it has no posterior coverage or MMD by itself.
+
+For ABC rank checks generate a prior draw and two readings for seeds
+3000–3199. Add a common independent Uniform(-0.25, 0.25) shift so the
+observed mean follows the tolerance-smoothed model. Use the first 99
+accepted draws out of 131072 proposals per dataset, inference seed
+equal to data seed plus 10000. Record shortfalls, ten rank bins and
+central 90% rank coverage. Analytic references replace reference draws.
+These checks isolate tolerance, summary and simulation errors. Defer
+broader predictive and distribution-distance benchmarks to Phase 19.
