@@ -31,6 +31,7 @@ def make_inverse_variance_reduction(
         raise TypeError("Simulation design requires a BoTorchForward.")
     if (
         forward.input_map is not None
+        or forward.coordinate_grid is not None
         or problem.observation_operator is not None
         or forward.model.num_outputs != 1
     ):
