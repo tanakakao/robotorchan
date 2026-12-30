@@ -470,3 +470,12 @@ layouts, check gradients through latent uncertainty and exercise MAP.
 
 Full local regression, CUDA, notebooks, SBC and research artifacts were
 not run. Phase 9 will address posterior-targeted simulation selection.
+
+[PR #2297](https://github.com/tanakakao/robotorchan/pull/2297) includes
+documentation commit `daf97da14`. The local selection above passed 178
+tests with two existing BoTorch scaling warnings. Rerunning
+`pytest -q tests/inverse/test_inverse_surrogate.py` with an additional
+Student-t plus latent GP trapezoidal reference and gradient check passed
+all 17 tests (179 distinct tests across both runs). Ruff lint and format,
+the architecture example and documentation-links.yml checks passed.
+Remote CI pending at submission.
