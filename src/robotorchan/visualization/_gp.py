@@ -349,8 +349,10 @@ def plot_posterior(
         if not isinstance(raw, Tensor):
             raise ValueError("Grouped plots require raw_train_X.")
         dimension = kwargs.get("dimension", 0)
-        if not dims or len(set(dims)) != len(dims) or any(
-            not 0 <= i < raw.shape[1] or i == dimension for i in dims
+        if (
+            not dims
+            or len(set(dims)) != len(dims)
+            or any(not 0 <= i < raw.shape[1] or i == dimension for i in dims)
         ):
             raise ValueError("Invalid group dimensions.")
         fixed = dict(kwargs.pop("fixed_features", {}) or {})
@@ -369,10 +371,23 @@ def plot_posterior(
         if not groups or len(groups) > 50 or len(set(groups)) != len(groups):
             raise ValueError("Specify 1 to 50 distinct groups.")
         prep_keys = {
-            "x_range", "step", "resolution", "reference", "direction", "train_X",
-            "train_Y", "candidates", "show_observations", "point_mode", "slice_atol",
-            "dimension", "output_index", "observation_noise", "interval",
-            "interval_method", "num_samples",
+            "x_range",
+            "step",
+            "resolution",
+            "reference",
+            "direction",
+            "train_X",
+            "train_Y",
+            "candidates",
+            "show_observations",
+            "point_mode",
+            "slice_atol",
+            "dimension",
+            "output_index",
+            "observation_noise",
+            "interval",
+            "interval_method",
+            "num_samples",
         }
         prep = {k: kwargs.pop(k) for k in tuple(kwargs) if k in prep_keys}
         series = []
@@ -383,14 +398,16 @@ def plot_posterior(
                 raise ValueError("Group values must match group dimensions.")
             label = ", ".join(f"x{i}={v:g}" for i, v in zip(dims, values, strict=True))
             panel = prepare_posterior_data(
-                model, fixed_features={**fixed, **dict(zip(dims, values, strict=True))},
+                model,
+                fixed_features={**fixed, **dict(zip(dims, values, strict=True))},
                 **prep,
             )
             for item in panel.series:
                 name = label if item.name == "Mean" else f"{label}: {item.name}"
                 series.append(replace(item, name=name))
                 options = {
-                    "Mean": mean_kwargs, "Observations": observation_kwargs,
+                    "Mean": mean_kwargs,
+                    "Observations": observation_kwargs,
                     "Candidates": candidate_kwargs,
                 }.get(item.name)
                 if options is not None:
@@ -399,7 +416,9 @@ def plot_posterior(
                     bands[name] = interval_kwargs
         return render_plot(
             PlotData(tuple(series), "Grouped posterior", f"x{dimension}", "Response"),
-            series_kwargs=styles, interval_kwargs=bands, **kwargs,
+            series_kwargs=styles,
+            interval_kwargs=bands,
+            **kwargs,
         )
     if group_values is not None:
         raise ValueError("group_values requires group_by.")
