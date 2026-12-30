@@ -319,3 +319,41 @@ def test_grouped_slice_validation():
         plot_posterior(model, group_by=0)
     with pytest.raises(ValueError, match="group_by"):
         plot_acquisition(PosteriorMean(model), group_values=[0.5])
+
+
+def test_grouped_continuous_multiple_dimensions():
+    pytest.importorskip("matplotlib")
+    import matplotlib.pyplot as plt
+
+    model, _ = _automatic_model()
+    ax = plot_posterior(
+        model,
+        group_by=[1, 2],
+        group_values=[(0.0, 0.5), (1.0, 0.5)],
+        resolution=5,
+        show_observations=False,
+    )
+    try:
+        assert [line.get_label() for line in ax.lines] == ["x1=0, x2=0.5", "x1=1, x2=0.5"]
+        for line, level in zip(ax.lines, (0.0, 1.0), strict=True):
+            grid = make_slice_grid(model, resolution=5, fixed_features={1: level, 2: 0.5})
+            with torch.no_grad():
+                expected = model.posterior(grid).mean.squeeze(-1)
+            torch.testing.assert_close(torch.tensor(line.get_ydata(), dtype=grid.dtype), expected)
+    finally:
+        plt.close(ax.figure)
+
+
+def test_grouped_acquisition_marker_colors():
+    pytest.importorskip("plotly")
+    X = torch.tensor([[0.0, 0.0], [0.5, 2.0], [1.0, 2.0]], dtype=torch.double)
+    model = MixedSingleTaskGP(X, X[:, :1], cat_dims=[1]).eval()
+    fig = plot_acquisition(
+        PosteriorMean(model), group_by=1, show_observations=True, backend="plotly"
+    )
+    traces = {trace.name: trace for trace in fig.data}
+    for label in ("x1=0", "x1=2"):
+        curve = traces[label]
+        points = traces[f"{label}: Observations"]
+        assert curve.line.color == points.marker.color
+        assert curve.legendgroup == points.legendgroup == label
