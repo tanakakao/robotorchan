@@ -11,8 +11,8 @@ Baseline: 7d746d225b98e49787e0ea265db3b541a62973b1.
 | 4 | Deterministic and MAP | Merged | [Estimators](architecture.md#multistart-estimation-in-physical-coordinates) and [tests](#phase-4-evidence) |
 | 5 | Sampling | Merged | [Usage](architecture.md#sampling-in-inference-coordinates) and [diagnostics](#phase-5-evidence) |
 | 6 | SMC and VI | Merged | [Usage](architecture.md#tempered-smc-and-diagonal-vi) and [experiments](#phase-6-evidence) |
-| 7 | GP forward surrogate | Ready for review | [Adapter](architecture.md#botorch-forward-surrogates) and [comparison](#phase-7-evidence) |
-| 8 | Uncertainty-aware inference | Not started | Pending |
+| 7 | GP forward surrogate | Merged | [Adapter](architecture.md#botorch-forward-surrogates) and [comparison](#phase-7-evidence) |
+| 8 | Uncertainty-aware inference | Ready for review | [Likelihood](architecture.md#integrated-likelihoods) and [comparison](#phase-8-evidence) |
 | 9 | Active inverse inference | Not started | Pending |
 | 10 | Likelihood-free inference | Not started | Pending |
 | 11 | Neural SBI adapters | Not started | Pending |
@@ -414,4 +414,59 @@ documentation commit `d4eb29925`. The local selection passed 167 tests
 with one existing BoTorch standardization warning. Ruff lint and format,
 the architecture example and documentation-links.yml commands passed.
 Full local regression, notebooks, CUDA and research-scale SBC were not run.
-Remote CI pending at submission.
+Phase 7 final CI passed at 019dd143b (43 successes, one manual skip).
+
+## Phase 8 evidence
+
+Base main `de0640eb8bd06af06e4895e1d1ce34722a25efcb` includes merged PR #2296.
+Commit `dc641dff4` extends InversePosterior in inverse/posterior.py with
+marginalize_surrogate, discrepancy_covariance, max_covariance_bytes and
+quadrature_order. Tests extend tests/inverse/test_inverse_surrogate.py.
+See architecture.md for the opt-in contract. No new models, dependencies,
+registry entries, notebooks or workflows.
+
+Reuse evaluate_surrogate for one latent query and the functional and
+reduction covariance layout, gaussian_calibration_log_likelihood for the
+scalar Gaussian case, torch distributions for batches and uq.quadrature_rule
+for deterministic non-Gaussian integration. GaussianCalibration still owns
+conditional discrepancy prediction. No changes to temporal likelihoods,
+experimental design or sensitivity estimators.
+
+```bash
+ruff check .
+ruff format --check .
+OMP_NUM_THREADS=1 pytest -q tests/inverse tests/test_import_boundaries.py tests/test_public_namespace_contracts.py tests/functional/test_functional_uncertainty.py tests/physics/test_*calibration*.py tests/physics/test_inverse_linear_gaussian.py tests/uq/test_advanced_propagation.py
+```
+
+### Paired posterior moment errors
+
+Repeat the Phase 7 nonlinear CPU float64 comparison with the same package
+versions, scrambled Sobol seeds 1000–1019, budgets, fixed hyperparameters,
+training variance 1e-6 and measurement SD 0.08. Set D to zero. For each
+design evaluate both targets on the same 4097-point grid with no extra
+simulator calls. Compare with the direct reference above. Entries are
+mean absolute errors and paired changes (integrated minus plug-in) with
+standard errors across 20 designs. Doubling from 2049 to 4097 points
+changed integrated moments by at most 1.14e-11 on the fixed support.
+
+| Calls | Mean plug-in | Mean integrated | Change (SE) | Variance plug-in | Variance integrated | Change (SE) |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 10 | 2.9572e-4 | 2.9232e-4 | -3.39e-6 (3.76e-6) | 4.6598e-5 | 4.5344e-5 | -1.25e-6 (1.15e-6) |
+| 25 | 1.6108e-5 | 1.6665e-5 | 5.57e-7 (4.57e-7) | 4.5508e-6 | 5.0439e-6 | 4.93e-7 (5.77e-8) |
+| 50 | 1.4030e-5 | 1.4945e-5 | 9.14e-7 (1.02e-7) | 1.2004e-6 | 1.3574e-6 | 1.57e-7 (4.92e-8) |
+| 100 | 1.3318e-5 | 1.3837e-5 | 5.19e-7 (2.75e-9) | 4.2671e-7 | 3.9141e-7 | -3.53e-8 (2.91e-8) |
+
+Mean error increased at 25, 50 and 100 calls. Integrating the conditional
+GP uncertainty gives no uniform accuracy gain on this smooth example.
+These numerical checks do not establish calibration or cost superiority.
+
+For additive Student-t errors (4 degrees of freedom, scale 0.3), discrepancy
+SD 0.2 and residuals 0.5 and 0.1, compare against scipy.integrate.quad over
+standard normal coordinates from -12 to 12. Maximum absolute log density
+errors were 4.60e-5, 2.43e-7, 7.33e-12 and 1.73e-16 at orders 8, 16, 32
+and 64. The rule requires low dimension and a nonsingular added covariance.
+Tests also compare masked correlated Gaussian densities in both output
+layouts, check gradients through latent uncertainty and exercise MAP.
+
+Full local regression, CUDA, notebooks, SBC and research artifacts were
+not run. Phase 9 will address posterior-targeted simulation selection.
