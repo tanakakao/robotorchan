@@ -7,6 +7,7 @@ from robotorchan.inverse.likelihood_free import (
     gaussian_synthetic_log_likelihood,
     sample_rejection_abc,
 )
+from robotorchan.inverse.neural import SBIResult, fit_inverse_sbi
 from robotorchan.inverse.optimization import InverseFit, fit_inverse_least_squares, fit_inverse_map
 from robotorchan.inverse.posterior import InversePosterior
 from robotorchan.inverse.problem import InverseEvaluation, InverseProblem
@@ -28,11 +29,13 @@ __all__ = [
     "InverseProblem",
     "PyroSamplingResult",
     "RejectionABCResult",
+    "SBIResult",
     "SyntheticLikelihoodResult",
     "TemperedSMCResult",
     "evaluate_surrogate",
     "fit_inverse_least_squares",
     "fit_inverse_map",
+    "fit_inverse_sbi",
     "gaussian_synthetic_log_likelihood",
     "inverse_chain_diagnostics",
     "make_inverse_variance_reduction",

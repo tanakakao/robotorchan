@@ -82,6 +82,7 @@ python -m pip install -e ".[examples,dataframe,fully-bayesian]"
 | `visualization-plotly` | Plotly可視化 |
 | `dataframe` | pandasによるStudy試行履歴のDataFrame出力 |
 | `fully-bayesian` | Fully Bayesian SAASのNUTS推論 |
+| `inverse-sbi` | [逆問題のニューラル推論](../development/inverse-problems/architecture.md#neural-sbi-adapters)。sbi 0.28.1 以上 0.29 未満、PyTorch 2.5 以上 2.16 未満 |
 | `tree` | scikit-learn の回帰・分類 tree surrogate |
 | `causal` | NetworkX による因果グラフ変換 |
 | `ngboost` | NGBoost surrogate |

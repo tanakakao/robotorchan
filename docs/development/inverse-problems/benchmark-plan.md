@@ -100,3 +100,25 @@ equal to data seed plus 10000. Record shortfalls, ten rank bins and
 central 90% rank coverage. Analytic references replace reference draws.
 These checks isolate tolerance, summary and simulation errors. Defer
 broader predictive and distribution-distance benchmarks to Phase 19.
+
+## Phase 11 numerical comparison
+
+Use the Phase 10 Gaussian location example and the full observation
+(0, 2). For each seed 1000–1019 share 1024 prior-predictive training
+pairs across the three sbi trainers, including their validation split.
+This fixed budget gives enough rows for minibatches and held-out
+validation. It replaces the small design prefixes. Cap each fit at 50
+epochs and keep all fits, including those reaching the cap. Record
+training status and marginal range flags. Compare absolute errors in
+posterior mean and variance against the exact normal posterior using
+the existing paired bootstrap protocol. Score native posterior potentials
+on [-8, 8] at 4097 points and compare with 16385 points on [-16, 16].
+Flag unresolved moment differences at the Phase 1 threshold. Use float32
+for the sbi contract and float64 for normalization and references.
+
+Check the first seed's amortized posterior for each method on the same
+200 fresh prior-predictive datasets (3000–3199, no ABC smoothing).
+Use 99 independent categorical draws per rank on the fine grid and
+report central coverage and rank counts. This checks inference conditional
+on one training set and finite grid. It does not test MCMC mixing.
+Defer held-out predictive scoring and MMD to the broader benchmark suite.
