@@ -361,7 +361,8 @@ def _resolve_groups(model, dimension, group_by, group_values, fixed_features):
 
 
 def _group_label(dims, values):
-    return ", ".join(f"x{i}={str(float(v)).removesuffix('.0')}" for i, v in zip(dims, values, strict=True))
+    labels = [str(float(v)).removesuffix(".0") for v in values]
+    return ", ".join(f"x{i}={label}" for i, label in zip(dims, labels, strict=True))
 
 
 def _group_palette(backend):
