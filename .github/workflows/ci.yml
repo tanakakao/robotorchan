@@ -34,6 +34,8 @@ jobs:
 
           docs_only = False
           targeted_manual = {
+              "01_single_task_gp.ipynb",
+              "02_mixed_single_task_gp.ipynb",
               "27_binary_classification_extensions.ipynb",
               "46_study_ask_tell_mixed_q_batch.ipynb",
               "49_multifidelity_cost_aware.ipynb",

@@ -12,6 +12,7 @@ from robotorchan.models.standard.single_task import MixedSingleTaskGP
 from robotorchan.models.standard.single_task import SingleTaskGP as RobotorchanSingleTaskGP
 from robotorchan.visualization import (
     make_slice_grid,
+    plot_acquisition,
     plot_posterior,
     plot_posterior_slices,
     prepare_acquisition_data,
@@ -279,3 +280,137 @@ def test_acquisition_marker_legacy_strict_validation():
     model, X = _automatic_model()
     with pytest.raises(ValueError, match="Markers must lie"):
         prepare_acquisition_data(PosteriorMean(model), reference=X[1], candidates=X)
+
+
+@pytest.mark.parametrize("backend", ["matplotlib", "plotly"])
+@pytest.mark.parametrize("acquisition", [False, True])
+def test_grouped_mixed_slice_matches_native(backend, acquisition):
+    pytest.importorskip(backend)
+    X = torch.tensor([[0.0, 0.0], [0.5, 2.0], [1.0, 2.0]], dtype=torch.double)
+    model = MixedSingleTaskGP(X, X[:, :1], cat_dims=[1]).eval()
+    if acquisition:
+        result = plot_acquisition(PosteriorMean(model), group_by=1, resolution=5, backend=backend)
+    else:
+        result = plot_posterior(
+            model, group_by=1, resolution=5, backend=backend, show_observations=False
+        )
+    if backend == "matplotlib":
+        import matplotlib.pyplot as plt
+
+        try:
+            curves = [(line.get_label(), line.get_ydata()) for line in result.lines]
+        finally:
+            plt.close(result.figure)
+    else:
+        curves = [(trace.name, trace.y) for trace in result.data if trace.fill != "toself"]
+    assert [name for name, _ in curves] == ["x1=0", "x1=2"]
+    for level, (_, values) in zip((0, 2), curves, strict=True):
+        grid = make_slice_grid(model, resolution=5, fixed_features={1: level})
+        with torch.no_grad():
+            expected = model.posterior(grid).mean.squeeze(-1)
+        torch.testing.assert_close(torch.tensor(values, dtype=X.dtype), expected)
+
+
+def test_grouped_slice_validation():
+    model, _ = _automatic_model()
+    with pytest.raises(ValueError, match="group_values"):
+        plot_posterior(model, group_by=1)
+    with pytest.raises(ValueError, match="group dimensions"):
+        plot_posterior(model, group_by=0)
+    with pytest.raises(ValueError, match="group_by"):
+        plot_acquisition(PosteriorMean(model), group_values=[0.5])
+
+
+def test_grouped_continuous_multiple_dimensions():
+    pytest.importorskip("matplotlib")
+    import matplotlib.pyplot as plt
+
+    model, _ = _automatic_model()
+    ax = plot_posterior(
+        model,
+        group_by=[1, 2],
+        group_values=[(0.0, 0.5), (1.0, 0.5)],
+        resolution=5,
+        show_observations=False,
+    )
+    try:
+        assert [line.get_label() for line in ax.lines] == ["x1=0, x2=0.5", "x1=1, x2=0.5"]
+        for line, level in zip(ax.lines, (0.0, 1.0), strict=True):
+            grid = make_slice_grid(model, resolution=5, fixed_features={1: level, 2: 0.5})
+            with torch.no_grad():
+                expected = model.posterior(grid).mean.squeeze(-1)
+            torch.testing.assert_close(torch.tensor(line.get_ydata(), dtype=grid.dtype), expected)
+    finally:
+        plt.close(ax.figure)
+
+
+def test_grouped_acquisition_marker_colors():
+    pytest.importorskip("plotly")
+    X = torch.tensor([[0.0, 0.0], [0.5, 2.0], [1.0, 2.0]], dtype=torch.double)
+    model = MixedSingleTaskGP(X, X[:, :1], cat_dims=[1]).eval()
+    fig = plot_acquisition(
+        PosteriorMean(model), group_by=1, show_observations=True, backend="plotly"
+    )
+    traces = {trace.name: trace for trace in fig.data}
+    for label in ("x1=0", "x1=2"):
+        curve = traces[label]
+        points = traces[f"{label}: Observations"]
+        assert curve.line.color == points.marker.color
+        assert curve.legendgroup == points.legendgroup == label
+
+
+@pytest.mark.parametrize(
+    "values, message",
+    [
+        ([float("nan")], "finite"),
+        ([float("inf")], "finite"),
+        ([(0.0, 1.0)], "match group dimensions"),
+        ([0.5, 0.5], "distinct groups"),
+        (list(range(51)), "distinct groups"),
+    ],
+)
+def test_grouped_invalid_values(values, message):
+    model, _ = _automatic_model()
+    with pytest.raises(ValueError, match=message):
+        plot_posterior(model, group_by=1, group_values=values)
+    with pytest.raises(ValueError, match=message):
+        plot_acquisition(PosteriorMean(model), group_by=1, group_values=values)
+
+
+def test_grouped_close_values_have_distinct_labels():
+    pytest.importorskip("matplotlib")
+    import matplotlib.pyplot as plt
+
+    model, _ = _automatic_model()
+    ax = plot_posterior(
+        model, group_by=1, group_values=[0.50000001, 0.50000002], show_observations=False
+    )
+    try:
+        assert [line.get_label() for line in ax.lines] == ["x1=0.50000001", "x1=0.50000002"]
+    finally:
+        plt.close(ax.figure)
+
+
+def test_grouped_panels_and_intervals():
+    pytest.importorskip("matplotlib")
+    import matplotlib.pyplot as plt
+
+    model, _ = _automatic_model()
+    fig, axes = plot_posterior_slices(
+        model, group_by=2, group_values=[0.0, 1.0], resolution=5, show_observations=False
+    )
+    try:
+        assert axes.shape == (1, 2)
+        for dimension, ax in enumerate(axes.flat):
+            assert [line.get_label() for line in ax.lines] == ["x2=0", "x2=1"]
+            assert len(ax.collections) == 2
+            for level, band in zip((0.0, 1.0), ax.collections, strict=True):
+                data = prepare_posterior_data(
+                    model, dimension=dimension, fixed_features={2: level}, resolution=5
+                )
+                vertices = torch.tensor(band.get_paths()[0].vertices[:, 1])
+                expected = torch.tensor(data.series[0].lower + data.series[0].upper)
+                torch.testing.assert_close(vertices.min(), expected.min().to(vertices.dtype))
+                torch.testing.assert_close(vertices.max(), expected.max().to(vertices.dtype))
+    finally:
+        plt.close(fig)
