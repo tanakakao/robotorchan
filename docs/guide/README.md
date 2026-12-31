@@ -1,5 +1,9 @@
 # 理論と実装をつなぐ日本語技術ガイド — 章構成
 
+## 逆問題・ベイズ逆解析・SBI
+
+[理論](../theory/38_inverse_problems.md) ・ [API と移行ガイド](38_inverse_problems.md) ・ [演習 114〜116](../../examples/README.md#逆問題ベイズ逆解析sbi)
+
 ## 可視化
 
 [可視化APIとレポート向け設定](visualization.md)
@@ -181,6 +185,7 @@ TheoryとGuideは主要章の章番号とファイル名を対応させていま
 | [35_sensitivity_analysis.md](../theory/35_sensitivity_analysis.md) | [Guide](35_sensitivity_analysis.md) |
 | [36_uq_active_learning_robust_bo.md](../theory/36_uq_active_learning_robust_bo.md) | [Guide](36_uq_active_learning_robust_bo.md) |
 | [37_functional_gp.md](../theory/37_functional_gp.md) | [Guide](37_functional_gp.md) |
+| [38_inverse_problems.md](../theory/38_inverse_problems.md) | [Guide](38_inverse_problems.md) |
 
 ## 獲得関数：理論13サブ章と1対1対応
 

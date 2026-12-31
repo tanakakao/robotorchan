@@ -7073,6 +7073,16 @@
   ],
   "generated_documents": [
     {
+      "path": "docs/theory/38_inverse_problems.md",
+      "category": "Theory",
+      "reason": "Inverse conditioning, simulation design and likelihood-free approximation."
+    },
+    {
+      "path": "docs/guide/38_inverse_problems.md",
+      "category": "Guide",
+      "reason": "Inverse inference API, calibration migration and reproducible workflows."
+    },
+    {
       "path": "docs/theory/37_functional_gp.md",
       "category": "Theory",
       "reason": "Functional GP geometry, uncertainty and decisions."

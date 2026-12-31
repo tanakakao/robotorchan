@@ -9,6 +9,11 @@ robotorchanの主な変更を記録します。
 
 ### Added
 
+- `robotorchan.inverse` for direct and GP-assisted Bayesian inversion, sequential updates,
+  simulation design and likelihood-free inference. Optional `inverse-sampling` and
+  `inverse-sbi` extras supply Pyro, ArviZ Stats and neural SBI.
+  See the [calibration migration guide](docs/guide/38_inverse_problems.md) and
+  [notebooks 114–116](examples/README.md#逆問題ベイズ逆解析sbi).
 - Public library metadata and OSS project files.
 - Model, theory, and executable Notebook documentation coverage for the current public model API.
 - Optional `tree` extra for scikit-learn-backed surrogates.

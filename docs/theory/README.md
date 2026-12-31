@@ -41,6 +41,7 @@
 - [35. 感度分析](35_sensitivity_analysis.md)
 - [36. UQ能動学習とロバストBO](36_uq_active_learning_robust_bo.md)
 - [37. 関数データのGP・BO・AL](37_functional_gp.md)
+- [38. ベイズ逆解析とシミュレーションに基づく推論](38_inverse_problems.md)
 - [オンラインGP・忘却・適応的再学習](temporal_online_gp.md)
 - [時系列の確率的予測](temporal_forecasting.md)
 - [時系列分類の確率的予測と意思決定](temporal_classification.md)

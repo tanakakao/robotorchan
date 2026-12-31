@@ -82,11 +82,15 @@ python -m pip install -e ".[examples,dataframe,fully-bayesian]"
 | `visualization-plotly` | Plotly可視化 |
 | `dataframe` | pandasによるStudy試行履歴のDataFrame出力 |
 | `fully-bayesian` | Fully Bayesian SAASのNUTS推論 |
-| `inverse-sbi` | [逆問題のニューラル推論](../development/inverse-problems/architecture.md#neural-sbi-adapters)。sbi 0.28.1 以上 0.29 未満、PyTorch 2.5 以上 2.16 未満 |
+| `inverse-sampling` | [逆問題のサンプリングと診断](../guide/38_inverse_problems.md)。Pyro の HMC・NUTS と ArviZ Stats の順位診断 |
+| `inverse-sbi` | [逆問題のニューラル推論](../guide/38_inverse_problems.md#5-尤度を使わない推論とニューラル-sbi)。sbi 0.28.1 以上 0.29 未満、PyTorch 2.5 以上 2.16 未満 |
 | `tree` | scikit-learn の回帰・分類 tree surrogate |
 | `causal` | NetworkX による因果グラフ変換 |
 | `ngboost` | NGBoost surrogate |
 | `cmaes` | CMA-ES候補最適化backend |
+
+[逆問題の Notebook 114〜116](../../examples/README.md#逆問題ベイズ逆解析sbi) は `examples` で実行できます。
+追加のサンプラーとニューラル推論を両方使う場合は `python -m pip install -e ".[inverse-sampling,inverse-sbi]"` で導入します。
 
 tree surrogate を使用する場合は `python -m pip install "robotorchan[tree]"` を利用できます。
 Causal BO の基本グラフ・介入機能は NetworkX なしで利用できます。

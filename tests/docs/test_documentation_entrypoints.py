@@ -121,6 +121,7 @@ def test_specialist_public_exports_are_documented() -> None:
     """Keep specialist guide inventories aligned with explicit public exports."""
     inventories = {
         "visualization": ("visualization.md",),
+        "inverse": ("38_inverse_problems.md",),
         "uq": ("34_uncertainty_quantification.md", "36_uq_active_learning_robust_bo.md"),
         "sensitivity": ("35_sensitivity_analysis.md",),
         "causal": ("28_causal_bayesian_optimization.md",),
