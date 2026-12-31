@@ -1132,3 +1132,6 @@ across repeated observations, predictive scores or MMD.
 Ruff lint and format and the documentation-links.yml checks passed.
 No full local suite, notebook execution or CUDA. Phase 16 covers
 high-dimensional identifiability.
+
+[PR #2305](https://github.com/tanakakao/robotorchan/pull/2305) includes
+documentation commit `a63081ccc`. Remote CI pending at submission.
