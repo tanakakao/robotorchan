@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 from itertools import product
+from math import isfinite, prod
 from statistics import NormalDist
 
 import torch
@@ -341,15 +342,26 @@ def _resolve_groups(model, dimension, group_by, group_values, fixed_features):
         cats = {i % raw.shape[1] for i in getattr(model, "cat_dims", ())}
         if not set(dims).issubset(cats):
             raise ValueError("Specify group_values for noncategorical dimensions.")
-        groups = list(product(*(raw[:, i].unique().tolist() for i in dims)))
+        levels = [raw[:, i].unique().tolist() for i in dims]
+        if prod(map(len, levels)) > 50:
+            raise ValueError("Specify 1 to 50 distinct groups.")
+        groups = list(product(*levels))
     else:
         groups = [
             (v,) if len(dims) == 1 and not isinstance(v, (tuple, list)) else tuple(v)
             for v in group_values
         ]
+    if any(len(values) != len(dims) for values in groups):
+        raise ValueError("Group values must match group dimensions.")
+    if any(not isfinite(value) for values in groups for value in values):
+        raise ValueError("Group values must be finite.")
     if not groups or len(groups) > 50 or len(set(groups)) != len(groups):
         raise ValueError("Specify 1 to 50 distinct groups.")
     return dims, groups, fixed
+
+
+def _group_label(dims, values):
+    return ", ".join(f"x{i}={str(float(v)).removesuffix('.0')}" for i, v in zip(dims, values, strict=True))
 
 
 def _group_palette(backend):
@@ -434,7 +446,7 @@ def plot_posterior(
         for index, values in enumerate(groups):
             if len(values) != len(dims):
                 raise ValueError("Group values must match group dimensions.")
-            label = ", ".join(f"x{i}={v:g}" for i, v in zip(dims, values, strict=True))
+            label = _group_label(dims, values)
             panel = prepare_posterior_data(
                 model,
                 fixed_features={**fixed, **dict(zip(dims, values, strict=True))},
