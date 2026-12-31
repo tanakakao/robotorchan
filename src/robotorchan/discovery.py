@@ -1,4 +1,4 @@
-"""Discover existing factory components without constructing or fitting them.
+"""Discover factory components and configured scientific procedures without executing them.
 
 Signature metadata is descriptive, not a validation schema. In particular,
 a Python annotation or default does not establish portable configuration support.
@@ -12,7 +12,23 @@ from dataclasses import fields, is_dataclass
 from enum import Enum
 from typing import Any, Literal
 
-ComponentKind = Literal["model", "acquisition", "optimizer", "search_strategy", "model_proposal"]
+ComponentKind = Literal[
+    "model",
+    "acquisition",
+    "optimizer",
+    "search_strategy",
+    "model_proposal",
+    "analysis",
+    "inverse_forward",
+    "inverse_problem",
+    "inverse_posterior",
+]
+_SCIENTIFIC_KINDS = ("analysis", "inverse_forward", "inverse_problem", "inverse_posterior")
+_ANALYSIS_EXTRAS = {
+    "sample_inverse_pyro": ("inverse-sampling", "pyro-ppl"),
+    "inverse_chain_diagnostics": ("inverse-sampling", "arviz-stats"),
+    "fit_inverse_sbi": ("inverse-sbi", "sbi"),
+}
 __all__ = [
     "ComponentKind",
     "configuration_coverage",
@@ -87,7 +103,11 @@ def _literal(value: Any) -> Any:
 
 
 def list_components(kind: ComponentKind) -> tuple[str, ...]:
-    """List existing accepted names, including legacy builder and classification IDs."""
+    """List factory names or explicitly configurable scientific entry points."""
+    if kind in _SCIENTIFIC_KINDS:
+        from robotorchan.configuration import list_configurable_components
+
+        return list_configurable_components(kind)
     if kind == "model":
         from robotorchan.models.factory import list_model_builders, list_models
 
@@ -200,14 +220,24 @@ def describe_component(kind: ComponentKind, name: str, /) -> dict[str, Any]:
 
     No model construction, fitting or optimization is performed. Optional
     dependency failures are reported separately from configuration support.
+    For deferred analyses, resolution identifies the callable. Optional
+    packages in metadata are required only when the analysis runs.
     """
-    from robotorchan.configuration import list_configurable_components
+    from robotorchan.configuration import _scientific_constructor, list_configurable_components
 
     supported = list_configurable_components(kind)
     try:
         if name not in list_components(kind):
             raise KeyError(f"Unknown {kind} {name!r}")
-        if kind == "model":
+        if kind in _SCIENTIFIC_KINDS:
+            canonical, aliases = name, ()
+            constructor = _scientific_constructor(kind, name)
+            route = "analysis" if kind == "analysis" else "class"
+            metadata = {"deferred": kind == "analysis", "module": constructor.__module__}
+            if name in _ANALYSIS_EXTRAS:
+                extra, package = _ANALYSIS_EXTRAS[name]
+                metadata.update(optional_extra=extra, runtime_package=package)
+        elif kind == "model":
             canonical, aliases, constructor, metadata, route = _model(name)
         elif kind == "acquisition":
             canonical, aliases, constructor, metadata, route = _acquisition(name)

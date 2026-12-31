@@ -258,3 +258,17 @@ a design comparison with analytic references. Use exact posterior moments
 instead of MMD or reference samples. Treat coverage as descriptive only.
 Separately check calibration at cost 10 for the rate policy using seeds
 3000–3199 and the Phase 1 ranks and Wilson interval for the slope.
+
+## Phase 18 configuration parity
+
+This phase adds dispatch and metadata only. Check a self-contained scalar
+Gaussian fit against the exact MAP 0.8 (unit normal prior, unit response,
+noise variance 0.25), including JSON save/load. Compare a configured
+latent GP and its integrated likelihood with native BoTorch moments.
+Use CPU float64, development seed 0, and paired seeds 1000–1019 to
+compare SMC replay with direct native calls (128 particles, default
+tempering). Require identical weights, particles, stage diagnostics,
+evaluation counts and RNG isolation. Report maximum discrepancies and
+failures. No new inference or design policy is being compared, so avoid
+a budget sweep or a new calibration claim. Exercise optional packages
+as dispatch smoke checks only, including absent dependency errors.

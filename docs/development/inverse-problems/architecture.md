@@ -1238,3 +1238,118 @@ assert state.posterior.entropy() < prior.entropy()
   update_hypothesis_log_weights and update_gaussian_hypothesis_log_weights.
   A nonlinear mean Jacobian alone does not give an exact Gaussian update.
   These existing paths retain their own observation bookkeeping.
+
+## Discovery and workflow
+
+Stage 0 version 1 uses the existing configuration allowlist. The public
+discovery functions now also accept the following scientific kinds.
+The analysis inventory includes the previously configured procedures
+for calibration, UQ, sensitivity, assimilation and design. Discovery
+of these kinds covers explicit configuration contracts only.
+
+| Kind | Inverse types | Execution |
+| --- | --- | --- |
+| inverse_forward | LinearObservation, BoTorchForward | Construct a linear map or native posterior adapter |
+| inverse_problem | InverseProblem | Bind data, simulator, optional observation operator, bounds and mask |
+| inverse_posterior | InversePosterior | Bind prior, observation law and optional uncertainty terms |
+| analysis | fit_inverse_least_squares, fit_inverse_map, inverse_identifiability | Deferred physical estimation and diagnostics |
+| analysis | evaluate_surrogate | Deferred joint latent moments |
+| analysis | sample_inverse_smc, sample_inverse_pyro, inverse_chain_diagnostics | Deferred inference and diagnostics |
+| analysis | sample_rejection_abc, gaussian_synthetic_log_likelihood, fit_inverse_sbi | Deferred likelihood-free procedures |
+
+Use list_components and describe_component for the declared name,
+owner module, signature and execution route. Use configuration_schema
+for the wire contract and configuration_parameter_audit to compare
+parameters. Validation checks the descriptor and nested kinds without
+executing Python code supplied as data. Build resolves fixed module
+entries and caller-supplied references. An analysis returns a
+functools.partial of the native procedure. Call it explicitly to run.
+The following example needs no runtime references or fitted model.
+
+```python
+import json
+
+import torch
+
+from robotorchan.configuration import build_component, validate_config
+from robotorchan.discovery import describe_component
+from robotorchan.reproducibility import (
+    configuration_digest,
+    environment_provenance,
+    reference_names,
+)
+
+
+def component(kind, name, **params):
+    return dict(version=1, kind=kind, type=name, params=params)
+
+
+problem = component(
+    "inverse_problem",
+    "InverseProblem",
+    parameter_dim=1,
+    observed=[1.0],
+    forward=component("inverse_forward", "LinearObservation", matrix=[[1.0]]),
+)
+posterior = component(
+    "inverse_posterior",
+    "InversePosterior",
+    problem=problem,
+    prior=component("distribution", "MultivariateNormal", loc=[0.0], covariance_matrix=[[1.0]]),
+    noise=[[0.25]],
+)
+request = component("analysis", "fit_inverse_map", posterior=posterior, starts=[[0.0]])
+wire = json.dumps(validate_config(request), allow_nan=False)
+restored = json.loads(wire)
+info = describe_component("analysis", "fit_inverse_map")
+record = dict(
+    digest=configuration_digest(restored),
+    references=reference_names(restored),
+    environment=environment_provenance(),
+)
+assert info["metadata"]["deferred"] and not record["references"]
+run = build_component(restored)
+fit = run()
+torch.testing.assert_close(fit.estimate, torch.tensor([0.8], dtype=torch.double))
+```
+
+### Compatibility and replay boundaries
+
+- Numeric arrays use CPU float64. For float32, device-specific data,
+  masked observations containing NaN and boolean masks, pass tensors by
+  trusted reference. For example use `{"$ref": "mask"}` and supply
+  `references={"mask": keep}`. Supply arbitrary simulators, maps,
+  summaries, distances and bijective transforms by reference. Strings
+  naming Python imports are invalid. Only bind trusted objects.
+- A nested BoTorch model follows its own construction contract. To use a
+  fitted GP, reference the model in BoTorchForward. Target fidelity keys
+  in JSON are canonical nonnegative integer strings. Seeded configuration
+  replay does not restore fitted weights, transforms or training data.
+  evaluate_surrogate still requires a compatible BoTorchForward.
+- InversePosterior accepts covariance arrays, nested distributions and
+  references including StateSpaceNoise. Use a reference to a prepared
+  InverseProblem or InversePosterior for specialized native setups.
+  Shape, support, device and solver compatibility remain native checks.
+  For example, physical MAP rejects a transformed posterior at execution.
+- The method enums are hmc and nuts for sample_inverse_pyro,
+  SNPE, SNLE and SNRE for fit_inverse_sbi. Discovery reports the
+  optional_extra and runtime_package for those procedures and for
+  inverse_chain_diagnostics. Resolving the callable does not import or
+  verify its optional backend. Use inverse-sampling for Pyro or ArviZ
+  Stats and inverse-sbi for sbi. Neural training requires CPU float32
+  data and a compatible prior, so bind these by reference. A missing
+  backend raises ImportError when invoked. No alternate method is selected.
+- Record configuration_digest, reference_names and environment_provenance
+  with the run. The package inventory includes pyro-ppl, arviz-stats and
+  sbi with null for absent distributions. The digest covers the validated
+  descriptor, including explicit seeds. Record the data, model and
+  callback revisions separately. Reference contents, RNG state, posterior
+  samples and fitted objects are outside save_configuration.
+- Keep make_physical_calibration, make_functional_inverse_posterior and
+  make_inverse_variance_reduction as native composition helpers. Pass
+  their products through compatible existing contracts. GaussianInverseState
+  and its consumed measurement IDs stay with the caller. A distribution
+  reference alone cannot restore that history. Result dataclasses are
+  execution outputs. None of these routes register a Study model,
+  acquisition or optimizer. ProblemSpec and check_workflow_config
+  continue to check BO component compatibility.
