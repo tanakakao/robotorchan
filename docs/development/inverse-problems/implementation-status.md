@@ -1311,3 +1311,6 @@ existing warnings about short training and one-dimensional flow limits.
 Ruff lint and format, git diff --check, the documentation-links.yml
 checks and the architecture example passed. No full local suite, CUDA
 or notebook execution. Phase 18 covers discovery and workflow.
+
+[PR #2307](https://github.com/tanakakao/robotorchan/pull/2307) includes
+documentation commit `bb0ceb37f`. Remote CI pending at submission.
