@@ -205,3 +205,31 @@ exceeding tolerance. Double resolution again to 4097 and 8193 for
 both direct and surrogate checks before running the paired seeds.
 For surrogate estimates still outside tolerance, continue doubling
 up to 32769 nodes and fail explicitly if unresolved.
+
+## Phase 16 identifiability checks
+
+Use CPU float64. Compare a 256-node field measured along two orthonormal
+directions to its Gaussian conditioning solution. Change the standard
+Gaussian prior center by two units along an orthogonal direction. Check
+full MAP sensitivity and the reduced MAP and Laplace covariance on the
+observed subspace. Report the variance lost by fixing the complement.
+Count forward rows separately from conditioning and derivative algebra.
+No seed or acquisition budget applies to these deterministic calculations.
+
+For y = 1 with forward z², standard normal prior and noise standard
+deviation 0.1, check both MAP branches and local ranks. Integrate on
+4097 nodes over [-3, 3] and 8193 over [-5, 5] with trapezoid weights,
+splitting the origin equally. Check both moments and positive mass.
+Stress-test mixing with four random walks starting at -1, -1, 1, 1,
+proposal SD 0.1, 128 warmup and 512 retained steps per chain, seeds
+1000–1019. Report per-chain mode coverage, acceptance, split rank
+diagnostics and replicate errors even if pooled mass matches by design.
+These are fixed-data diagnostics of a failure mode. No sampler ranking,
+repeated-data coverage, MMD or predictive performance claims.
+
+In the development run the default L-BFGS estimates missed the elementwise
+tolerance in both dimensions. Keep the original errors and pass flags.
+For this quadratic case also check a single Newton correction using the
+design update for full curvature and the constant Laplace covariance for
+reduced curvature. Keep the original thresholds and data. This checks
+the score and curvature algebra separately from optimizer termination.

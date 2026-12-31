@@ -313,15 +313,24 @@ def calibration_identifiability(
     *,
     covariance: Tensor | None = None,
     relative_tolerance: float = 1e-6,
+    full_matrices: bool = True,
+    strict: bool = False,
 ) -> CalibrationIdentifiability:
     """SVD of the local mean Jacobian, optionally whitened by fixed covariance.
 
     Rank and conditioning depend on parameter units. This diagnostic does not
     measure information carried by parameter-dependent covariance or priors.
+    Right singular vectors are rows in descending singular value order.
+    Set full_matrices=False to return only min(outputs, parameters) rows
+    and avoid constructing a full null-space basis for wide Jacobians.
+    Set strict=True to have autograd reject predictions disconnected from
+    theta, including those depending only on trainable model parameters.
     """
     if theta.ndim != 1 or not theta.numel() or not 0 < relative_tolerance < 1:
         raise ValueError("Expected a parameter vector and tolerance between zero and one.")
-    jacobian = torch.autograd.functional.jacobian(prediction, theta)
+    if type(full_matrices) is not bool or type(strict) is not bool:
+        raise TypeError("full_matrices and strict must be boolean.")
+    jacobian = torch.autograd.functional.jacobian(prediction, theta, strict=strict)
     if jacobian.ndim != 2 or not jacobian.numel() or not torch.isfinite(jacobian).all():
         raise ValueError("Expected a finite vector-valued prediction Jacobian.")
     if covariance is not None:
@@ -329,7 +338,7 @@ def calibration_identifiability(
             raise ValueError("Covariance shape must match prediction dimension.")
         factor = torch.linalg.cholesky(covariance)
         jacobian = torch.linalg.solve_triangular(factor, jacobian, upper=False)
-    _, singular, directions = torch.linalg.svd(jacobian, full_matrices=True)
+    _, singular, directions = torch.linalg.svd(jacobian, full_matrices=full_matrices)
     rank = int((singular > relative_tolerance * singular.max()).sum().item())
     condition = (
         singular[0] / singular[-1] if rank == theta.numel() else singular.new_tensor(float("inf"))

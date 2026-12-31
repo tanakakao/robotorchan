@@ -19,8 +19,8 @@ Baseline: 7d746d225b98e49787e0ea265db3b541a62973b1.
 | 12 | Functional inverse problems | Merged | [Usage](architecture.md#functional-inverse-problems) and [validation](#phase-12-evidence) |
 | 13 | Physics-informed inversion | Merged | [Usage](architecture.md#physics-informed-inversion) and [validation](#phase-13-evidence) |
 | 14 | Dynamic inverse problems | Merged | [Usage](architecture.md#dynamic-inverse-problems) and [validation](#phase-14-evidence) |
-| 15 | Multi-fidelity inversion | Ready for review | [Usage](architecture.md#multi-fidelity-inversion) and [validation](#phase-15-evidence) |
-| 16 | High-dimensional identifiability | Not started | Pending |
+| 15 | Multi-fidelity inversion | Merged | [Usage](architecture.md#multi-fidelity-inversion) and [validation](#phase-15-evidence) |
+| 16 | High-dimensional identifiability | Ready for review | [Usage](architecture.md#high-dimensional-identifiability) and [validation](#phase-16-evidence) |
 | 17 | Sequential inference and design | Not started | Pending |
 | 18 | Discovery and workflow | Not started | Pending |
 | 19 | Visualization and benchmarks | Not started | Pending |
@@ -1135,3 +1135,89 @@ high-dimensional identifiability.
 
 [PR #2305](https://github.com/tanakakao/robotorchan/pull/2305) includes
 documentation commit `a63081ccc`. Remote CI pending at submission.
+Merged at `4b5206a33` with 43 successful checks and one skip.
+
+## Phase 16 evidence
+
+Baseline `4b5206a331a2e265e2b232c624b2de244f9402f6`. Implementation
+`085e6e671` adds [inverse_identifiability](architecture.md#high-dimensional-identifiability)
+and its inverse namespace export. Calibration retains its original defaults
+and result type. The new path requests a thin SVD and strict autograd.
+InverseProblem shares observation indices and InversePosterior shares
+full covariance validation and subsetting with the diagnostic.
+
+- Reuse FunctionalBasis for coefficient decoding, including in the
+  SingleTaskGP input map. Cross-check the resulting sensitivity against
+  local_sensitivity finite differences. Physics-informed means and
+  temporal trajectories can use the same observed-mean interface if
+  differentiable. No dense approximation of StateSpaceNoise is implicit.
+- Reuse calibration_prior_sensitivity for full MAP refits and
+  gaussian_parameter_posterior_covariance for the independent linear
+  design update. calibration_posterior_sensitivity remains available
+  for refitting draws. UQ propagation and Sobol analyses address output
+  variation under a specified input law. Neither supplies this local
+  rank or resolves ambiguity under correlated posterior inputs.
+- No additional transform, sampler, model registration, dependency or
+  notebook. The [tests](../../../tests/inverse/test_inverse_identifiability.py)
+  exercise a masked 1024-column Jacobian, correlations, the legacy null
+  space, tolerance, prior dependence, nonlinear modes, a BoTorch gradient
+  and invalid or disconnected inputs.
+
+```bash
+OMP_NUM_THREADS=1 pytest -q -rs tests/inverse tests/test_import_boundaries.py tests/test_public_namespace_contracts.py tests/physics/test_*calibration*.py tests/physics/test_inverse_linear_gaussian.py tests/functional/test_functional_basis.py tests/uq/test_local_sensitivity.py tests/acquisition/test_parameter_design.py
+OMP_NUM_THREADS=1 python benchmarks/high_dimensional/inverse_identifiability.py
+```
+
+The [benchmark](../../../benchmarks/high_dimensional/inverse_identifiability.py)
+emits JSON Lines using the [fixed protocol](benchmark-plan.md#phase-16-identifiability-checks).
+CPU float64, Python 3.12.14, torch 2.15.0+cpu, BoTorch 0.18.1,
+GPyTorch 1.15.2 and arviz-stats 1.4.0. Development seed 0 preceded
+the 20 evaluation seeds. All observations are synthetic.
+
+For the 256-node field, the design rows are the constant and signed
+half-contrast divided by 16. Noise variances are 1 and 0.25 and data are
+(1, -1.25). The whitened singular values were 2 and 1, with rank 2.
+Changing only the prior center on an alternating unit vector from
+-1 to +1 moved its MAP projection from -0.999994 to +0.999994.
+Fixing that direction reduced its variance from 1 to 0. The reduced
+Laplace covariance matched the projected design update to Frobenius
+error 1.02e-15.
+
+With 100 iterations allowed, default L-BFGS missed the elementwise
+tolerance for both full fits and the reduced fit. Euclidean errors were
+8.39e-6 in both full fits and 9.36e-6 in reduced coordinates. Gradient
+norms were 1.56e-5 and 4.61e-5 respectively. One separately reported
+Newton correction reduced errors to 3.25e-16 and 1.07e-15. This uses
+the exact curvature of this linear Gaussian problem. The complete
+linear check counted 34 forward rows including diagnostics.
+
+For the squared response, both MAP branches at ±0.997497 had full
+local rank and gradient norm 1.55e-6. Quadrature gave mean within
+5e-18 of zero, variance 0.98989545 and positive mass 0.5. The largest
+change on refinement was 1.11e-16. The two grids, fits and local
+diagnostics used 12304 forward rows.
+
+With seeds 1000–1019, calibration random walks used 2564 forward rows
+per seed, including four initial states, 128 warmup and 512 retained
+draws per chain. Proposal SD was 0.1. Mean retained acceptance was
+0.498 (range 0.441–0.561). All 20 runs completed and **none of 80
+chains visited both signs** after warmup. Two starts per sign forced
+pooled positive mass 0.5 despite failed mixing. Rank split R-hat ranged
+from 1.735 to 1.755, bulk ESS 6.18–6.28 and tail ESS 128–499.
+Divergences do not apply to this random walk. Signed errors averaged
+-0.0000772 for the mean and +0.002172 for the variance, with replicate
+standard errors 0.000424 and 0.000927. This experiment measures
+failure to mix under these starts, with no evidence of convergence.
+
+The final run took 213.94 s including imports with peak process RSS
+582216 KiB. Other local checks ran concurrently. Local pytest reported
+255 passes, one skip (sbi installed) and seven warnings from short SBI
+training, flow limitations and BoTorch standardization. The architecture
+example passed. No full local suite, CUDA or notebook execution.
+Phase 17 covers sequential inference and experimental design.
+
+Ruff lint and format, git diff --check and the documentation-links.yml
+checks passed.
+
+[PR #2306](https://github.com/tanakakao/robotorchan/pull/2306) includes
+documentation commit `d42bb340a`. Remote CI pending at submission.

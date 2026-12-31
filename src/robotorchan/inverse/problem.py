@@ -138,14 +138,15 @@ class InverseProblem:
         if prediction.shape != batch + y.shape:
             raise ValueError("Prediction shape must equal batch shape plus observed event shape.")
 
-        indices = (
-            torch.arange(y.numel(), device=y.device)
-            if self.mask is None
-            else self.mask.flatten().nonzero().flatten()
-        )
+        indices = self._observation_indices()
         return InverseEvaluation(
             theta,
             y.flatten().index_select(0, indices),
             prediction.flatten(start_dim=len(batch)).index_select(-1, indices),
             indices,
         )
+
+    def _observation_indices(self) -> Tensor:
+        if self.mask is None:
+            return torch.arange(self.observed.numel(), device=self.observed.device)
+        return self.mask.flatten().nonzero().flatten()
