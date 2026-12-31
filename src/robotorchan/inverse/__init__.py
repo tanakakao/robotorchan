@@ -10,6 +10,7 @@ from robotorchan.inverse.likelihood_free import (
 )
 from robotorchan.inverse.neural import SBIResult, fit_inverse_sbi
 from robotorchan.inverse.optimization import InverseFit, fit_inverse_least_squares, fit_inverse_map
+from robotorchan.inverse.physical import make_physical_calibration
 from robotorchan.inverse.posterior import InversePosterior
 from robotorchan.inverse.problem import InverseEvaluation, InverseProblem, LinearObservation
 from robotorchan.inverse.sampling import (
@@ -42,6 +43,7 @@ __all__ = [
     "inverse_chain_diagnostics",
     "make_functional_inverse_posterior",
     "make_inverse_variance_reduction",
+    "make_physical_calibration",
     "sample_inverse_pyro",
     "sample_inverse_smc",
     "sample_rejection_abc",

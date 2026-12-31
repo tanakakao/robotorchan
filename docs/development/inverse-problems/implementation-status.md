@@ -16,8 +16,8 @@ Baseline: 7d746d225b98e49787e0ea265db3b541a62973b1.
 | 9 | Active inverse inference | Merged | [Design](architecture.md#posterior-weighted-simulation-design) and [comparison](#phase-9-evidence) |
 | 10 | Likelihood-free inference | Merged | [Usage](architecture.md#likelihood-free-inference) and [validation](#phase-10-evidence) |
 | 11 | Neural SBI adapters | Merged | [Usage](architecture.md#neural-sbi-adapters) and [validation](#phase-11-evidence) |
-| 12 | Functional inverse problems | Ready for review | [Usage](architecture.md#functional-inverse-problems) and [validation](#phase-12-evidence) |
-| 13 | Physics-informed inversion | Not started | Pending |
+| 12 | Functional inverse problems | Merged | [Usage](architecture.md#functional-inverse-problems) and [validation](#phase-12-evidence) |
+| 13 | Physics-informed inversion | Ready for review | [Usage](architecture.md#physics-informed-inversion) and [validation](#phase-13-evidence) |
 | 14 | Dynamic inverse problems | Not started | Pending |
 | 15 | Multi-fidelity inversion | Not started | Pending |
 | 16 | High-dimensional identifiability | Not started | Pending |
@@ -875,4 +875,78 @@ Phase 13 covers physics-informed inversion.
 
 [PR #2302](https://github.com/tanakakao/robotorchan/pull/2302) includes
 documentation commit `4836ab0fb`. The documentation-links.yml checks
-passed locally. Remote CI pending at submission.
+passed locally. Remote checks at `a2ebe7110` finished with 43 successes and one skip.
+
+## Phase 13 evidence
+
+Baseline `5bf59c4c770bdfafa655c3fd4ffcff6b207ec3db`. Implementation,
+regression tests and comparison in `e42620986`. The
+[physical calibration factory](architecture.md#physics-informed-inversion)
+returns the existing GaussianCalibration. It connects PhysicalParameter
+transforms and registered priors to the physical mean and the discrepancy
+kernel without mutating parameter state. SimulatorAdapter handles external
+point evaluations. The Phase 8 discrepancy check now also validates each
+self covariance here. No new GP, likelihood, optimizer, sampler or dependency.
+The functional inverse path still handles fixed covariance and joint
+emulator uncertainty. Time evolution, design and sensitivity analysis
+retain their respective temporal, acquisition and UQ APIs.
+
+```bash
+OMP_NUM_THREADS=1 pytest -q -rs tests/inverse tests/physics tests/test_import_boundaries.py tests/test_public_namespace_contracts.py tests/acquisition/test_{parameter_design,particle_information}.py tests/uq/test_posterior_sensitivity.py
+OMP_NUM_THREADS=1 python benchmarks/surrogates/physics_inverse.py
+```
+
+### Stiffness and discrepancy
+
+The [script](../../../benchmarks/surrogates/physics_inverse.py) emits
+JSON Lines for the [fixed comparison](benchmark-plan.md#phase-13-numerical-comparison).
+CPU float64 on Xeon Platinum 8573C, Python 3.12.14, torch 2.15.0+cpu,
+BoTorch 0.18.1, GPyTorch 1.15.2 and SciPy 1.18.1. All six cases completed.
+No jitter, random data, estimated hyperparameters or inference seeds.
+The scalar simulator was called 7690 times per case (46140 total)
+across 9228 target evaluations. Peak RSS was 499248 KiB. Concurrent
+tests affected timings. Times include setup and numerical integration.
+
+For y = k x the projected reading is 1.2 N/mm with noise variance
+0.01 / (xᵀx) = 0.004. A random offset disappears in this projection
+because x sums to zero. A random slope adds 0.25 to that variance.
+Combine with prior precision 4 and truncate the Gaussian posterior to
+(0, 2). Compare the resulting SciPy truncnorm moments with integration
+in raw coordinates after transforming every node to physical stiffness.
+
+| Discrepancy | Prior center | Mean (N/mm) | Variance (N/mm)² | Whitened singular value | Wall seconds |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| None | 0.5 | 1.188976 | 0.003937 | 15.8114 | 8.62 |
+| None | 1.5 | 1.204724 | 0.003937 | 15.8114 | 5.44 |
+| Random slope | 0.5 | 0.854768 | 0.118077 | 1.9842 | 5.21 |
+| Random slope | 1.5 | 1.323719 | 0.107205 | 1.9842 | 6.36 |
+| Random offset | 0.5 | 1.188976 | 0.003937 | 15.8114 | 16.74 |
+| Random offset | 1.5 | 1.204724 | 0.003937 | 15.8114 | 23.29 |
+
+Maximum fine-grid absolute errors were 4.09e-12 in mean and 2.17e-12
+in variance. Refining and expanding the grid changed either moment
+by at most 6.02e-10. The two discrepancy covariances have identical
+trace 0.625 N². Moving the prior center by 1 N/mm shifted the posterior
+mean by 0.468951 N/mm with the random slope and 0.015748 N/mm in both
+other cases. The known physical mean Jacobian has rank one throughout.
+Its whitened singular value captures information loss here even though
+the rank does not change. These results describe the specified geometry
+and do not establish general recovery of discrepancy hyperparameters.
+
+Eight new test cases check lower, upper and interval constraints, a
+ModulatedResidualKernel with unknown amplitude, joint density gradients,
+conditioned latent prediction, prior exclusion, invalid covariances and
+simulator calls. The external Metropolis test uses one chain, two warmup
+steps and five draws with seed 0 solely to check integration and call
+counts. No convergence claims. The architecture example passed.
+
+Local checks passed with 463 tests and one skip (sbi installed).
+The 38 warnings from existing tests cover short SBI training and flow
+limitations, GP scaling and transforms, qEI numerics and 1e-8 Cholesky
+jitter in posterior sensitivity. The new calibration tests emitted no
+warnings. Ruff lint and format and the documentation-links.yml checks
+passed. No full local suite, CUDA, notebook execution or multi-seed
+recovery study. Phase 14 covers dynamic inverse problems.
+
+[PR #2303](https://github.com/tanakakao/robotorchan/pull/2303) includes
+documentation commit `ef42207e5`. Remote CI pending at submission.
