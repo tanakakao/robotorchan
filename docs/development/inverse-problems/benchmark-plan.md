@@ -233,3 +233,28 @@ For this quadratic case also check a single Newton correction using the
 design update for full curvature and the constant Laplace covariance for
 reduced curvature. Keep the original thresholds and data. This checks
 the score and curvature algebra separately from optimizer termination.
+
+## Phase 17 sequential design protocol
+
+Use CPU float64 linear regression with a standard Gaussian intercept
+and slope. Observe y = a + bx + e with independent noise SD 0.5.
+Choose x from 21 equally spaced locations on [-1, 1], with replacement.
+Charge 2 for |x| > 0.75 and 1 elsewhere. Start from the same two
+unit-cost observations at ±0.5. No emulator or training set is involved.
+Compare uniform random feasible selection, greedy parameter EIG and
+greedy EIG per cost. Use cumulative cost checkpoints 10, 25, 50 and 100,
+respect each checkpoint before continuing and count all measurements.
+Share truth, noise by measurement index and an independent noisy test
+reading at x = 0.9 across policies for each seed. Random choices use a
+separate stream. Use development seed 0 then paired seeds 1000–1019.
+
+Check each checkpoint against one joint Gaussian conditioning calculation
+in parameter precision coordinates. Compare mean, covariance and summed
+conditional EIG against exact joint entropy reduction using Phase 1
+tolerances. Record costs, calls, acquisition, simulation and update times,
+parameter error, marginal 90% coverage and held-out log predictive density.
+Report paired bootstrap intervals for rate minus each baseline. This is
+a design comparison with analytic references. Use exact posterior moments
+instead of MMD or reference samples. Treat coverage as descriptive only.
+Separately check calibration at cost 10 for the rate policy using seeds
+3000–3199 and the Phase 1 ranks and Wilson interval for the slope.

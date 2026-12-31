@@ -9,6 +9,23 @@ from robotorchan.physics.data_assimilation._validation import check_aligned_tens
 from robotorchan.temporal.kalman import KalmanResult
 
 
+def _gaussian_measurement_update(
+    mean: Tensor, cov: Tensor, H: Tensor, R: Tensor, residual: Tensor, eye: Tensor
+) -> tuple[Tensor, Tensor, Tensor]:
+    """Joseph update and innovation Cholesky factor for one validated measurement."""
+    cross = cov @ H.T
+    S = H @ cross + R
+    if not torch.isfinite(S).all():
+        raise ValueError("Innovation covariance must be finite.")
+    chol = torch.linalg.cholesky(0.5 * S + 0.5 * S.T)
+    K = torch.cholesky_solve(cross.T, chol).T
+    mean = mean + K @ residual
+    J = eye - K @ H
+    cov = J @ cov @ J.T + K @ R @ K.T
+    cov = (cov + cov.T) / 2
+    return mean, cov, chol
+
+
 def extended_kalman_filter(
     times: Tensor,
     observations: Tensor,
@@ -93,14 +110,7 @@ def extended_kalman_filter(
             H = H[mask]
             R = observation_covariance[mask][:, mask]
             residual = observations[i, mask] - prediction[mask]
-            cross = cov @ H.T
-            S = H @ cross + R
-            chol = torch.linalg.cholesky((S + S.T) / 2)
-            K = torch.cholesky_solve(cross.T, chol).T
-            mean = mean + K @ residual
-            J = eye - K @ H
-            cov = J @ cov @ J.T + K @ R @ K.T
-            cov = (cov + cov.T) / 2
+            mean, cov, chol = _gaussian_measurement_update(mean, cov, H, R, residual, eye)
             quadratic = residual @ torch.cholesky_solve(residual[:, None], chol).squeeze(-1)
             likelihood = likelihood - 0.5 * (
                 mask.sum() * times.new_tensor(2 * torch.pi).log()
