@@ -160,13 +160,13 @@ All rows start pending (P). A = API; T = theory; W = writing; E = execution; PR 
 
 | Notebook path | A | T | W | E | PR |
 | --- | --- | --- | --- | --- | --- |
-| `examples/notebooks/44_sequential_bo_workflow.ipynb` | P | P | P | P | — |
-| `examples/notebooks/45_end_to_end_workflows.ipynb` | P | P | P | P | — |
-| `examples/notebooks/46_study_ask_tell_mixed_q_batch.ipynb` | P | P | P | P | — |
-| `examples/notebooks/62_unified_factories.ipynb` | P | P | P | P | — |
-| `examples/notebooks/63_capability_recommendation.ipynb` | P | P | P | P | — |
-| `examples/notebooks/68_decoupled_study_async.ipynb` | P | P | P | P | — |
-| `examples/notebooks/91_temporal_factory.ipynb` | P | P | P | P | — |
+| `examples/notebooks/44_sequential_bo_workflow.ipynb` | Reviewed | Revised | Revised | Passed | Phase 12 |
+| `examples/notebooks/45_end_to_end_workflows.ipynb` | Reviewed | Revised | Revised | Passed | Phase 12 |
+| `examples/notebooks/46_study_ask_tell_mixed_q_batch.ipynb` | Reviewed | Revised | Revised | Passed | Phase 12 |
+| `examples/notebooks/62_unified_factories.ipynb` | Reviewed | Revised | Revised | Passed | Phase 12 |
+| `examples/notebooks/63_capability_recommendation.ipynb` | Reviewed | Revised | Revised | Passed | Phase 12 |
+| `examples/notebooks/68_decoupled_study_async.ipynb` | Reviewed | Revised | Revised | Passed | Phase 12 |
+| `examples/notebooks/91_temporal_factory.ipynb` | Reviewed | Revised | Revised | Passed | Phase 12 |
 
 ### Phase 14: Case studies and research workflows (40)
 
@@ -588,3 +588,41 @@ warnings and random initial conditions (52), and input scaling (58).
 These examples check API usage and numerical identities. Candidate stability,
 causal identification and anchor validity are outside these checks.
 Phase 8 remains pending.
+
+### Phase 12 factories and workflows — [#2281](https://github.com/tanakakao/robotorchan/pull/2281)
+
+Base 02e60ad, examples e21ad2a. All 104 code cells passed in order in
+separate processes using the Phase 10 in-process kernel procedure with
+`for path in examples/notebooks/{44,45,46,62,63,68,91}_*.ipynb; do`.
+Same Phase 10 versions, plus cmaes 0.13.1. Synthetic examples, no external data.
+
+| Notebook | Passed cells | Findings and checks |
+| --- | ---: | --- |
+| 44 | 9 | Matched the five logged values and incumbents to rows 8–12 and the cumulative maximum over all observations. |
+| 45 | 11 | Verified 13 completed observations and the unpruned incremental qLogNEI baseline including one pending point. |
+| 46 | 20 | Checked reverse-order tell by trial number and clarified initial sampling versus model-based batches. |
+| 62 | 26 | Compared posterior mean and variance after loading identical state into a directly constructed GP. |
+| 63 | 21 | Restricted the improvement baseline to feasible observations and guarded the empty set. Distinguished recommendation filtering from direct construction. |
+| 68 | 7 | Verified missing conductivity stays absent after partial tell and the first observation survives completion. |
+| 91 | 10 | Checked available input and response rows against arrival times. Corrected section hierarchy and ordering. |
+
+62 and 63 use qLogEI for the forest and validate REMBO bounds and finite scores.
+63 reports the nonstationary GP combination as incompatible because the registry
+requires posterior sampling support, so that branch is skipped there. 62 runs
+the direct example. This discrepancy remains open for registry review.
+Warnings included scaling, forest tensor conversion, jitter and fallback to
+symmetric eigendecomposition. Execution does not establish numerical convergence.
+
+Reviewed sequential headings and 54 distinct from-import pairs across 23 modules.
+Schema, local Markdown links and pipeline parsing passed for 144 notebooks.
+Targeted tests passed (210 tests, 19 warnings):
+
+```bash
+PYTHONPATH=src:. OMP_NUM_THREADS=1 python -m pytest -q \
+  tests/study/test_{ask_tell,batch_mixed,decoupled}.py \
+  tests/temporal/test_temporal_factory.py tests/workflow/test_recommendation.py \
+  tests/models/contracts/test_model_factory.py tests/acquisition/test_acquisition_factory.py \
+  tests/optim/contracts/test_{optimizer,search_strategy}_factory.py
+```
+
+Phase 8 remains pending. Phase 13 is cross-cutting and adds no inventory rows.
