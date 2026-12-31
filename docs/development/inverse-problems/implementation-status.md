@@ -24,7 +24,7 @@ Baseline: 7d746d225b98e49787e0ea265db3b541a62973b1.
 | 17 | Sequential inference and design | Merged | [Usage](architecture.md#sequential-inference-and-design) and [validation](#phase-17-evidence) | [#2307](https://github.com/tanakakao/robotorchan/pull/2307) `40838b23c` |
 | 18 | Discovery and workflow | Merged | [Usage](architecture.md#discovery-and-workflow) and [validation](#phase-18-evidence) | [#2308](https://github.com/tanakakao/robotorchan/pull/2308) `cc4ec0c61` |
 | 19 | Visualization and benchmarks | Merged | [Usage](architecture.md#posterior-visualization-and-benchmarks) and [validation](#phase-19-evidence) | [#2309](https://github.com/tanakakao/robotorchan/pull/2309) `d8e25e7dd` |
-| 20 | Documentation and final audit | Ready for review | [Guide](../../guide/38_inverse_problems.md) and [audit](#phase-20-evidence) | In review |
+| 20 | Documentation and final audit | Ready for review | [Guide](../../guide/38_inverse_problems.md) and [audit](#phase-20-evidence) | [#2310](https://github.com/tanakakao/robotorchan/pull/2310) |
 
 For each phase record PR, commit, changed APIs, reuse decisions, test commands and
 results, benchmark configuration and artifacts, CI status, limitations and next actions.
@@ -1622,3 +1622,7 @@ posterior.png were byte-identical. All parsed raw.jsonl rows matched
 after excluding simulation_seconds and inference_seconds. Provenance
 was regenerated (67.47 s, peak RSS 715227136 bytes). Concurrent load
 differs across runs. This is a reproducibility check in one environment.
+
+[PR #2310](https://github.com/tanakakao/robotorchan/pull/2310) contains
+audit commit `f4528abd9`. [Remote checks](https://github.com/tanakakao/robotorchan/pull/2310/checks)
+were queued at submission. The PR records the final results.
