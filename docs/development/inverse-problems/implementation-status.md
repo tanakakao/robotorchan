@@ -22,8 +22,8 @@ Baseline: 7d746d225b98e49787e0ea265db3b541a62973b1.
 | 15 | Multi-fidelity inversion | Merged | [Usage](architecture.md#multi-fidelity-inversion) and [validation](#phase-15-evidence) |
 | 16 | High-dimensional identifiability | Merged | [Usage](architecture.md#high-dimensional-identifiability) and [validation](#phase-16-evidence) |
 | 17 | Sequential inference and design | Merged | [Usage](architecture.md#sequential-inference-and-design) and [validation](#phase-17-evidence) |
-| 18 | Discovery and workflow | Ready for review | [Usage](architecture.md#discovery-and-workflow) and [validation](#phase-18-evidence) |
-| 19 | Visualization and benchmarks | Not started | Pending |
+| 18 | Discovery and workflow | Merged | [Usage](architecture.md#discovery-and-workflow) and [validation](#phase-18-evidence) |
+| 19 | Visualization and benchmarks | Ready for review | [Usage](architecture.md#posterior-visualization-and-benchmarks) and [validation](#phase-19-evidence) |
 | 20 | Documentation and final audit | Not started | Pending |
 
 For each phase record PR, commit, changed APIs, reuse decisions, test commands and
@@ -1383,4 +1383,101 @@ No full local suite, CUDA or notebook execution. Phase 19 covers
 visualization and benchmarks.
 
 [PR #2308](https://github.com/tanakakao/robotorchan/pull/2308) includes
-documentation commit `bff6fee06`. Remote CI pending at submission.
+documentation commit `bff6fee06`. Merged as `cc4ec0c61` after 43 successful checks and one skip.
+
+## Phase 19 evidence
+
+Baseline `fe052b654c49143622864d22238ab15938a9044a` includes Phase 18 and
+the GP grouping changes. Commit `adfb35c08` extends visualization/_physics.py
+and adds visualization/_inverse.py with six exports in visualization/__init__.py.
+See [the reuse audit](architecture.md#posterior-visualization-and-benchmarks)
+and [Japanese guide](../../guide/visualization.md). No inference, BoTorch,
+configuration, mandatory dependency or Study changes.
+
+The seed 0 prototype used GaussianInverseState and sample_rejection_abc.
+The narrow full-vector run accepted 8264 of 524288 proposals. Its first
+2048 pairs averaged (0.5383, 0.7488) against (0.5385, 0.7692) analytically.
+The [frozen protocol](benchmark-plan.md#phase-19-visualization-and-likelihood-free-artifacts)
+defines score order, reference draws, pairing, budgets, shortfalls
+and the separate calibration experiment. The metric in benchmarks/inverse.py
+uses pairwise distances without within-sample diagonals.
+
+Run from the repository root with the visualization extras installed.
+The benchmark README documents the smoke command. The Python 3.11
+visualization step in .github/workflows/ci.yml now also checks and uploads
+the inverse-posterior-pilot artifact.
+
+```bash
+export OMP_NUM_THREADS=1 MPLBACKEND=Agg
+python benchmarks/uq/inverse_posterior.py --output /tmp/p19smoke
+python benchmarks/ci_validation/inverse_posterior.py /tmp/p19smoke
+python benchmarks/uq/inverse_posterior.py --research --output /tmp/ip19research
+python benchmarks/ci_validation/inverse_posterior.py /tmp/ip19research
+pytest -q -rs tests/inverse tests/visualization tests/test_import_boundaries.py \
+  tests/test_public_namespace_contracts.py tests/benchmarks/test_inverse*.py \
+  tests/benchmarks/test_empirical_anytime_visualization.py \
+  tests/physics/test_*calibration*.py tests/uq/test_propagation.py
+ruff check .
+ruff format --check .
+git diff --check origin/main
+```
+
+Smoke seeds 0–2 completed nine runs and three rank checks. The validator
+also rejected local copies with an infinite rate, duplicate or missing
+runs, empty rank file and a changed summary mean. Plot review covered both
+first seeds. A single observation uses quantile markers because an isolated
+line vertex and a zero-width band can disappear.
+
+### Research results
+
+All 60 comparisons completed on CPU float64. Seeds 1000–1019 used
+identical proposal and noise streams across methods within each seed.
+Each method made 524288 simulator calls per seed, 31457280 calls total.
+The analytic posterior agreed with the precision solve. The joint
+held-out reference log density was -2.24410. Entries after acceptance
+are between-seed means ± Monte Carlo standard errors.
+
+| ABC input and radius | Acceptance | Mean error | Covariance error | Squared MMD | Held-out log density |
+| --- | --- | --- | --- | --- | --- |
+| Full 0.4 | 1.556% | 0.01965 ± 0.00179 | 0.02100 ± 0.00159 | 0.000028 ± 0.000069 | -2.24710 ± 0.00118 |
+| Full 1.2 | 13.372% | 0.10854 ± 0.00337 | 0.11810 ± 0.00355 | 0.005320 ± 0.000293 | -2.28020 ± 0.00176 |
+| Mean 0.4 | 18.427% | 0.61256 ± 0.00638 | 0.52067 ± 0.00696 | 0.089030 ± 0.001636 | -2.34473 ± 0.00211 |
+
+Fourteen narrow squared MMD estimates were negative and retained.
+Wider tolerance improved acceptance at the cost of accuracy in this
+example. The mean summary discards the contrast identifying slope.
+Paired log-score changes against narrow full ABC were -0.03310
+(95% bootstrap interval -0.03726 to -0.02891) and -0.09763
+(-0.10311 to -0.09179), respectively. The fixed holdout measures
+agreement at one pair of readings. These comparisons do not establish
+general method rankings or validate neural training or surrogate design.
+
+Of 200 additional datasets (13107200 simulator calls), 12 had fewer
+than 99 accepts. Their seeds were 3008, 3019, 3030, 3031, 3070, 3094,
+3118, 3124, 3127, 3132, 3139 and 3152. The ten slope rank counts were
+17, 20, 18, 19, 24, 13, 18, 23, 24, 12. Nominal 90% coverage among
+completed datasets was 173/188 (92.02%, Wilson 95% interval 87.25–95.11%).
+Selection by acceptance may bias this conditional result. The separate
+512-particle diagnostic (seed 7000, 2560 evaluations) resampled at
+temperatures 0.22539 and 0.65301 with ESS 409.6 both times, move acceptance
+0.714 and 0.429 and final ESS 471.14 at unit temperature. Final mass was 1.
+
+The research run used Linux x86_64, Xeon Platinum 8573C, one torch thread,
+Python 3.12.14, torch 2.15.0+cpu, BoTorch 0.18.1, GPyTorch 1.15.2,
+SciPy 1.18.1 and Matplotlib 3.11.2. With concurrent tests the process
+recorded 275.81 s and peak RSS 660.7 MiB. The 60 fixed-observation
+runs spent 20.67 s in simulation and 48.16 s in remaining ABC work.
+Scoring, plotting, diagnostics and calibration contribute to total time.
+No fitting or acquisition. The CLI writes raw.jsonl, ranks.jsonl,
+summary.json, provenance.json and posterior.png. The standalone validator
+passed for both sizes. Generated outputs stay outside git.
+
+The extended suite passed 410 tests with one skip (sbi installed) and
+11 warnings including short neural fits, GP scaling and acquisition
+numerics. New tests live in tests/visualization/test_inverse_visualization.py
+and tests/benchmarks/test_inverse_metrics.py. In a core environment,
+running just these files gave 32 passes and two optional renderer skips.
+The extended run covered Matplotlib and Plotly 7.3. The Japanese example,
+Ruff, diff checks and documentation-links.yml checks passed. No local
+full suite, CUDA run or notebook execution. Phase 20 covers the final
+documentation and regression audit.

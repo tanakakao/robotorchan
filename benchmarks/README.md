@@ -415,3 +415,18 @@ Verified corrected results: [information JSONL](active_learning/results/bayesian
 The additional discriminating fixture uses five deterministic hypotheses and four binary tests. Exact enumeration verifies both one-step and two-step scores, including optional stopping and a follow-up cost of 0.07. Greedy and adaptive first designs are required to differ. A separate comparison aggregates EVSI across two priors, and evaluates the resulting first design under the same nominal-prior terminal decision rule in both scenarios. This distinguishes robust selection from a full robust policy. Four additional records are expected (14 decision records total); the new run has been verified and the saved results now include all 14 decision records.
 
 Final verified evidence: [CI run 50598781641](https://github.com/tanakakao/robotorchan/actions/runs/50598781641), 50 records. In the discriminating fixture, adaptive selection changes the first design from 0 to 1 and improves net terminal utility from 0.7545 to 0.88. Robust EVSI selects design 2 instead of 0 and raises worst-case fixed-rule accuracy from 2/7 to 3/7, with nominal accuracy decreasing from 0.60 to 0.55. These are exact finite synthetic comparisons, not general performance guarantees.
+
+## 逆問題の事後分布と ABC
+
+リポジトリ直下で Matplotlib 用の `visualization` extra を導入して実行します。
+
+```bash
+OMP_NUM_THREADS=1 MPLBACKEND=Agg python benchmarks/uq/inverse_posterior.py --output /tmp/inverse-smoke
+python benchmarks/ci_validation/inverse_posterior.py /tmp/inverse-smoke
+```
+
+研究用には出力先を別にして生成時に `--research` を追加します。
+[検証条件](../docs/development/inverse-problems/benchmark-plan.md#phase-19-visualization-and-likelihood-free-artifacts)
+と合わせて、試行別の `raw.jsonl`、順位別の `ranks.jsonl`、`summary.json`、
+`provenance.json`、`posterior.png` を確認してください。CI の小規模実行は
+成果物の整合性を検証します。精度差の解釈には研究用の反復実験を使います。
