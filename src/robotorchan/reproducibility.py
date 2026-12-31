@@ -32,7 +32,18 @@ __all__ = [
 ]
 
 _VERSION = 1
-_PACKAGES = ("robotorchan", "torch", "botorch", "gpytorch", "linear_operator", "numpy", "scipy")
+_PACKAGES = (
+    "robotorchan",
+    "torch",
+    "botorch",
+    "gpytorch",
+    "linear_operator",
+    "numpy",
+    "scipy",
+    "pyro-ppl",
+    "arviz-stats",
+    "sbi",
+)
 _TRIAL_FIELDS = {
     "number",
     "params",

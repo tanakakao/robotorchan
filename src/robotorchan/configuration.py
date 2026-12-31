@@ -36,6 +36,7 @@ class _Parameter:
     component_kind: str | None = None
     nullable: bool = False
     integer_tensor: bool = False
+    choices: tuple[str, ...] = ()
 
 
 # Portable contracts describe accepted arguments, not duplicate model implementations.
@@ -279,6 +280,10 @@ _INFINITE_WIDTH_PARAMS = {
     "eps": _NUMBER,
 }
 
+_INVERSE_PROBLEM = _component("inverse_problem", required=True)
+_INVERSE_POSTERIOR = _component("inverse_posterior", required=True)
+_OPTIONAL_CALLABLE = _Parameter("reference", runtime_type="callable", nullable=True)
+_OPTIONAL_INT = _Parameter("integer", nullable=True)
 _CURVES = _Parameter("reference", True, "functional_data")
 _BASIS = _Parameter("reference", runtime_type="functional_basis", nullable=True)
 _CONTRACTS = {
@@ -3418,6 +3423,96 @@ _CONTRACTS = {
         "parameter_covariance": _TENSOR,
         "observation_covariance": _TENSOR,
     },
+    ("inverse_forward", "LinearObservation"): {"matrix": _TENSOR},
+    ("inverse_forward", "BoTorchForward"): {
+        **_ACQ_MODEL,
+        "input_map": _OPTIONAL_CALLABLE,
+        "coordinate_grid": _OPTIONAL_TENSOR,
+        "target_fidelities": _Parameter("feature_map", nullable=True),
+    },
+    ("inverse_problem", "InverseProblem"): {
+        "parameter_dim": _REQUIRED_INT,
+        "observed": _TENSOR,
+        "forward": _Parameter("component", True, "callable", "inverse_forward"),
+        "bounds": _OPTIONAL_TENSOR,
+        "mask": _Parameter("reference", runtime_type="tensor", nullable=True),
+        "observation_operator": _OPTIONAL_CALLABLE,
+    },
+    ("inverse_posterior", "InversePosterior"): {
+        "problem": _INVERSE_PROBLEM,
+        "prior": _DISTRIBUTION,
+        "noise": _Parameter("distribution_or_tensor", True, "inverse_noise", "distribution"),
+        "transform": _Parameter("reference", runtime_type="inverse_transform", nullable=True),
+        "marginalize_surrogate": _BOOL,
+        "discrepancy_covariance": _OPTIONAL_TENSOR,
+        "max_covariance_bytes": _OPTIONAL_INT,
+        "quadrature_order": _OPTIONAL_INT,
+    },
+    ("analysis", "fit_inverse_least_squares"): {
+        "problem": _INVERSE_PROBLEM,
+        "starts": _TENSOR,
+        "max_iter": _INT,
+    },
+    ("analysis", "fit_inverse_map"): {
+        "posterior": _INVERSE_POSTERIOR,
+        "starts": _TENSOR,
+        "max_iter": _INT,
+    },
+    ("analysis", "inverse_identifiability"): {
+        "problem": _INVERSE_PROBLEM,
+        "theta": _TENSOR,
+        "covariance": _OPTIONAL_TENSOR,
+        "relative_tolerance": _NUMBER,
+    },
+    ("analysis", "evaluate_surrogate"): {
+        "problem": _INVERSE_PROBLEM,
+        "theta": _TENSOR,
+        "max_covariance_bytes": _OPTIONAL_INT,
+    },
+    ("analysis", "sample_inverse_smc"): {
+        "posterior": _INVERSE_POSTERIOR,
+        "seed": _REQUIRED_INT,
+        "num_particles": _INT,
+        "ess_fraction": _NUMBER,
+        "move_steps": _INT,
+        "max_stages": _INT,
+    },
+    ("analysis", "sample_inverse_pyro"): {
+        "posterior": _INVERSE_POSTERIOR,
+        "initial": _TENSOR,
+        "seed": _REQUIRED_INT,
+        "method": _Parameter("string", choices=("hmc", "nuts")),
+        "num_samples": _INT,
+        "warmup": _INT,
+        "target_accept_prob": _NUMBER,
+        "trajectory_length": _Parameter("number", nullable=True),
+    },
+    ("analysis", "inverse_chain_diagnostics"): {"samples": _TENSOR},
+    ("analysis", "sample_rejection_abc"): {
+        "problem": _INVERSE_PROBLEM,
+        "prior": _DISTRIBUTION,
+        "num_proposals": _REQUIRED_INT,
+        "tolerance": _Parameter("number", True),
+        "seed": _REQUIRED_INT,
+        "summary": _OPTIONAL_CALLABLE,
+        "distance": _OPTIONAL_CALLABLE,
+    },
+    ("analysis", "gaussian_synthetic_log_likelihood"): {
+        "problem": _INVERSE_PROBLEM,
+        "theta": _TENSOR,
+        "num_replicates": _REQUIRED_INT,
+        "seed": _REQUIRED_INT,
+        "summary": _OPTIONAL_CALLABLE,
+    },
+    ("analysis", "fit_inverse_sbi"): {
+        "problem": _INVERSE_PROBLEM,
+        "prior": _DISTRIBUTION,
+        "method": _Parameter("string", True, choices=("SNPE", "SNLE", "SNRE")),
+        "num_simulations": _REQUIRED_INT,
+        "seed": _REQUIRED_INT,
+        "max_num_epochs": _INT,
+        "summary": _OPTIONAL_CALLABLE,
+    },
     ("analysis", "fit_calibration_map"): {
         "log_density": _CALLABLE,
         "initial": _TENSOR,
@@ -3720,6 +3815,8 @@ def _validate_parameter(param: Any, spec: _Parameter, path: str, depth: int) -> 
     elif spec.kind == "string":
         if type(param) is not str or not param.strip():
             _fail(path, "expected a nonempty string")
+        if spec.choices and param not in spec.choices:
+            _fail(path, f"expected one of {spec.choices}")
     elif spec.kind == "number_array":
         if type(param) is not list or not all(map(_finite_number, param)):
             _fail(path, "expected a finite numeric array")
@@ -4326,6 +4423,8 @@ def _parameter_schema(spec: _Parameter) -> dict[str, Any]:
         }
     elif spec.kind == "string":
         schema = {"type": "string", "pattern": r"\S"}
+        if spec.choices:
+            schema["enum"] = list(spec.choices)
     elif spec.kind == "integer_array":
         schema = {"type": "array", "items": {"type": "integer"}}
     elif spec.kind == "integer_or_tensor":
@@ -4407,6 +4506,27 @@ def _resolve_reference(
             )
         if not valid:
             _fail(path, f"Expected a {spec.runtime_type} runtime reference.")
+    elif spec.runtime_type in (
+        "inverse_problem",
+        "inverse_posterior",
+        "inverse_transform",
+        "inverse_noise",
+    ):
+        from torch import Tensor
+        from torch.distributions import Distribution, Transform
+
+        from robotorchan.inverse.dynamic import StateSpaceNoise
+        from robotorchan.inverse.posterior import InversePosterior
+        from robotorchan.inverse.problem import InverseProblem
+
+        expected = {
+            "inverse_problem": InverseProblem,
+            "inverse_posterior": InversePosterior,
+            "inverse_transform": Transform,
+            "inverse_noise": (Distribution, Tensor, StateSpaceNoise),
+        }[spec.runtime_type]
+        if not isinstance(result, expected):
+            _fail(path, f"invalid {spec.runtime_type} runtime reference")
     elif spec.runtime_type == "callable":
         if not callable(result):
             _fail(path, "runtime reference must be callable")
@@ -4888,6 +5008,20 @@ _SCIENTIFIC_MODULES = {
     ("analysis", "sobol_indices"): "robotorchan.sensitivity.sobol",
     ("analysis", "morris_indices"): "robotorchan.sensitivity.morris",
     ("analysis", "local_sensitivity"): "robotorchan.sensitivity.local",
+    ("inverse_forward", "LinearObservation"): "robotorchan.inverse.problem",
+    ("inverse_forward", "BoTorchForward"): "robotorchan.inverse.surrogate",
+    ("inverse_problem", "InverseProblem"): "robotorchan.inverse.problem",
+    ("inverse_posterior", "InversePosterior"): "robotorchan.inverse.posterior",
+    ("analysis", "fit_inverse_least_squares"): "robotorchan.inverse.optimization",
+    ("analysis", "fit_inverse_map"): "robotorchan.inverse.optimization",
+    ("analysis", "inverse_identifiability"): "robotorchan.inverse.identifiability",
+    ("analysis", "evaluate_surrogate"): "robotorchan.inverse.surrogate",
+    ("analysis", "sample_inverse_smc"): "robotorchan.inverse.smc",
+    ("analysis", "sample_inverse_pyro"): "robotorchan.inverse.sampling",
+    ("analysis", "inverse_chain_diagnostics"): "robotorchan.inverse.sampling",
+    ("analysis", "sample_rejection_abc"): "robotorchan.inverse.likelihood_free",
+    ("analysis", "gaussian_synthetic_log_likelihood"): "robotorchan.inverse.likelihood_free",
+    ("analysis", "fit_inverse_sbi"): "robotorchan.inverse.neural",
     ("analysis", "fit_calibration_map"): "robotorchan.physics.calibration",
     ("analysis", "rolling_temperature_calibration"): (
         "robotorchan.temporal.classification.calibration"
