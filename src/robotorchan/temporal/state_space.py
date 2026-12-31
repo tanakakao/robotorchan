@@ -100,3 +100,11 @@ def matern_state_space(
     last = torch.eye(F.shape[0], dtype=F.dtype, device=F.device)[-1]
     diffusion = intensity * torch.outer(last, last)
     return LinearStateSpace(F, P, H, diffusion)
+
+
+def _validate_covariance(value: Tensor) -> None:
+    if not torch.allclose(value, value.T):
+        raise ValueError("Covariance must be symmetric.")
+    scale = value.abs().amax().clamp_min(torch.finfo(value.dtype).tiny)
+    if (torch.linalg.eigvalsh(value) < -100 * torch.finfo(value.dtype).eps * scale).any():
+        raise ValueError("Covariance must be positive semidefinite.")

@@ -1,14 +1,20 @@
 """Finite-state coregionalization and multichannel Gaussian filtering."""
 
+from __future__ import annotations
+
 import math
 from collections.abc import Sequence
+from typing import TYPE_CHECKING
 
 import torch
 from torch import Tensor
 
 from robotorchan.temporal.axis import validate_times
 from robotorchan.temporal.kalman import KalmanResult, kalman_smoother
-from robotorchan.temporal.state_space import LinearStateSpace
+from robotorchan.temporal.state_space import LinearStateSpace, _validate_covariance
+
+if TYPE_CHECKING:
+    from robotorchan.physics.state_space import PhysicalLinearDynamics
 
 
 def coregionalized_state_space(
@@ -47,17 +53,22 @@ def coregionalized_state_space(
 
 
 def multivariate_kalman_filter(
-    system: LinearStateSpace,
+    system: LinearStateSpace | PhysicalLinearDynamics,
     times: Tensor,
     observations: Tensor,
     noise_variance: Tensor,
     *,
+    initial_moments: tuple[Tensor, Tensor] | None = None,
     allow_repeated_times: bool = False,
     noise_covariance: Tensor | None = None,
     innovation_df: float | None = None,
     innovation_weights: list[Tensor] | None = None,
 ) -> KalmanResult:
     """Filter multichannel observations, selecting only observed channels.
+
+    initial_moments gives a Gaussian (mean, covariance) at times[0] before
+    assimilating any measurements. The default for LinearStateSpace is its
+    centered stationary prior. PhysicalLinearDynamics requires explicit moments.
 
     observations is (n, m). Noise is scalar, (m,), or (n, m), with
     independent Gaussian errors by default. Optional noise_covariance is
@@ -75,7 +86,7 @@ def multivariate_kalman_filter(
     intervals = times.diff()
     if (intervals < 0).any() or (not allow_repeated_times and (intervals == 0).any()):
         raise ValueError("times must increase unless repeated times are enabled")
-    d = system.F.shape[0]
+    d = system.F.shape[0] if system.F.ndim == 2 else 0
     if system.H.ndim != 2 or system.H.shape[1] != d:
         raise ValueError("invalid observation map")
     m = system.H.shape[0]
@@ -98,14 +109,48 @@ def multivariate_kalman_filter(
         if (torch.linalg.eigvalsh(noise_covariance) < -100 * torch.finfo(times.dtype).eps).any():
             raise ValueError("noise_covariance must be positive semidefinite")
         noise_covariance = noise_covariance.expand(len(times), m, m)
-    for value in (observations, noise, system.F, system.P_inf, system.H):
+    for value in (observations, noise, system.F, system.H):
         if value.dtype != times.dtype or value.device != times.device:
             raise ValueError("all tensors must share time dtype/device")
-    if system.F.shape != (d, d) or system.P_inf.shape != (d, d):
+    if not d or not m or system.F.shape != (d, d):
         raise ValueError("invalid state matrices")
+    if not torch.isfinite(system.F).all() or not torch.isfinite(system.H).all():
+        raise ValueError("state matrices must be finite")
+    if isinstance(system, LinearStateSpace):
+        if (
+            system.P_inf.shape != (d, d)
+            or not torch.isfinite(system.P_inf).all()
+            or (system.P_inf.dtype != times.dtype or system.P_inf.device != times.device)
+        ):
+            raise ValueError("invalid stationary covariance")
+        if initial_moments is None:
+            initial_moments = (times.new_zeros(d), system.P_inf)
+        else:
+            _validate_covariance(system.P_inf)
+        if system.diffusion is not None:
+            diffusion = system.diffusion
+            if (
+                diffusion.shape != (d, d)
+                or diffusion.dtype != times.dtype
+                or diffusion.device != times.device
+                or not torch.isfinite(diffusion).all()
+            ):
+                raise ValueError("invalid state diffusion")
+            _validate_covariance(diffusion)
+    if initial_moments is None:
+        raise ValueError("physical dynamics require initial_moments at the first time")
+    mean, cov = initial_moments
+    if (
+        mean.shape != (d,)
+        or cov.shape != (d, d)
+        or any(
+            v.dtype != times.dtype or v.device != times.device or not torch.isfinite(v).all()
+            for v in (mean, cov)
+        )
+    ):
+        raise ValueError("initial_moments must be finite and match state shape, dtype and device")
+    _validate_covariance(cov)
     eye = torch.eye(d, dtype=times.dtype, device=times.device)
-    mean = times.new_zeros(d)
-    cov = system.P_inf
     pm, pc, fm, fc, transitions = [], [], [], [], []
     ll = times.new_zeros(())
     for i, time in enumerate(times):

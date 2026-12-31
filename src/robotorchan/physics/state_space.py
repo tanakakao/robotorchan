@@ -5,7 +5,7 @@ from dataclasses import dataclass
 import torch
 from torch import Tensor
 
-from robotorchan.temporal.state_space import _van_loan_blocks
+from robotorchan.temporal.state_space import _validate_covariance, _van_loan_blocks
 
 
 @dataclass(frozen=True)
@@ -110,11 +110,3 @@ class PhysicalLinearDynamics:
             crosses.append(cov)
             means.append(self.H @ mean)
         return torch.stack(means), torch.cat([torch.cat(row, dim=-1) for row in blocks])
-
-
-def _validate_covariance(value: Tensor) -> None:
-    if not torch.allclose(value, value.T):
-        raise ValueError("Covariance must be symmetric.")
-    scale = value.abs().amax().clamp_min(torch.finfo(value.dtype).tiny)
-    if (torch.linalg.eigvalsh(value) < -100 * torch.finfo(value.dtype).eps * scale).any():
-        raise ValueError("Covariance must be positive semidefinite.")
