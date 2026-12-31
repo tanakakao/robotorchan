@@ -107,7 +107,7 @@ Laplace 近似では内部停留点と正定値の曲率を確認します。複
 
 `outside_training_range` は要約各成分の範囲だけを調べます。すべて False でも同時分布の台に入る保証はありません。
 `converged` は学習の停止条件に関する情報です。模擬真値の順位、保留データ、再現観測で推論の妥当性を別に確認します。
-[学習と標本生成の例](../development/inverse-problems/architecture.md#neural-sbi-adapters)と[推定器別のテスト](../../tests/inverse/test_inverse_neural.py)で、事後を直接学習する場合と、学習後に MCMC が必要な場合の違いを確認できます。
+[学習と事後評価の例](../development/inverse-problems/architecture.md#neural-sbi-adapters)と[推定器別のテスト](../../tests/inverse/test_inverse_neural.py)で、事後を直接学習する場合と、学習後に MCMC が必要な場合の違いを確認できます。
 
 ## 6. 既存コードからの移行と再現
 

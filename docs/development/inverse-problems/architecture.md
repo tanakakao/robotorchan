@@ -1,5 +1,7 @@
 # Architecture and reuse boundaries
 
+[Current public API and migration guide](../../guide/38_inverse_problems.md) · [Completion ledger](implementation-status.md)
+
 ## Initial inventory (main 38859349f97fd1b92a72d06f73d33146b2d07a01)
 
 | Existing module | Observed symbols or responsibility | Proposed action |
@@ -17,7 +19,7 @@
 This is a source inventory, not a runtime compatibility claim. Phase 1 must inspect
 signatures, tests, docs, exports, existing experimental design and transitive dependencies.
 
-## Proposed boundaries
+## Original design boundaries
 
 A small inverse namespace may own problem/result contracts, inference orchestration,
 surrogate likelihoods, active inference and optional adapters. Exact names are provisional.

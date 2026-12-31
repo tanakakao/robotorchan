@@ -1,6 +1,6 @@
 # Bayesian inverse problems development plan
 
-Status: proposed; implementation begins after this documentation PR is merged.
+Phases 1–19 have merged. See the [completion ledger](implementation-status.md) for the final audit and limitations.
 Target: robotorchan core, BoTorch-first. Baseline main: 38859349f97fd1b92a72d06f73d33146b2d07a01.
 
 ## Scope and priorities
