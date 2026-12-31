@@ -24,6 +24,10 @@ def make_inverse_variance_reduction(
     correction. The mass is proportional to volume times prior times likelihood.
     simulator_variance is the positive variance of a new simulator evaluation
     in output units. Rebuild after updating the GP. Scores are per new point.
+
+    With target_fidelities, reference_points contain only physical parameters.
+    The returned acquisition takes full designs at their actual fidelities
+    and scores reduction at the fixed target. Charge candidate costs separately.
     """
     problem = target.problem
     forward = problem.forward
@@ -60,7 +64,7 @@ def make_inverse_variance_reduction(
         raise ValueError("Expected finite positive total posterior mass.")
     return qFunctionalVariance(
         forward.model,
-        reference_points=reference_points.detach().clone(),
+        reference_points=forward._target_inputs(reference_points).detach().clone(),
         reference_weights=log_mass.softmax(0),
         noise_variance=simulator_variance,
     )

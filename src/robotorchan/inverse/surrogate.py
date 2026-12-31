@@ -1,9 +1,12 @@
 """Latent BoTorch predictions for inverse problems."""
 
+import math
 from collections.abc import Callable
 from dataclasses import dataclass
+from numbers import Real
 
 import torch
+from botorch.acquisition.utils import project_to_target_fidelity
 from botorch.models.model import Model
 from botorch.posteriors import Posterior
 from torch import Tensor
@@ -16,6 +19,7 @@ from robotorchan.inverse.problem import (
     LinearObservation,
     _check_tensor,
 )
+from robotorchan.models.base import normalize_feature_dims
 
 
 @dataclass(frozen=True, eq=False)
@@ -27,11 +31,16 @@ class BoTorchForward:
     and gives event shape [q, m]. Leading axes are independent evaluation
     batches, never pooled into the joint query axis. For scalar coordinate
     GPs, supply coordinate_grid [k] to query k outputs per design jointly.
+
+    target_fidelities fixes model columns outside the inferred parameters.
+    Supply theta (or input_map output) without those columns. Indices refer
+    to the augmented design before appending any curve coordinate.
     """
 
     model: Model
     input_map: Callable[[Tensor], Tensor] | None = None
     coordinate_grid: Tensor | None = None
+    target_fidelities: dict[int, float] | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.model, Model):
@@ -46,6 +55,35 @@ class BoTorchForward:
                 raise TypeError("coordinate_grid must be a tensor.")
             if not hasattr(self.model, "raw_train_X"):
                 raise TypeError("Expected a coordinate GP with raw_train_X.")
+
+        targets = self.target_fidelities
+        if targets is not None:
+            if (
+                not isinstance(targets, dict)
+                or not targets
+                or any(
+                    isinstance(v, bool) or not isinstance(v, Real) or not math.isfinite(v)
+                    for v in targets.values()
+                )
+            ):
+                raise ValueError("Provide a nonempty target_fidelities map with finite values.")
+            object.__setattr__(self, "target_fidelities", dict(targets))
+
+    def _target_inputs(self, x: Tensor) -> Tensor:
+        targets = self.target_fidelities
+        if targets is None:
+            return x
+        width = x.size(-1) + len(targets)
+        train = getattr(self.model, "raw_train_X", None)
+        if train is not None and train.size(-1) != width + int(self.coordinate_grid is not None):
+            raise ValueError("Supply all non-fidelity design columns only.")
+        dims = normalize_feature_dims(tuple(targets), width, name="target_fidelities")
+        projected = project_to_target_fidelity(
+            x, d=width, target_fidelities=dict(zip(dims, targets.values(), strict=True))
+        )
+        if not torch.isfinite(projected).all():
+            raise ValueError("Target fidelities must be finite in the design dtype.")
+        return projected
 
     def posterior(self, theta: Tensor, *, max_covariance_bytes: int | None = None) -> Posterior:
         """Return the native latent posterior with mean [..., q, m]."""
@@ -65,6 +103,7 @@ class BoTorchForward:
             or not torch.isfinite(x).all()
         ):
             raise ValueError("Expected finite model inputs with shape [..., q, p].")
+        x = self._target_inputs(x)
         if self.coordinate_grid is None:
             posterior = self.model.posterior(x, observation_noise=False)
         else:

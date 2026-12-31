@@ -177,3 +177,31 @@ datasets, ranks, Wilson and bootstrap intervals from the Phase 1 protocol.
 Use the known Gaussian law for independent posterior draws. No training,
 acquisition or stochastic reference is needed. Defer MMD, predictive
 scores and broad cost comparisons to the benchmark phase.
+
+## Phase 15 numerical comparison
+
+Use the existing multifidelity_oscillatory problem, target fidelity 1,
+lower fidelity 2/3 and its evaluate_cost (1 and 0.5). Observe 0.06 with
+Gaussian SD 0.02 and a uniform prior on [0, 1]. Compare high-only Sobol,
+mixed Sobol (two low then one high, repeated), random affordable pairs,
+high-only posterior-weighted IVR and mixed IVR per cost. Share a scrambled
+256-point Sobol design and ten initial high calls. Count each new
+(parameter, fidelity) pair once, without replacement. Use the Phase 1
+seeds and cumulative budgets, including initialization. Stop at each
+budget before continuing. No look-ahead to future responses.
+
+Keep the same SingleTaskMultiFidelityGP with initial hyperparameters,
+default standardization and fixed simulation variance 1e-5 in all arms.
+Compare integrated and plug-in physical posterior mean, variance and
+mass below 0.5 to direct high-fidelity quadrature at 2049 and 4097
+nodes. Use 65 midpoint references for IVR, one new simulation per
+decision. Report paired bootstrap differences, cost, calls and overhead.
+This fixed-data comparison uses deterministic quadrature. Defer MMD,
+predictive scores and repeated-data calibration to wider validation.
+
+The seed 0 preflight stopped before fitting because the direct mass
+below 0.5 changed by 2.62e-7 between 2049 and 4097 trapezoid nodes,
+exceeding tolerance. Double resolution again to 4097 and 8193 for
+both direct and surrogate checks before running the paired seeds.
+For surrogate estimates still outside tolerance, continue doubling
+up to 32769 nodes and fail explicitly if unresolved.

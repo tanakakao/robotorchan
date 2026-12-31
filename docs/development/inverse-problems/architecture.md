@@ -955,3 +955,100 @@ torch.testing.assert_close(history.log_likelihood, target.log_likelihood(fit.est
   paths. StateSpaceNoise rejects extra dense terms. It targets exact
   linear Gaussian inference and excludes robust working scores,
   approximate nonlinear assimilation and stochastic particle likelihoods.
+
+## Multi-fidelity inversion
+
+Keep the simulator fidelity outside the unknown parameter vector.
+An evaluation at a cheaper setting informs the emulator through its
+cross-covariance with the target. The inverse likelihood always compares
+observations to the declared high-fidelity response. The following
+small example keeps GP hyperparameters fixed. The forward calls at
+different fidelities have the same assumed simulation variance.
+
+```python
+import torch
+from botorch.models.cost import AffineFidelityCostModel
+from torch.distributions import Independent, Normal
+
+from robotorchan.acquisition import ExperimentalDesignCost
+from robotorchan.inverse import (
+    BoTorchForward,
+    InversePosterior,
+    InverseProblem,
+    make_inverse_variance_reduction,
+)
+from robotorchan.models import SingleTaskMultiFidelityGP
+from robotorchan.workflow import CostBudget
+
+train = torch.tensor([[0, 1], [0.4, 0.25], [0.8, 1], [1, 0.25]], dtype=torch.double)
+values = train[:, :1].square() + 0.6 * (1 - train[:, 1:])
+model = SingleTaskMultiFidelityGP(
+    train, values, torch.full_like(values, 0.001), data_fidelities=[1]
+)
+forward = BoTorchForward(model, target_fidelities={1: 1.0})
+y = train.new_tensor([0.35])
+problem = InverseProblem(
+    parameter_dim=1,
+    observed=y,
+    forward=forward,
+    bounds=train.new_tensor([[0], [1]]),
+)
+target = InversePosterior(
+    problem=problem,
+    prior=Independent(Normal(y, 0.4), 1),
+    noise=train.new_tensor([[0.02]]),
+    marginalize_surrogate=True,
+)
+ref = (torch.arange(64, dtype=y.dtype)[:, None] + 0.5) / 64
+scores = target.log_likelihood(ref)
+ivr = make_inverse_variance_reduction(target, ref, simulator_variance=0.001)
+assert scores.shape == (64,) and (ivr.reference_points[:, 1] == 1).all()
+
+# Compare individual actions, each with its own actual fidelity and cost.
+cost = AffineFidelityCostModel(fidelity_weights={1: 4.0}, fixed_cost=1.0).to(y)
+ledger = CostBudget(total=19, spent=cost(train).sum().item())
+rate = ExperimentalDesignCost(ivr, lambda x: cost(x).sum((-1, -2)))
+pool = train.new_tensor([[[0.5, 0.25]], [[0.5, 1]], [[0.7, 0.25]]])
+feasible = rate.budget_constraint(ledger.remaining)(pool) >= 0
+if feasible.any():
+    affordable = pool[feasible]
+    selected = affordable[rate(affordable).argmax()]
+    ledger.reserve("next", cost(selected).sum().item())
+```
+
+- BoTorchForward uses BoTorch's project_to_target_fidelity to insert
+  the fixed columns. Supply all other features in model order, either
+  directly or via input_map. Use explicit target values in raw model
+  coordinates. Indexing includes inserted fidelities, with negative
+  indices allowed. The caller must match the model's fidelity columns,
+  levels and units. In particular, level 1 is a convention for normalized
+  continuous fidelities. Discrete hierarchical kernels may use other codes.
+- For [functional outputs](#functional-inverse-problems) pass the same
+  target_fidelities to make_functional_inverse_posterior. The response
+  coordinate comes after the augmented design and is excluded from
+  fidelity indexing. The target keeps the joint latent covariance at
+  observed nodes. Training variance, measurement variance and independent
+  discrepancy have their usual [integrated likelihood](#integrated-likelihoods)
+  roles. Empirical posteriors from nonlinear transfer need separate
+  integration and are outside the joint Gaussian path.
+- [Posterior-weighted IVR](#posterior-weighted-simulation-design) evaluates
+  prior and likelihood in physical parameter space. Only the GP reference
+  rows are augmented. Candidates and pending rows must contain their
+  actual fidelity. The scalar IVR criterion uses cross-fidelity covariance
+  and a common variance for new simulations. Recompute the weights after
+  updating the GP. A cheaper evaluation need not provide more reduction
+  per cost. This greedy rule offers no guarantee of optimal allocation.
+- The example wraps one-point decisions [batch, 1, d] in the existing
+  ExperimentalDesignCost. IVR already divides joint gain by the number
+  of new evaluations. For a batch of q actions divide that score by
+  **average** cost per action to obtain gain per total cost. Check the
+  budget against the **total** new cost. Use IVR's own pending conditioning
+  when scoring pending designs. The finite-pool comparison divides each
+  measurement_scores entry by the corresponding evaluate_cost directly.
+  Charge initialization, reserve predicted cost and settle actual costs
+  through [the existing ledger](../../optimization/multifidelity-cost-aware.md).
+- The [physical fidelity components](../../guide/physics_multifidelity.md)
+  already supply bias laws and autoregressive kernels. Calibration with
+  hierarchical discrepancy, temporal scheduling, experimental information
+  gain and native multi-fidelity knowledge gradient have separate roles.
+  No acquisition, model family or workflow registration is needed here.
