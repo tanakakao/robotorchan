@@ -18,8 +18,8 @@ Baseline: 7d746d225b98e49787e0ea265db3b541a62973b1.
 | 11 | Neural SBI adapters | Merged | [Usage](architecture.md#neural-sbi-adapters) and [validation](#phase-11-evidence) |
 | 12 | Functional inverse problems | Merged | [Usage](architecture.md#functional-inverse-problems) and [validation](#phase-12-evidence) |
 | 13 | Physics-informed inversion | Merged | [Usage](architecture.md#physics-informed-inversion) and [validation](#phase-13-evidence) |
-| 14 | Dynamic inverse problems | Ready for review | [Usage](architecture.md#dynamic-inverse-problems) and [validation](#phase-14-evidence) |
-| 15 | Multi-fidelity inversion | Not started | Pending |
+| 14 | Dynamic inverse problems | Merged | [Usage](architecture.md#dynamic-inverse-problems) and [validation](#phase-14-evidence) |
+| 15 | Multi-fidelity inversion | Ready for review | [Usage](architecture.md#multi-fidelity-inversion) and [validation](#phase-15-evidence) |
 | 16 | High-dimensional identifiability | Not started | Pending |
 | 17 | Sequential inference and design | Not started | Pending |
 | 18 | Discovery and workflow | Not started | Pending |
@@ -1025,4 +1025,110 @@ CUDA, notebook execution or nonlinear filtering benchmark. Phase 15
 covers multi-fidelity inversion.
 
 [PR #2304](https://github.com/tanakakao/robotorchan/pull/2304) includes
-documentation commit `a05daf40f`. Remote CI pending at submission.
+documentation commit `a05daf40f`. Remote checks at `4e8dc1e1a` finished
+with 43 successes and one skip.
+
+## Phase 15 evidence
+
+Baseline `f513c11974b4d4e92a791448eab76a8a1b3fb4be`. Implementation,
+tests and [executable comparison](../../../benchmarks/active_learning/inverse_multifidelity.py)
+in `10558b450`. The [multi-fidelity contract](architecture.md#multi-fidelity-inversion)
+adds optional target_fidelities to BoTorchForward and
+make_functional_inverse_posterior. Reuse normalize_feature_dims and
+BoTorch project_to_target_fidelity to insert structural columns.
+Phase 8 integrates the target latent covariance. Phase 9 projects the
+reference designs while preserving physical posterior weights and
+actual candidate fidelities. Phase 12 still appends the observation
+coordinate last. No new GP, likelihood, acquisition or dependency.
+
+The physical calibration API already supports a hierarchical discrepancy
+for a physical mean. Its discrepancy has a different role from uncertainty
+about the simulator response at target fidelity. Fixed-target projection
+also leaves temporal forecasting and UQ unchanged. For design, reuse
+qFunctionalVariance, ExperimentalDesignCost and CostBudget. Native
+multi-fidelity KG optimizes a terminal decision value. Here the design
+criterion is posterior-weighted reduction in target simulator variance.
+
+```bash
+OMP_NUM_THREADS=1 pytest -q -rs tests/inverse tests/test_import_boundaries.py tests/test_public_namespace_contracts.py tests/models/standard/test_{single_task_multi_fidelity_gp,mixed_multi_fidelity,multi_fidelity_sampling,phase7_multifidelity_kernel_reference}.py tests/acquisition/test_{multifidelity_cost_aware,bayesian_information}.py tests/functional/test_functional_{al,multifidelity,output_gp}.py tests/physics/test_{physics_multifidelity,physics_nonlinear_fidelity,external_solver_fidelity}.py tests/workflow/test_{cost_budget,mfkg_cost_budget_loop}.py tests/benchmarks/test_benchmark_multifidelity_problems.py
+OMP_NUM_THREADS=1 python benchmarks/active_learning/inverse_multifidelity.py --budget 100 --seeds {1000..1019}
+```
+
+Local tests passed with 308 successes and one skip (sbi installed).
+Ten warnings concern existing short SBI training and flow limitations,
+BoTorch standardization and qEI numerics. Six new cases exercise native
+and wrapped GPs, high-fidelity likelihoods and gradients, multiple fixed
+columns, cross-fidelity reduction and affordable actions, masked curves
+and invalid targets. The usage example passed.
+
+### Equal-cost comparison
+
+CPU float64 on Xeon Platinum 8573C, Python 3.12.14, torch 2.15.0+cpu,
+BoTorch 0.18.1, GPyTorch 1.15.2. The script emits JSON Lines under
+the [fixed protocol](benchmark-plan.md#phase-15-numerical-comparison).
+It reuses multifidelity_oscillatory.evaluate_observation for training
+and evaluate_cost for charges. The direct reference evaluates the
+high-fidelity truth separately, outside the policy budgets. Fidelity
+1 costs 1 and fidelity 2/3 costs 0.5. All policies start with the same
+ten high calls per seed. The simulator is deterministic. The GP assumes
+a fixed training variance of 1e-5, separate from measurement variance
+0.0004. Hyperparameters stay at initialization.
+
+Seed 0 preflight failed direct integration tolerance on the mass below
+0.5 at 2049 versus 4097 nodes. The next refinement passed before paired
+evaluation. Direct high-fidelity mean, variance and mass below 0.5 were
+0.65898672, 0.02349500 and 0.20365982. Absolute changes on doubling
+from 4096 to 8192 subintervals were below 3.85e-9, 1.01e-9 and 6.56e-8.
+
+All 20 paired seeds (1000–1019) completed all five policies at the four
+checkpoints. No unused cost or failed evaluations. All 800 surrogate
+summaries (integrated and plug-in) met refinement tolerance at 8193
+nodes. In total the comparison used 11538 charged simulator evaluations
+and 6788400 surrogate likelihood evaluations including IVR references.
+The direct grid used 8193 truth values per run, repeated for each policy
+and seed outside the training budget. Peak process RSS was 551808 KiB.
+Elapsed time including imports and summaries was 533.45 s. Local tests
+ran concurrently during part of the comparison.
+
+Mean absolute errors over seeds for the integrated likelihood follow.
+The final column measures error in P(theta < 0.5). H and L are average
+cumulative high and low calls. Both IVR policies gave identical results.
+
+| Budget | Policy | H | L | Mean error | Variance error | Mass error |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 10 | Shared initial design | 10 | 0 | 0.017820 | 0.006078 | 0.08818 |
+| 25 | High Sobol | 25 | 0 | 0.017517 | 0.005607 | 0.11396 |
+| 25 | Mixed Sobol | 17 | 16 | 0.014422 | 0.005492 | 0.10189 |
+| 25 | Random | 19.50 | 11.00 | 0.012124 | 0.005102 | 0.08493 |
+| 25 | Both IVR policies | 25 | 0 | 0.012272 | 0.006799 | 0.09922 |
+| 50 | High Sobol | 50 | 0 | 0.012900 | 0.005228 | 0.10151 |
+| 50 | Mixed Sobol | 30 | 40 | 0.014338 | 0.005096 | 0.10156 |
+| 50 | Random | 35.65 | 28.70 | 0.013376 | 0.004388 | 0.08851 |
+| 50 | Both IVR policies | 50 | 0 | 0.008223 | 0.005013 | 0.07027 |
+| 100 | High Sobol | 100 | 0 | 0.013762 | 0.004774 | 0.09753 |
+| 100 | Mixed Sobol | 55 | 90 | 0.013486 | 0.004875 | 0.09909 |
+| 100 | Random | 68.10 | 63.80 | 0.014010 | 0.004215 | 0.08867 |
+| 100 | Both IVR policies | 100 | 0 | 0.012230 | 0.004921 | 0.07068 |
+
+At cost 100 the plug-in IVR errors were 0.012234, 0.004920 and
+0.07074, close to the integrated results. Cost-aware IVR minus high
+Sobol paired differences in integrated absolute error were -0.001532
+[-0.003054, 0.000050] for mean, +0.000147 [-0.000016, 0.000312] for
+variance and -0.026855 [-0.030294, -0.023481] for mass. These are
+pointwise 95% bootstrap intervals with 10000 resamples and seed 4000.
+Random allocation yielded lower variance error than cost-aware IVR
+by 0.000706 [0.000056, 0.001381].
+
+Cost-aware IVR never selected the cheaper fidelity. It spent an average
+6.66 s on acquisition per run versus 3.27 s for high-only IVR at cost
+100. Its simulation, GP construction and inference times averaged
+0.058, 2.50 and 1.75 s respectively. Mixed Sobol used 55 high and 90
+low calls for the same budget, with slightly smaller mean error than
+high Sobol and larger variance and mass errors. This fixed biased
+simulator and fixed kernel provide no evidence of a general advantage
+from lower fidelity. The comparison does not estimate calibration
+across repeated observations, predictive scores or MMD.
+
+Ruff lint and format and the documentation-links.yml checks passed.
+No full local suite, notebook execution or CUDA. Phase 16 covers
+high-dimensional identifiability.
