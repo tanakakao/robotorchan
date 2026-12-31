@@ -1218,3 +1218,6 @@ Phase 17 covers sequential inference and experimental design.
 
 Ruff lint and format, git diff --check and the documentation-links.yml
 checks passed.
+
+[PR #2306](https://github.com/tanakakao/robotorchan/pull/2306) includes
+documentation commit `d42bb340a`. Remote CI pending at submission.
