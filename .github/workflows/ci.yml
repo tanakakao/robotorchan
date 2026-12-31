@@ -155,6 +155,22 @@ jobs:
           python -m pip install -e ".[visualization,visualization-plotly]"
           pytest tests/visualization tests/benchmarks/test_empirical_anytime_visualization.py
 
+      - name: Check inverse posterior benchmark
+        if: matrix.python-version == '3.11'
+        env:
+          MPLBACKEND: Agg
+          OMP_NUM_THREADS: "1"
+        run: |
+          python benchmarks/uq/inverse_posterior.py --output inverse-output
+          python benchmarks/ci_validation/inverse_posterior.py inverse-output
+      - name: Upload inverse posterior pilot
+        if: matrix.python-version == '3.11'
+        uses: actions/upload-artifact@v7
+        with:
+          name: inverse-posterior-pilot
+          path: inverse-output/
+          if-no-files-found: error
+
       - name: Record paired numerical performance evidence
         if: matrix.python-version == '3.11'
         env:

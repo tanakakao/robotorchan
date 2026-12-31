@@ -272,3 +272,34 @@ evaluation counts and RNG isolation. Report maximum discrepancies and
 failures. No new inference or design policy is being compared, so avoid
 a budget sweep or a new calibration claim. Exercise optional packages
 as dispatch smoke checks only, including absent dependency errors.
+
+## Phase 19 visualization and likelihood-free artifacts
+
+Extend Phase 10 to two independent standard normal coefficients with
+readings at x = -0.5 and 1. The simulator returns intercept + slope x
+plus independent standard normal errors. Condition on (0, 2). Use
+GaussianInverseState for the direct reference and check it independently
+in precision coordinates. Compare full-vector rejection ABC with radii
+0.4 and 1.2 and mean-summary ABC at 0.4. Use 524288 shared proposals
+per method and seed to allow 2048 accepted draws for joint comparisons.
+Retain shortfalls as failures. No emulator or acquisition is involved.
+
+Use CPU float64, smoke seeds 0–2 and research seeds 1000–1019. Use the
+first 2048 accepted pairs per method for mean and unbiased covariance
+errors, Phase 1 unbiased squared MMD and joint predictive log density
+on fixed held-out readings (0.25, 0.75) at x = -0.25 and 0.75.
+Draw independent Gaussian reference samples with seeds 2000–2019
+and independent bandwidth samples with seeds 5000–5019. Use the median
+nonzero pairwise Euclidean distance as the Gaussian kernel SD. Compare
+each alternative minus narrow full-vector ABC with the Phase 1 bootstrap.
+Retain signed MMD estimates. These fixed observations assess approximation
+error, not parameter coverage.
+
+Separately check 90% slope rank coverage on 200 datasets from the original
+unsmoothed model, seeds 3000–3199. For full ABC radius 0.4 take the first
+99 accepts in 65536 proposals with seed offset 10000. Report incomplete
+datasets separately, ten bins and a Wilson interval on completed cases.
+CI uses three datasets only. Illustrations use the first seed and a
+separate 512-particle SMC run for the ESS panel. Neither plotting nor
+SMC contributes to ABC scores. Persist raw JSON Lines, summary,
+provenance and a figure using the existing benchmark pilot conventions.
