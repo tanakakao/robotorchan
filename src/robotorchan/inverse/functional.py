@@ -17,6 +17,7 @@ def make_functional_inverse_posterior(
     prior: Distribution,
     *,
     channel: int | None = None,
+    target_fidelities: dict[int, float] | None = None,
     noise_covariance: Tensor | None = None,
     bounds: Tensor | None = None,
     max_covariance_bytes: int | None = None,
@@ -26,6 +27,7 @@ def make_functional_inverse_posterior(
     Supply either per-node measurement variances in observations or a full
     [k, k] measurement covariance for the selected channel. Only retained
     rows and columns enter the target and must give positive definite noise.
+    Fixed fidelity indices refer to the design before the coordinate column.
     All returned event indices refer to the compact event in grid order.
     """
     if not isinstance(observations, FunctionalData) or observations.values.size(0) != 1:
@@ -40,9 +42,11 @@ def make_functional_inverse_posterior(
     if not indices.numel():
         raise ValueError("Selected channel must contain observed nodes.")
     grid = observations.grid
-    forward = BoTorchForward(model, coordinate_grid=grid[indices])
+    forward = BoTorchForward(
+        model, coordinate_grid=grid[indices], target_fidelities=target_fidelities
+    )
     problem = InverseProblem(
-        parameter_dim=model.raw_train_X.size(-1) - 1,
+        parameter_dim=model.raw_train_X.size(-1) - 1 - len(target_fidelities or {}),
         observed=observations.values[0, indices, channel],
         forward=forward,
         bounds=bounds,
