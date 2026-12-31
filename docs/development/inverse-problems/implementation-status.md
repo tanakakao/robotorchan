@@ -20,8 +20,8 @@ Baseline: 7d746d225b98e49787e0ea265db3b541a62973b1.
 | 13 | Physics-informed inversion | Merged | [Usage](architecture.md#physics-informed-inversion) and [validation](#phase-13-evidence) |
 | 14 | Dynamic inverse problems | Merged | [Usage](architecture.md#dynamic-inverse-problems) and [validation](#phase-14-evidence) |
 | 15 | Multi-fidelity inversion | Merged | [Usage](architecture.md#multi-fidelity-inversion) and [validation](#phase-15-evidence) |
-| 16 | High-dimensional identifiability | Ready for review | [Usage](architecture.md#high-dimensional-identifiability) and [validation](#phase-16-evidence) |
-| 17 | Sequential inference and design | Not started | Pending |
+| 16 | High-dimensional identifiability | Merged | [Usage](architecture.md#high-dimensional-identifiability) and [validation](#phase-16-evidence) |
+| 17 | Sequential inference and design | Ready for review | [Usage](architecture.md#sequential-inference-and-design) and [validation](#phase-17-evidence) |
 | 18 | Discovery and workflow | Not started | Pending |
 | 19 | Visualization and benchmarks | Not started | Pending |
 | 20 | Documentation and final audit | Not started | Pending |
@@ -1221,3 +1221,93 @@ checks passed.
 
 [PR #2306](https://github.com/tanakakao/robotorchan/pull/2306) includes
 documentation commit `d42bb340a`. Remote CI pending at submission.
+Merged at `0e0f211ee` with 43 successful checks and one skip.
+
+## Phase 17 evidence
+
+Baseline `0e0f211eeac522133e17e5856027da2815337cce`. Implementation
+`b8ca33ec8` adds [GaussianInverseState](architecture.md#sequential-inference-and-design)
+in inverse/sequential.py and the inverse namespace. The shared measurement
+step in physics/data_assimilation/extended_kalman.py supplies the Joseph
+update and checks for innovation overflow. The existing filter retains its
+transition, masks and log likelihood. The [regression tests](../../../tests/inverse/test_inverse_sequential.py)
+compare sequential conditioning against the joint InversePosterior,
+gaussian_parameter_posterior_covariance and exact entropy reduction.
+They cover partial replay, fresh replicates, correlated blocks, pending
+costs, differentiability, precise observations and invalid inputs.
+
+Reuse qGaussianParameterInformationGain, ExperimentalDesignCost and
+CostBudget directly. Existing particle and finite hypothesis acquisitions
+already support alternative likelihoods. Physical residual GP updates
+condition on residuals for a fixed baseline. Temporal filters propagate
+latent states. Functional GP predictions can correlate measurements across
+locations. None justify updating a static Gaussian belief with marginal
+likelihoods for dependent batches. Posterior propagation and sensitivity
+analysis can use the returned MultivariateNormal without a new UQ layer.
+No new GP, acquisition, registration, dependency or notebook.
+
+```bash
+OMP_NUM_THREADS=1 pytest -q -rs tests/inverse tests/test_import_boundaries.py tests/test_public_namespace_contracts.py tests/physics/test_{assimilation,physics_calibration,inverse_linear_gaussian}.py tests/acquisition/test_{parameter_design,particle_information,bayesian_information}.py tests/workflow/test_cost_budget.py tests/temporal/test_multivariate_state.py
+OMP_NUM_THREADS=1 python benchmarks/active_learning/inverse_sequential.py --budget 100 --seeds 0
+OMP_NUM_THREADS=1 python benchmarks/active_learning/inverse_sequential.py --budget 100 --seeds {1000..1019} --calibration
+```
+
+The [JSON Lines benchmark](../../../benchmarks/active_learning/inverse_sequential.py)
+uses the [Phase 17 protocol](benchmark-plan.md#phase-17-sequential-design-protocol).
+CPU float64, Python 3.12.14, torch 2.15.0+cpu, BoTorch 0.18.1,
+GPyTorch 1.15.2 and SciPy 1.18.1. The comparison completed all 20
+paired seeds and 240 checkpoints with zero unused budget. Across 4608
+synthetic measurements, the largest checkpoint errors against joint
+conditioning were 3.14e-15 for the mean, 7.38e-17 for covariance and
+3.55e-15 nats for cumulative information. Analytic reference operations
+and one independent test reading per seed are outside the design budget.
+
+Means over seeds follow. Error is Euclidean distance from the posterior
+mean to the true parameters. Log score is the predictive log density
+at a held-out noisy reading at x = 0.9. Coverage counts are per marginal
+90% interval for intercept and slope, each out of 20. Rate maximizes
+one-step information per cost among affordable locations.
+
+| Cost | Policy | Calls | Nats | Error | Log score | Coverage |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 10 | Random | 8.1 | 2.9315 | 0.3767 | -0.8473 | 18, 16 |
+| 10 | EIG | 6 | 3.0817 | 0.2586 | -0.7659 | 20, 18 |
+| 10 | Rate | 10 | 3.3205 | 0.2756 | -0.7864 | 18, 17 |
+| 25 | Random | 19.5 | 3.8621 | 0.2053 | -0.7282 | 14, 19 |
+| 25 | EIG | 14 | 3.9668 | 0.2011 | -0.7348 | 15, 17 |
+| 25 | Rate | 25 | 4.2432 | 0.1900 | -0.7715 | 15, 16 |
+| 50 | Random | 39.15 | 4.5479 | 0.1405 | -0.7419 | 17, 20 |
+| 50 | EIG | 27 | 4.6427 | 0.1389 | -0.6792 | 16, 19 |
+| 50 | Rate | 50 | 4.9394 | 0.1161 | -0.7510 | 16, 18 |
+| 100 | Random | 78.4 | 5.2374 | 0.1006 | -0.8200 | 20, 17 |
+| 100 | EIG | 52 | 5.3175 | 0.0884 | -0.7046 | 17, 19 |
+| 100 | Rate | 100 | 5.6337 | 0.0729 | -0.8087 | 20, 15 |
+
+At cost 100, rate minus random gave +0.3963 [0.3864, 0.4056] nats,
+-0.0276 [-0.0553, -0.0005] parameter error and +0.0113 [-0.1042,
+0.1467] log score. Rate minus EIG gave a deterministic +0.3161 nats,
+-0.0155 [-0.0412, 0.0115] error and **lower predictive log score**
+by 0.1041 [0.0036, 0.2088]. Intervals are pointwise paired 95%
+bootstrap intervals (10000 resamples, seed 4000). Both greedy design
+sequences are outcome-independent here. Rate used only cheap locations.
+Greater parameter information did not guarantee better prediction near
+the expensive boundary or a significant error improvement over EIG.
+
+Separately, seeds 3000–3199 generated 200 datasets at cost 10
+(2000 additional rate measurements). With 99 independent slope draws
+per dataset using seed plus 10000, ten rank counts were
+[20, 19, 17, 21, 27, 13, 11, 25, 27, 20]. Central ranks 5–94
+covered 184/200 with Wilson 95% interval [0.8740, 0.9502].
+
+Final run including imports and calibration took 53.33 s, peak process RSS
+506172 KiB with other local checks running. Mean cumulative selection,
+simulation and update seconds at cost 100 were (0.094, 0.0055, 0.151)
+for random, (0.124, 0.0048, 0.087) for EIG and (0.267, 0.0106, 0.191)
+for rate. Selection includes cost checks and acquisition construction.
+Separate verification of selected EIG and joint references is excluded.
+
+Local pytest reported 309 passes, one skip (sbi installed) and six
+existing warnings about short training and one-dimensional flow limits.
+Ruff lint and format, git diff --check, the documentation-links.yml
+checks and the architecture example passed. No full local suite, CUDA
+or notebook execution. Phase 18 covers discovery and workflow.

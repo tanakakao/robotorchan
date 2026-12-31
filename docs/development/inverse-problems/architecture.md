@@ -1138,3 +1138,103 @@ assert field_map.shape == grid.shape
   estimates, individual chains and alternative priors. The discarded
   directions can still carry prior uncertainty or depend on the retained
   ones. A local reduction changes the model and requires validation.
+
+## Sequential inference and design
+
+Use `GaussianInverseState` for static parameters with an unbatched
+float32 or float64 MultivariateNormal belief and linear measurements
+y = H(X) theta + e. The experimenter chooses X. The unknown theta
+remains fixed between rounds. Subtract any known offset from y.
+Start from the prior, or restore a posterior together with a frozenset
+of **all** observation IDs already assimilated. Retain the state
+returned by each successful update.
+
+An update takes a finite [q, p] sensitivity matrix, [q] observations,
+a positive definite [q, q] noise covariance R and one stable string ID
+per scalar measurement. All tensors must share dtype and device.
+Select measured rows and both covariance axes before updating.
+Errors are centered Gaussian, independent of theta and independent
+between updates. Correlated errors within a batch use the full R.
+For errors shared across rounds, such as a common GP discrepancy,
+jointly condition from the original prior or derive the correct
+conditional observation model. Splitting a joint likelihood into
+independent marginal calls generally overstates precision.
+
+At each round, build the existing BoTorch parameter EIG acquisition
+with the **current** parameter covariance P. It scores the expected
+entropy reduction in nats, equivalently half the log determinant
+ratio of P to its prospective posterior covariance. This is exact for
+the linear Gaussian case and independent of the observed values.
+The update also needs real data. It shares the physical Kalman
+measurement step, with a Cholesky solve against H P Hᵀ + R and
+the Joseph covariance update. No process dynamics or jitter is added.
+
+```python
+import torch
+from torch.distributions import MultivariateNormal
+
+from robotorchan.acquisition import ExperimentalDesignCost, qGaussianParameterInformationGain
+from robotorchan.inverse import GaussianInverseState
+from robotorchan.workflow import CostBudget
+
+grid = torch.tensor([[[-1.0]], [[0.0]], [[1.0]]], dtype=torch.double)
+prior = MultivariateNormal(grid.new_zeros(2), torch.eye(2, dtype=grid.dtype))
+state = GaussianInverseState(prior)
+budget = CostBudget(4)
+
+
+def sensitivity(x):
+    return torch.cat((torch.ones_like(x), x), -1)
+
+
+def noise(x):
+    return 0.25 * torch.eye(x.size(-2), dtype=x.dtype, device=x.device)
+
+
+def cost(x):
+    return (1 + x[..., 0].abs()).sum(-1)
+
+
+# Simulated readings from an intercept and slope, with independent errors.
+truth = grid.new_tensor([0.4, -0.2])
+rng = torch.Generator().manual_seed(0)
+for step in range(2):
+    eig = qGaussianParameterInformationGain(state.posterior.covariance_matrix, sensitivity, noise)
+    rate = ExperimentalDesignCost(eig, cost)
+    feasible = grid[rate.budget_constraint(budget.remaining)(grid) >= 0]
+    if not len(feasible):
+        break
+    x = feasible[rate(feasible).argmax()]
+    key = f"sensor-{step}"
+    charge = rate.batch_cost(x).item()
+    budget.reserve(key, charge)
+    y = sensitivity(x) @ truth + 0.5 * torch.randn(1, generator=rng, dtype=x.dtype)
+    budget.settle(key, charge)
+    state = state.update(sensitivity(x), y, noise(x), observation_ids=[key])
+
+assert len(state.observation_ids) == 2
+assert state.posterior.entropy() < prior.entropy()
+```
+
+- Scoring candidate or pending designs leaves the posterior unchanged.
+  For asynchronous experiments put X_pending only on ExperimentalDesignCost.
+  It scores joint information minus pending information and charges only the
+  new batch. Reserve predicted cost before dispatch and settle actual cost
+  on completion. Remove completed locations from pending, update once, then
+  rebuild the acquisition. Rate is a greedy heuristic. The budget still
+  needs a feasibility check.
+- Measurement IDs survive settlement. Reuse of even one ID rejects the
+  whole batch. Independent repeats at the same location need distinct IDs.
+  Reassigning IDs to old data, branching from stale state or omitting IDs
+  on restore bypasses this protection. The caller controls persistence
+  and synchronization. Treat distribution tensors as immutable.
+- For an InversePosterior using the updated Gaussian as its prior, supply
+  **only fresh data** in the likelihood. A fresh fit to all observations
+  must start from the original prior. Phase 6 tempering, Phase 9 emulator
+  design and Phase 15 fidelity choices each keep the measured data fixed.
+- For nonlinear calibration use make_calibration_information_gain with
+  its frozen local approximation, or make_particle_calibration_information_gain
+  and conditional hypothesis updates. Finite hypotheses already have
+  update_hypothesis_log_weights and update_gaussian_hypothesis_log_weights.
+  A nonlinear mean Jacobian alone does not give an exact Gaussian update.
+  These existing paths retain their own observation bookkeeping.
