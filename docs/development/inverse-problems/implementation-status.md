@@ -17,8 +17,8 @@ Baseline: 7d746d225b98e49787e0ea265db3b541a62973b1.
 | 10 | Likelihood-free inference | Merged | [Usage](architecture.md#likelihood-free-inference) and [validation](#phase-10-evidence) |
 | 11 | Neural SBI adapters | Merged | [Usage](architecture.md#neural-sbi-adapters) and [validation](#phase-11-evidence) |
 | 12 | Functional inverse problems | Merged | [Usage](architecture.md#functional-inverse-problems) and [validation](#phase-12-evidence) |
-| 13 | Physics-informed inversion | Ready for review | [Usage](architecture.md#physics-informed-inversion) and [validation](#phase-13-evidence) |
-| 14 | Dynamic inverse problems | Not started | Pending |
+| 13 | Physics-informed inversion | Merged | [Usage](architecture.md#physics-informed-inversion) and [validation](#phase-13-evidence) |
+| 14 | Dynamic inverse problems | Ready for review | [Usage](architecture.md#dynamic-inverse-problems) and [validation](#phase-14-evidence) |
 | 15 | Multi-fidelity inversion | Not started | Pending |
 | 16 | High-dimensional identifiability | Not started | Pending |
 | 17 | Sequential inference and design | Not started | Pending |
@@ -949,4 +949,77 @@ passed. No full local suite, CUDA, notebook execution or multi-seed
 recovery study. Phase 14 covers dynamic inverse problems.
 
 [PR #2303](https://github.com/tanakakao/robotorchan/pull/2303) includes
-documentation commit `ef42207e5`. Remote CI pending at submission.
+documentation commit `ef42207e5`. Remote checks at `0842c86b2` finished
+with 43 successes and one skip.
+
+## Phase 14 evidence
+
+Baseline `7a3fb1cc5be1b5b23e8f72b873ac87fc0296e629`. Implementation,
+tests and [executable comparison](../../../benchmarks/temporal/inverse.py)
+in `89813a82d`. The [trajectory contract](architecture.md#dynamic-inverse-problems)
+adds StateSpaceNoise to InversePosterior. The existing
+multivariate_kalman_filter accepts initial_moments at the first timestamp
+and nonstationary PhysicalLinearDynamics. Both dynamics implementations
+retain their own discretization. The covariance validator now lives
+beside the shared Van Loan primitive. The scalar filter keeps its
+strictly earlier chunk contract.
+
+The existing KalmanResult and kalman_smoother supply conditional state
+moments. Reuse the inverse event mask, priors and MAP and SMC routines,
+calibration_laplace and the benchmark bootstrap. No new filter, temporal
+GP, acquisition, sampler or dependency. PhysicalLinearDynamics.joint_moments
+provides a dense check for multiple channels. Functional GP covariance
+remains available for dense emulator integration. Particle filtering and
+nonlinear assimilation have different inference assumptions.
+
+```bash
+OMP_NUM_THREADS=1 pytest -q -rs tests/inverse tests/test_import_boundaries.py tests/test_public_namespace_contracts.py tests/temporal/test_{state_space,state_space_model,multivariate_state,multivariate_state_model,coregionalization,online,observation_noise,colored_noise_model,robust_filter_replicates,particle_filter,temporal_active}.py tests/physics/test_{physical_state_space,physics_cross_phase_integration,assimilation,physical_temporal,physics_calibration}.py tests/acquisition/test_parameter_design.py tests/uq/test_posterior_sensitivity.py
+OMP_NUM_THREADS=1 python benchmarks/temporal/inverse.py
+```
+
+### Initial uncertainty and temporal dependence
+
+The [protocol](benchmark-plan.md#phase-14-numerical-comparison) fixes a
+Brownian residual and an unknown constant level. All 200 paired datasets
+(seeds 3000–3199) completed on CPU float64, Xeon Platinum 8573C, Python
+3.12.14, torch 2.15.0+cpu, BoTorch 0.18.1, GPyTorch 1.15.2 and SciPy
+1.18.1. No fitting, jitter or simulator training. Every method used 600
+level evaluations. The joint smoother used another 200 conditional
+evaluations. Simulation, inference and reference checks took 12.01 s
+excluding bootstrap summaries. Peak process RSS was 580420 KiB.
+The script writes JSON Lines to stdout.
+
+For retained times u the dense latent covariance is
+0.36 + 0.12 min(u_i, u_j). Add 0.04 to the diagonal once. The maximum
+absolute innovation log likelihood error against this Gaussian reference
+was 1.07e-14. Absolute errors in posterior level mean and variance were
+at most 2.27e-14 and 1.84e-15. For smoothing the initial state at a
+fixed level of zero the corresponding errors were below 9e-16 and 7e-17.
+
+| Model | Mean absolute level mean error | Posterior variance | 90% coverage (Wilson 95%) | Rank counts in ten bins |
+| --- | ---: | ---: | --- | --- |
+| Joint | 5.82e-16 | 0.274833 | 183/200 (0.868–0.946) | 17,20,23,26,12,19,19,23,22,19 |
+| Fixed initial state | 0.249804 | 0.018639 | 48/200 (0.186–0.304) | 81,2,3,7,4,6,3,7,7,80 |
+| Diagonal | 0.235322 | 0.075358 | 102/200 (0.441–0.578) | 59,11,7,15,7,10,6,8,16,61 |
+
+Each dataset used 99 independent Gaussian draws with common random
+numbers across methods. Paired joint minus fixed and joint minus diagonal
+coverage differences were 0.675 [0.610, 0.740] and 0.405 [0.335, 0.475].
+Absolute mean error differences were -0.2498 [-0.2774, -0.2230] and
+-0.2353 [-0.2605, -0.2110] (95% percentile bootstrap, 10000 resamples,
+seed 4000). The initial state and level share an additive direction.
+Fixing that state or discarding the temporal correlations produced
+overconfident intervals under this data-generating law. This does not
+imply a universal direction of error for other dynamics.
+
+Local checks passed with 315 tests and one skip (sbi installed).
+The 20 warnings cover existing short SBI training and flow limitations,
+GP scaling and 1e-8 Cholesky jitter in posterior sensitivity. Five new
+tests include missing first and intermediate rows, masked finite values,
+irregular times, partial channels, parameter gradients, stationary and
+nonstationary priors, initial-state smoothing, MAP and Laplace. A
+single-reading SMC smoke check uses 32 particles, one move per stage
+and seed 0 for integration only. Ruff lint and format, the architecture
+example and documentation-links.yml checks passed. No full local suite,
+CUDA, notebook execution or nonlinear filtering benchmark. Phase 15
+covers multi-fidelity inversion.

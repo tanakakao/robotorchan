@@ -877,3 +877,81 @@ torch.testing.assert_close(log_target, log_likelihood + stiffness.raw_log_prior(
   derivatives. A full local rank alone cannot demonstrate separation.
   The [numerical comparison](implementation-status.md#phase-13-evidence)
   contrasts the random slope with an equal-trace random offset.
+
+## Dynamic inverse problems
+
+Use StateSpaceNoise as the noise argument of InversePosterior for a
+linear Gaussian trajectory. At a fixed physical parameter vector theta,
+the measurement is a deterministic prediction plus H times a latent
+state plus measurement error. The prediction can be a physical simulator
+or a BoTorchForward mean. For a pure state model supply a zero prediction
+with the correct batch and event shape.
+
+```python
+import torch
+from torch.distributions import Independent, Normal
+
+from robotorchan.inverse import InversePosterior, InverseProblem, StateSpaceNoise, fit_inverse_map
+from robotorchan.physics import PhysicalLinearDynamics
+from robotorchan.temporal import kalman_smoother
+
+t = torch.tensor([0, 0.07, 0.25, 0.6, 1.1, 1.4, 2], dtype=torch.double)
+y = t.new_tensor([0.9, 1.1, torch.nan, 0.7, 0.8, 0.4, 0.6])
+problem = InverseProblem(
+    parameter_dim=1,
+    observed=y,
+    mask=y.isfinite(),
+    forward=lambda theta: theta * torch.ones_like(t),
+)
+noise = StateSpaceNoise(
+    times=t,
+    system=PhysicalLinearDynamics(t.new_zeros(1, 1), t.new_tensor([[0.12]]), t.new_ones(1, 1)),
+    initial_moments=(t.new_tensor([0.2]), t.new_tensor([[0.36]])),
+    noise_variance=t.new_tensor(0.04),
+)
+target = InversePosterior(
+    problem=problem, noise=noise, prior=Independent(Normal(t.new_zeros(1), 1), 1)
+)
+fit = fit_inverse_map(target, t.new_tensor([[-1.0], [1.0]]))
+history = noise.filter(problem, fit.estimate)
+smoothed_mean, smoothed_covariance = kalman_smoother(history)
+torch.testing.assert_close(history.log_likelihood, target.log_likelihood(fit.estimate))
+```
+
+- Use strictly increasing physical times and observed events [n] or
+  [n, m] in time-major order. An explicit boolean mask selects readings.
+  Every candidate is evaluated on the full grid. Missing components skip
+  only their updates. Even a fully masked first row anchors the initial
+  prior. The state propagates through all gaps.
+- Provide a temporal.LinearStateSpace, e.g. from matern_state_space, or
+  physics.PhysicalLinearDynamics for nonstationary dynamics. Both system
+  and initial_moments can be functions of one physical theta. This allows
+  inference of drift, diffusion or initial-condition parameters. Keep
+  all tensor operations differentiable for gradient-based inference.
+  An explicitly estimated initial value can use zero conditional variance.
+  Reserve nonzero initial covariance for remaining uncertainty.
+- The new multivariate_kalman_filter argument initial_moments is a
+  [d] mean and [d, d] positive semidefinite covariance **at the first
+  timestamp before any update**. Physical dynamics require this argument.
+  A stationary system defaults to zero mean and P_inf. The separate scalar
+  kalman_filter initial_state remains a filtered state from a strictly
+  earlier chunk. Never feed a filtered state back into the same likelihood.
+- Supply positive measurement variances as a scalar tensor, per channel
+  or matching the event, even at missing entries. Optional noise_covariance
+  adds a within-time positive semidefinite block [m, m] or [n, m, m].
+  Use independent process and measurement disturbances. Conditional
+  measurement errors are independent across times. Marginal readings
+  share state uncertainty. The Gaussian innovation densities condition
+  each reading on all available earlier ones, giving one joint log density.
+  Parameter batches share one forward call and filter separately.
+- Filtering and smoothing return state moments **conditional on theta**.
+  Smoothing uses the whole trajectory. For parameter uncertainty, average
+  conditional moments over parameter draws and include between-draw
+  covariance. Smoothing requires solvable predictive state covariances.
+  No hidden jitter is added.
+- The existing [temporal GP](../../guide/temporal_forecasting.md) retains
+  BoTorch posterior prediction. Fixed dense covariance, integrated GP
+  uncertainty and non-Gaussian quadrature use the other InversePosterior
+  paths. StateSpaceNoise rejects extra dense terms. It targets exact
+  linear Gaussian inference and excludes robust working scores,
+  approximate nonlinear assimilation and stochastic particle likelihoods.

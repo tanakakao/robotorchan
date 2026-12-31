@@ -160,3 +160,20 @@ to prior center and the covariance-whitened mean Jacobian in physical
 units. This isolates structural confounding with fixed data and known
 covariances. Use exact conditioning and quadrature without stochastic
 replication, acquisition, surrogate training, MMD or predictive scoring.
+
+## Phase 14 numerical comparison
+
+Freeze a CPU float64 scalar trajectory with constant unknown level
+theta (standard normal prior), latent Brownian motion starting at mean
+0.2 and variance 0.36, diffusion intensity 0.12 and independent reading
+variance 0.04. Use times (0, 0.07, 0.25, 0.6, 1.1, 1.4, 2) and omit
+the third reading. Compare the innovation likelihood with the analytic
+dense covariance at theta = -1, 0, 1. Check the smoothed initial state
+against Gaussian conditioning at zero. Recover Gaussian posterior moments
+from the three log target values. Compare the correct joint law with
+fixing the initial state at its mean and with a diagonal approximation
+preserving each marginal variance. Use the 200 paired prior-predictive
+datasets, ranks, Wilson and bootstrap intervals from the Phase 1 protocol.
+Use the known Gaussian law for independent posterior draws. No training,
+acquisition or stochastic reference is needed. Defer MMD, predictive
+scores and broad cost comparisons to the benchmark phase.
