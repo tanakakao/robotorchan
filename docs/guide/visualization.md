@@ -91,6 +91,7 @@ interval_alpha、title、xlabel、ylabel、xlim、ylim、xscale、yscale です�
 | 発展的BO | `plot_fidelity`、`plot_cost_history`、`plot_cost_performance`、`plot_budget`、`plot_safety`、`plot_preference_comparisons`、`plot_preference_probability`、`plot_transfer_weights`、`plot_decoupled_mask`、`plot_decoupled_observations` |
 | 時系列 | `plot_forecast`、`plot_classification_forecast`、`plot_forecast_metrics`、`plot_decomposition`、`plot_dynamic_regret`、`plot_dynamic_history`、`plot_evaluation_timeline` |
 | 物理・因果・同化 | `plot_physics_prediction`、`plot_physics_residual`、`plot_parameter_posterior`、`plot_calibration_trace`、`plot_identifiability`、`plot_causal_graph`、`plot_intervention_effect`、`plot_assimilation`、`plot_assimilation_uncertainty` |
+| 逆問題 | `plot_parameter_pair`、`plot_posterior_predictive`、`plot_smc_ess` |
 | ベンチマーク | `plot_benchmark`、`plot_anytime` |
 
 ## データ準備・描画の公開API
@@ -109,6 +110,7 @@ interval_alpha、title、xlabel、ylabel、xlim、ylim、xscale、yscale です�
 | 発展的BO | `prepare_budget_data`、`prepare_cost_history_data`、`prepare_cost_performance_data`、`prepare_decoupled_mask_data`、`prepare_decoupled_observations_data`、`prepare_decoupled_study_data`、`prepare_fidelity_data`、`prepare_preference_comparisons_data`、`prepare_preference_probability_data`、`prepare_safety_data`、`prepare_transfer_weights_data` |
 | 時系列 | `prepare_classification_forecast_data`、`prepare_decomposition_data`、`prepare_dynamic_history_data`、`prepare_dynamic_regret_data`、`prepare_evaluation_timeline_data`、`prepare_forecast_data`、`prepare_forecast_metrics_data` |
 | 物理・因果・同化 | `prepare_assimilation_data`、`prepare_assimilation_uncertainty_data`、`prepare_calibration_trace_data`、`prepare_causal_graph_data`、`prepare_identifiability_data`、`prepare_intervention_effect_data`、`prepare_parameter_posterior_data`、`prepare_physics_prediction_data`、`prepare_physics_residual_data` |
+| 逆問題 | `prepare_parameter_pair_data`、`prepare_posterior_predictive_data`、`prepare_smc_ess_data` |
 | ベンチマーク | `prepare_anytime_data`、`prepare_benchmark_data` |
 
 共通部品は `PlotData`、`PlotSeries`、`FieldPlotData`、`PlotStyle`、
@@ -278,3 +280,36 @@ plot_posterior(model, dimension=0, group_by=[1, 2], group_values=[(0.2, 0), (0.8
 グループ数は最大50です。Matplotlib と Plotly の両方に対応し、
 デフォルトでは同一グループの曲線・点・区間の色を揃えます。
 複数パネルで `dimensions` を省略するとグループ変数は横軸候補から除外されます。
+
+## 逆問題の事後分布と予測チェック
+
+`plot_parameter_posterior` は各パラメータの経験累積分布を表示します。
+`plot_parameter_pair` は同じ標本内のパラメータの対応を保ちます。
+MCMC の `[chain, draw, parameter]` ではチェーン別に描画し、
+ABC の受理標本や等重みの `[draw, parameter]` も渡せます。
+チェーン内の順序は `plot_calibration_trace` で確認できます。
+
+```python
+import torch
+from robotorchan import visualization as viz
+
+draws = torch.tensor([[0.4, 1.2], [0.6, 0.8], [0.5, 0.9]])
+x = torch.tensor([-0.5, 1.0])
+observed = torch.tensor([0.0, 2.0])
+rng = torch.Generator().manual_seed(3)
+replicates = draws[:, :1] + draws[:, 1:] * x + torch.randn(3, 2, generator=rng)
+joint = viz.prepare_parameter_pair_data(draws, parameters=(0, 1))
+check = viz.prepare_posterior_predictive_data(replicates, observed, coordinates=x)
+ax = viz.plot_parameter_pair(data=joint)
+fig = viz.plot_posterior_predictive(data=check, backend="plotly")
+```
+
+この例は形状の確認用です。予測チェックには観測ノイズを含む等重みの再現観測
+`[draw, m]` または `[chain, draw, m]` を渡します。欠測値は観測側で NaN とします。
+既定の帯は座標ごとの中央 90% 区間です。観測点が一つなら分位点をマーカーで表示します。
+描画関数は推論やシミュレーションを実行しません。
+
+`sample_inverse_smc` の戻り値 `result` は重み付きです。
+`viz.plot_parameter_posterior(result)` と `viz.plot_parameter_pair(result, bins=24)`
+に結果全体を渡してください。後者の色は各セルの確率質量です。粒子だけを渡すと重みが失われます。
+`viz.plot_smc_ess(result)` は逆温度ごとの再標本化前の有効サンプルサイズと再標本化の時点を示します。

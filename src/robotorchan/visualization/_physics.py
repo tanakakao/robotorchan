@@ -111,21 +111,51 @@ def plot_physics_residual(coordinates=None, physical=None, observed=None, *, dat
     return render_plot(data, **kwargs)
 
 
-def _draws(samples, parameter):
-    if hasattr(samples, "samples"):
-        samples = samples.samples
-    if samples.ndim != 3 or not samples.numel():
+def _posterior_draws(samples, *, trace=False):
+    """Return chain-major draws and optional aligned final particle weights."""
+    weights = None
+    if hasattr(samples, "particles"):
+        weights = getattr(samples, "weights", None)
+        samples = samples.particles
+        if not isinstance(weights, Tensor) or trace:
+            raise ValueError("Expected weighted particles for a posterior summary.")
+    else:
+        samples = getattr(samples, "samples", samples)
+    if not isinstance(samples, Tensor) or not samples.numel():
+        raise ValueError("Expected nonempty posterior samples.")
+    if samples.ndim == 2 and not trace:
+        samples = samples.unsqueeze(0)
+    elif samples.ndim != 3 or weights is not None:
         raise ValueError("Expected chains by draws by parameters.")
     if not samples.is_floating_point() or not torch.isfinite(samples).all():
         raise ValueError("Expected finite floating-point samples.")
-    if not 0 <= parameter < samples.shape[-1]:
+    if weights is not None:
+        if (
+            weights.shape != samples.shape[1:2]
+            or weights.device != samples.device
+            or weights.dtype != samples.dtype
+            or not torch.isfinite(weights).all()
+            or (weights < 0).any()
+            or not (weights > 0).any()
+        ):
+            raise ValueError("Expected aligned finite nonnegative weights with positive mass.")
+        keep = weights > 0
+        samples = samples[:, keep]
+        weights = weights[keep].detach().cpu().double()
+        weights = weights / weights.max()
+        weights = weights / weights.sum()
+    return samples, weights
+
+
+def _parameter(draws, parameter):
+    if type(parameter) is not int or not 0 <= parameter < draws.shape[-1]:
         raise ValueError("Invalid parameter index.")
-    return samples[..., parameter]
+    return draws[..., parameter]
 
 
 def prepare_calibration_trace_data(samples, *, parameter=0):
     """Retain individual MCMC chains and their original draw order."""
-    draws = _draws(samples, parameter)
+    draws = _parameter(_posterior_draws(samples, trace=True)[0], parameter)
     axis = _axis(draws.shape[1], None)
     series = tuple(PlotSeries(f"Chain {i}", axis, _vector(row)) for i, row in enumerate(draws))
     return PlotData(series, f"Calibration trace: parameter {parameter}", "Draw", "Value")
@@ -146,15 +176,17 @@ def plot_calibration_trace(samples=None, *, data=None, **kwargs):
 
 
 def prepare_parameter_posterior_data(samples, *, parameter=0):
-    """Display the empirical marginal CDF of retained calibration draws."""
-    draws = _draws(samples, parameter).flatten().sort().values
-    probability = torch.arange(1, len(draws) + 1, dtype=draws.dtype, device=draws.device)
+    """Empirical CDF of retained chains, equally weighted draws or final SMC particles."""
+    samples, weights = _posterior_draws(samples)
+    draws, order = _parameter(samples, parameter).detach().cpu().flatten().sort()
+    if weights is None:
+        probability = torch.arange(1, len(draws) + 1, dtype=torch.double) / len(draws)
+    else:
+        cumulative = weights[order].cumsum(0)
+        draws, counts = torch.unique_consecutive(draws, return_counts=True)
+        probability = cumulative[counts.cumsum(0) - 1] / cumulative[-1]
     return PlotData(
-        (
-            PlotSeries(
-                "Empirical CDF", _vector(draws), _vector(probability / len(draws)), kind="scatter"
-            ),
-        ),
+        (PlotSeries("Empirical CDF", _vector(draws), _vector(probability), kind="scatter"),),
         f"Parameter {parameter} posterior",
         "Inference coordinate",
         "Cumulative probability",

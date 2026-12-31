@@ -1353,3 +1353,33 @@ torch.testing.assert_close(fit.estimate, torch.tensor([0.8], dtype=torch.double)
   execution outputs. None of these routes register a Study model,
   acquisition or optimizer. ProblemSpec and check_workflow_config
   continue to check BO component compatibility.
+
+## Posterior visualization and benchmarks
+
+Use [the visualization API](../../guide/visualization.md) on inference
+outputs. Preparation returns the existing PlotData or FieldPlotData records.
+Matplotlib axes and Plotly figures stay caller-owned. The new helpers
+neither fit nor invoke a model and consume no random draws.
+
+| Existing surface | Phase 19 use and boundary |
+| --- | --- |
+| Bayesian calibration and inverse MCMC | Reuse plot_calibration_trace and plot_parameter_posterior on CalibrationMCMCResult, including PyroSamplingResult. Keep inference coordinates. Use inverse_chain_diagnostics for rank diagnostics and plot_identifiability for the local spectrum. |
+| ABC and neural SBI | Pass accepted draws or an equal-weight tensor in physical coordinates. prepare_parameter_pair_data keeps within-draw alignment, including when displaying multiple chains. Convert coordinates explicitly before comparing different inference routes. |
+| Tempered SMC | Pass the whole result. The marginal CDF groups ties and the pair histogram sums final weights by cell, ignoring zero mass. Supply bins for particles. Field rows correspond to the second parameter. prepare_smc_ess_data uses the stage ESS before resampling and marks resampling events. |
+| Physics, functional and temporal GP | Retain the existing prediction, curve and forecast displays for latent predictions. For prepare_posterior_predictive_data generate replicated observations through the same observation operator, discrepancy and joint noise model as the experiment. Use aligned observation coordinates and apply the observation mask consistently. |
+| Bayesian design, UQ and sensitivity | Keep information gain, propagation and sensitivity displays separate. The predictive check uses empirical equal-tail intervals at each coordinate. It supplies no simultaneous band or out-of-sample validation. |
+
+The ABC pilot reuses GaussianInverseState, sample_rejection_abc,
+sample_inverse_smc, summarize_curves, compare_paired_bootstrap and
+environment_provenance. The additional Gaussian-kernel metric lives in
+robotorchan.benchmarks.inverse. Its bandwidth is fixed independently of the
+two scored ensembles. Pair distances have quadratic storage. The signed
+estimate assumes independent draws within and between ensembles.
+
+The [protocol](benchmark-plan.md#phase-19-visualization-and-likelihood-free-artifacts)
+uses the existing pilot convention of JSON Lines, summary and provenance.
+There is no BO objective trajectory to persist as an EmpiricalComparisonReport.
+Read the ordered metrics key before interpreting vectors in summary.json.
+Raw rows record simulator and remaining ABC time separately. Ranks refer
+to a distinct set of prior-predictive problems. Missing ranks indicate
+insufficient accepted draws. Interpret coverage conditional on completion.
