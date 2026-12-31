@@ -42,6 +42,17 @@ def _retained(matrix: Tensor, indices: Tensor) -> Tensor:
     return matrix.index_select(-2, indices).index_select(-1, indices)
 
 
+def _check_covariance(covariance: Tensor, observed: Tensor) -> None:
+    n = observed.numel()
+    _check_tensor("covariance", covariance, observed)
+    if covariance.shape != (n, n) or not torch.isfinite(covariance).all():
+        raise ValueError("Expected a finite covariance over the full observation event.")
+    if not torch.allclose(covariance, covariance.mT):
+        raise ValueError("Covariance must be symmetric.")
+    if torch.linalg.cholesky_ex(covariance).info.item():
+        raise ValueError("Covariance must be positive definite.")
+
+
 def _check_discrepancy_covariance(d: Tensor, reference: Tensor, n: int) -> None:
     _check_tensor("discrepancy covariance", d, reference)
     if d.shape != (n, n) or not torch.isfinite(d).all():
@@ -124,13 +135,7 @@ class InversePosterior:
             if self.marginalize_surrogate or self.discrepancy_covariance is not None:
                 raise ValueError("StateSpaceNoise cannot integrate extra dense covariances.")
         elif isinstance(self.noise, Tensor):
-            _check_tensor("covariance", self.noise, y)
-            if self.noise.shape != (n, n) or not torch.isfinite(self.noise).all():
-                raise ValueError("Expected a finite covariance over the full observation event.")
-            if not torch.allclose(self.noise, self.noise.mT):
-                raise ValueError("Covariance must be symmetric.")
-            if torch.linalg.cholesky_ex(self.noise).info.item():
-                raise ValueError("Covariance must be positive definite.")
+            _check_covariance(self.noise, y)
         else:
             mask = self.problem.mask
             _check_event("noise", self.noise, n if mask is None else int(mask.sum().item()))

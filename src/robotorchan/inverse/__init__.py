@@ -3,6 +3,7 @@
 from robotorchan.inverse.active import make_inverse_variance_reduction
 from robotorchan.inverse.dynamic import StateSpaceNoise
 from robotorchan.inverse.functional import make_functional_inverse_posterior
+from robotorchan.inverse.identifiability import inverse_identifiability
 from robotorchan.inverse.likelihood_free import (
     RejectionABCResult,
     SyntheticLikelihoodResult,
@@ -43,6 +44,7 @@ __all__ = [
     "fit_inverse_sbi",
     "gaussian_synthetic_log_likelihood",
     "inverse_chain_diagnostics",
+    "inverse_identifiability",
     "make_functional_inverse_posterior",
     "make_inverse_variance_reduction",
     "make_physical_calibration",
