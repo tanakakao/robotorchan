@@ -357,3 +357,60 @@ def test_grouped_acquisition_marker_colors():
         points = traces[f"{label}: Observations"]
         assert curve.line.color == points.marker.color
         assert curve.legendgroup == points.legendgroup == label
+
+
+@pytest.mark.parametrize(
+    "values, message",
+    [
+        ([float("nan")], "finite"),
+        ([float("inf")], "finite"),
+        ([(0.0, 1.0)], "match group dimensions"),
+        ([0.5, 0.5], "distinct groups"),
+        (list(range(51)), "distinct groups"),
+    ],
+)
+def test_grouped_invalid_values(values, message):
+    model, _ = _automatic_model()
+    with pytest.raises(ValueError, match=message):
+        plot_posterior(model, group_by=1, group_values=values)
+    with pytest.raises(ValueError, match=message):
+        plot_acquisition(PosteriorMean(model), group_by=1, group_values=values)
+
+
+def test_grouped_close_values_have_distinct_labels():
+    pytest.importorskip("matplotlib")
+    import matplotlib.pyplot as plt
+
+    model, _ = _automatic_model()
+    ax = plot_posterior(
+        model, group_by=1, group_values=[0.50000001, 0.50000002], show_observations=False
+    )
+    try:
+        assert [line.get_label() for line in ax.lines] == ["x1=0.50000001", "x1=0.50000002"]
+    finally:
+        plt.close(ax.figure)
+
+
+def test_grouped_panels_and_intervals():
+    pytest.importorskip("matplotlib")
+    import matplotlib.pyplot as plt
+
+    model, _ = _automatic_model()
+    fig, axes = plot_posterior_slices(
+        model, group_by=2, group_values=[0.0, 1.0], resolution=5, show_observations=False
+    )
+    try:
+        assert axes.shape == (1, 2)
+        for dimension, ax in enumerate(axes.flat):
+            assert [line.get_label() for line in ax.lines] == ["x2=0", "x2=1"]
+            assert len(ax.collections) == 2
+            for level, band in zip((0.0, 1.0), ax.collections, strict=True):
+                data = prepare_posterior_data(
+                    model, dimension=dimension, fixed_features={2: level}, resolution=5
+                )
+                vertices = torch.tensor(band.get_paths()[0].vertices[:, 1])
+                expected = torch.tensor(data.series[0].lower + data.series[0].upper)
+                torch.testing.assert_close(vertices.min(), expected.min().to(vertices.dtype))
+                torch.testing.assert_close(vertices.max(), expected.max().to(vertices.dtype))
+    finally:
+        plt.close(fig)
