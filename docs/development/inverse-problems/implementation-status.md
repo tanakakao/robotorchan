@@ -1481,3 +1481,6 @@ The extended run covered Matplotlib and Plotly 7.3. The Japanese example,
 Ruff, diff checks and documentation-links.yml checks passed. No local
 full suite, CUDA run or notebook execution. Phase 20 covers the final
 documentation and regression audit.
+
+[PR #2309](https://github.com/tanakakao/robotorchan/pull/2309) includes
+documentation commit `2de7e4539`. Remote CI pending at submission.
