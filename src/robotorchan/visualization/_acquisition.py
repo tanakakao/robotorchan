@@ -10,6 +10,7 @@ from torch import Tensor
 from robotorchan.visualization._data import PlotData, PlotSeries
 from robotorchan.visualization._field import FieldPlotData, render_field
 from robotorchan.visualization._gp import (
+    _group_label,
     _group_palette,
     _group_style,
     _inputs,
@@ -193,7 +194,7 @@ def plot_acquisition(
         for index, values in enumerate(groups):
             if len(values) != len(dims):
                 raise ValueError("Group values must match group dimensions.")
-            label = ", ".join(f"x{i}={v:g}" for i, v in zip(dims, values, strict=True))
+            label = _group_label(dims, values)
             panel = prepare_acquisition_data(
                 acq_func,
                 fixed_features={**fixed, **dict(zip(dims, values, strict=True))},
