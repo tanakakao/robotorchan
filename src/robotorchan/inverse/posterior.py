@@ -6,6 +6,7 @@ import torch
 from torch import Tensor
 from torch.distributions import Distribution, Independent, MultivariateNormal, Normal, Transform
 
+from robotorchan.inverse.dynamic import StateSpaceNoise
 from robotorchan.inverse.problem import InverseProblem, _check_tensor
 from robotorchan.inverse.surrogate import evaluate_surrogate
 from robotorchan.physics.calibration import gaussian_calibration_log_likelihood
@@ -80,10 +81,13 @@ def _integrate_error(
 class InversePosterior:
     """Unnormalized scalar log posterior for direct and surrogate forward models.
 
-    prior is a joint distribution in physical coordinates. noise is either
+    prior is a joint distribution in physical coordinates. noise can be
     a full covariance [n, n] for centered Gaussian errors before masking, or
     a joint additive error distribution over the m retained entries, ordered
     as in InverseEvaluation. Use Independent for products of scalar densities.
+
+    For a joint trajectory, StateSpaceNoise instead models the residual
+    with a linear Gaussian state and independent-in-time measurement errors.
 
     Set marginalize_surrogate to integrate a BoTorchForward latent Gaussian.
     discrepancy_covariance is an independent centered Gaussian term [n, n].
@@ -98,7 +102,7 @@ class InversePosterior:
 
     problem: InverseProblem
     prior: Distribution
-    noise: Tensor | Distribution
+    noise: Tensor | Distribution | StateSpaceNoise
     transform: Transform | None = None
     marginalize_surrogate: bool = False
     discrepancy_covariance: Tensor | None = None
@@ -115,7 +119,11 @@ class InversePosterior:
             raise ValueError("transform must be a bijective torch Transform.")
         y = self.problem.observed
         n = y.numel()
-        if isinstance(self.noise, Tensor):
+        if isinstance(self.noise, StateSpaceNoise):
+            self.noise._check_event(y)
+            if self.marginalize_surrogate or self.discrepancy_covariance is not None:
+                raise ValueError("StateSpaceNoise cannot integrate extra dense covariances.")
+        elif isinstance(self.noise, Tensor):
             _check_tensor("covariance", self.noise, y)
             if self.noise.shape != (n, n) or not torch.isfinite(self.noise).all():
                 raise ValueError("Expected a finite covariance over the full observation event.")
@@ -147,6 +155,8 @@ class InversePosterior:
 
     def log_likelihood(self, theta: Tensor) -> Tensor:
         """Normalized log density of retained observations at physical theta [..., d]."""
+        if isinstance(self.noise, StateSpaceNoise):
+            return self.noise.log_likelihood(self.problem, theta)
         extra = None
         if self.marginalize_surrogate:
             result, extra = evaluate_surrogate(

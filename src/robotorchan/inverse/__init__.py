@@ -1,6 +1,7 @@
 """Contracts for inverse problems."""
 
 from robotorchan.inverse.active import make_inverse_variance_reduction
+from robotorchan.inverse.dynamic import StateSpaceNoise
 from robotorchan.inverse.functional import make_functional_inverse_posterior
 from robotorchan.inverse.likelihood_free import (
     RejectionABCResult,
@@ -33,6 +34,7 @@ __all__ = [
     "PyroSamplingResult",
     "RejectionABCResult",
     "SBIResult",
+    "StateSpaceNoise",
     "SyntheticLikelihoodResult",
     "TemperedSMCResult",
     "evaluate_surrogate",
