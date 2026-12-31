@@ -1381,3 +1381,6 @@ and invalid method names. The architecture example, Ruff lint and
 format, git diff --check and documentation-links.yml checks passed.
 No full local suite, CUDA or notebook execution. Phase 19 covers
 visualization and benchmarks.
+
+[PR #2308](https://github.com/tanakakao/robotorchan/pull/2308) includes
+documentation commit `bff6fee06`. Remote CI pending at submission.
