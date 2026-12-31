@@ -21,8 +21,8 @@ Baseline: 7d746d225b98e49787e0ea265db3b541a62973b1.
 | 14 | Dynamic inverse problems | Merged | [Usage](architecture.md#dynamic-inverse-problems) and [validation](#phase-14-evidence) |
 | 15 | Multi-fidelity inversion | Merged | [Usage](architecture.md#multi-fidelity-inversion) and [validation](#phase-15-evidence) |
 | 16 | High-dimensional identifiability | Merged | [Usage](architecture.md#high-dimensional-identifiability) and [validation](#phase-16-evidence) |
-| 17 | Sequential inference and design | Ready for review | [Usage](architecture.md#sequential-inference-and-design) and [validation](#phase-17-evidence) |
-| 18 | Discovery and workflow | Not started | Pending |
+| 17 | Sequential inference and design | Merged | [Usage](architecture.md#sequential-inference-and-design) and [validation](#phase-17-evidence) |
+| 18 | Discovery and workflow | Ready for review | [Usage](architecture.md#discovery-and-workflow) and [validation](#phase-18-evidence) |
 | 19 | Visualization and benchmarks | Not started | Pending |
 | 20 | Documentation and final audit | Not started | Pending |
 
@@ -1314,3 +1314,70 @@ or notebook execution. Phase 18 covers discovery and workflow.
 
 [PR #2307](https://github.com/tanakakao/robotorchan/pull/2307) includes
 documentation commit `bb0ceb37f`. Remote CI pending at submission.
+Merged at `40838b23c` with 43 successful checks and one skip.
+
+## Phase 18 evidence
+
+Baseline `40838b23cabcc8894689fcfc8bd0da5acf85b0d4`. Implementation
+`8b13fc570` adds four construction contracts and ten deferred analysis
+contracts to configuration.py. The [Stage 0 examples and boundaries](architecture.md#discovery-and-workflow)
+list each supported type. Discovery uses those same contracts and native
+signatures for the three inverse kinds and all 27 configured analyses.
+Reproducibility records optional package versions without importing
+training or sampling backends. No changes to the numerical algorithms,
+Study, candidate selection, native model or acquisition registries,
+dependencies or notebooks.
+
+- Reuse the existing analysis dispatch used for calibration, propagation
+  and sensitivity. ProblemSpec addresses BO compatibility. InverseProblem
+  represents one fixed event. Each remains a distinct configuration kind.
+- BoTorchForward composes with the existing model contracts. Use runtime
+  references for fitted models, physical simulators and functional
+  adapters. The trajectory test binds a StateSpaceNoise and checks its
+  Kalman likelihood. Gaussian design and cost acquisitions retain their
+  existing contracts. A live GaussianInverseState keeps the replay guard
+  for real observations outside the portable descriptor.
+- The [configuration tests](../../../tests/workflow/test_configuration_inverse.py)
+  exercise references, digest changes, wire errors, typed bindings, method
+  enums, native validation, explicit execution and rejection of invalid
+  Study and workflow selections. Arbitrary callbacks and posterior
+  samples are outside JSON persistence.
+
+```bash
+OMP_NUM_THREADS=1 pytest -q -rs tests/inverse tests/workflow tests/test_import_boundaries.py tests/test_public_namespace_contracts.py tests/physics/test_inverse_linear_gaussian.py tests/acquisition/test_parameter_design.py tests/uq/test_propagation.py
+OMP_NUM_THREADS=1 python -m pytest -qs tests/workflow/test_configuration_inverse.py
+```
+
+The [parity checks](benchmark-plan.md#phase-18-configuration-parity)
+used Python 3.12.14 on Linux x86_64, torch 2.15.0+cpu, BoTorch 0.18.1
+and SciPy 1.18.1. The JSON-only scalar MAP prototype gave 0.8 with four
+forward evaluations and projected gradient norm 2.22e-16. The configured
+GP reproduced the native latent mean, variance and measurement likelihood.
+With seeds 1000–1019 and 128 particles, SMC made 12800 forward evaluations
+per route. Particles, weights, temperatures, stage weights, ESS, resampling
+flags and acceptance rates matched exactly in all pairs. The CPU torch RNG
+state was unchanged. The likelihood-free comparisons used seed 7, 128
+ABC proposals and 64 synthetic likelihood replicates. These checks address
+dispatch and replay. They add no posterior accuracy or timing claims.
+
+The core environment (GPyTorch 1.16) passed all 15 inverse configuration
+tests with pyro-ppl, arviz-stats and sbi absent. Discovery and construction
+worked and invocation raised the expected extra-specific ImportError.
+The extended environment used GPyTorch 1.15.2, pyro-ppl 1.9.3,
+arviz-stats 1.4.0 and sbi 0.28.1. Optional smoke checks included HMC
+with one chain, seed 1, eight warmup and eight retained draws, ArviZ on
+two 32-draw chains and SNPE with seed 1 and 128 simulations for one
+epoch. Short training did not converge. The one-dimensional flow family
+is limited to Gaussian conditionals. No mixing or neural quality claim
+follows from dispatch checks.
+
+The extended suite passed 644 tests, with one skip (sbi installed)
+and 51 warnings including SBI training limits, input scaling and
+acquisition numerics. As an external check, jsonschema 4.26.0
+Draft202012Validator.check_schema accepted the exported MAP schema
+with 551 definitions. Validation accepted nested MAP and representative
+HMC and SNLE requests and rejected a problem in the posterior slot
+and invalid method names. The architecture example, Ruff lint and
+format, git diff --check and documentation-links.yml checks passed.
+No full local suite, CUDA or notebook execution. Phase 19 covers
+visualization and benchmarks.
