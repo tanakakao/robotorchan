@@ -1052,3 +1052,89 @@ if feasible.any():
   hierarchical discrepancy, temporal scheduling, experimental information
   gain and native multi-fidelity knowledge gradient have separate roles.
   No acquisition, model family or workflow registration is needed here.
+
+## High-dimensional identifiability
+
+Call `inverse_identifiability(problem, theta, covariance=R)` at one
+physical float32 or float64 vector. The problem applies its observation
+operator and flattens retained entries. Supply a fixed positive definite
+covariance over the **full measured event** or omit it for equal weights.
+The same indices select both covariance axes before whitening. The
+diagnostic never calls the prior or infers noise from a posterior.
+For the local mean Jacobian J and retained R = LLᵀ, it factors L⁻¹J.
+Use a differentiable forward model. Autograd rejects a disconnected
+response, but cannot detect individual terms silently detached by a
+callback. Check gradients against central differences where feasible.
+
+The result is the existing `CalibrationIdentifiability`. For m retained
+observations and d parameters the thin SVD returns min(m, d) rows of
+right singular vectors. Rank counts singular values strictly above
+`relative_tolerance` times the largest (default 1e-6). Conditioning is
+infinite below full column rank. With m much smaller than d this avoids
+the d by d completion, while still computing a dense m by d Jacobian.
+For a full null-space basis use `physics.calibration_identifiability`
+with its default full matrices. Its new `strict` option defaults to
+false for compatibility. The inverse adapter enables it.
+
+The following example estimates two field coefficients from two group
+averages. It deliberately fixes all orthogonal components at zero.
+
+```python
+import torch
+from torch.distributions import Independent, Normal
+
+from robotorchan.functional import FunctionalBasis
+from robotorchan.inverse import (
+    InversePosterior,
+    InverseProblem,
+    fit_inverse_map,
+    inverse_identifiability,
+)
+
+grid = torch.linspace(0, 1, 128, dtype=torch.double)
+y = grid.new_tensor([0.2, -0.4])
+noise = 0.01 * torch.eye(2, dtype=grid.dtype)
+
+
+def measure(field):
+    return field.unflatten(-1, (2, 64)).mean(-1)
+
+
+full = InverseProblem(parameter_dim=128, observed=y, forward=measure)
+local = inverse_identifiability(full, torch.zeros_like(grid), covariance=noise)
+assert local.rank == 2
+basis = FunctionalBasis(grid, local.right_singular_vectors[: local.rank].mT)
+reduced = InverseProblem(
+    parameter_dim=basis.output_dim,
+    observed=y,
+    forward=lambda z: measure(basis.inverse_transform(z)),
+)
+origin = grid.new_zeros(basis.output_dim)
+target = InversePosterior(problem=reduced, prior=Independent(Normal(origin, 1.0), 1), noise=noise)
+fit = fit_inverse_map(target, origin[None])
+field_map = basis.inverse_transform(fit.estimate)
+assert field_map.shape == grid.shape
+```
+
+- Declare prior and bounds in coefficient coordinates. A rectangular
+  decoder is part of the simulator and cannot serve as a bijective
+  posterior transform. Check decoded physical constraints separately.
+  For a general vector use `center + z @ rows`. For a field, a fixed
+  Fourier or spline basis works with the same decoder. A fitted PCA
+  reducer instead captures variation in its training inputs. It has no
+  access to the observation noise or local likelihood geometry.
+- For a BoTorch model over fields, use
+  `BoTorchForward(model, input_map=lambda z: basis.inverse_transform(z).unsqueeze(-2))`
+  with event shape [1, outputs]. This keeps native latent covariance
+  available for separate likelihood integration. The local diagnostic
+  uses only the mean. A specified R can include justified independent
+  discrepancy or emulator contributions frozen at the evaluation point.
+  Derivatives of that covariance and the state-space innovation likelihood
+  are outside this calculation.
+- Check units and repeat across candidate modes. Signs and rotations
+  within tied singular spaces are arbitrary. At rank zero there is no
+  first-order basis to fit. A flat derivative can hide nonlinear effects.
+  Full rank at a point cannot exclude distant modes. Compare multistart
+  estimates, individual chains and alternative priors. The discarded
+  directions can still carry prior uncertainty or depend on the retained
+  ones. A local reduction changes the model and requires validation.
