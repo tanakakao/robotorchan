@@ -21,12 +21,14 @@ from robotorchan.inverse.sampling import (
     inverse_chain_diagnostics,
     sample_inverse_pyro,
 )
+from robotorchan.inverse.sequential import GaussianInverseState
 from robotorchan.inverse.smc import TemperedSMCResult, sample_inverse_smc
 from robotorchan.inverse.surrogate import BoTorchForward, evaluate_surrogate
 
 __all__ = [
     "BoTorchForward",
     "ChainDiagnostics",
+    "GaussianInverseState",
     "InverseEvaluation",
     "InverseFit",
     "InversePosterior",
