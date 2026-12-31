@@ -1023,3 +1023,6 @@ and seed 0 for integration only. Ruff lint and format, the architecture
 example and documentation-links.yml checks passed. No full local suite,
 CUDA, notebook execution or nonlinear filtering benchmark. Phase 15
 covers multi-fidelity inversion.
+
+[PR #2304](https://github.com/tanakakao/robotorchan/pull/2304) includes
+documentation commit `a05daf40f`. Remote CI pending at submission.
