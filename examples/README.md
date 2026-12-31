@@ -417,3 +417,11 @@ Accuracy・NLL・Brier score・ordinal MAEをCSVへ記録します。
 - [111. 熱応答の多目的最適化と確率制約](notebooks/111_functional_risk.ipynb)
 - [112. 忠実度・観測費用と大規模な曲線予測](notebooks/112_functional_fidelity.ipynb)
 - [113. Factory・Studyと実験の再開](notebooks/113_functional_workflow.ipynb)
+
+## 逆問題・ベイズ逆解析・SBI
+
+[理論](../docs/theory/38_inverse_problems.md) ・ [実装ガイド](../docs/guide/38_inverse_problems.md)
+
+- [114. 欠測のある観測から切片と傾きを推定する](notebooks/114_inverse_gaussian.ipynb)
+- [115. 逆解析のための追加シミュレーションを選ぶ](notebooks/115_inverse_active.ipynb)
+- [116. シミュレーションから尤度を使わずに推定する](notebooks/116_inverse_sbi.ipynb)

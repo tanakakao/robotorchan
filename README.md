@@ -161,6 +161,7 @@ candidates, values = optimize(acq, bounds, q=2)
 | Physics-informed GP | `robotorchan.physics`、[基礎Guide](docs/guide/physics_informed_foundation.md) | [92–100](examples/README.md#physics-informed-gaussian-process) |
 | Bayesian experimental design | `qBayesianInformationGain`、`qGaussianOptimalDesign`、`qExpectedValueOfSampleInformation` などの獲得関数 | [理論](docs/theory/acquisition/09_active_learning.md)・[Guide](docs/guide/acquisition/09_active_learning.md)・[35](examples/notebooks/35_regression_active_learning.ipynb) |
 | UQ・感度分析 | `robotorchan.uq` / `robotorchan.sensitivity` | [理論34–36](docs/theory/README.md)・[101–103](examples/README.md#不確実性定量化感度分析) |
+| 逆問題・ベイズ逆解析・SBI | `robotorchan.inverse`、[実装と移行](docs/guide/38_inverse_problems.md) | [理論38](docs/theory/38_inverse_problems.md)・[114–116](examples/README.md#逆問題ベイズ逆解析sbi) |
 | 可視化 | `robotorchan.visualization`、[可視化API](docs/guide/visualization.md) | [01](examples/notebooks/01_single_task_gp.ipynb)・[32](examples/notebooks/32_standard_acquisition.ipynb) |
 | 設定ベースの構成 | `robotorchan.configuration` の `build_component`、`validate_config` | [Capability-aware workflow](docs/capability_workflow.md) |
 

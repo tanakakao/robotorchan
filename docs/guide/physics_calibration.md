@@ -3,6 +3,8 @@
 [理論](../theory/physics_calibration.md)では逆問題、GP 残差の周辺化、
 事後推論、識別可能性と不確実性伝播を説明します。
 
+欠測を含む観測、GP 順モデル、尤度を使わない推論については、[逆問題の実装ガイド](38_inverse_problems.md)で既存の校正からの移行手順を確認できます。
+
 ## 校正問題の構築
 
 単一応答の物理モデルとゼロ平均 GP 残差を組み合わせます。
@@ -25,7 +27,7 @@ MAP の勾配ノルムを確認してください。Laplace は正定値曲率�
 | sample_calibration_mcmc | 勾配不要の Metropolis 法。提案尺度を調整する |
 | fit_calibration_variational | 対角ガウス近似。相関や多峰性に注意 |
 | calibration_split_rhat | 古典的 split R-hat。収束を保証しない |
-| calibration_identifiability | 平均応答の局所感度 SVD |
+| calibration_identifiability | 平均応答の局所感度 SVD。高次元では `full_matrices=False` で右特異ベクトルを縮約可能。`strict=True` は入力から切り離された応答を拒否 |
 | calibration_prior_sensitivity | 代替事前分布ごとの MAP |
 | calibration_posterior_sensitivity | 代替事前分布ごとの事後標本 |
 | sample_calibration_prediction | 混合予測分布の同時標本 |

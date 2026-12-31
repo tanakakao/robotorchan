@@ -29,6 +29,11 @@
 - [63: Capability・Recommendation](../examples/notebooks/63_capability_recommendation.ipynb)
 - [64: Study・Benchmark](../benchmarks/notebooks/unified_study.ipynb)
 
+### 測定値から未知パラメータを推定したい
+
+[逆問題の理論](theory/38_inverse_problems.md)と[実装ガイド](guide/38_inverse_problems.md)で、既存の校正モデルとの使い分けを説明します。
+[Notebook 114〜116](../examples/README.md#逆問題ベイズ逆解析sbi) は解析解の確認、GP による追加計算の選択、確率的シミュレーターによる推論の順に進みます。
+
 ### 物理知識を利用したGPを構成したい
 
 [Physics-informed GPの基礎](guide/physics_informed_foundation.md) で物理平均関数、物理パラメータ、座標変換を確認できます。

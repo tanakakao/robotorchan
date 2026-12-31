@@ -3,28 +3,28 @@
 Phase 1 baseline and subsequent evidence are recorded below.
 Baseline: 7d746d225b98e49787e0ea265db3b541a62973b1.
 
-| Phase | Topic | Status | Evidence |
-| --- | --- | --- | --- |
-| 1 | Audit and prototype | Merged | [Reuse matrix](architecture.md#reuse-matrix) and [numerical evidence](#deterministic-smoke-evidence) |
-| 2 | Problem contracts | Merged | [Contract](architecture.md#continuous-inverse-problems) and [tests](#phase-2-evidence) |
-| 3 | Priors and likelihoods | Merged | [Target contract](architecture.md#priors-and-additive-observation-errors) and [tests](#phase-3-evidence) |
-| 4 | Deterministic and MAP | Merged | [Estimators](architecture.md#multistart-estimation-in-physical-coordinates) and [tests](#phase-4-evidence) |
-| 5 | Sampling | Merged | [Usage](architecture.md#sampling-in-inference-coordinates) and [diagnostics](#phase-5-evidence) |
-| 6 | SMC and VI | Merged | [Usage](architecture.md#tempered-smc-and-diagonal-vi) and [experiments](#phase-6-evidence) |
-| 7 | GP forward surrogate | Merged | [Adapter](architecture.md#botorch-forward-surrogates) and [comparison](#phase-7-evidence) |
-| 8 | Uncertainty-aware inference | Merged | [Likelihood](architecture.md#integrated-likelihoods) and [comparison](#phase-8-evidence) |
-| 9 | Active inverse inference | Merged | [Design](architecture.md#posterior-weighted-simulation-design) and [comparison](#phase-9-evidence) |
-| 10 | Likelihood-free inference | Merged | [Usage](architecture.md#likelihood-free-inference) and [validation](#phase-10-evidence) |
-| 11 | Neural SBI adapters | Merged | [Usage](architecture.md#neural-sbi-adapters) and [validation](#phase-11-evidence) |
-| 12 | Functional inverse problems | Merged | [Usage](architecture.md#functional-inverse-problems) and [validation](#phase-12-evidence) |
-| 13 | Physics-informed inversion | Merged | [Usage](architecture.md#physics-informed-inversion) and [validation](#phase-13-evidence) |
-| 14 | Dynamic inverse problems | Merged | [Usage](architecture.md#dynamic-inverse-problems) and [validation](#phase-14-evidence) |
-| 15 | Multi-fidelity inversion | Merged | [Usage](architecture.md#multi-fidelity-inversion) and [validation](#phase-15-evidence) |
-| 16 | High-dimensional identifiability | Merged | [Usage](architecture.md#high-dimensional-identifiability) and [validation](#phase-16-evidence) |
-| 17 | Sequential inference and design | Merged | [Usage](architecture.md#sequential-inference-and-design) and [validation](#phase-17-evidence) |
-| 18 | Discovery and workflow | Merged | [Usage](architecture.md#discovery-and-workflow) and [validation](#phase-18-evidence) |
-| 19 | Visualization and benchmarks | Ready for review | [Usage](architecture.md#posterior-visualization-and-benchmarks) and [validation](#phase-19-evidence) |
-| 20 | Documentation and final audit | Not started | Pending |
+| Phase | Topic | Status | Evidence | PR and merge |
+| --- | --- | --- | --- | --- |
+| 1 | Audit and prototype | Merged | [Reuse matrix](architecture.md#reuse-matrix) and [numerical evidence](#deterministic-smoke-evidence) | [#2290](https://github.com/tanakakao/robotorchan/pull/2290) `80337399a` |
+| 2 | Problem contracts | Merged | [Contract](architecture.md#continuous-inverse-problems) and [tests](#phase-2-evidence) | [#2291](https://github.com/tanakakao/robotorchan/pull/2291) `e3f937501` |
+| 3 | Priors and likelihoods | Merged | [Target contract](architecture.md#priors-and-additive-observation-errors) and [tests](#phase-3-evidence) | [#2292](https://github.com/tanakakao/robotorchan/pull/2292) `d3e62957c` |
+| 4 | Deterministic and MAP | Merged | [Estimators](architecture.md#multistart-estimation-in-physical-coordinates) and [tests](#phase-4-evidence) | [#2293](https://github.com/tanakakao/robotorchan/pull/2293) `ab84e208e` |
+| 5 | Sampling | Merged | [Usage](architecture.md#sampling-in-inference-coordinates) and [diagnostics](#phase-5-evidence) | [#2294](https://github.com/tanakakao/robotorchan/pull/2294) `e62bd5336` |
+| 6 | SMC and VI | Merged | [Usage](architecture.md#tempered-smc-and-diagonal-vi) and [experiments](#phase-6-evidence) | [#2295](https://github.com/tanakakao/robotorchan/pull/2295) `2dab7af39` |
+| 7 | GP forward surrogate | Merged | [Adapter](architecture.md#botorch-forward-surrogates) and [comparison](#phase-7-evidence) | [#2296](https://github.com/tanakakao/robotorchan/pull/2296) `de0640eb8` |
+| 8 | Uncertainty-aware inference | Merged | [Likelihood](architecture.md#integrated-likelihoods) and [comparison](#phase-8-evidence) | [#2297](https://github.com/tanakakao/robotorchan/pull/2297) `19abb26d1` |
+| 9 | Active inverse inference | Merged | [Design](architecture.md#posterior-weighted-simulation-design) and [comparison](#phase-9-evidence) | [#2299](https://github.com/tanakakao/robotorchan/pull/2299) `651eb3774` |
+| 10 | Likelihood-free inference | Merged | [Usage](architecture.md#likelihood-free-inference) and [validation](#phase-10-evidence) | [#2300](https://github.com/tanakakao/robotorchan/pull/2300) `b78657d49` |
+| 11 | Neural SBI adapters | Merged | [Usage](architecture.md#neural-sbi-adapters) and [validation](#phase-11-evidence) | [#2301](https://github.com/tanakakao/robotorchan/pull/2301) `6674abcf1` |
+| 12 | Functional inverse problems | Merged | [Usage](architecture.md#functional-inverse-problems) and [validation](#phase-12-evidence) | [#2302](https://github.com/tanakakao/robotorchan/pull/2302) `5bf59c4c7` |
+| 13 | Physics-informed inversion | Merged | [Usage](architecture.md#physics-informed-inversion) and [validation](#phase-13-evidence) | [#2303](https://github.com/tanakakao/robotorchan/pull/2303) `7a3fb1cc5` |
+| 14 | Dynamic inverse problems | Merged | [Usage](architecture.md#dynamic-inverse-problems) and [validation](#phase-14-evidence) | [#2304](https://github.com/tanakakao/robotorchan/pull/2304) `f513c1197` |
+| 15 | Multi-fidelity inversion | Merged | [Usage](architecture.md#multi-fidelity-inversion) and [validation](#phase-15-evidence) | [#2305](https://github.com/tanakakao/robotorchan/pull/2305) `4b5206a33` |
+| 16 | High-dimensional identifiability | Merged | [Usage](architecture.md#high-dimensional-identifiability) and [validation](#phase-16-evidence) | [#2306](https://github.com/tanakakao/robotorchan/pull/2306) `0e0f211ee` |
+| 17 | Sequential inference and design | Merged | [Usage](architecture.md#sequential-inference-and-design) and [validation](#phase-17-evidence) | [#2307](https://github.com/tanakakao/robotorchan/pull/2307) `40838b23c` |
+| 18 | Discovery and workflow | Merged | [Usage](architecture.md#discovery-and-workflow) and [validation](#phase-18-evidence) | [#2308](https://github.com/tanakakao/robotorchan/pull/2308) `cc4ec0c61` |
+| 19 | Visualization and benchmarks | Merged | [Usage](architecture.md#posterior-visualization-and-benchmarks) and [validation](#phase-19-evidence) | [#2309](https://github.com/tanakakao/robotorchan/pull/2309) `d8e25e7dd` |
+| 20 | Documentation and final audit | Ready for review | [Guide](../../guide/38_inverse_problems.md) and [audit](#phase-20-evidence) | [#2310](https://github.com/tanakakao/robotorchan/pull/2310) |
 
 For each phase record PR, commit, changed APIs, reuse decisions, test commands and
 results, benchmark configuration and artifacts, CI status, limitations and next actions.
@@ -1134,7 +1134,7 @@ No full local suite, notebook execution or CUDA. Phase 16 covers
 high-dimensional identifiability.
 
 [PR #2305](https://github.com/tanakakao/robotorchan/pull/2305) includes
-documentation commit `a63081ccc`. Remote CI pending at submission.
+documentation commit `a63081ccc`.
 Merged at `4b5206a33` with 43 successful checks and one skip.
 
 ## Phase 16 evidence
@@ -1220,7 +1220,7 @@ Ruff lint and format, git diff --check and the documentation-links.yml
 checks passed.
 
 [PR #2306](https://github.com/tanakakao/robotorchan/pull/2306) includes
-documentation commit `d42bb340a`. Remote CI pending at submission.
+documentation commit `d42bb340a`.
 Merged at `0e0f211ee` with 43 successful checks and one skip.
 
 ## Phase 17 evidence
@@ -1313,7 +1313,7 @@ checks and the architecture example passed. No full local suite, CUDA
 or notebook execution. Phase 18 covers discovery and workflow.
 
 [PR #2307](https://github.com/tanakakao/robotorchan/pull/2307) includes
-documentation commit `bb0ceb37f`. Remote CI pending at submission.
+documentation commit `bb0ceb37f`.
 Merged at `40838b23c` with 43 successful checks and one skip.
 
 ## Phase 18 evidence
@@ -1483,4 +1483,146 @@ full suite, CUDA run or notebook execution. Phase 20 covers the final
 documentation and regression audit.
 
 [PR #2309](https://github.com/tanakakao/robotorchan/pull/2309) includes
-documentation commit `2de7e4539`. Remote CI pending at submission.
+documentation commit `2de7e4539`. Merged as `d8e25e7dd` after 44 successful checks and one manual skip.
+
+## Phase 20 evidence
+
+Start from main `d8e25e7dd75f13e5eec6d0e5bfcb8b3839103088`. The PR and
+merge column above was checked against the 19 merged inverse branches
+on GitHub and each merge was verified as an ancestor of this baseline.
+Commit `6dcb75d95` adds [Theory 38](../../theory/38_inverse_problems.md),
+[Guide 38](../../guide/38_inverse_problems.md), three default notebooks and
+the migration regression. It updates the notebook runner and examples
+index, documentation inventory, installation and calibration guidance,
+README navigation, changelog and specialist export coverage. This audit
+also updates the development plan, architecture navigation and ledger.
+No production API, dependency, registry or optimizer change.
+
+### Public surface and migration
+
+All 27 names in robotorchan.inverse.__all__ resolved to their defining
+objects in 14 modules. The existing specialist inventory test now checks
+Guide 38 against this export list. In a core-only interpreter the inverse
+and discovery imports loaded none of Pyro, ArviZ Stats, sbi, pyplot or
+Plotly. Intersecting list_components with these exports returned ten
+deferred analyses, two forward components, one problem and one posterior.
+The remaining 13 exports are native results, state, noise or composition
+helpers. The inverse-specific configuration test checks native signatures
+separately from the general model and optimizer audit. No Study integration
+is implied by discovery.
+
+[Calibration migration](../../../tests/inverse/test_inverse_migration.py)
+compares a masked linear inverse problem with an existing GaussianCalibration
+on just the retained observations. A fixed correlated discrepancy, unequal
+noise variances and a correlated prior exercise different covariance roles.
+The log likelihood, log target and gradients agree at both starts. Physical
+MAP agrees with GaussianInverseState within absolute and relative tolerances
+of 1e-5. The calibration Laplace covariance agrees with exact conditioning.
+This equivalence is limited to the fixed covariance example. Retain the
+calibration API for joint discrepancy inference and conditional prediction.
+
+### Executable examples
+
+The examples run independently with the examples extra. Seeds are fixed
+near the imports. CPU float64 smoke checks used Python 3.12.14,
+torch 2.15.0+cpu, BoTorch 0.18.1, GPyTorch 1.15.2, Matplotlib 3.11.2,
+nbclient 0.11.0 and nbformat 5.11.1.
+
+| Notebook | Result and interpretation |
+| --- | --- |
+| [114](../../../examples/notebooks/114_inverse_gaussian.ipynb), seed 114 | Least squares (0.6667, 1.3333), MAP (0.5385, 0.7692), exact mean (7/13, 10/13). The 4096 weighted SMC particles gave (0.5284, 0.7769) with final stage ESS 3699.0 after 20480 evaluations. |
+| [115](../../../examples/notebooks/115_inverse_active.ipynb), seed 115 | Five initial simulator evaluations and one additional point at 0.77571. Plug-in and integrated left masses 0.5081 and 0.5322. Predicted and realized weighted variance reductions both 0.00846286 at fixed hyperparameters. |
+| [116](../../../examples/notebooks/116_inverse_sbi.ipynb), seed 116 | From 32768 proposals per setting, the mean summary retained 1558 and 12017 at radii 0.1 and 0.8. Means were 0.6841 and 0.5757 against 2/3. The first reading alone retained 1887 at 0.1 with mean -0.0131. With 1024 replicates at theta 0.5, synthetic log scores at seeds 116 and 117 were -0.7961 and -0.8080 against -0.8224. |
+
+An early grid prototype called the single-vector target with a batch
+and correctly failed validation. Notebook 115 now uses the batched physical
+log likelihood and the prior on interior grid points. The first sandboxed
+runner could not open kernel sockets. All three notebooks passed in fresh
+kernels after local socket access was allowed. Existing notebook ID warnings
+and a local kernel transport warning did not affect execution. The three
+new notebooks have cell IDs and no stored execution outputs.
+
+### Regression and reproducibility
+
+From the checkout root, the following checks passed. The first pytest
+group in the extended environment had 285 passes, one core-only skip and
+nine warnings including short SBI training and GP input scaling. The
+second group had 27 passes. Repeating the third group in a separate core
+environment without the sampling, neural or visualization extras gave
+18 passes including the absent-backend check. Groups overlap.
+
+```bash
+export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MPLBACKEND=Agg
+python examples/run_notebooks.py --timeout 300 --only 114_inverse_gaussian.ipynb \
+  --only 115_inverse_active.ipynb --only 116_inverse_sbi.ipynb
+pytest -q -rs tests/inverse tests/workflow/test_configuration_inverse.py \
+  tests/test_import_boundaries.py tests/test_public_namespace_contracts.py \
+  tests/physics/test_*calibration*.py tests/visualization/test_inverse_visualization.py \
+  tests/benchmarks/test_inverse_metrics.py
+pytest -q -rs tests/docs/test_documentation_entrypoints.py \
+  tests/physics/test_inverse_linear_gaussian.py tests/test_repository_layout.py
+python -m pytest -q -rs tests/inverse/test_inverse_migration.py \
+  tests/inverse/test_inverse_neural.py::test_optional_backend_absent \
+  tests/workflow/test_configuration_inverse.py \
+  tests/docs/test_documentation_entrypoints.py::test_specialist_public_exports_are_documented
+python scripts/check_notebook_schema.py
+python scripts/generate_model_coverage.py --check
+python scripts/audit_notebook_model_candidates.py --check
+python scripts/audit_model_api.py --include-evidence-summary --check-documentation-paths
+python scripts/audit_notebook_pipeline.py --api-review --output /tmp/ip20-api.csv
+python scripts/audit_configuration.py --output /tmp/ip20-config.json
+ruff check .
+ruff format --check .
+git diff --check origin/main
+```
+
+All 157 notebook files passed schema validation. The static pipeline
+inventory found no invalid code cells in the new examples. The model
+candidate audit reported 86 static pipelines and 57 partial entries.
+Execution evidence for the new examples comes from the runner.
+The documentation-links.yml checks cover local links, anchors, guide
+quality, implementation mapping, ownership boundaries and inventory.
+
+### Limits across the reference suite
+
+The phase links in the ledger above identify the reproducible commands
+and configurations. Earlier comparisons are historical evidence unless
+explicitly replayed here.
+
+| Reference | Evidence and limit |
+| --- | --- |
+| Linear Gaussian and rank deficient | Phases 1–6 and 16. A prior can supply posterior curvature in an unobserved direction. The diagonal variational approximation loses covariance. |
+| Nonlinear and bimodal | Phases 7–9 and 16. Integration did not always improve moment error. At budget 100, random and Sobol designs had smaller left-mode mass error than weighted variance reduction. The random walk in Phase 16 failed to mix despite balanced pooled mass. |
+| Stochastic simulator | Phases 10, 11 and 19. ABC results depend on summaries and tolerance. Of 60 neural fits, 44 reached the epoch cap without satisfying the validation stopping rule. The rank experiment for neural inference conditions on one trained fit per method. |
+| Correlated curves and missing nodes | Phase 12 uses a single selected channel. General multichannel inversion and dependence between simulator and measurement errors remain outside this comparison. |
+| Physical models and trajectories | Phases 13–14. Structural discrepancy can absorb a physical trend. Initial uncertainty and cross-time dependence affect likelihoods. No general nonlinear state filter is validated. |
+| Fidelity and experiment selection | Phases 15 and 17. Cost-aware variance reduction never chose the cheap fidelity in the biased example. Information per cost and held-out prediction can favor different designs. |
+| Integration | Phases 18–20 cover discovery, optional imports, native returns, plotting and executable documentation. General-purpose configuration replay does not restore external simulator state or acquired observations. |
+
+The research pilot provides predictive scores and signed MMD for ABC.
+It does not provide those metrics for every surrogate policy or neural
+trainer. No CUDA validation, multi-round SBI or full local repository
+run is claimed. Use the existing PR workflows for the full regression
+matrix, notebook shards, benchmark groups and packaging checks. Review
+those results before merging or making a release decision.
+
+### Research replay
+
+```bash
+OMP_NUM_THREADS=1 MPLBACKEND=Agg python benchmarks/uq/inverse_posterior.py --research --output /tmp/ip20research
+python benchmarks/ci_validation/inverse_posterior.py /tmp/ip20research
+```
+
+Repeated the [Phase 19 protocol](benchmark-plan.md#phase-19-visualization-and-likelihood-free-artifacts)
+at `6dcb75d95` with the same Python, CPU, packages and one torch thread.
+All 60 ABC runs completed. The 200 rank trials reproduced the same 12
+shortfalls and 173/188 coverage among completed trials. Against the
+retained Phase 19 run at `adfb35c08`, summary.json, ranks.jsonl and
+posterior.png were byte-identical. All parsed raw.jsonl rows matched
+after excluding simulation_seconds and inference_seconds. Provenance
+was regenerated (67.47 s, peak RSS 715227136 bytes). Concurrent load
+differs across runs. This is a reproducibility check in one environment.
+
+[PR #2310](https://github.com/tanakakao/robotorchan/pull/2310) contains
+audit commit `f4528abd9`. [Remote checks](https://github.com/tanakakao/robotorchan/pull/2310/checks)
+were queued at submission. The PR records the final results.
