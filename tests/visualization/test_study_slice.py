@@ -139,3 +139,69 @@ def test_study_feasibility_fields_without_fit():
     plt.close(ax.figure)
     assert not study.is_fitted
     assert not study.trials
+
+
+def test_study_multiobjective_joint_observations():
+    plt = pytest.importorskip("matplotlib.pyplot")
+    from robotorchan.study.trial import Trial, TrialState
+    from robotorchan.visualization import plot_hypervolume, plot_pareto_front
+
+    names = ("strength", "cost")
+    trials = [
+        Trial(
+            number=i,
+            params={"x": i / 4},
+            state=TrialState.COMPLETE,
+            evaluation_mask=tuple(observations),
+            observations=observations,
+        )
+        for i, observations in enumerate(
+            [{"strength": 2.0, "cost": 4.0}, {"strength": 3.0}, {"strength": 4.0, "cost": 2.0}]
+        )
+    ]
+    study = create_study(
+        search_space={"x": Continuous(0, 1)},
+        output_names=names,
+        decoupled_proposer=lambda *args, **kwargs: None,
+        initial_trials=trials,
+    )
+    directions = ("maximize", "minimize")
+    ax = plot_pareto_front(study=study, directions=directions, objectives=names)
+    assert (ax.get_xlabel(), ax.get_ylabel()) == names
+    assert sum(len(c.get_offsets()) for c in ax.collections) == 2
+    plt.close(ax.figure)
+    ax = plot_hypervolume(
+        study=study, directions=directions, reference_point=torch.tensor([0.0, 5.0])
+    )
+    assert list(ax.lines[0].get_xdata()) == [0, 2]
+    assert list(ax.lines[0].get_ydata()) == pytest.approx([2.0, 12.0])
+    plt.close(ax.figure)
+    assert len(study.trials) == 3
+    assert not study.is_fitted
+
+
+def test_study_fidelity_minimize():
+    plt = pytest.importorskip("matplotlib.pyplot")
+    from robotorchan.visualization import plot_fidelity
+
+    study = create_study(
+        search_space={"x": Continuous(0, 1), "fidelity": Continuous(0.2, 1)},
+        direction="minimize",
+        n_initial_trials=6,
+        seed=17,
+    )
+    study.optimize(lambda t: 2.0 + t.params["x"] + t.params["fidelity"], n_trials=6)
+    state = torch.get_rng_state()
+    ax = plot_fidelity(
+        study=study,
+        dimension="x",
+        fidelity_dim="fidelity",
+        fidelities=[0.2, 1.0],
+        resolution=8,
+    )
+    assert ax.get_xlabel() == "x"
+    assert len(ax.lines) == 2
+    assert all(line.get_ydata().min() > 0 for line in ax.lines)
+    plt.close(ax.figure)
+    assert torch.equal(state, torch.get_rng_state())
+    assert len(study.trials) == 6
