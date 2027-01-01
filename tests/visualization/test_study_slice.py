@@ -93,3 +93,29 @@ def test_study_acquisition_surface_and_candidates():
     assert (ax.get_xlabel(), ax.get_ylabel()) == ("x", "y")
     plt.close(ax.figure)
     assert len(study.trials) == 5
+
+
+def test_study_history_regret_and_unsupported_region():
+    plt = pytest.importorskip("matplotlib.pyplot")
+    from robotorchan.visualization import (
+        plot_optimization_history,
+        plot_regret,
+        plot_trust_region,
+    )
+
+    study = create_study(
+        search_space={"x": Continuous(0, 1), "y": Continuous(0, 1)},
+        direction="minimize",
+        n_initial_trials=4,
+        seed=17,
+    )
+    study.optimize(lambda t: t.params["x"] + t.params["y"], n_trials=4)
+    ax = plot_optimization_history(study=study)
+    assert ax.get_xlabel() == "Trial number"
+    plt.close(ax.figure)
+    ax = plot_regret(study=study, optimum=0.0)
+    assert ax.lines[0].get_ydata()[-1] == pytest.approx(study.best_value)
+    plt.close(ax.figure)
+    with pytest.raises(NotImplementedError, match="TuRBOStrategy"):
+        plot_trust_region(study=study)
+    assert not study.is_fitted
