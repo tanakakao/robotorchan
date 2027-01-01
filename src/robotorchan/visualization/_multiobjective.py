@@ -109,7 +109,9 @@ def plot_pareto_front(values=None, *, study=None, data=None, **kwargs):
         )
         kwargs["objective_names"] = names
         objectives = kwargs.get("objectives", (0, 1))
-        kwargs["objectives"] = tuple(names.index(i) if isinstance(i, str) else i for i in objectives)
+        kwargs["objectives"] = tuple(
+            names.index(i) if isinstance(i, str) else i for i in objectives
+        )
     preparation = {}
     for key in ("directions", "objectives", "objective_names", "feasible"):
         if key in kwargs:
