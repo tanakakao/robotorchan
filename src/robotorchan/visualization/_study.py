@@ -5,7 +5,7 @@ from dataclasses import replace
 
 def resolve_slice(study, source, X, data, group_by, options):
     """Resolve public parameter names before accessing a lazily fitted model."""
-    from robotorchan.study import Study
+    from robotorchan.study.study import Study
 
     if not isinstance(study, Study):
         raise TypeError("study must be a Study.")
