@@ -374,3 +374,31 @@ plot_probability_of_feasibility(probability, study=study, dimensions=("x", "y"))
 Regret は観測目的値に基づくため、ノイズのある場合は真の regret と区別する。
 制約可視化では省略する次元の固定値を指定する。確率的な実行可能性は明示的な確率関数を必要とする。
 単一 TuRBO の Study では `plot_trust_region(study=study)` も利用できる。
+
+
+### Study の複数出力と fidelity 比較
+
+Decoupled Study の完了試行から、指定した目的出力がすべて観測された行だけを抽出する。
+目的方向と hypervolume の参照点は明示する。異なる試行間の補完や時刻付き履歴の暗黙の整列は行わない。
+
+```python
+plot_pareto_front(
+    study=study,
+    objective_names=("strength", "cost"),
+    directions=("maximize", "minimize"),
+)
+plot_hypervolume(
+    study=study,
+    objective_names=("strength", "cost"),
+    directions=("maximize", "minimize"),
+    reference_point=torch.tensor([0.0, 100.0]),
+)
+plot_fidelity(
+    study=scalar_study,
+    dimension="x",
+    fidelity_dim="fidelity",
+    fidelities=[0.2, 0.5, 1.0],
+)
+```
+
+Fidelity 比較は学習可能な単一目的 Study を対象とし、fidelity 次元と水準を明示する。
