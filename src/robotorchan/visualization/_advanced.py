@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import torch
 from torch import Tensor
 
@@ -9,10 +11,11 @@ from robotorchan.semantics.safety_bounds import safety_confidence_bounds
 from robotorchan.visualization._data import PlotData, PlotSeries
 from robotorchan.visualization._feasibility import _field, _grid
 from robotorchan.visualization._field import FieldPlotData, render_field
-from robotorchan.visualization._gp import _inputs, _ordered, _vector
+from robotorchan.visualization._gp import _inputs, _ordered, _vector, make_slice_grid
 from robotorchan.visualization._history import _axis
 from robotorchan.visualization._render import render_plot
 from robotorchan.visualization._space import _point_scores
+from robotorchan.visualization._study import objective_scale, resolve_slice, study_axes
 
 
 def prepare_fidelity_data(
@@ -49,8 +52,44 @@ def prepare_fidelity_data(
     return PlotData(tuple(series), "Fidelity comparison", f"x{dimension}", f"Posterior {statistic}")
 
 
-def plot_fidelity(model=None, X=None, fidelities=None, *, data=None, **kwargs):
+def plot_fidelity(model=None, X=None, fidelities=None, *, study=None, data=None, **kwargs):
     """Render posterior comparisons at explicit fidelity levels."""
+    if study is not None:
+        names, axis = study_axes(study, model, X, data, kwargs)
+        fidelity_dim = axis(kwargs.pop("fidelity_dim"))
+        names, _ = resolve_slice(study, model, X, data, None, kwargs)
+        dimension = kwargs.pop("dimension")
+        if fidelity_dim == dimension:
+            raise ValueError("Choose distinct fidelity and plotted dimensions.")
+        if fidelities is None:
+            raise ValueError("Provide explicit fidelity levels.")
+        lo, hi = study.search_space.bounds[names[fidelity_dim]]
+        if any(not lo <= level <= hi for level in fidelities):
+            raise ValueError("Fidelity levels must lie within Study bounds.")
+        grid = {
+            key: kwargs.pop(key)
+            for key in ("x_range", "step", "resolution", "fixed_features", "reference")
+            if key in kwargs
+        }
+        statistic = kwargs.pop("statistic", "mean")
+        output_index = kwargs.pop("output_index", None)
+        with torch.random.fork_rng(devices=[]):
+            model = study.model
+            X = make_slice_grid(model, dimension=dimension, output_index=output_index, **grid)
+            data = prepare_fidelity_data(
+                model,
+                X,
+                fidelities,
+                fidelity_dim=fidelity_dim,
+                dimension=dimension,
+                output_index=output_index,
+                statistic=statistic,
+            )
+        if statistic == "mean":
+            data = objective_scale(data, study, names, dimension)
+        else:
+            data = replace(data, xlabel=names[dimension])
+        return render_plot(data, **kwargs)
     preparation = {}
     for key in ("fidelity_dim", "dimension", "output_index", "statistic"):
         if key in kwargs:
