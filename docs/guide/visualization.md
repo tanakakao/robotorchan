@@ -358,3 +358,19 @@ fig = viz.plot_posterior_predictive(data=check, backend="plotly")
 `viz.plot_parameter_posterior(result)` と `viz.plot_parameter_pair(result, bins=24)`
 に結果全体を渡してください。後者の色は各セルの確率質量です。粒子だけを渡すと重みが失われます。
 `viz.plot_smc_ess(result)` は逆温度ごとの再標本化前の有効サンプルサイズと再標本化の時点を示します。
+
+
+### Study の探索診断と制約可視化
+
+```python
+plot_optimization_history(study=study)
+plot_regret(study=study, optimum=known_optimum)
+plot_acquisition_surface(study=study, dimensions=("x", "y"))
+plot_candidates(study=study, dimensions=("x", "y"))
+plot_feasibility(study=study, dimensions=("x", "y"))
+plot_probability_of_feasibility(probability, study=study, dimensions=("x", "y"))
+```
+
+Regret は観測目的値に基づくため、ノイズのある場合は真の regret と区別する。
+制約可視化では省略する次元の固定値を指定する。確率的な実行可能性は明示的な確率関数を必要とする。
+単一 TuRBO の Study では `plot_trust_region(study=study)` も利用できる。
