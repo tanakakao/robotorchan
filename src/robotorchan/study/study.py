@@ -79,6 +79,52 @@ class Study:
         )
         self._trials: dict[int, Trial] = {}
         self._next_number = 0
+        self._fitted: tuple[Any, torch.Tensor, torch.Tensor] | None = None
+        self._acquisition: Any = None
+
+    @property
+    def direction(self) -> str:
+        """Return the original objective direction."""
+        return self._generator.direction
+
+    @property
+    def is_fitted(self) -> bool:
+        """Whether a current inspection model is cached."""
+        return self._fitted is not None
+
+    def fit(self, *, force: bool = False) -> Study:
+        """Fit completed scalar trials for inspection, independently of ask().
+
+        Reuse the snapshot until another observation completes or force=True.
+        The model uses the same maximization convention as candidate generation.
+        """
+        if self.output_names:
+            raise NotImplementedError("Study.fit() requires scalar observations.")
+        if any(t.decision_time is not None for t in self.trials):
+            raise NotImplementedError("Timed observations require an explicit decision clock.")
+        if force or self._fitted is None:
+            completed = [t for t in self.trials if t.state is TrialState.COMPLETE]
+            with torch.random.fork_rng(devices=[]):
+                self._fitted = self._generator.fit_model(completed)
+            self._acquisition = None
+        return self
+
+    @property
+    def model(self) -> Any:
+        """Fit on demand. For minimization the model predicts negative objective values."""
+        self.fit()
+        assert self._fitted is not None
+        return self._fitted[0]
+
+    @property
+    def acquisition(self) -> Any:
+        """Return the current q=1 inspection acquisition, built on demand."""
+        self.fit()
+        assert self._fitted is not None
+        if self._acquisition is None:
+            with torch.random.fork_rng(devices=[]):
+                self._acquisition = self._generator.build_acquisition(*self._fitted)
+        return self._acquisition
 
     def available_trials(self, decision_time: float) -> tuple[Trial, ...]:
         """Return completed observations available at a declared decision clock."""
@@ -697,6 +743,9 @@ class Study:
             )
         updated = replace(current, state=target, value=value, available_time=available_time)
         self._trials[number] = updated
+        if target is TrialState.COMPLETE:
+            self._fitted = None
+            self._acquisition = None
         return updated
 
 
