@@ -41,3 +41,34 @@ def test_study_validation_before_fit(plot):
     with pytest.raises(ValueError, match="group dimensions"):
         plot(study=study, group_by="x")
     assert not study.is_fitted
+
+
+def test_study_panels_and_fields():
+    plt = pytest.importorskip("matplotlib.pyplot")
+    from robotorchan.visualization import (
+        plot_posterior_slices,
+        plot_prediction_surface,
+        plot_uncertainty,
+    )
+
+    study = create_study(
+        search_space={"x": Continuous(0, 1), "y": Continuous(2, 4), "cat": Categorical([0, 1])},
+        direction="minimize",
+        n_initial_trials=8,
+        seed=17,
+    )
+    study.optimize(lambda t: t.params["x"] + t.params["y"], n_trials=8)
+    fig, axes = plot_posterior_slices(study=study, group_by="cat", ranges={"x": (0.1, 0.8)})
+    assert [ax.get_xlabel() for ax in axes.flat] == ["x", "y"]
+    assert axes[0, 0].lines[0].get_xdata()[-1] == pytest.approx(0.8)
+    plt.close(fig)
+    for plot in (plot_prediction_surface, plot_uncertainty):
+        ax = plot(study=study, dimensions=("y", "x"), fixed_features={"cat": 0}, resolution=5)
+        assert (ax.get_xlabel(), ax.get_ylabel()) == ("y", "x")
+        mesh = ax.collections[0]
+        edges = mesh.get_coordinates()[0, :, 0]
+        centers = (edges[1:] + edges[:-1]) / 2
+        assert centers[[0, -1]].tolist() == pytest.approx((2, 4))
+        assert mesh.get_array().min() >= 0
+        plt.close(ax.figure)
+    assert len(study.trials) == 8

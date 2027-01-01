@@ -1,9 +1,9 @@
-"""Shared Study argument resolution for automatic one-dimensional slices."""
+"""Shared Study argument resolution for automatic slices and surfaces."""
 
 from dataclasses import replace
 
 
-def resolve_slice(study, source, X, data, group_by, options):
+def study_axes(study, source, X, data, options):
     """Resolve public parameter names before accessing a lazily fitted model."""
     from robotorchan.study.study import Study
 
@@ -22,6 +22,20 @@ def resolve_slice(study, source, X, data, group_by, options):
             return key
         raise ValueError(f"Unknown Study dimension {key!r}, expected one of {names}.")
 
+    return names, index
+
+
+def map_axes(values, index):
+    if values is None:
+        return None
+    mapped = {index(key): value for key, value in values.items()}
+    if len(mapped) != len(values):
+        raise ValueError("Duplicate Study dimension.")
+    return mapped
+
+
+def resolve_slice(study, source, X, data, group_by, options):
+    names, index = study_axes(study, source, X, data, options)
     dim = index(options.get("dimension", 0))
     options["dimension"] = dim
     options.setdefault("x_range", study.search_space.bounds[names[dim]])

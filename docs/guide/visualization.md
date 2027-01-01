@@ -276,6 +276,29 @@ plot_posterior(study=mixed_bo, dimension="x", fixed_features={"cat": 1})
 `plot_posterior(study=...)` は観測値、平均、区間を元の尺度で表示します。
 `plot_acquisition(study=...)` は現在の単点獲得関数の値をそのまま表示します。
 
+### Study の複数断面と予測曲面
+
+`mixed_bo` では `plot_posterior_slices(study=mixed_bo, group_by="cat")` で
+カテゴリごとの曲線を比較できます。グループ化した変数と固定変数は自動で横軸の候補から外れます。
+
+連続変数 `x`、`y` とカテゴリ変数 `cat` がある場合、次のように比較できます。
+
+```python
+from robotorchan.visualization import (
+    plot_posterior_slices,
+    plot_prediction_surface,
+    plot_uncertainty,
+)
+
+plot_posterior_slices(study=study, dimensions=["x", "y"], group_by="cat")
+options = dict(study=study, dimensions=("x", "y"), fixed_features={"cat": 0})
+plot_prediction_surface(**options)
+plot_uncertainty(**options, statistic="std")
+```
+
+曲面の2軸には連続変数を選びます。既定では探索範囲全体を評価します。
+最小化でも予測平均は元の目的値の尺度で、標準偏差と分散は非負の値で表示します。
+
 ### グループ別の断面比較
 
 `group_by` を指定すると、同じ横軸上で固定条件ごとの曲線を比較できます。
