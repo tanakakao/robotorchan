@@ -457,9 +457,54 @@ def prepare_candidate_data(
     return PlotData(tuple(series), "Candidate projection", f"x{a}", f"x{b}")
 
 
-def plot_candidates(candidates=None, *, data=None, observations=None, pending=None, **kwargs):
+def plot_candidates(
+    candidates=None, *, study=None, data=None, observations=None, pending=None, **kwargs
+):
     """Render input-space candidates, observations and pending points."""
     dimensions = kwargs.pop("dimensions", None)
+    if study is not None:
+        names, axis = study_axes(study, None, None, data, kwargs)
+        dims = tuple(axis(i) for i in ((0, 1) if dimensions is None else dimensions))
+        if len(dims) != 2 or len(set(dims)) != 2:
+            raise ValueError("Choose two distinct Study dimensions.")
+        if observations is not None or pending is not None:
+            raise ValueError("Study supplies observations and pending points.")
+        from robotorchan.study.trial import TrialState
+
+        def coordinates(states):
+            rows = [
+                [trial.params[name] for name in names]
+                for trial in study.trials
+                if trial.state in states
+            ]
+            return torch.tensor(rows, dtype=torch.double) if rows else None
+
+        observations = coordinates((TrialState.COMPLETE,))
+        pending = coordinates((TrialState.WAITING, TrialState.RUNNING))
+        groups = [
+            ("Observations", observations),
+            ("Pending", pending),
+            ("Candidates", candidates),
+        ]
+        series = []
+        for label, points in groups:
+            if points is None:
+                continue
+            _inputs(points, max(dims))
+            if points.shape[-1] != len(names):
+                raise ValueError("Points must match Study dimensionality.")
+            series.append(
+                PlotSeries(
+                    label,
+                    _vector(points[:, dims[0]]),
+                    _vector(points[:, dims[1]]),
+                    kind="scatter",
+                )
+            )
+        if not series:
+            raise ValueError("Study has no points to display.")
+        data = PlotData(tuple(series), "Candidate projection", names[dims[0]], names[dims[1]])
+        return render_plot(data, **kwargs)
     if data is None:
         if candidates is None:
             raise ValueError("Provide candidates or prepared data.")
