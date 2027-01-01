@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import torch
 from torch import Tensor
 
@@ -16,6 +18,7 @@ from robotorchan.visualization._field import FieldPlotData, render_field
 from robotorchan.visualization._gp import _inputs, _vector
 from robotorchan.visualization._render import render_plot
 from robotorchan.visualization._space import _axis_values, _fixed, _space
+from robotorchan.visualization._study import study_axes
 
 
 def _grid(bounds, dimensions, fixed_features, variable_space, resolution):
@@ -223,8 +226,18 @@ def prepare_trust_region_data(region_bounds: Tensor, *, dimensions=(0, 1), candi
     return PlotData(tuple(series), "Trust-region projection", f"x{a}", f"x{b}")
 
 
-def plot_trust_region(region_bounds=None, *, data=None, candidates=None, dimensions=None, **kwargs):
+def plot_trust_region(
+    region_bounds=None, *, study=None, data=None, candidates=None, dimensions=None, **kwargs
+):
     """Render native TuRBO bounds without changing optimizer state."""
+    if study is not None:
+        names, axis = study_axes(study, region_bounds, None, data, kwargs)
+        dims = tuple(axis(i) for i in ((0, 1) if dimensions is None else dimensions))
+        data = prepare_trust_region_data(
+            study.trust_region_bounds(), dimensions=dims, candidates=candidates
+        )
+        data = replace(data, xlabel=names[dims[0]], ylabel=names[dims[1]])
+        return render_plot(data, **kwargs)
     if data is None:
         if region_bounds is None:
             raise ValueError("Provide region_bounds or prepared data.")
