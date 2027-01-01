@@ -161,13 +161,16 @@ def _study_field(study, bounds, data, kwargs):
 def plot_feasibility(bounds=None, *, study=None, data=None, **kwargs):
     """Render deterministic feasibility or total violation."""
     if study is not None:
-        if any(key in kwargs for key in (
-            "constraints",
-            "inequality_constraints",
-            "equality_constraints",
-            "nonlinear_inequality_constraints",
-            "nonlinear_equality_constraints",
-        )):
+        if any(
+            key in kwargs
+            for key in (
+                "constraints",
+                "inequality_constraints",
+                "equality_constraints",
+                "nonlinear_inequality_constraints",
+                "nonlinear_equality_constraints",
+            )
+        ):
             raise ValueError("Study supplies candidate constraints.")
         bounds, names, dims = _study_field(study, bounds, data, kwargs)
         kwargs["constraints"] = study.candidate_constraints
