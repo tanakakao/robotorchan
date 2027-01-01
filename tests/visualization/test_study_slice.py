@@ -119,3 +119,23 @@ def test_study_history_regret_and_unsupported_region():
     with pytest.raises(NotImplementedError, match="TuRBOStrategy"):
         plot_trust_region(study=study)
     assert not study.is_fitted
+
+
+def test_study_feasibility_fields_without_fit():
+    plt = pytest.importorskip("matplotlib.pyplot")
+    from robotorchan.visualization import plot_feasibility, plot_probability_of_feasibility
+
+    study = create_study(
+        search_space={"x": Continuous(0, 1), "y": Continuous(2, 4)},
+        direction="maximize",
+    )
+    ax = plot_feasibility(study=study, dimensions=("y", "x"), resolution=5)
+    assert (ax.get_xlabel(), ax.get_ylabel()) == ("y", "x")
+    plt.close(ax.figure)
+    ax = plot_probability_of_feasibility(
+        lambda X: X[:, 0, 0], study=study, dimensions=("x", "y"), resolution=5
+    )
+    assert (ax.get_xlabel(), ax.get_ylabel()) == ("x", "y")
+    plt.close(ax.figure)
+    assert not study.is_fitted
+    assert not study.trials
