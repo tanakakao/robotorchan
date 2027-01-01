@@ -87,6 +87,16 @@ class Study:
         """Return the original objective direction."""
         return self._generator.direction
 
+    @property
+    def candidate_constraints(self) -> CandidateConstraints | None:
+        """Configured deterministic candidate constraints."""
+        return self._generator.constraints
+
+    @property
+    def variable_space(self) -> MixedVariableSpace | None:
+        """Configured mixed-variable domain."""
+        return self._generator.variable_space
+
     def trust_region_bounds(self) -> torch.Tensor:
         """Return a detached snapshot of the current single TuRBO region."""
         from robotorchan.optim.trust_region.turbo import TuRBOStrategy
