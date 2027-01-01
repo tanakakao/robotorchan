@@ -254,6 +254,28 @@ fig = plot_functional_map(
 
 
 
+### Study から事後分布と獲得関数を描く
+
+単一目的の Study では、完了した試行を使って自動で学習します。
+例えば、連続変数 `x` とカテゴリ変数 `cat` を持つ `mixed_bo` の最適化後に次を実行します。
+
+```python
+from robotorchan.visualization import plot_acquisition, plot_posterior
+
+plot_posterior(study=mixed_bo, dimension="x", group_by="cat")
+plot_acquisition(study=mixed_bo, dimension="x", group_by="cat")
+plot_posterior(study=mixed_bo, dimension="x", fixed_features={"cat": 1})
+```
+
+横軸は探索範囲を使用し、`x_range` で上書きできます。自動グループ化の対象は観測済みの水準です。
+変数名と列番号のどちらも指定できます。モデル、獲得関数、明示グリッド `X`、描画済みデータ
+`data` は `study` と併用できません。時刻付き履歴と出力別の試行は対象外です。
+
+`study.fit()` は確認用のモデルをキャッシュし、次の観測完了時に無効化します。
+`study.fit(force=True)` で再学習できます。最小化時の `study.model` は目的値の負値を予測します。
+`plot_posterior(study=...)` は観測値、平均、区間を元の尺度で表示します。
+`plot_acquisition(study=...)` は現在の単点獲得関数の値をそのまま表示します。
+
 ### グループ別の断面比較
 
 `group_by` を指定すると、同じ横軸上で固定条件ごとの曲線を比較できます。

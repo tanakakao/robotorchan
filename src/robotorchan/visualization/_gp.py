@@ -15,6 +15,7 @@ from torch import Tensor
 from robotorchan.visualization._data import PlotData, PlotSeries
 from robotorchan.visualization._field import FieldPlotData, render_field
 from robotorchan.visualization._render import render_plot
+from robotorchan.visualization._study import objective_scale, resolve_slice
 
 
 def _vector(values: Tensor) -> tuple[float, ...]:
@@ -360,9 +361,11 @@ def _resolve_groups(model, dimension, group_by, group_values, fixed_features):
     return dims, groups, fixed
 
 
-def _group_label(dims, values):
+def _group_label(dims, values, names=None):
     labels = [str(float(v)).removesuffix(".0") for v in values]
-    return ", ".join(f"x{i}={label}" for i, label in zip(dims, labels, strict=True))
+    return ", ".join(
+        f"{names[i] if names else f'x{i}'}={label}" for i, label in zip(dims, labels, strict=True)
+    )
 
 
 def _group_palette(backend):
@@ -397,6 +400,7 @@ def plot_posterior(
     model=None,
     X=None,
     *,
+    study=None,
     data=None,
     mean_kwargs=None,
     observation_kwargs=None,
@@ -411,6 +415,41 @@ def plot_posterior(
     Preparation arguments are explicit in prepare_posterior_data; remaining
     keyword arguments are passed to the common renderer.
     """
+    names = None
+    if study is not None:
+        names, group_by = resolve_slice(study, model, X, data, group_by, kwargs)
+        model = study.model
+    with torch.random.fork_rng(devices=[], enabled=study is not None):
+        return _draw_posterior(
+            model,
+            X,
+            data,
+            mean_kwargs,
+            observation_kwargs,
+            candidate_kwargs,
+            interval_kwargs,
+            group_by,
+            group_values,
+            kwargs,
+            study,
+            names,
+        )
+
+
+def _draw_posterior(
+    model,
+    X,
+    data,
+    mean_kwargs,
+    observation_kwargs,
+    candidate_kwargs,
+    interval_kwargs,
+    group_by,
+    group_values,
+    kwargs,
+    study,
+    names,
+):
     if group_by is not None:
         if model is None or X is not None or data is not None:
             raise ValueError("Grouped plots require a model and automatic grids.")
@@ -447,12 +486,13 @@ def plot_posterior(
         for index, values in enumerate(groups):
             if len(values) != len(dims):
                 raise ValueError("Group values must match group dimensions.")
-            label = _group_label(dims, values)
+            label = _group_label(dims, values, names)
             panel = prepare_posterior_data(
                 model,
                 fixed_features={**fixed, **dict(zip(dims, values, strict=True))},
                 **prep,
             )
+            panel = objective_scale(panel, study, names, dimension)
             for item in panel.series:
                 name = label if item.name == "Mean" else f"{label}: {item.name}"
                 series.append(replace(item, name=name))
@@ -475,7 +515,7 @@ def plot_posterior(
                         band.setdefault("legendgroup", label)
                     bands[name] = band
         return render_plot(
-            PlotData(tuple(series), "Grouped posterior", f"x{dimension}", "Response"),
+            PlotData(tuple(series), "Grouped posterior", panel.xlabel, "Response"),
             series_kwargs=styles,
             interval_kwargs=bands,
             **kwargs,
@@ -509,6 +549,7 @@ def plot_posterior(
         if model is None:
             raise ValueError("Provide model or prepared data.")
         data = prepare_posterior_data(model, X, **preparation)
+        data = objective_scale(data, study, names, preparation.get("dimension", 0))
     elif model is not None or X is not None or preparation:
         raise ValueError("Prepared data cannot be combined with prediction arguments.")
     styles = dict(kwargs.pop("series_kwargs", {}) or {})

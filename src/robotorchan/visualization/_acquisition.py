@@ -20,6 +20,7 @@ from robotorchan.visualization._gp import (
     make_slice_grid,
 )
 from robotorchan.visualization._render import render_plot
+from robotorchan.visualization._study import resolve_slice
 
 
 def _evaluate(acq_func, batches, *, chunk_size=None, enable_grad=False):
@@ -152,9 +153,18 @@ def prepare_acquisition_data(
 
 
 def plot_acquisition(
-    acq_func=None, X=None, *, data=None, group_by=None, group_values=None, **kwargs
+    acq_func=None, X=None, *, study=None, data=None, group_by=None, group_values=None, **kwargs
 ):
     """Draw a native acquisition slice or redraw prepared numerical data."""
+    names = None
+    if study is not None:
+        names, group_by = resolve_slice(study, acq_func, X, data, group_by, kwargs)
+        acq_func = study.acquisition
+    with torch.random.fork_rng(devices=[], enabled=study is not None):
+        return _draw_acquisition(acq_func, X, data, group_by, group_values, kwargs, study, names)
+
+
+def _draw_acquisition(acq_func, X, data, group_by, group_values, kwargs, study, names):
     preparation = {}
     for key in (
         "dimension",
@@ -194,7 +204,7 @@ def plot_acquisition(
         for index, values in enumerate(groups):
             if len(values) != len(dims):
                 raise ValueError("Group values must match group dimensions.")
-            label = _group_label(dims, values)
+            label = _group_label(dims, values, names)
             panel = prepare_acquisition_data(
                 acq_func,
                 fixed_features={**fixed, **dict(zip(dims, values, strict=True))},
@@ -207,7 +217,12 @@ def plot_acquisition(
                     dict(styles.get(name, {})), item, label, palette[index % len(palette)], backend
                 )
         return render_plot(
-            PlotData(tuple(series), type(acq_func).__name__, f"x{dimension}", "Acquisition value"),
+            PlotData(
+                tuple(series),
+                type(acq_func).__name__,
+                names[dimension] if names else f"x{dimension}",
+                "Acquisition value",
+            ),
             series_kwargs=styles,
             **kwargs,
         )
@@ -219,6 +234,8 @@ def plot_acquisition(
         data = prepare_acquisition_data(acq_func, X, **preparation)
     elif acq_func is not None or X is not None or preparation:
         raise ValueError("Prepared data cannot be combined with acquisition inputs.")
+    if names:
+        data = replace(data, xlabel=names[preparation["dimension"]])
     return render_plot(data, **kwargs)
 
 
