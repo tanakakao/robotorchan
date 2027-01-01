@@ -72,3 +72,24 @@ def test_study_panels_and_fields():
         assert mesh.get_array().min() >= 0
         plt.close(ax.figure)
     assert len(study.trials) == 8
+
+
+def test_study_acquisition_surface_and_candidates():
+    plt = pytest.importorskip("matplotlib.pyplot")
+    from robotorchan.visualization import plot_acquisition_surface, plot_candidates
+
+    study = create_study(
+        search_space={"x": Continuous(0, 1), "y": Continuous(2, 4)},
+        n_initial_trials=5,
+        seed=17,
+    )
+    study.optimize(lambda t: t.params["x"] + t.params["y"], n_trials=5)
+    state = torch.get_rng_state()
+    ax = plot_acquisition_surface(study=study, dimensions=("y", "x"), resolution=5)
+    assert (ax.get_xlabel(), ax.get_ylabel()) == ("y", "x")
+    plt.close(ax.figure)
+    assert torch.equal(state, torch.get_rng_state())
+    ax = plot_candidates(study=study, dimensions=("x", "y"))
+    assert (ax.get_xlabel(), ax.get_ylabel()) == ("x", "y")
+    plt.close(ax.figure)
+    assert len(study.trials) == 5
