@@ -87,6 +87,15 @@ class Study:
         """Return the original objective direction."""
         return self._generator.direction
 
+    def trust_region_bounds(self) -> torch.Tensor:
+        """Return a detached snapshot of the current single TuRBO region."""
+        from robotorchan.optim.trust_region.turbo import TuRBOStrategy
+
+        optimizer = self._generator.optimizer
+        if not isinstance(optimizer, TuRBOStrategy):
+            raise NotImplementedError("Study trust-region inspection requires TuRBOStrategy.")
+        return optimizer.trust_region_bounds().detach().clone()
+
     @property
     def is_fitted(self) -> bool:
         """Whether a current inspection model is cached."""
