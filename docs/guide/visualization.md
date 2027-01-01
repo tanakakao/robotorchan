@@ -374,6 +374,7 @@ plot_probability_of_feasibility(probability, study=study, dimensions=("x", "y"))
 Regret は観測目的値に基づくため、ノイズのある場合は真の regret と区別する。
 制約可視化では省略する次元の固定値を指定する。確率的な実行可能性は明示的な確率関数を必要とする。
 単一 TuRBO の Study では `plot_trust_region(study=study)` も利用できる。
+現在のStrategyの領域を表示するものであり、描画による領域更新やStudyのtellによるTuRBO状態の自動更新は行わない。
 
 
 ### Study の複数出力と fidelity 比較
