@@ -126,6 +126,34 @@ candidates, values = optimize(acq, bounds, q=2)
 - [63: Capability・Recommendation](examples/notebooks/63_capability_recommendation.ipynb)
 - [64: Study・Ask-and-Tell・Benchmark](benchmarks/notebooks/unified_study.ipynb)
 
+## Study から直接可視化
+
+連続変数とカテゴリ変数が混在する場合も、モデルや描画用グリッドを自分で組み立てずに
+変数名で比較できます。最適化後の完了試行から確認用モデルを学習・再利用します。
+
+```python
+from robotorchan.study import Categorical, Continuous, create_study
+from robotorchan.visualization import plot_acquisition, plot_posterior
+
+study = create_study(
+    search_space={"x": Continuous(0, 1), "cat": Categorical([0, 1, 2])},
+    direction="maximize",
+    n_initial_trials=6,
+    seed=17,
+)
+study.optimize(
+    lambda t: -(t.params["x"] - 0.7) ** 2 + 0.1 * t.params["cat"],
+    n_trials=6,
+)
+plot_posterior(study=study, dimension="x", group_by="cat")
+plot_acquisition(study=study, dimension="x", group_by="cat")
+```
+
+対応する単一目的Studyは `study.fit().model` と `study.acquisition` からも確認できます。
+モデル学習を伴わない探索履歴や候補点の診断、部分観測Studyの観測済みPareto前線にも対応します。
+対応条件は [可視化ガイド](docs/guide/visualization.md)、
+実行例は [Notebook 46](examples/notebooks/46_study_ask_tell_mixed_q_batch.ipynb) を参照してください。
+
 ## Decoupled Bayesian Optimization
 
 設計点と測定項目を同時に選択し、部分観測を用いて評価予算を配分します。
