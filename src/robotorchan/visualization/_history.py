@@ -82,8 +82,7 @@ def prepare_optimization_history_data(
     return PlotData(tuple(series), f"Optimization history ({direction})", "Evaluation", "Objective")
 
 
-def prepare_study_history_data(study, *, direction):
-    """Use public completed scalar trial snapshots, retaining trial numbers."""
+def _completed_scalar_trials(study):
     if getattr(study, "output_names", ()):
         raise ValueError("Decoupled Study requires explicit aligned objective values.")
     trials = sorted(study.trials, key=lambda trial: trial.number)
@@ -96,10 +95,16 @@ def prepare_study_history_data(study, *, direction):
         raise ValueError("No completed scalar trials are available.")
     if any(trial.evaluation_time is not None for trial in completed):
         raise ValueError("Timed trials require an explicit evaluation or availability ordering.")
+    return completed
+
+
+def prepare_study_history_data(study, *, direction=None):
+    """Use public completed scalar trial snapshots, retaining trial numbers."""
+    completed = _completed_scalar_trials(study)
     values = torch.tensor([trial.value for trial in completed], dtype=torch.double)
     data = prepare_optimization_history_data(
         values,
-        direction=direction,
+        direction=study.direction if direction is None else direction,
         evaluations=[trial.number for trial in completed],
     )
     return PlotData(data.series, data.title, "Trial number", data.ylabel)
@@ -171,12 +176,22 @@ def prepare_regret_data(
     return PlotData((PlotSeries(label, axis, _vector(regret)),), label, "Evaluation", label)
 
 
-def plot_regret(values=None, *, data=None, **kwargs):
-    """Render regret for truth values and a known optimum, or prepared data."""
+def plot_regret(values=None, *, study=None, data=None, **kwargs):
+    """Render regret against a known optimum, using raw or Study objective values."""
     preparation = {}
     for key in ("optimum", "direction", "evaluations", "feasible", "kind"):
         if key in kwargs:
             preparation[key] = kwargs.pop(key)
+    if study is not None:
+        if values is not None or data is not None or "evaluations" in preparation:
+            raise ValueError("Study cannot be combined with values, data or evaluations.")
+        completed = _completed_scalar_trials(study)
+        values = torch.tensor([trial.value for trial in completed], dtype=torch.double)
+        preparation.setdefault("direction", study.direction)
+        preparation["evaluations"] = [trial.number for trial in completed]
+        data = prepare_regret_data(values, **preparation)
+        data = PlotData(data.series, data.title, "Trial number", data.ylabel)
+        return render_plot(data, **kwargs)
     if data is None:
         if values is None:
             raise ValueError("Provide values or prepared data.")
