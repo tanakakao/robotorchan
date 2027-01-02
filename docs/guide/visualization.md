@@ -462,16 +462,34 @@ from robotorchan.study import AcquisitionSchedule, AcquisitionStage, create_stud
 
 study = create_study(
     search_space={"x": (0.0, 1.0)},
-    acquisition_schedule=AcquisitionSchedule(
-        (
-            AcquisitionStage(0, qUpperConfidenceBound, {"beta": 4.0}),
-            AcquisitionStage(10, qUpperConfidenceBound, {"beta": 0.5}),
-            AcquisitionStage(30, qLogExpectedImprovement),
-        )
-    ),
+    acquisition_schedule=[
+        AcquisitionStage(0, qUpperConfidenceBound, {"beta": 4.0}),
+        AcquisitionStage(10, qUpperConfidenceBound, {"beta": 0.5}),
+        AcquisitionStage(30, qLogExpectedImprovement),
+    ],
 )
 ```
 
 閾値は完了観測数です。初期探索は従来どおり優先されます。ステージのkwargsは
 既定のkwargsを置換します。バッチ内では同じ獲得関数を使用し、次の候補生成時に
 再判定します。履歴復元時には同じスケジュールを明示的に渡してください。
+
+Schedules also accept lists of stages or rules directly. The explicit schedule
+objects remain supported. Adaptive rules can specify acquisition arguments
+without constructing an intermediate stage.
+
+```python
+from botorch.acquisition import qUpperConfidenceBound
+from robotorchan.study import AdaptiveAcquisitionRule, StagnationCondition, create_study
+
+study = create_study(
+    search_space={"x": (0.0, 1.0)},
+    adaptive_schedule=[
+        AdaptiveAcquisitionRule(
+            condition=StagnationCondition(patience=10),
+            acquisition=qUpperConfidenceBound,
+            acquisition_kwargs={"beta": 4.0},
+        )
+    ],
+)
+```

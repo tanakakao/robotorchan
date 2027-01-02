@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from copy import deepcopy
 from importlib import import_module
 from inspect import signature
@@ -25,8 +25,15 @@ from robotorchan.optim.domains.variable_space import MixedVariableSpace
 from robotorchan.optim.factory import create_optimizer
 from robotorchan.optim.search_factory import create_search_strategy, list_search_strategies
 from robotorchan.study.feasibility import is_feasible
-from robotorchan.study.adaptive import AdaptiveAcquisitionSchedule
-from robotorchan.study.schedule import AcquisitionSchedule, ModelSchedule, OptimizerSchedule
+from robotorchan.study.adaptive import AdaptiveAcquisitionRule, AdaptiveAcquisitionSchedule
+from robotorchan.study.schedule import (
+    AcquisitionSchedule,
+    AcquisitionStage,
+    ModelSchedule,
+    ModelStage,
+    OptimizerSchedule,
+    OptimizerStage,
+)
 from robotorchan.study.search_space import SearchSpace
 from robotorchan.study.trial import Trial
 
@@ -43,11 +50,11 @@ class CandidateGenerator:
         model_kwargs: Mapping[str, Any] | None = None,
         acquisition: str | Callable[..., Any] = qLogExpectedImprovement,
         acquisition_kwargs: Mapping[str, Any] | None = None,
-        acquisition_schedule: AcquisitionSchedule | None = None,
-        adaptive_schedule: AdaptiveAcquisitionSchedule | None = None,
-        model_schedule: ModelSchedule | None = None,
+        acquisition_schedule: AcquisitionSchedule | Sequence[AcquisitionStage] | None = None,
+        adaptive_schedule: AdaptiveAcquisitionSchedule | Sequence[AdaptiveAcquisitionRule] | None = None,
+        model_schedule: ModelSchedule | Sequence[ModelStage] | None = None,
         refit_interval: int = 1,
-        optimizer_schedule: OptimizerSchedule | None = None,
+        optimizer_schedule: OptimizerSchedule | Sequence[OptimizerStage] | None = None,
         optimizer: str | SearchStrategy = "botorch",
         optimizer_kwargs: Mapping[str, Any] | None = None,
         n_initial_trials: int = 3,
@@ -95,20 +102,26 @@ class CandidateGenerator:
                 if "categorical_values" in parameters:
                     self._resolve_model_category_values()
         self.acquisition = acquisition
-        if acquisition_schedule is not None and not isinstance(
-            acquisition_schedule, AcquisitionSchedule
-        ):
-            raise TypeError("acquisition_schedule must be an AcquisitionSchedule.")
+        if isinstance(acquisition_schedule, Sequence) and not isinstance(acquisition_schedule, str):
+            acquisition_schedule = AcquisitionSchedule(tuple(acquisition_schedule))
+        if acquisition_schedule is not None and not isinstance(acquisition_schedule, AcquisitionSchedule):
+            raise TypeError("acquisition_schedule must be a schedule or sequence of stages.")
         self.acquisition_schedule = acquisition_schedule
+        if isinstance(adaptive_schedule, Sequence) and not isinstance(adaptive_schedule, str):
+            adaptive_schedule = AdaptiveAcquisitionSchedule(tuple(adaptive_schedule))
         if adaptive_schedule is not None and not isinstance(
             adaptive_schedule, AdaptiveAcquisitionSchedule
         ):
-            raise TypeError("adaptive_schedule must be an AdaptiveAcquisitionSchedule.")
+            raise TypeError("adaptive_schedule must be a schedule or sequence of rules.")
         self.adaptive_schedule = adaptive_schedule
+        if isinstance(model_schedule, Sequence) and not isinstance(model_schedule, str):
+            model_schedule = ModelSchedule(tuple(model_schedule))
         if model_schedule is not None and not isinstance(model_schedule, ModelSchedule):
-            raise TypeError("model_schedule must be a ModelSchedule.")
+            raise TypeError("model_schedule must be a schedule or sequence of stages.")
+        if isinstance(optimizer_schedule, Sequence) and not isinstance(optimizer_schedule, str):
+            optimizer_schedule = OptimizerSchedule(tuple(optimizer_schedule))
         if optimizer_schedule is not None and not isinstance(optimizer_schedule, OptimizerSchedule):
-            raise TypeError("optimizer_schedule must be an OptimizerSchedule.")
+            raise TypeError("optimizer_schedule must be a schedule or sequence of stages.")
         if type(refit_interval) is not int or refit_interval < 1:
             raise ValueError("refit_interval must be a positive integer.")
         self.refit_interval = refit_interval

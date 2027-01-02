@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import replace
 from math import isfinite
 from time import monotonic
@@ -16,8 +16,15 @@ from robotorchan.optim.constraints.contracts import CandidateConstraints
 from robotorchan.optim.domains.variable_space import MixedVariableSpace
 from robotorchan.study.feasibility import is_feasible
 from robotorchan.study.generation import CandidateGenerator
-from robotorchan.study.adaptive import AdaptiveAcquisitionSchedule
-from robotorchan.study.schedule import AcquisitionSchedule, ModelSchedule, OptimizerSchedule
+from robotorchan.study.adaptive import AdaptiveAcquisitionRule, AdaptiveAcquisitionSchedule
+from robotorchan.study.schedule import (
+    AcquisitionSchedule,
+    AcquisitionStage,
+    ModelSchedule,
+    ModelStage,
+    OptimizerSchedule,
+    OptimizerStage,
+)
 from robotorchan.study.search_space import ParameterDefinition, SearchSpace
 from robotorchan.study.trial import Trial, TrialState
 from robotorchan.workflow.components import SelectionStatus
@@ -37,11 +44,11 @@ class Study:
         model_kwargs: Mapping[str, Any] | None = None,
         acquisition: str | Callable[..., Any] = qLogExpectedImprovement,
         acquisition_kwargs: Mapping[str, Any] | None = None,
-        acquisition_schedule: AcquisitionSchedule | None = None,
-        adaptive_schedule: AdaptiveAcquisitionSchedule | None = None,
-        model_schedule: ModelSchedule | None = None,
+        acquisition_schedule: AcquisitionSchedule | Sequence[AcquisitionStage] | None = None,
+        adaptive_schedule: AdaptiveAcquisitionSchedule | Sequence[AdaptiveAcquisitionRule] | None = None,
+        model_schedule: ModelSchedule | Sequence[ModelStage] | None = None,
         refit_interval: int = 1,
-        optimizer_schedule: OptimizerSchedule | None = None,
+        optimizer_schedule: OptimizerSchedule | Sequence[OptimizerStage] | None = None,
         optimizer: str | SearchStrategy = "botorch",
         optimizer_kwargs: Mapping[str, Any] | None = None,
         n_initial_trials: int = 3,
@@ -906,11 +913,11 @@ def create_study(
     model_kwargs: Mapping[str, Any] | None = None,
     acquisition: str | Callable[..., Any] | None = None,
     acquisition_kwargs: Mapping[str, Any] | None = None,
-    acquisition_schedule: AcquisitionSchedule | None = None,
-    adaptive_schedule: AdaptiveAcquisitionSchedule | None = None,
-    model_schedule: ModelSchedule | None = None,
+    acquisition_schedule: AcquisitionSchedule | Sequence[AcquisitionStage] | None = None,
+    adaptive_schedule: AdaptiveAcquisitionSchedule | Sequence[AdaptiveAcquisitionRule] | None = None,
+    model_schedule: ModelSchedule | Sequence[ModelStage] | None = None,
     refit_interval: int = 1,
-    optimizer_schedule: OptimizerSchedule | None = None,
+    optimizer_schedule: OptimizerSchedule | Sequence[OptimizerStage] | None = None,
     optimizer: str | SearchStrategy | None = None,
     optimizer_kwargs: Mapping[str, Any] | None = None,
     n_initial_trials: int = 3,

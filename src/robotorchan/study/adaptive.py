@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from math import isfinite
 from typing import Any
@@ -32,18 +32,39 @@ class StagnationCondition:
         return bool(train_y.max() - previous <= self.min_delta)
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, init=False)
 class AdaptiveAcquisitionRule:
     """Override the fixed schedule when a predicate matches."""
 
     condition: Callable[[Any, Tensor, Tensor, int], bool]
     stage: AcquisitionStage
 
-    def __post_init__(self) -> None:
-        if not callable(self.condition):
+    def __init__(
+        self,
+        condition: Callable[[Any, Tensor, Tensor, int], bool],
+        stage: AcquisitionStage | None = None,
+        *,
+        acquisition: str | Callable[..., Any] | None = None,
+        start_trial: int | None = None,
+        acquisition_kwargs: Mapping[str, Any] | None = None,
+    ) -> None:
+        if not callable(condition):
             raise TypeError("condition must be callable.")
-        if not isinstance(self.stage, AcquisitionStage):
-            raise TypeError("stage must be an AcquisitionStage.")
+        if stage is not None:
+            if not isinstance(stage, AcquisitionStage):
+                raise TypeError("stage must be an AcquisitionStage.")
+            if acquisition is not None or start_trial is not None or acquisition_kwargs is not None:
+                raise ValueError("Specify stage or direct acquisition arguments, not both.")
+        else:
+            if acquisition is None:
+                raise ValueError("acquisition is required when stage is omitted.")
+            stage = AcquisitionStage(
+                0 if start_trial is None else start_trial,
+                acquisition,
+                {} if acquisition_kwargs is None else acquisition_kwargs,
+            )
+        object.__setattr__(self, "condition", condition)
+        object.__setattr__(self, "stage", stage)
 
 
 @dataclass(frozen=True)
