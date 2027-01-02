@@ -66,8 +66,8 @@ class CandidateGenerator:
     ) -> None:
         if direction not in {"maximize", "minimize"}:
             raise ValueError("direction must be 'maximize' or 'minimize'.")
-        if n_initial_trials < 1:
-            raise ValueError("n_initial_trials must be at least 1.")
+        if type(n_initial_trials) is not int or n_initial_trials < 0:
+            raise ValueError("n_initial_trials must be a non-negative integer.")
         self.space = space
         self.variable_space = space.resolve_variable_space(variable_space)
         if model is None:

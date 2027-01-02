@@ -25,7 +25,7 @@ def test_study_rejects_unsupported_settings() -> None:
     with pytest.raises(ValueError, match="direction"):
         create_study(search_space={"x": (0.0, 1.0)}, direction="invalid")
     with pytest.raises(ValueError, match="n_initial_trials"):
-        create_study(search_space={"x": (0.0, 1.0)}, n_initial_trials=0)
+        create_study(search_space={"x": (0.0, 1.0)}, n_initial_trials=-1)
 
 
 def test_default_gp_acquisition_optimizer_loop() -> None:

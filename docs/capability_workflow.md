@@ -377,7 +377,7 @@ study = create_study(
     optimizer_kwargs={"raw_samples": 64, "seed": 17},
     seed=17,
 )
-study.optimize(lambda trial: -((trial.params["x"] - 0.6) ** 2), n_trials=3)
+study.optimize(lambda trial: -((trial.params["x"] - 0.6) ** 2), n_trials=0)  # 初期観測のみ
 for trial in study.ask_batch(2):
     study.tell(trial, -((trial.params["x"] - 0.6) ** 2))
 ```

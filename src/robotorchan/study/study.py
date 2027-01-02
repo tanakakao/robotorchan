@@ -346,7 +346,7 @@ class Study:
         return self._stop_reason
 
     def stop(self) -> None:
-        """Request a cooperative stop after the current trial and callbacks."""
+        """Request a cooperative stop after the active batch and callbacks."""
         if not self._is_running:
             raise RuntimeError("stop() requires an active optimize call.")
         self._stop_requested = True
@@ -354,8 +354,9 @@ class Study:
     def optimize(
         self,
         objective: Callable[[Trial], float],
-        n_trials: int,
+        n_trials: int | None = None,
         *,
+        max_evaluations: int | None = None,
         callbacks: list[Callable[[Study, Trial], None]] | None = None,
         catch: tuple[type[Exception], ...] = (),
         q: int = 1,
@@ -367,9 +368,20 @@ class Study:
         Objective receives a Trial and returns one finite scalar. Exceptions
         matching catch mark the trial failed; other exceptions are re-raised
         after marking the trial failed. Callback errors propagate. Timeout is
-        measured in seconds using a monotonic clock and checked between trials.
+        measured in seconds using a monotonic clock and checked between batches.
         Neither timeout nor stop() interrupts an active objective or callback.
-        n_trials counts individual evaluations; the last batch may be smaller.
+
+        n_trials caps BO iterations (q candidates per iteration), excluding
+        initialization. Existing completed observations count toward
+        n_initial_trials. n_trials=0 runs only the missing initialization.
+        max_evaluations caps new evaluation attempts, including initialization
+        and failures, for this call only; batches shrink to fit the budget.
+        Either n_trials or max_evaluations must be specified.
+
+        Without an evaluation cap, initialization attempts are limited to the
+        initial deficit at call entry. If caught failures leave a deficit,
+        stop with "initialization_incomplete"; resume or supply a cap to retry.
+        With a cap, initial failures may be retried within that cap.
         Stop requests, timeout and predicates take effect at batch boundaries.
         Stopping predicates are checked after each callback; any true result stops
         further batches. An uncaught error fails remaining running batch members.
@@ -387,8 +399,11 @@ class Study:
             raise NotImplementedError("Use ask/tell with named observations for decoupled Study.")
         if not callable(objective):
             raise TypeError("objective must be callable.")
-        if isinstance(n_trials, bool) or not isinstance(n_trials, int) or n_trials < 0:
-            raise ValueError("n_trials must be a non-negative integer.")
+        for name, limit in (("n_trials", n_trials), ("max_evaluations", max_evaluations)):
+            if limit is not None and (type(limit) is not int or limit < 0):
+                raise ValueError(f"{name} must be a non-negative integer or None.")
+        if n_trials is None and max_evaluations is None:
+            raise ValueError("Specify n_trials or max_evaluations.")
         if type(q) is not int or q < 1:
             raise ValueError("q must be a positive integer.")
         if not isinstance(catch, tuple) or any(
@@ -407,11 +422,40 @@ class Study:
         self._is_running = True
         criterion_met = False
         try:
-            remaining = n_trials
-            while remaining:
-                if self._stop_requested or (deadline is not None and monotonic() >= deadline):
+            remaining_iterations = n_trials
+            remaining_evaluations = max_evaluations
+            initial_attempts = self._initial_deficit()
+            while True:
+                if self._stop_requested:
+                    self._stop_reason = "requested"
                     break
-                batch = self.ask_batch(min(q, remaining))
+                if deadline is not None and monotonic() >= deadline:
+                    self._stop_reason = "timeout"
+                    break
+                if criterion_met:
+                    self._stop_reason = "criterion"
+                    break
+                if remaining_evaluations == 0:
+                    self._stop_reason = "max_evaluations"
+                    break
+
+                deficit = self._initial_deficit()
+                initializing = deficit > 0
+                if initializing:
+                    batch_size = min(q, deficit)
+                    if max_evaluations is None:
+                        if initial_attempts == 0:
+                            self._stop_reason = "initialization_incomplete"
+                            break
+                        batch_size = min(batch_size, initial_attempts)
+                else:
+                    if remaining_iterations == 0:
+                        self._stop_reason = "n_trials"
+                        break
+                    batch_size = q
+                if remaining_evaluations is not None:
+                    batch_size = min(batch_size, remaining_evaluations)
+                batch = self.ask_batch(batch_size)
                 try:
                     for trial in batch:
                         try:
@@ -431,23 +475,23 @@ class Study:
                         if self.get_trial(trial.number).state is TrialState.RUNNING:
                             self.tell(trial, state=TrialState.FAIL)
                     raise
-                remaining -= len(batch)
-                if criterion_met:
-                    break
-            if self._stop_requested:
-                self._stop_reason = "requested"
-            elif deadline is not None and monotonic() >= deadline:
-                self._stop_reason = "timeout"
-            elif criterion_met:
-                self._stop_reason = "criterion"
-            else:
-                self._stop_reason = "n_trials"
+                if remaining_evaluations is not None:
+                    remaining_evaluations -= len(batch)
+                if initializing:
+                    if max_evaluations is None:
+                        initial_attempts -= len(batch)
+                elif remaining_iterations is not None:
+                    remaining_iterations -= 1
         except BaseException:
             self._stop_reason = "error"
             raise
         finally:
             self._is_running = False
             self._stop_requested = False
+
+    def _initial_deficit(self) -> int:
+        completed = sum(trial.state is TrialState.COMPLETE for trial in self.trials)
+        return max(0, self._generator.n_initial_trials - completed)
 
     def get_trial(self, number: int) -> Trial:
         """Return a snapshot by ID; raise KeyError for unknown IDs."""
@@ -961,7 +1005,13 @@ def create_study(
     recommendation: WorkflowRecommendation | None = None,
     initial_trials: Iterable[Trial] = (),
 ) -> Study:
-    """Create a scalar Study, optionally restoring ordered historical trial snapshots."""
+    """Create a Study, optionally restoring ordered historical trial snapshots.
+
+    n_initial_trials is the target number of completed initial observations.
+    Set it to zero to skip initialization when observations are supplied before
+    the first model-based proposal. Per-call iteration and evaluation limits
+    belong to Study.optimize(), not to the Study configuration.
+    """
     if not isinstance(search_space, SearchSpace):
         search_space = SearchSpace(search_space)
     variable_space = search_space.resolve_variable_space(variable_space)

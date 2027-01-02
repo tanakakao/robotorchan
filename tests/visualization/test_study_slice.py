@@ -13,7 +13,7 @@ def test_named_mixed_slices():
         n_initial_trials=6,
         seed=17,
     )
-    study.optimize(lambda t: 1.0 + t.params["x"] + t.params["cat"], n_trials=6)
+    study.optimize(lambda t: 1.0 + t.params["x"] + t.params["cat"], max_evaluations=6)
     state = torch.get_rng_state()
     ax = plot_posterior(study=study, dimension="x", group_by="cat")
     assert ax.get_xlabel() == "x"
@@ -57,7 +57,7 @@ def test_study_panels_and_fields():
         n_initial_trials=8,
         seed=17,
     )
-    study.optimize(lambda t: t.params["x"] + t.params["y"], n_trials=8)
+    study.optimize(lambda t: t.params["x"] + t.params["y"], max_evaluations=8)
     fig, axes = plot_posterior_slices(study=study, group_by="cat", ranges={"x": (0.1, 0.8)})
     assert [ax.get_xlabel() for ax in axes.flat] == ["x", "y"]
     assert axes[0, 0].lines[0].get_xdata()[-1] == pytest.approx(0.8)
@@ -83,7 +83,7 @@ def test_study_acquisition_surface_and_candidates():
         n_initial_trials=5,
         seed=17,
     )
-    study.optimize(lambda t: t.params["x"] + t.params["y"], n_trials=5)
+    study.optimize(lambda t: t.params["x"] + t.params["y"], max_evaluations=5)
     state = torch.get_rng_state()
     ax = plot_acquisition_surface(study=study, dimensions=("y", "x"), resolution=5)
     assert (ax.get_xlabel(), ax.get_ylabel()) == ("y", "x")
@@ -109,7 +109,7 @@ def test_study_history_regret_and_unsupported_region():
         n_initial_trials=4,
         seed=17,
     )
-    study.optimize(lambda t: t.params["x"] + t.params["y"], n_trials=4)
+    study.optimize(lambda t: t.params["x"] + t.params["y"], max_evaluations=4)
     ax = plot_optimization_history(study=study)
     assert ax.get_xlabel() == "Trial number"
     plt.close(ax.figure)
@@ -190,7 +190,7 @@ def test_study_fidelity_minimize():
         n_initial_trials=6,
         seed=17,
     )
-    study.optimize(lambda t: 2.0 + t.params["x"] + t.params["fidelity"], n_trials=6)
+    study.optimize(lambda t: 2.0 + t.params["x"] + t.params["fidelity"], max_evaluations=6)
     state = torch.get_rng_state()
     ax = plot_fidelity(
         study=study,

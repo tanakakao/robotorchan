@@ -98,7 +98,7 @@ def test_study_fits_default_mixed_model_and_proposes(direct: bool, manual_config
     )
     study.optimize(
         lambda trial: -((trial.params["x"] - 0.4) ** 2) + trial.params["cat"],
-        n_trials=6,
+        max_evaluations=6,
     )
     assert len(study.trials) == 6
     assert study.best_value is not None

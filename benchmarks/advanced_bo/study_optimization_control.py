@@ -53,7 +53,7 @@ def run(seed, trials, method):
         **options,
     )
     start = perf_counter()
-    study.optimize(objective, n_trials=trials, stopping=stopping)
+    study.optimize(objective, max_evaluations=trials, stopping=stopping)
     elapsed = perf_counter() - start
     best = max(trial.value for trial in study.trials)
     return {

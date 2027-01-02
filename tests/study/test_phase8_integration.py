@@ -15,7 +15,7 @@ def test_ask_tell_optimize_and_best_trial_lifecycle() -> None:
     first = study.ask()
     assert first.state is TrialState.RUNNING
     assert study.tell(first, first.params["x"]).state is TrialState.COMPLETE
-    study.optimize(lambda trial: trial.params["x"], n_trials=2)
+    study.optimize(lambda trial: trial.params["x"], max_evaluations=2)
     assert len(study.trials) == 3
     assert all(trial.state is TrialState.COMPLETE for trial in study.trials)
     assert study.best_value == max(trial.value for trial in study.trials)
@@ -155,12 +155,12 @@ def test_recommendation_study_resume_end_to_end(use_strategy: bool) -> None:
     def objective(trial):
         return (trial.params["x"] - 0.3) ** 2
 
-    study.optimize(objective, n_trials=3)
+    study.optimize(objective, max_evaluations=3)
     for trial in study.ask_batch(2):
         study.tell(trial, objective(trial))
     resumed = create_study(**kwargs, initial_trials=study.trials)
     assert resumed.trials == study.trials
-    resumed.optimize(objective, n_trials=1)
+    resumed.optimize(objective, max_evaluations=1)
     assert [trial.number for trial in resumed.trials] == list(range(6))
     assert all(trial.state is TrialState.COMPLETE for trial in resumed.trials)
     assert all(0.0 <= trial.params["x"] <= 1.0 for trial in resumed.trials)

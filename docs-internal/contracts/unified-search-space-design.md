@@ -23,7 +23,7 @@ study = create_study(
     n_initial_trials=4,
     optimizer_kwargs={"raw_samples": 256},
 )
-study.optimize(objective, n_trials=5)
+study.optimize(objective, max_evaluations=5)
 ```
 
 Legacy tuples remain continuous bounds. Numeric categorical codes are preserved (including nonconsecutive codes), not silently relabeled. A typed definition is the source of truth; derive raw bounds, names, dimensions, and allowed values from it. Extend existing SearchSpace rather than creating a competing Study class. Place reusable domain contracts in the domain layer if needed to avoid imports from optimization into Study; re-export from Study. Retain SearchSpace.bounds as an ordered numeric mapping. Keep Trial.params numeric for the initial implementation; string labels require explicit encoding/decoding, persistence and context contracts and are deferred until those can be tested.

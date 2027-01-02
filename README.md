@@ -143,7 +143,7 @@ study = create_study(
 )
 study.optimize(
     lambda t: -((t.params["x"] - 0.7) ** 2) + 0.1 * t.params["cat"],
-    n_trials=6,
+    max_evaluations=6,
 )
 plot_posterior(study=study, dimension="x", group_by="cat")
 plot_acquisition(study=study, dimension="x", group_by="cat")
@@ -153,6 +153,15 @@ plot_acquisition(study=study, dimension="x", group_by="cat")
 モデル学習を伴わない探索履歴や候補点の診断、部分観測Studyの観測済みPareto前線にも対応します。
 対応条件は [可視化ガイド](docs/guide/visualization.md)、
 実行例は [Notebook 46](examples/notebooks/46_study_ask_tell_mixed_q_batch.ipynb) を参照してください。
+
+### Study のバッチ反復と実験予算
+
+`create_study(n_initial_trials=3, ...)` は初期完了観測の目標数を設定します。
+`study.optimize(objective, n_trials=10, q=3)` は初期3点に加えて3候補ずつ10回、
+合計33評価を行います（新規Study、失敗や早期停止がない場合）。
+実験数を制限する場合は `max_evaluations=20` を同じ呼び出しに指定します。
+旧仕様の総評価回数を維持する場合は `n_trials=N` を `max_evaluations=N` に変更してください。
+詳細は [Study実行制御ガイド](docs/guide/study_optimization_control.md) を参照してください。
 
 ## Decoupled Bayesian Optimization
 
