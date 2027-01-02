@@ -179,6 +179,8 @@ def trial_to_record(trial: Trial) -> dict[str, Any]:
         record.update(
             batch_id=trial.batch_id, batch_index=trial.batch_index, batch_size=trial.batch_size
         )
+    if trial.generation:
+        record["generation"] = dict(trial.generation)
     trial_from_record(record)
     return record
 
@@ -188,6 +190,8 @@ def trial_from_record(record: Any) -> Trial:
     if type(record) is not dict or set(record) not in (
         _TRIAL_FIELDS,
         _TRIAL_FIELDS | _BATCH_FIELDS,
+        _TRIAL_FIELDS | {"generation"},
+        _TRIAL_FIELDS | _BATCH_FIELDS | {"generation"},
     ):
         raise ConfigurationError("Invalid trial record fields")
     if type(record["number"]) is not int or record["number"] < 0:

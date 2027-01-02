@@ -292,6 +292,27 @@ class Study:
         ]
         return pd.DataFrame.from_records(rows, columns=columns)
 
+    def generation_dataframe(self) -> Any:
+        """Return proposal provenance separately from parameter columns."""
+        import pandas as pd
+
+        return pd.DataFrame.from_records(
+            [
+                {"number": trial.number, "batch_id": trial.batch_id, **trial.generation}
+                for trial in self.trials
+                if trial.generation
+            ],
+            columns=[
+                "number",
+                "batch_id",
+                "model",
+                "acquisition",
+                "optimizer",
+                "fit",
+                "acquisition_source",
+            ],
+        )
+
     @property
     def best_trial(self) -> Trial:
         """Return the best completed trial, or raise if none exists."""
@@ -539,6 +560,7 @@ class Study:
                     batch_id=batch_id,
                     batch_index=index,
                     batch_size=len(candidates),
+                    generation=self._generator.last_generation,
                 ).number
             )
             for index, params in enumerate(candidates)
@@ -697,15 +719,18 @@ class Study:
                 )
         names = tuple(self.search_space.bounds)
         completed = [trial for trial in self.trials if trial.state is TrialState.COMPLETE]
-        candidates = [
-            self._generator.propose_batch(
+        candidates = []
+        for context in contexts:
+            params = self._generator.propose_batch(
                 completed,
                 q=1,
                 fixed_features={names.index(name): context[name] for name in self.context_names},
             )[0]
-            for context in contexts
-        ]
-        return tuple(self.start_trial(self._register_trial(params).number) for params in candidates)
+            candidates.append((params, dict(self._generator.last_generation)))
+        return tuple(
+            self.start_trial(self._register_trial(params, generation=metadata).number)
+            for params, metadata in candidates
+        )
 
     def tell(
         self,
@@ -810,6 +835,7 @@ class Study:
         batch_id: int | None = None,
         batch_index: int | None = None,
         batch_size: int | None = None,
+        generation: Mapping[str, str] | None = None,
     ) -> Trial:
         self.search_space.validate(params)
         if self._generator.variable_space is not None:
@@ -842,6 +868,7 @@ class Study:
         trial = Trial(
             number=self._next_number,
             params=params,
+            generation=generation or {},
             batch_id=batch_id,
             batch_index=batch_index,
             batch_size=batch_size,

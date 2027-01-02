@@ -493,3 +493,10 @@ study = create_study(
     ],
 )
 ```
+
+### Study の候補生成履歴
+
+`study.generation_dataframe()` は候補生成時のモデル、獲得関数、Optimizer、
+再学習方式（initial/full/condition/reuse）と獲得関数の選択元を返します。
+外部観測や旧履歴の不明な情報は補完しません。JSON履歴には生成情報を保存しますが、
+任意のスケジュール関数やモデル状態は保存しません。

@@ -130,6 +130,9 @@ class CandidateGenerator:
             raise ValueError("refit_interval must be a positive integer.")
         self.refit_interval = refit_interval
         self._refit_cache = None
+        self.last_generation: dict[str, str] = {}
+        self._fit_mode = "full"
+        self._acquisition_source = "default"
         self.model_schedule = model_schedule
         self.optimizer_schedule = optimizer_schedule
         self.acquisition_kwargs = dict(acquisition_kwargs or {})
@@ -197,6 +200,7 @@ class CandidateGenerator:
         """Generate q joint candidates from completed observations."""
         if isinstance(q, bool) or not isinstance(q, int) or q < 1:
             raise ValueError("q must be a positive integer.")
+        self.last_generation = {}
         bounds = self._bounds()
         fixed = dict(fixed_features or {})
         if any(type(dim) is not int or dim < 0 or dim >= bounds.shape[1] for dim in fixed):
@@ -213,6 +217,13 @@ class CandidateGenerator:
         if self.variable_space is not None:
             self.variable_space.validate_fixed_features(fixed)
         if len(completed) < self.n_initial_trials:
+            metadata = {
+                "optimizer": (
+                    "random" if self.constraints is not None and self.constraints.has_constraints
+                    else "sobol"
+                ),
+                "fit": "initial",
+            }
             candidate = None
             for _ in range(2048):
                 points = (
@@ -255,6 +266,13 @@ class CandidateGenerator:
                 pending=pending,
             )
             optimizer, optimizer_kwargs = self.resolve_optimizer(len(completed))
+            metadata = {
+                "model": type(model).__name__,
+                "acquisition": type(acq).__name__,
+                "optimizer": optimizer if isinstance(optimizer, str) else type(optimizer).__name__,
+                "fit": self._fit_mode,
+                "acquisition_source": self._acquisition_source,
+            }
             if isinstance(optimizer, SearchStrategy):
                 if fixed:
                     raise ValueError("Context-fixed proposals require a named optimizer backend.")
@@ -304,6 +322,7 @@ class CandidateGenerator:
                     if point[dim] not in values:
                         raise ValueError("Optimizer returned an invalid categorical candidate.")
             results.append(params)
+        self.last_generation = metadata
         return results
 
     def resolve_optimizer(self, n_completed: int) -> tuple[Any, dict[str, Any]]:
@@ -394,12 +413,14 @@ class CandidateGenerator:
                         model.posterior(train_x[n:])
                         model = model.condition_on_observations(train_x[n:], train_y[n:])
                     model.eval()
+                self._fit_mode = "condition" if len(train_y) > n else "reuse"
                 return model, train_x, train_y
         model = constructor(train_x, train_y, **model_options)
         fit = getattr(model, "fit", None)
         if not callable(fit):
             raise TypeError("Study model must expose fit().")
         fit()
+        self._fit_mode = "full"
         self._refit_cache = (
             (deepcopy(model), train_x.clone(), train_y.clone(), stage, constructor)
             if reusable
@@ -420,16 +441,19 @@ class CandidateGenerator:
     ) -> Any:
         """Build the configured acquisition from the matching fitted data."""
         names = tuple(self.space.bounds)
+        self._acquisition_source = "default"
         acquisition = self.acquisition
         kwargs = dict(self.acquisition_kwargs)
         if self.acquisition_schedule is not None:
             stage = self.acquisition_schedule.resolve(len(train_y))
             if stage is not None:
+                self._acquisition_source = "fixed"
                 acquisition = stage.acquisition
                 kwargs = dict(stage.kwargs)
         if self.adaptive_schedule is not None:
             stage = self.adaptive_schedule.resolve(model, train_x, train_y, q=q)
             if stage is not None:
+                self._acquisition_source = "adaptive"
                 acquisition = stage.acquisition
                 kwargs = dict(stage.kwargs)
         parameters = signature(acquisition).parameters
