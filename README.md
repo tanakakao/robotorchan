@@ -142,7 +142,7 @@ study = create_study(
     seed=17,
 )
 study.optimize(
-    lambda t: -(t.params["x"] - 0.7) ** 2 + 0.1 * t.params["cat"],
+    lambda t: -((t.params["x"] - 0.7) ** 2) + 0.1 * t.params["cat"],
     n_trials=6,
 )
 plot_posterior(study=study, dimension="x", group_by="cat")
