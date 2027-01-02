@@ -9,6 +9,10 @@ robotorchanの主な変更を記録します。
 
 ### Added
 
+- Generate conditional predicted Pareto fronts from raw-space bounds, fixed features,
+  categorical or continuous groups, grid/Sobol sampling, and input/output filters.
+  Add two-objective line and observed step display options.
+
 - Overlay candidate posterior means, optional marginal Gaussian error bars, and
   independently computed predicted Pareto fronts through the existing
   `plot_pareto_front` and `prepare_pareto_front_data` APIs.
