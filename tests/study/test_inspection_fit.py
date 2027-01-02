@@ -29,7 +29,7 @@ def test_current_snapshot(direction, sign):
     )
     with pytest.raises(ValueError, match="completed trial"):
         study.fit()
-    study.optimize(lambda trial: trial.number + 1.0, n_trials=2)
+    study.optimize(lambda trial: trial.number + 1.0, max_evaluations=2)
     history = study.trials
     state = torch.get_rng_state()
     assert study.fit() is study
@@ -59,7 +59,7 @@ def test_mixed_inspection():
         n_initial_trials=6,
         seed=17,
     )
-    study.optimize(lambda t: t.params["x"] + t.params["cat"], n_trials=6)
+    study.optimize(lambda t: t.params["x"] + t.params["cat"], max_evaluations=6)
     probe = torch.tensor([[0.5, 1.0]], dtype=torch.double)
     assert torch.isfinite(study.model.posterior(probe).mean).all()
     assert study.acquisition.model is study.model

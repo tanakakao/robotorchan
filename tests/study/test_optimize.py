@@ -13,7 +13,7 @@ def test_optimize_callbacks_and_best_maximize() -> None:
         assert current_study is study
         observed.append((trial.number, trial.state))
 
-    study.optimize(lambda trial: trial.params["x"], n_trials=3, callbacks=[callback])
+    study.optimize(lambda trial: trial.params["x"], max_evaluations=3, callbacks=[callback])
     assert len(study.trials) == 3
     assert observed == [(i, TrialState.COMPLETE) for i in range(3)]
     assert study.best_value == max(trial.value for trial in study.trials)
@@ -24,7 +24,7 @@ def test_best_minimize_and_empty_study() -> None:
     study = create_study(search_space={"x": (0.0, 1.0)}, direction="minimize")
     with pytest.raises(ValueError, match="No completed trials"):
         _ = study.best_trial
-    study.optimize(lambda trial: trial.params["x"], n_trials=2)
+    study.optimize(lambda trial: trial.params["x"], max_evaluations=2)
     assert study.best_value == min(trial.value for trial in study.trials)
 
 
@@ -39,7 +39,7 @@ def test_caught_failure_continues_and_callbacks_receive_failed_trial() -> None:
 
     study.optimize(
         objective,
-        n_trials=3,
+        max_evaluations=3,
         catch=(RuntimeError,),
         callbacks=[lambda _study, trial: states.append(trial.state)],
     )
@@ -56,7 +56,7 @@ def test_uncaught_exception_marks_trial_failed_and_propagates() -> None:
 
 def test_optimize_validates_arguments_and_zero_trials() -> None:
     study = create_study(search_space={"x": (0.0, 1.0)})
-    study.optimize(lambda trial: trial.params["x"], 0)
+    study.optimize(lambda trial: trial.params["x"], max_evaluations=0)
     assert not study.trials
     with pytest.raises(ValueError, match="n_trials"):
         study.optimize(lambda trial: trial.params["x"], -1)

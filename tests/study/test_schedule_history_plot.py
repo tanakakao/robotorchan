@@ -19,7 +19,7 @@ def test_schedule_history_switch():
             AcquisitionStage(3, qLogExpectedImprovement),
         ],
     )
-    study.optimize(lambda trial: -((trial.params["x"] - 0.4) ** 2), n_trials=4)
+    study.optimize(lambda trial: -((trial.params["x"] - 0.4) ** 2), max_evaluations=4)
     data = prepare_schedule_history_data(study)
     assert [series.name for series in data.series] == [
         "qUpperConfidenceBound",

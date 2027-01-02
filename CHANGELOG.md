@@ -23,6 +23,14 @@ robotorchanの主な変更を記録します。
 - Optional `tree` extra for scikit-learn-backed surrogates.
 - Installed-wheel smoke tests across Linux and Windows with Python 3.11–3.13.
 
+### Changed
+
+- **Breaking:** `Study.optimize(n_trials=..., q=...)` now counts model-based
+  BO iterations, excluding initialization. Use `max_evaluations=...` for a
+  per-call cap on new evaluation attempts (including initial and failed
+  evaluations). Initialization fills only the missing completed observations;
+  `n_initial_trials=0` supports warm starts with existing observations.
+
 ### Fixed
 
 - Bound PyTorch to `<2.16` while the current BoTorch / linear_operator stack

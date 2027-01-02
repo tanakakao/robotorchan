@@ -17,11 +17,11 @@ def test_batch_sizes_and_callbacks():
     def callback(current, trial):
         seen.append(trial.number)
 
-    study.optimize(lambda t: t.params["x"], 7, q=3, callbacks=[callback])
+    study.optimize(lambda t: t.params["x"], max_evaluations=7, q=3, callbacks=[callback])
     assert seen == list(range(7))
     assert [t.batch_id for t in study.trials] == [0, 0, 0, 1, 1, 1, 2]
     assert [t.batch_size for t in study.trials] == [3, 3, 3, 3, 3, 3, 1]
-    assert study.stop_reason == "n_trials"
+    assert study.stop_reason == "max_evaluations"
 
 
 def test_stop_finishes_batch():

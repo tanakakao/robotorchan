@@ -442,13 +442,15 @@ print(study.stop_reason)
 ```
 
 `stop()` は実行中のコールバックなどから停止を要求します。時間制限は秒単位で、
-実行中の評価を強制中断しません。終了理由は `n_trials`、`requested`、`timeout`、
-`criterion`、`error` のいずれかです。終了条件はコールバックの後にORで評価します。
+実行中の評価を強制中断しません。終了理由は `n_trials`、`max_evaluations`、
+`initialization_incomplete`、`requested`、`timeout`、`criterion`、`error` のいずれかです。終了条件はコールバックの後にORで評価します。
 Patienceは完了観測のみを数え、過去の復元履歴も使用します。目標値は元の目的関数
 スケールで指定します。独自の条件は `(study, trial) -> bool` の関数で指定できます。
 
 `study.optimize(objective, n_trials=50, q=4)` は共同候補生成を行い、各候補を順次評価します。
-`n_trials` は総試行数であり、最終バッチは残り試行数に合わせて縮小します。
+`n_trials` は初期化を除くモデルベース反復数です（この例では最大200候補に初期点を追加）。
+総評価数を制限するには `max_evaluations` を指定し、最終バッチは残りの予算に合わせて縮小します。
+詳細は [Study実行制御ガイド](study_optimization_control.md#4-bo反復回数と実験予算) を参照してください。
 停止要求・時間制限・早期終了条件はバッチ境界で適用し、進行中のバッチは完了させます。
 未処理の例外が発生した場合は残りの実行中試行をFAILにして例外を再送出します。
 並列評価はこのAPIでは行いません。
