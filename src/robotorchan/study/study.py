@@ -79,6 +79,7 @@ class Study:
         )
         self._trials: dict[int, Trial] = {}
         self._next_number = 0
+        self._next_batch_id = 0
         self._fitted: tuple[Any, torch.Tensor, torch.Tensor] | None = None
         self._acquisition: Any = None
 
@@ -212,6 +213,8 @@ class Study:
             raise TypeError("states must be a tuple of TrialState values.")
         names = tuple(self.search_space.bounds)
         columns = ["number", "state", "value", *names]
+        if any(t.batch_id is not None for t in self.trials):
+            columns += ["batch_id", "batch_index", "batch_size"]
         if self.output_names:
             columns += [
                 "evaluation_mask",
@@ -228,6 +231,9 @@ class Study:
                 "state": trial.state.value,
                 "value": trial.value,
                 **trial.params,
+                "batch_id": trial.batch_id,
+                "batch_index": trial.batch_index,
+                "batch_size": trial.batch_size,
                 **(
                     {
                         "decision_time": trial.decision_time,
@@ -419,13 +425,19 @@ class Study:
                 ],
             }
         candidates = self._generator.propose_batch(completed, q=q, fixed_features=fixed, **options)
+        batch_id = self._next_batch_id
         return tuple(
             self.start_trial(
                 self._register_trial(
-                    params, decision_time=decision_time, evaluation_time=evaluation_time
+                    params,
+                    decision_time=decision_time,
+                    evaluation_time=evaluation_time,
+                    batch_id=batch_id,
+                    batch_index=index,
+                    batch_size=len(candidates),
                 ).number
             )
-            for params in candidates
+            for index, params in enumerate(candidates)
         )
 
     def _ask_decoupled(
@@ -478,10 +490,14 @@ class Study:
             for dim, values in variable_space.categorical_values.items():
                 if any(value not in values for value in points[:, dim].tolist()):
                     raise ValueError("Trial categorical parameter is not allowed.")
+        batch_id = self._next_batch_id
         return tuple(
             self.start_trial(
                 self._register_trial(
                     dict(zip(names, row.tolist(), strict=True)),
+                    batch_id=batch_id,
+                    batch_index=index,
+                    batch_size=len(points),
                     decision_time=decision_time,
                     evaluation_time=evaluation_time,
                     evaluation_mask=tuple(
@@ -491,7 +507,7 @@ class Study:
                     ),
                 ).number
             )
-            for row, flags in zip(points, mask.tolist(), strict=True)
+            for index, (row, flags) in enumerate(zip(points, mask.tolist(), strict=True))
         )
 
     def retry_failed(
@@ -663,11 +679,17 @@ class Study:
         evaluation_mask: tuple[str, ...] = (),
         decision_time: float | None = None,
         evaluation_time: float | None = None,
+        batch_id: int | None = None,
+        batch_index: int | None = None,
+        batch_size: int | None = None,
     ) -> Trial:
         """Register a feasible externally supplied candidate in WAITING state."""
         return self._register_trial(
             params,
             check_constraints=True,
+            batch_id=batch_id,
+            batch_index=batch_index,
+            batch_size=batch_size,
             evaluation_mask=evaluation_mask,
             decision_time=decision_time,
             evaluation_time=evaluation_time,
@@ -681,6 +703,9 @@ class Study:
         evaluation_mask: tuple[str, ...] = (),
         decision_time: float | None = None,
         evaluation_time: float | None = None,
+        batch_id: int | None = None,
+        batch_index: int | None = None,
+        batch_size: int | None = None,
     ) -> Trial:
         self.search_space.validate(params)
         if self._generator.variable_space is not None:
@@ -713,10 +738,20 @@ class Study:
         trial = Trial(
             number=self._next_number,
             params=params,
+            batch_id=batch_id,
+            batch_index=batch_index,
+            batch_size=batch_size,
             evaluation_mask=evaluation_mask,
             decision_time=decision_time,
             evaluation_time=evaluation_time,
         )
+        if batch_id is not None:
+            for existing in self.trials:
+                if existing.batch_id == batch_id and (
+                    existing.batch_size != batch_size or existing.batch_index == batch_index
+                ):
+                    raise ValueError("Inconsistent batch size or duplicate batch index.")
+            self._next_batch_id = max(self._next_batch_id, batch_id + 1)
         self._trials[trial.number] = trial
         self._next_number += 1
         return trial
@@ -859,10 +894,13 @@ def create_study(
             and (isinstance(trial.value, bool) or not isinstance(trial.value, (int, float)))
         ):
             raise ValueError("Completed trials require a numeric observation.")
-        # Historical joint batches cannot be reconstructed from individual trials.
+        # Legacy snapshots retain unknown batch membership.
         study._next_number = trial.number
         study._register_trial(
             trial.params,
+            batch_id=trial.batch_id,
+            batch_index=trial.batch_index,
+            batch_size=trial.batch_size,
             evaluation_mask=trial.evaluation_mask,
             decision_time=trial.decision_time,
             evaluation_time=trial.evaluation_time,
