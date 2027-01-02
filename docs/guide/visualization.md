@@ -500,3 +500,13 @@ study = create_study(
 再学習方式（initial/full/condition/reuse）と獲得関数の選択元を返します。
 外部観測や旧履歴の不明な情報は補完しません。JSON履歴には生成情報を保存しますが、
 任意のスケジュール関数やモデル状態は保存しません。
+
+```python
+from robotorchan.visualization import plot_schedule_history
+
+plot_schedule_history(study=study, component="acquisition")
+plot_schedule_history(study=study, component="fit", backend="plotly")
+```
+
+横軸は候補生成時の試行番号、縦軸は凡例に対応するカテゴリ番号です。
+未記録の情報は表示せず、モデルの再学習も行いません。

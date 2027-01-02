@@ -137,8 +137,10 @@ from robotorchan.visualization._gp import (
 from robotorchan.visualization._history import (
     plot_optimization_history,
     plot_regret,
+    plot_schedule_history,
     prepare_optimization_history_data,
     prepare_regret_data,
+    prepare_schedule_history_data,
     prepare_study_history_data,
 )
 from robotorchan.visualization._inverse import (
@@ -256,6 +258,7 @@ __all__ = [
     "plot_reliability_diagram",
     "plot_residuals",
     "plot_safety",
+    "plot_schedule_history",
     "plot_smc_ess",
     "plot_transfer_weights",
     "plot_trust_region",
@@ -326,6 +329,7 @@ __all__ = [
     "prepare_reliability_data",
     "prepare_residuals_data",
     "prepare_safety_data",
+    "prepare_schedule_history_data",
     "prepare_smc_ess_data",
     "prepare_study_history_data",
     "prepare_transfer_weights_data",

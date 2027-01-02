@@ -266,3 +266,31 @@ def plot_regret(values=None, *, study=None, data=None, **kwargs):
     elif values is not None or preparation:
         raise ValueError("Prepared data cannot be combined with regret inputs.")
     return render_plot(data, **kwargs)
+
+
+def prepare_schedule_history_data(study, *, component="acquisition"):
+    """Group recorded proposal events by component, retaining trial numbers."""
+    if component not in ("model", "acquisition", "optimizer", "fit", "acquisition_source"):
+        raise ValueError("Unknown schedule component.")
+    groups = {}
+    for trial in study.trials:
+        if component in trial.generation:
+            groups.setdefault(trial.generation[component], []).append(trial.number)
+    if not groups:
+        raise ValueError("No recorded generation metadata for this component.")
+    series = tuple(
+        PlotSeries(name, tuple(numbers), (float(index),) * len(numbers), kind="scatter")
+        for index, (name, numbers) in enumerate(groups.items())
+    )
+    return PlotData(series, f"Schedule history: {component}", "Trial number", "Component index")
+
+
+def plot_schedule_history(*, study=None, component="acquisition", data=None, **kwargs):
+    """Render recorded component selections without fitting or proposing."""
+    if data is None:
+        if study is None:
+            raise ValueError("Provide a Study or prepared data.")
+        data = prepare_schedule_history_data(study, component=component)
+    elif study is not None:
+        raise ValueError("Prepared data cannot be combined with a Study.")
+    return render_plot(data, **kwargs)
