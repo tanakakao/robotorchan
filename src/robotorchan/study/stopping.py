@@ -17,11 +17,7 @@ def _finite(value):
 
 
 def _completed(study):
-    return [
-        t.value
-        for t in study.trials
-        if t.state is TrialState.COMPLETE and t.value is not None
-    ]
+    return [t.value for t in study.trials if t.state is TrialState.COMPLETE and t.value is not None]
 
 
 @dataclass(frozen=True)
