@@ -430,3 +430,10 @@ python benchmarks/ci_validation/inverse_posterior.py /tmp/inverse-smoke
 と合わせて、試行別の `raw.jsonl`、順位別の `ranks.jsonl`、`summary.json`、
 `provenance.json`、`posterior.png` を確認してください。CI の小規模実行は
 成果物の整合性を検証します。精度差の解釈には研究用の反復実験を使います。
+
+## Study optimization control
+
+`python benchmarks/study_optimization_control.py --seeds 0 1 2 --trials 12`
+で固定獲得関数、固定・適応スケジュール、再学習間隔、早期終了を比較します。
+JSON Lines に評価回数、最良値、単純 regret、実行秒数を出力します。
+小規模な合成問題の比較であり、一般的な優越性を保証しません。

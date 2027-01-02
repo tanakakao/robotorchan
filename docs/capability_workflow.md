@@ -789,3 +789,7 @@ hypervolume builders additionally require `ref_point`, `target_time` and
 `objective_indices`, with optional `constraint_indices`. The reference pool
 must be feasible under the native builder's assumptions. Configuration does
 not fit the model or certify reference feasibility.
+
+## Study の最適化実行制御
+
+[実行制御・スケジュールの理論と実装](guide/study_optimization_control.md) を参照してください。
