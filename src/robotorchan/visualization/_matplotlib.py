@@ -32,7 +32,22 @@ def render(data, style, ax, series_kwargs, interval_kwargs, backend_kwargs):
             else:
                 if style.marker_size is not None:
                     options.setdefault("s", style.marker_size**2)
-                ax.scatter(item.x, item.y, **options)
+                artist = ax.scatter(item.x, item.y, **options)
+                if item.x_error is not None or item.y_error is not None:
+                    error_color = artist.get_facecolor()
+                    if not len(error_color):
+                        error_color = artist.get_edgecolor()
+                    ax.errorbar(
+                        item.x,
+                        item.y,
+                        xerr=item.x_error,
+                        yerr=item.y_error,
+                        fmt="none",
+                        ecolor=error_color[0] if len(error_color) else "gray",
+                        capsize=3,
+                        alpha=0.7,
+                        label="_nolegend_",
+                    )
                 color = None
             if item.lower is not None:
                 band = dict(interval_kwargs.get(item.name, {}))

@@ -229,6 +229,77 @@ plot_pareto_front(
 Pareto 解の場合があります。予測平均から作った Pareto 集合と観測 Pareto
 集合も区別してください。
 
+### 観測Pareto解・予測Pareto解・候補点を比較する
+
+同じ `plot_pareto_front` で、観測結果と次に評価する候補の予測位置を
+目的空間で比較できます。候補は入力空間の Tensor（q × d）として渡します。
+
+```python
+plot_pareto_front(
+    train_Y,
+    model=model,  # eval() 済みのモデル
+    candidates=candidate,
+    directions=["maximize", "minimize"],
+    objective_names=["Strength", "Cost"],
+    candidate_interval=0.95,  # 省略時は予測平均のみ
+)
+```
+
+候補点を予測平均に変換し、入力点ではなく目的値として表示します。
+Gaussian posterior の場合、`candidate_interval` で両目的の周辺信用区間
+（横・縦のエラーバー）を表示できます。これは目的間の相関を含む同時信用領域
+でも、候補がPareto解になる確率でもありません。実測Pareto解の判定には候補を含めません。
+
+予測Pareto集合も重ねたい場合は、評価可能な入力集合を指定します。
+
+```python
+plot_pareto_front(
+    train_Y,
+    model=model,
+    candidates=candidate,
+    prediction_X=reference_X,
+    directions=["maximize", "minimize"],
+    show_predicted_points=True,
+    backend="plotly",
+)
+```
+
+`prediction_X` の予測平均だけで非優越集合を計算し、観測Pareto集合とは独立に表示します。
+これは指定した有限の入力集合における近似であり、探索空間全体の最適化や
+不確実性を考慮したPareto集合推定ではありません。
+候補点は予測集合にも自動では追加されません。
+`show_predicted_points=True` で予測された優越点・実行不可能点も表示できます。
+観測の `feasible` と予測の `predicted_feasible` はそれぞれ独立した boolean マスクです。
+指定しなければ対応する全点を実行可能とみなし、制約モデルを自動評価するわけではありません。
+
+予測値を計算済みの場合は、`candidates` の代わりに `candidate_Y`、
+`prediction_X` の代わりに `predicted_Y` を渡せます。各 Tensor は行が点、列が目的です。
+各列は `directions`・`objective_names`・観測値と同じ順序・単位でそろえてください。
+最小化目的の符号を変換しているモデルでは、元の尺度に戻した予測値を直接渡してください。
+
+```python
+# 予測Pareto集合のみ（観測値なし）
+plot_pareto_front(
+    predicted_Y=predicted_Y,
+    directions=["maximize", "minimize"],
+)
+# 3目的以上のペアワイズ比較
+plot_pareto_front(
+    train_Y,
+    predicted_Y=predicted_Y,
+    candidate_Y=candidate_Y,
+    directions=["maximize", "minimize", "maximize"],
+    layout="pairwise",
+    columns=2,
+)
+```
+
+Matplotlib・Plotly の両方に対応します。ペアワイズ表示でも、表示する2目的だけでなく
+全目的の方向と各実行可能マスクでPareto判定します。
+`prepare_pareto_front_data` でも同じ入力を使って1つの投影の数値データを準備できます。
+複数出力の Study は自動学習に未対応のため、`study=...` で候補や予測を重ねる際は
+明示的にモデルまたは計算済みの目的値を指定してください。
+
 ### Automatic grids and point overlays
 
 Use `make_slice_grid(model, dimension=0, step=0.1, fixed_features={1: 0.5})`

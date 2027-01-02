@@ -9,6 +9,10 @@ robotorchanの主な変更を記録します。
 
 ### Added
 
+- Overlay candidate posterior means, optional marginal Gaussian error bars, and
+  independently computed predicted Pareto fronts through the existing
+  `plot_pareto_front` and `prepare_pareto_front_data` APIs.
+
 - Multi-output visualization through existing posterior, slice, sample, surface and
   uncertainty plotting APIs: ordered output selection, named panels, shared-axis
   overlays for line plots, and pairwise full-dimensional Pareto projections.

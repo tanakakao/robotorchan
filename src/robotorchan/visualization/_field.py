@@ -42,7 +42,12 @@ class FieldPlotData:
 
     def to_dict(self):
         """Return JSON-compatible coordinates and values."""
-        return asdict(self)
+        data = asdict(self)
+        for item in data["points"]:
+            for key in ("x_error", "y_error"):
+                if item[key] is None:
+                    del item[key]
+        return data
 
 
 def render_field(

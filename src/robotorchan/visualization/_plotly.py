@@ -36,6 +36,9 @@ def render(data, style, fig, series_kwargs, interval_kwargs, backend_kwargs):
             if style.marker_size is not None and "marker_size" not in options:
                 marker.setdefault("size", style.marker_size)
             options["marker"] = marker
+            for axis, error in (("x", item.x_error), ("y", item.y_error)):
+                if error is not None:
+                    options.setdefault(f"error_{axis}", {"type": "data", "array": error})
         if item.lower is not None:
             band = dict(interval_kwargs.get(item.name, {}))
             band.setdefault("fillcolor", color)

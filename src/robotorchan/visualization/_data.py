@@ -9,7 +9,7 @@ from math import isfinite
 
 @dataclass(frozen=True, slots=True)
 class PlotSeries:
-    """One line or scatter series with optional pointwise interval bounds."""
+    """Line intervals or scatter coordinates with optional symmetric error widths."""
 
     name: str
     x: tuple[float, ...]
@@ -18,9 +18,11 @@ class PlotSeries:
     lower: tuple[float, ...] | None = None
     upper: tuple[float, ...] | None = None
     interval_label: str | None = None
+    x_error: tuple[float, ...] | None = None
+    y_error: tuple[float, ...] | None = None
 
     def __post_init__(self) -> None:
-        for name in ("x", "y", "lower", "upper"):
+        for name in ("x", "y", "lower", "upper", "x_error", "y_error"):
             values = getattr(self, name)
             if values is not None:
                 values = tuple(float(value) for value in values)
@@ -31,6 +33,13 @@ class PlotSeries:
             raise ValueError("A named line or scatter series is required.")
         if not self.x or len(self.x) != len(self.y):
             raise ValueError("Coordinates must be nonempty aligned vectors.")
+        for errors in (self.x_error, self.y_error):
+            if errors is not None and (
+                self.kind != "scatter"
+                or len(errors) != len(self.x)
+                or any(error < 0 for error in errors)
+            ):
+                raise ValueError("Scatter errors must be aligned and nonnegative.")
         if (self.lower is None) != (self.upper is None):
             raise ValueError("Both interval bounds are required.")
         if self.lower is None:
@@ -65,4 +74,9 @@ class PlotData:
 
     def to_dict(self) -> dict:
         """Return JSON-compatible values, including interval semantics."""
-        return asdict(self)
+        data = asdict(self)
+        for item in data["series"]:
+            for key in ("x_error", "y_error"):
+                if item[key] is None:
+                    del item[key]
+        return data
