@@ -452,3 +452,24 @@ Patienceは完了観測のみを数え、過去の復元履歴も使用します
 停止要求・時間制限・早期終了条件はバッチ境界で適用し、進行中のバッチは完了させます。
 未処理の例外が発生した場合は残りの実行中試行をFAILにして例外を再送出します。
 並列評価はこのAPIでは行いません。
+
+### 獲得関数のスケジュール
+
+```python
+from botorch.acquisition import qUpperConfidenceBound
+from botorch.acquisition.logei import qLogExpectedImprovement
+from robotorchan.study import AcquisitionSchedule, AcquisitionStage, create_study
+
+study = create_study(
+    search_space={"x": (0.0, 1.0)},
+    acquisition_schedule=AcquisitionSchedule((
+        AcquisitionStage(0, qUpperConfidenceBound, {"beta": 4.0}),
+        AcquisitionStage(10, qUpperConfidenceBound, {"beta": 0.5}),
+        AcquisitionStage(30, qLogExpectedImprovement),
+    )),
+)
+```
+
+閾値は完了観測数です。初期探索は従来どおり優先されます。ステージのkwargsは
+既定のkwargsを置換します。バッチ内では同じ獲得関数を使用し、次の候補生成時に
+再判定します。履歴復元時には同じスケジュールを明示的に渡してください。

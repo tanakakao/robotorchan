@@ -24,6 +24,7 @@ from robotorchan.optim.domains.variable_space import MixedVariableSpace
 from robotorchan.optim.factory import create_optimizer
 from robotorchan.optim.search_factory import create_search_strategy, list_search_strategies
 from robotorchan.study.feasibility import is_feasible
+from robotorchan.study.schedule import AcquisitionSchedule
 from robotorchan.study.search_space import SearchSpace
 from robotorchan.study.trial import Trial
 
@@ -40,6 +41,7 @@ class CandidateGenerator:
         model_kwargs: Mapping[str, Any] | None = None,
         acquisition: str | Callable[..., Any] = qLogExpectedImprovement,
         acquisition_kwargs: Mapping[str, Any] | None = None,
+        acquisition_schedule: AcquisitionSchedule | None = None,
         optimizer: str | SearchStrategy = "botorch",
         optimizer_kwargs: Mapping[str, Any] | None = None,
         n_initial_trials: int = 3,
@@ -87,6 +89,11 @@ class CandidateGenerator:
                 if "categorical_values" in parameters:
                     self._resolve_model_category_values()
         self.acquisition = acquisition
+        if acquisition_schedule is not None and not isinstance(
+            acquisition_schedule, AcquisitionSchedule
+        ):
+            raise TypeError("acquisition_schedule must be an AcquisitionSchedule.")
+        self.acquisition_schedule = acquisition_schedule
         self.acquisition_kwargs = dict(acquisition_kwargs or {})
         self.optimizer_kwargs = dict(optimizer_kwargs or {})
         if isinstance(optimizer, str) and optimizer in list_search_strategies():
@@ -307,12 +314,18 @@ class CandidateGenerator:
     ) -> Any:
         """Build the configured acquisition from the matching fitted data."""
         names = tuple(self.space.bounds)
+        acquisition = self.acquisition
         kwargs = dict(self.acquisition_kwargs)
-        parameters = signature(self.acquisition).parameters
+        if self.acquisition_schedule is not None:
+            stage = self.acquisition_schedule.resolve(len(train_y))
+            if stage is not None:
+                acquisition = stage.acquisition
+                kwargs = dict(stage.kwargs)
+        parameters = signature(acquisition).parameters
         if "model" in parameters:
             kwargs.setdefault("model", model)
         needs_threshold = "best_f" in parameters and "best_f" not in kwargs
-        if self.acquisition is make_dynamic_acquisition:
+        if acquisition is make_dynamic_acquisition:
             if kwargs.setdefault("q", q) != q:
                 raise ValueError("Dynamic acquisition q must match Study batch size.")
             needs_threshold = (
@@ -339,4 +352,4 @@ class CandidateGenerator:
             )
         if "X_baseline" in parameters:
             kwargs.setdefault("X_baseline", train_x)
-        return self.acquisition(**kwargs)
+        return acquisition(**kwargs)
