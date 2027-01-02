@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import replace
 from math import isfinite
+from time import monotonic
 from typing import Any
 
 import torch
@@ -82,6 +83,9 @@ class Study:
         self._next_batch_id = 0
         self._fitted: tuple[Any, torch.Tensor, torch.Tensor] | None = None
         self._acquisition: Any = None
+        self._is_running = False
+        self._stop_requested = False
+        self._stop_reason: str | None = None
 
     @property
     def direction(self) -> str:
@@ -284,6 +288,22 @@ class Study:
         """Return the best completed trial parameters."""
         return self.best_trial.params
 
+    @property
+    def is_running(self) -> bool:
+        """Whether an optimize call is currently active."""
+        return self._is_running
+
+    @property
+    def stop_reason(self) -> str | None:
+        """Reason for the most recent optimize exit, or None before/during a run."""
+        return self._stop_reason
+
+    def stop(self) -> None:
+        """Request a cooperative stop after the current trial and callbacks."""
+        if not self._is_running:
+            raise RuntimeError("stop() requires an active optimize call.")
+        self._stop_requested = True
+
     def optimize(
         self,
         objective: Callable[[Trial], float],
@@ -291,13 +311,25 @@ class Study:
         *,
         callbacks: list[Callable[[Study, Trial], None]] | None = None,
         catch: tuple[type[Exception], ...] = (),
+        timeout: float | None = None,
     ) -> None:
         """Run sequential ask/evaluate/tell with optional failure handling.
 
         Objective receives a Trial and returns one finite scalar. Exceptions
         matching catch mark the trial failed; other exceptions are re-raised
-        after marking the trial failed. Callback errors propagate.
+        after marking the trial failed. Callback errors propagate. Timeout is
+        measured in seconds using a monotonic clock and checked between trials.
+        Neither timeout nor stop() interrupts an active objective or callback.
         """
+        if self._is_running:
+            raise RuntimeError("Nested optimize calls are not supported.")
+        if timeout is not None and (
+            isinstance(timeout, bool)
+            or not isinstance(timeout, (int, float))
+            or not isfinite(timeout)
+            or timeout < 0
+        ):
+            raise ValueError("timeout must be a finite nonnegative number of seconds.")
         if self.output_names:
             raise NotImplementedError("Use ask/tell with named observations for decoupled Study.")
         if not callable(objective):
@@ -311,18 +343,37 @@ class Study:
         callbacks = list(callbacks or [])
         if not all(callable(callback) for callback in callbacks):
             raise TypeError("callbacks must contain callables.")
-        for _ in range(n_trials):
-            trial = self.ask()
-            try:
-                value = objective(trial)
-                finished = self.tell(trial, value)
-            except Exception as exc:
-                if self.get_trial(trial.number).state is TrialState.RUNNING:
-                    finished = self.tell(trial, state=TrialState.FAIL)
-                if not isinstance(exc, catch):
-                    raise
-            for callback in callbacks:
-                callback(self, finished)
+        deadline = None if timeout is None else monotonic() + timeout
+        self._stop_requested = False
+        self._stop_reason = None
+        self._is_running = True
+        try:
+            for _ in range(n_trials):
+                if self._stop_requested or (deadline is not None and monotonic() >= deadline):
+                    break
+                trial = self.ask()
+                try:
+                    value = objective(trial)
+                    finished = self.tell(trial, value)
+                except Exception as exc:
+                    if self.get_trial(trial.number).state is TrialState.RUNNING:
+                        finished = self.tell(trial, state=TrialState.FAIL)
+                    if not isinstance(exc, catch):
+                        raise
+                for callback in callbacks:
+                    callback(self, finished)
+            if self._stop_requested:
+                self._stop_reason = "requested"
+            elif deadline is not None and monotonic() >= deadline:
+                self._stop_reason = "timeout"
+            else:
+                self._stop_reason = "n_trials"
+        except BaseException:
+            self._stop_reason = "error"
+            raise
+        finally:
+            self._is_running = False
+            self._stop_requested = False
 
     def get_trial(self, number: int) -> Trial:
         """Return a snapshot by ID; raise KeyError for unknown IDs."""
