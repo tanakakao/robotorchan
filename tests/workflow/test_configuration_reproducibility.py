@@ -111,3 +111,12 @@ def test_history_checksum_and_version(tmp_path):
     path.write_text(json.dumps(record), encoding="utf-8")
     with pytest.raises(ConfigurationError, match="version"):
         load_study_history(path)
+
+
+def test_batch_snapshot_roundtrip():
+    trial = Trial(number=4, params={"x": 0.1}, batch_id=2, batch_index=1, batch_size=3)
+    record = trial_to_record(trial)
+    assert trial_from_record(json.loads(json.dumps(record))) == trial
+    record.pop("batch_index")
+    with pytest.raises(ConfigurationError, match="Invalid trial record fields"):
+        trial_from_record(record)

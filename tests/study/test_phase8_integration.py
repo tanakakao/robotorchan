@@ -73,7 +73,17 @@ def test_dataframe_roundtrip_with_filtered_states() -> None:
     study.tell(second, state=TrialState.FAIL)
     frame = study.trials_dataframe()
     assert isinstance(frame, pd.DataFrame)
-    assert list(frame.columns) == ["number", "state", "value", "x"]
+    assert list(frame.columns) == [
+        "number",
+        "state",
+        "value",
+        "x",
+        "batch_id",
+        "batch_index",
+        "batch_size",
+    ]
+    assert list(frame["batch_id"]) == [0, 1]
+    assert list(frame["batch_size"]) == [1, 1]
     assert list(frame["state"]) == ["COMPLETE", "FAIL"]
     assert frame.loc[0, "value"] == 0.75
     assert pd.isna(frame.loc[1, "value"])

@@ -7,6 +7,7 @@ from botorch.utils.multi_objective.hypervolume import Hypervolume
 from botorch.utils.multi_objective.pareto import is_non_dominated
 from torch import Tensor
 
+from robotorchan.study.trial import TrialState
 from robotorchan.visualization._data import PlotData, PlotSeries
 from robotorchan.visualization._gp import _vector
 from robotorchan.visualization._history import _axis, _direction, _feasible
@@ -70,8 +71,47 @@ def prepare_pareto_front_data(
     return PlotData(tuple(series), title, names[a], names[b])
 
 
-def plot_pareto_front(values=None, *, data=None, **kwargs):
+def _study_objectives(study, values, data, directions, objective_names):
+    from robotorchan.study.study import Study
+
+    if not isinstance(study, Study):
+        raise TypeError("study must be a Study.")
+    if values is not None or data is not None:
+        raise ValueError("Study cannot be combined with values or prepared data.")
+    if directions is None:
+        raise ValueError("Specify one direction per selected objective.")
+    names = tuple(study.output_names if objective_names is None else objective_names)
+    if len(names) < 2 or len(set(names)) != len(names):
+        raise ValueError("Select at least two distinct Study outputs.")
+    if not set(names).issubset(study.output_names):
+        raise ValueError("Unknown Study objective output.")
+    trials = [
+        trial
+        for trial in sorted(study.trials, key=lambda t: t.number)
+        if trial.state is TrialState.COMPLETE and set(names).issubset(trial.observations)
+    ]
+    if not trials:
+        raise ValueError("No jointly observed completed objective vectors.")
+    if any(trial.evaluation_time is not None for trial in trials):
+        raise ValueError("Timed Study requires explicit objective values and ordering.")
+    values = torch.tensor(
+        [[trial.observations[name] for name in names] for trial in trials],
+        dtype=torch.double,
+    )
+    return values, names, [trial.number for trial in trials]
+
+
+def plot_pareto_front(values=None, *, study=None, data=None, **kwargs):
     """Render observed nondominated and dominated points."""
+    if study is not None:
+        values, names, _ = _study_objectives(
+            study, values, data, kwargs.get("directions"), kwargs.get("objective_names")
+        )
+        kwargs["objective_names"] = names
+        objectives = kwargs.get("objectives", (0, 1))
+        kwargs["objectives"] = tuple(
+            names.index(i) if isinstance(i, str) else i for i in objectives
+        )
     preparation = {}
     for key in ("directions", "objectives", "objective_names", "feasible"):
         if key in kwargs:
@@ -125,8 +165,15 @@ def prepare_hypervolume_data(
     )
 
 
-def plot_hypervolume(values=None, *, data=None, **kwargs):
+def plot_hypervolume(values=None, *, study=None, data=None, **kwargs):
     """Render a feasible hypervolume trajectory with a fixed reference."""
+    if study is not None:
+        if "evaluations" in kwargs:
+            raise ValueError("Study supplies trial numbers.")
+        values, _, evaluations = _study_objectives(
+            study, values, data, kwargs.get("directions"), kwargs.pop("objective_names", None)
+        )
+        kwargs["evaluations"] = evaluations
     preparation = {}
     for key in ("directions", "reference_point", "evaluations", "feasible"):
         if key in kwargs:

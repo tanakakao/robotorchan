@@ -82,8 +82,7 @@ def prepare_optimization_history_data(
     return PlotData(tuple(series), f"Optimization history ({direction})", "Evaluation", "Objective")
 
 
-def prepare_study_history_data(study, *, direction):
-    """Use public completed scalar trial snapshots, retaining trial numbers."""
+def _completed_scalar_trials(study):
     if getattr(study, "output_names", ()):
         raise ValueError("Decoupled Study requires explicit aligned objective values.")
     trials = sorted(study.trials, key=lambda trial: trial.number)
@@ -96,10 +95,55 @@ def prepare_study_history_data(study, *, direction):
         raise ValueError("No completed scalar trials are available.")
     if any(trial.evaluation_time is not None for trial in completed):
         raise ValueError("Timed trials require an explicit evaluation or availability ordering.")
+    return completed
+
+
+def _batch_observations(study):
+    completed = _completed_scalar_trials(study)
+    if any(trial.batch_id is None for trial in completed):
+        raise ValueError("Batch history requires explicit batch metadata for completed trials.")
+    groups = {}
+    for trial in completed:
+        groups.setdefault(trial.batch_id, []).append(trial.value)
+    return sorted(groups.items())
+
+
+def _batch_history(study, direction, show_mean):
+    groups = _batch_observations(study)
+    sign = _direction(direction)
+    axis = tuple(float(batch) for batch, _ in groups)
+    best = torch.tensor(
+        [max(sign * value for value in values) for _, values in groups],
+        dtype=torch.double,
+    )
+    series = [
+        PlotSeries(
+            "Observed",
+            tuple(float(batch) for batch, values in groups for _ in values),
+            tuple(value for _, values in groups for value in values),
+            kind="scatter",
+        ),
+        PlotSeries("Best feasible", axis, _vector(sign * best.cummax(0).values)),
+    ]
+    if show_mean:
+        series.append(PlotSeries("Batch mean", axis, tuple(sum(v) / len(v) for _, v in groups)))
+    return PlotData(
+        tuple(series), f"Optimization history ({direction})", "Batch number", "Objective"
+    )
+
+
+def prepare_study_history_data(study, *, direction=None, group_by="trial", show_mean=False):
+    """Use public completed scalar trial snapshots, retaining trial or batch numbers."""
+    direction = study.direction if direction is None else direction
+    if group_by == "batch":
+        return _batch_history(study, direction, show_mean)
+    if group_by != "trial" or show_mean:
+        raise ValueError("Choose trial or batch grouping; batch mean requires batch grouping.")
+    completed = _completed_scalar_trials(study)
     values = torch.tensor([trial.value for trial in completed], dtype=torch.double)
     data = prepare_optimization_history_data(
         values,
-        direction=direction,
+        direction=study.direction if direction is None else direction,
         evaluations=[trial.number for trial in completed],
     )
     return PlotData(data.series, data.title, "Trial number", data.ylabel)
@@ -113,14 +157,20 @@ def plot_optimization_history(
     evaluations=None,
     feasible=None,
     data=None,
+    group_by="trial",
+    show_mean=False,
     **kwargs,
 ):
     """Render raw values, public Study history or previously prepared data."""
+    if study is None and (group_by != "trial" or show_mean):
+        raise ValueError("Batch grouping requires a Study.")
     if data is None:
         if study is not None:
             if any(v is not None for v in (values, evaluations, feasible)):
                 raise ValueError("Study cannot be combined with raw observations.")
-            data = prepare_study_history_data(study, direction=direction)
+            data = prepare_study_history_data(
+                study, direction=direction, group_by=group_by, show_mean=show_mean
+            )
         else:
             if values is None:
                 raise ValueError("Provide values, study or prepared data.")
@@ -171,12 +221,44 @@ def prepare_regret_data(
     return PlotData((PlotSeries(label, axis, _vector(regret)),), label, "Evaluation", label)
 
 
-def plot_regret(values=None, *, data=None, **kwargs):
-    """Render regret for truth values and a known optimum, or prepared data."""
+def plot_regret(values=None, *, study=None, data=None, **kwargs):
+    """Render regret against a known optimum, using raw or Study objective values."""
+    group_by = kwargs.pop("group_by", "trial")
+    if group_by not in ("trial", "batch") or (group_by == "batch" and study is None):
+        raise ValueError("Batch grouping requires a Study.")
     preparation = {}
     for key in ("optimum", "direction", "evaluations", "feasible", "kind"):
         if key in kwargs:
             preparation[key] = kwargs.pop(key)
+    if study is not None:
+        if values is not None or data is not None or "evaluations" in preparation:
+            raise ValueError("Study cannot be combined with values, data or evaluations.")
+        if group_by == "batch":
+            if "feasible" in preparation:
+                raise ValueError("Batch regret does not accept an explicit feasibility mask.")
+            groups = _batch_observations(study)
+            preparation.setdefault("direction", study.direction)
+            values = [v for _, row in groups for v in row]
+            raw = prepare_regret_data(torch.tensor(values, dtype=torch.double), **preparation)
+            ends = []
+            count = 0
+            for _, row in groups:
+                count += len(row)
+                ends.append(raw.series[0].y[count - 1])
+            data = PlotData(
+                (PlotSeries(raw.series[0].name, tuple(b for b, _ in groups), tuple(ends)),),
+                raw.title,
+                "Batch number",
+                raw.ylabel,
+            )
+            return render_plot(data, **kwargs)
+        completed = _completed_scalar_trials(study)
+        values = torch.tensor([trial.value for trial in completed], dtype=torch.double)
+        preparation.setdefault("direction", study.direction)
+        preparation["evaluations"] = [trial.number for trial in completed]
+        data = prepare_regret_data(values, **preparation)
+        data = PlotData(data.series, data.title, "Trial number", data.ylabel)
+        return render_plot(data, **kwargs)
     if data is None:
         if values is None:
             raise ValueError("Provide values or prepared data.")

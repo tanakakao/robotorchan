@@ -35,7 +35,17 @@ class Trial:
     available_time: float | None = None
     output_available_times: Mapping[str, float] = field(default_factory=dict)
 
+    batch_id: int | None = None
+    batch_index: int | None = None
+    batch_size: int | None = None
+
     def __post_init__(self) -> None:
+        batch = (self.batch_id, self.batch_index, self.batch_size)
+        if any(v is not None for v in batch):
+            if any(type(v) is not int or v < 0 for v in batch):
+                raise ValueError("Batch metadata must contain three nonnegative integers.")
+            if self.batch_index >= self.batch_size:
+                raise ValueError("Batch index must be smaller than batch size.")
         clocks = (self.decision_time, self.evaluation_time, self.available_time)
         if any(
             t is not None

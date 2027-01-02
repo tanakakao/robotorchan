@@ -15,6 +15,7 @@ from torch import Tensor
 from robotorchan.visualization._data import PlotData, PlotSeries
 from robotorchan.visualization._field import FieldPlotData, render_field
 from robotorchan.visualization._render import render_plot
+from robotorchan.visualization._study import map_axes, objective_scale, resolve_slice, study_axes
 
 
 def _vector(values: Tensor) -> tuple[float, ...]:
@@ -360,9 +361,11 @@ def _resolve_groups(model, dimension, group_by, group_values, fixed_features):
     return dims, groups, fixed
 
 
-def _group_label(dims, values):
+def _group_label(dims, values, names=None):
     labels = [str(float(v)).removesuffix(".0") for v in values]
-    return ", ".join(f"x{i}={label}" for i, label in zip(dims, labels, strict=True))
+    return ", ".join(
+        f"{names[i] if names else f'x{i}'}={label}" for i, label in zip(dims, labels, strict=True)
+    )
 
 
 def _group_palette(backend):
@@ -397,6 +400,7 @@ def plot_posterior(
     model=None,
     X=None,
     *,
+    study=None,
     data=None,
     mean_kwargs=None,
     observation_kwargs=None,
@@ -411,6 +415,41 @@ def plot_posterior(
     Preparation arguments are explicit in prepare_posterior_data; remaining
     keyword arguments are passed to the common renderer.
     """
+    names = None
+    if study is not None:
+        names, group_by = resolve_slice(study, model, X, data, group_by, kwargs)
+        model = study.model
+    with torch.random.fork_rng(devices=[], enabled=study is not None):
+        return _draw_posterior(
+            model,
+            X,
+            data,
+            mean_kwargs,
+            observation_kwargs,
+            candidate_kwargs,
+            interval_kwargs,
+            group_by,
+            group_values,
+            kwargs,
+            study,
+            names,
+        )
+
+
+def _draw_posterior(
+    model,
+    X,
+    data,
+    mean_kwargs,
+    observation_kwargs,
+    candidate_kwargs,
+    interval_kwargs,
+    group_by,
+    group_values,
+    kwargs,
+    study,
+    names,
+):
     if group_by is not None:
         if model is None or X is not None or data is not None:
             raise ValueError("Grouped plots require a model and automatic grids.")
@@ -447,12 +486,13 @@ def plot_posterior(
         for index, values in enumerate(groups):
             if len(values) != len(dims):
                 raise ValueError("Group values must match group dimensions.")
-            label = _group_label(dims, values)
+            label = _group_label(dims, values, names)
             panel = prepare_posterior_data(
                 model,
                 fixed_features={**fixed, **dict(zip(dims, values, strict=True))},
                 **prep,
             )
+            panel = objective_scale(panel, study, names, dimension)
             for item in panel.series:
                 name = label if item.name == "Mean" else f"{label}: {item.name}"
                 series.append(replace(item, name=name))
@@ -475,7 +515,7 @@ def plot_posterior(
                         band.setdefault("legendgroup", label)
                     bands[name] = band
         return render_plot(
-            PlotData(tuple(series), "Grouped posterior", f"x{dimension}", "Response"),
+            PlotData(tuple(series), "Grouped posterior", panel.xlabel, "Response"),
             series_kwargs=styles,
             interval_kwargs=bands,
             **kwargs,
@@ -509,6 +549,7 @@ def plot_posterior(
         if model is None:
             raise ValueError("Provide model or prepared data.")
         data = prepare_posterior_data(model, X, **preparation)
+        data = objective_scale(data, study, names, preparation.get("dimension", 0))
     elif model is not None or X is not None or preparation:
         raise ValueError("Prepared data cannot be combined with prediction arguments.")
     styles = dict(kwargs.pop("series_kwargs", {}) or {})
@@ -524,8 +565,9 @@ def plot_posterior(
 
 
 def plot_posterior_slices(
-    model,
+    model=None,
     *,
+    study=None,
     dimensions=None,
     columns: int = 2,
     ranges=None,
@@ -534,6 +576,27 @@ def plot_posterior_slices(
 ):
     """Render coordinate slices as Matplotlib axes or a Plotly figure."""
 
+    names = None
+    if study is not None:
+        names, axis = study_axes(study, model, kwargs.get("X"), kwargs.get("data"), kwargs)
+
+        def indices(keys):
+            return tuple(axis(k) for k in ((keys,) if isinstance(keys, (str, int)) else keys))
+
+        if kwargs.get("group_by") is not None:
+            kwargs["group_by"] = indices(kwargs["group_by"])
+        fixed_features = map_axes(fixed_features, axis)
+        ranges = dict(enumerate(study.search_space.bounds.values())) | (
+            map_axes(ranges, axis) or {}
+        )
+        if dimensions is None:
+            excluded = set(fixed_features or {}) | set(kwargs.get("group_by") or ())
+            dimensions = [i for i in range(len(names)) if i not in excluded]
+        else:
+            dimensions = indices(dimensions)
+            if set(dimensions).intersection(fixed_features or {}):
+                raise ValueError("Cannot fix a plotted dimension.")
+        model = study.model
     training_model, _ = _training_model(model, kwargs.get("output_index"))
     raw = getattr(training_model, "raw_train_X", None)
     if not isinstance(raw, Tensor):
@@ -573,11 +636,14 @@ def plot_posterior_slices(
     if backend == "plotly":
         from plotly.subplots import make_subplots
 
-        fig = make_subplots(rows=rows, cols=columns, subplot_titles=[f"x{i}" for i in dims])
+        fig = make_subplots(
+            rows=rows, cols=columns, subplot_titles=[names[i] if names else f"x{i}" for i in dims]
+        )
         for index, dim in enumerate(dims):
             fixed = {i: v for i, v in (fixed_features or {}).items() if i != dim}
             panel = plot_posterior(
-                model,
+                model if study is None else None,
+                study=study,
                 dimension=dim,
                 x_range=(ranges or {}).get(dim),
                 fixed_features=fixed,
@@ -600,7 +666,8 @@ def plot_posterior_slices(
         for dim, ax in zip(dims, axes.flat, strict=False):
             fixed = {i: v for i, v in (fixed_features or {}).items() if i != dim}
             plot_posterior(
-                model,
+                model if study is None else None,
+                study=study,
                 dimension=dim,
                 x_range=(ranges or {}).get(dim),
                 fixed_features=fixed,
@@ -808,8 +875,20 @@ def prepare_prediction_surface_data(
     )
 
 
-def plot_prediction_surface(model=None, bounds=None, *, data=None, **kwargs):
+def plot_prediction_surface(model=None, bounds=None, *, study=None, data=None, **kwargs):
     """Draw a posterior heatmap, contour or 3D surface."""
+    if study is not None:
+        names, axis = study_axes(study, model, None, data, kwargs)
+        dims = tuple(axis(i) for i in kwargs.get("dimensions", (0, 1)))
+        if len(set(dims)) != 2 or len(dims) != 2:
+            raise ValueError("Choose two distinct Study dimensions.")
+        kwargs["dimensions"] = dims
+        kwargs["fixed_features"] = map_axes(kwargs.get("fixed_features"), axis)
+        if bounds is None:
+            bounds = torch.tensor(list(study.search_space.bounds.values()), dtype=torch.double).T
+        if kwargs.get("fixed_values") is None and kwargs.get("reference") is None:
+            kwargs["reference"] = "median"
+        model = study.model
     preparation = {}
     for key in (
         "dimensions",
@@ -833,6 +912,11 @@ def plot_prediction_surface(model=None, bounds=None, *, data=None, **kwargs):
         data = prepare_prediction_surface_data(model, bounds, **preparation)
     elif model is not None or bounds is not None or preparation:
         raise ValueError("Prepared data cannot be combined with model inputs.")
+    if study is not None:
+        z = data.z
+        if study.direction == "minimize" and preparation.get("statistic", "mean") == "mean":
+            z = tuple(tuple(-value for value in row) for row in z)
+        data = replace(data, xlabel=names[dims[0]], ylabel=names[dims[1]], z=z)
     return render_field(data, **kwargs)
 
 
@@ -933,10 +1017,10 @@ def plot_kernel(kernel=None, X=None, *, X2=None, data=None, **kwargs):
     return render_field(data, **kwargs)
 
 
-def plot_uncertainty(model=None, bounds=None, *, data=None, statistic="std", **kwargs):
+def plot_uncertainty(model=None, bounds=None, *, study=None, data=None, statistic="std", **kwargs):
     """Draw a two-dimensional posterior uncertainty slice."""
     if statistic not in ("std", "variance"):
         raise ValueError("Uncertainty statistic must be std or variance.")
     if data is not None:
-        return plot_prediction_surface(model, bounds, data=data, **kwargs)
-    return plot_prediction_surface(model, bounds, statistic=statistic, **kwargs)
+        return plot_prediction_surface(model, bounds, study=study, data=data, **kwargs)
+    return plot_prediction_surface(model, bounds, study=study, statistic=statistic, **kwargs)

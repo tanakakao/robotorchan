@@ -20,6 +20,7 @@ from robotorchan.visualization._gp import (
     make_slice_grid,
 )
 from robotorchan.visualization._render import render_plot
+from robotorchan.visualization._study import map_axes, resolve_slice, study_axes
 
 
 def _evaluate(acq_func, batches, *, chunk_size=None, enable_grad=False):
@@ -152,9 +153,18 @@ def prepare_acquisition_data(
 
 
 def plot_acquisition(
-    acq_func=None, X=None, *, data=None, group_by=None, group_values=None, **kwargs
+    acq_func=None, X=None, *, study=None, data=None, group_by=None, group_values=None, **kwargs
 ):
     """Draw a native acquisition slice or redraw prepared numerical data."""
+    names = None
+    if study is not None:
+        names, group_by = resolve_slice(study, acq_func, X, data, group_by, kwargs)
+        acq_func = study.acquisition
+    with torch.random.fork_rng(devices=[], enabled=study is not None):
+        return _draw_acquisition(acq_func, X, data, group_by, group_values, kwargs, study, names)
+
+
+def _draw_acquisition(acq_func, X, data, group_by, group_values, kwargs, study, names):
     preparation = {}
     for key in (
         "dimension",
@@ -194,7 +204,7 @@ def plot_acquisition(
         for index, values in enumerate(groups):
             if len(values) != len(dims):
                 raise ValueError("Group values must match group dimensions.")
-            label = _group_label(dims, values)
+            label = _group_label(dims, values, names)
             panel = prepare_acquisition_data(
                 acq_func,
                 fixed_features={**fixed, **dict(zip(dims, values, strict=True))},
@@ -207,7 +217,12 @@ def plot_acquisition(
                     dict(styles.get(name, {})), item, label, palette[index % len(palette)], backend
                 )
         return render_plot(
-            PlotData(tuple(series), type(acq_func).__name__, f"x{dimension}", "Acquisition value"),
+            PlotData(
+                tuple(series),
+                type(acq_func).__name__,
+                names[dimension] if names else f"x{dimension}",
+                "Acquisition value",
+            ),
             series_kwargs=styles,
             **kwargs,
         )
@@ -219,6 +234,8 @@ def plot_acquisition(
         data = prepare_acquisition_data(acq_func, X, **preparation)
     elif acq_func is not None or X is not None or preparation:
         raise ValueError("Prepared data cannot be combined with acquisition inputs.")
+    if names:
+        data = replace(data, xlabel=names[preparation["dimension"]])
     return render_plot(data, **kwargs)
 
 
@@ -360,8 +377,27 @@ def prepare_acquisition_surface_data(
     )
 
 
-def plot_acquisition_surface(acq_func=None, bounds=None, *, data=None, **kwargs):
+def plot_acquisition_surface(acq_func=None, bounds=None, *, study=None, data=None, **kwargs):
     """Render a native acquisition field as heatmap, contour or surface."""
+    if study is not None:
+        names, axis = study_axes(study, acq_func, None, data, kwargs)
+        dims = tuple(axis(i) for i in kwargs.get("dimensions", (0, 1)))
+        if len(dims) != 2 or len(set(dims)) != 2:
+            raise ValueError("Choose two distinct Study dimensions.")
+        kwargs["dimensions"] = dims
+        kwargs["fixed_features"] = map_axes(kwargs.get("fixed_features"), axis)
+        if kwargs.get("fixed_values") is None and kwargs.get("reference") is None:
+            kwargs["reference"] = "median"
+        with torch.random.fork_rng(devices=[]):
+            acq_func = study.acquisition
+            if bounds is None:
+                raw = acq_func.model.raw_train_X
+                bounds = raw.new_tensor(list(study.search_space.bounds.values())).T
+            return _draw_acquisition_surface(acq_func, bounds, data, kwargs, names)
+    return _draw_acquisition_surface(acq_func, bounds, data, kwargs, None)
+
+
+def _draw_acquisition_surface(acq_func, bounds, data, kwargs, names):
     preparation = {}
     for key in (
         "dimensions",
@@ -385,6 +421,9 @@ def plot_acquisition_surface(acq_func=None, bounds=None, *, data=None, **kwargs)
         data = prepare_acquisition_surface_data(acq_func, bounds, **preparation)
     elif acq_func is not None or bounds is not None or preparation:
         raise ValueError("Prepared data cannot be combined with acquisition inputs.")
+    if names is not None:
+        a, b = preparation["dimensions"]
+        data = replace(data, xlabel=names[a], ylabel=names[b])
     return render_field(data, **kwargs)
 
 
@@ -418,9 +457,54 @@ def prepare_candidate_data(
     return PlotData(tuple(series), "Candidate projection", f"x{a}", f"x{b}")
 
 
-def plot_candidates(candidates=None, *, data=None, observations=None, pending=None, **kwargs):
+def plot_candidates(
+    candidates=None, *, study=None, data=None, observations=None, pending=None, **kwargs
+):
     """Render input-space candidates, observations and pending points."""
     dimensions = kwargs.pop("dimensions", None)
+    if study is not None:
+        names, axis = study_axes(study, None, None, data, kwargs)
+        dims = tuple(axis(i) for i in ((0, 1) if dimensions is None else dimensions))
+        if len(dims) != 2 or len(set(dims)) != 2:
+            raise ValueError("Choose two distinct Study dimensions.")
+        if observations is not None or pending is not None:
+            raise ValueError("Study supplies observations and pending points.")
+        from robotorchan.study.trial import TrialState
+
+        def coordinates(states):
+            rows = [
+                [trial.params[name] for name in names]
+                for trial in study.trials
+                if trial.state in states
+            ]
+            return torch.tensor(rows, dtype=torch.double) if rows else None
+
+        observations = coordinates((TrialState.COMPLETE,))
+        pending = coordinates((TrialState.WAITING, TrialState.RUNNING))
+        groups = [
+            ("Observations", observations),
+            ("Pending", pending),
+            ("Candidates", candidates),
+        ]
+        series = []
+        for label, points in groups:
+            if points is None:
+                continue
+            _inputs(points, max(dims))
+            if points.shape[-1] != len(names):
+                raise ValueError("Points must match Study dimensionality.")
+            series.append(
+                PlotSeries(
+                    label,
+                    _vector(points[:, dims[0]]),
+                    _vector(points[:, dims[1]]),
+                    kind="scatter",
+                )
+            )
+        if not series:
+            raise ValueError("Study has no points to display.")
+        data = PlotData(tuple(series), "Candidate projection", names[dims[0]], names[dims[1]])
+        return render_plot(data, **kwargs)
     if data is None:
         if candidates is None:
             raise ValueError("Provide candidates or prepared data.")

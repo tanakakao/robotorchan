@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import torch
 from torch import Tensor
 
@@ -16,6 +18,7 @@ from robotorchan.visualization._field import FieldPlotData, render_field
 from robotorchan.visualization._gp import _inputs, _vector
 from robotorchan.visualization._render import render_plot
 from robotorchan.visualization._space import _axis_values, _fixed, _space
+from robotorchan.visualization._study import map_axes, study_axes
 
 
 def _grid(bounds, dimensions, fixed_features, variable_space, resolution):
@@ -136,8 +139,41 @@ def prepare_probability_of_feasibility_data(
     )
 
 
-def plot_feasibility(bounds=None, *, data=None, **kwargs):
+def _study_field(study, bounds, data, kwargs):
+    names, axis = study_axes(study, bounds, None, data, kwargs)
+    if "variable_space" in kwargs:
+        raise ValueError("Study supplies the variable space.")
+    dims = tuple(axis(i) for i in kwargs.get("dimensions", (0, 1)))
+    if len(dims) != 2 or len(set(dims)) != 2:
+        raise ValueError("Choose two distinct Study dimensions.")
+    kwargs["dimensions"] = dims
+    kwargs["fixed_features"] = map_axes(kwargs.get("fixed_features"), axis)
+    space = study.variable_space
+    bounds = (
+        space.bounds
+        if space is not None
+        else torch.tensor(list(study.search_space.bounds.values()), dtype=torch.double).T
+    )
+    kwargs["variable_space"] = space
+    return bounds, names, dims
+
+
+def plot_feasibility(bounds=None, *, study=None, data=None, **kwargs):
     """Render deterministic feasibility or total violation."""
+    if study is not None:
+        if any(
+            key in kwargs
+            for key in (
+                "constraints",
+                "inequality_constraints",
+                "equality_constraints",
+                "nonlinear_inequality_constraints",
+                "nonlinear_equality_constraints",
+            )
+        ):
+            raise ValueError("Study supplies candidate constraints.")
+        bounds, names, dims = _study_field(study, bounds, data, kwargs)
+        kwargs["constraints"] = study.candidate_constraints
     preparation = {}
     for key in (
         "constraints",
@@ -161,14 +197,20 @@ def plot_feasibility(bounds=None, *, data=None, **kwargs):
         data = prepare_feasibility_data(bounds, **preparation)
     elif bounds is not None or preparation:
         raise ValueError("Prepared data cannot be combined with constraint inputs.")
+    if study is not None:
+        data = replace(data, xlabel=names[dims[0]], ylabel=names[dims[1]])
     kind = kwargs.pop("kind", "heatmap")
     if data.zlabel == "Feasible (1=yes)" and kind != "heatmap":
         raise ValueError("Binary feasibility requires a heatmap.")
     return render_field(data, kind=kind, **kwargs)
 
 
-def plot_probability_of_feasibility(probability=None, bounds=None, *, data=None, **kwargs):
+def plot_probability_of_feasibility(
+    probability=None, bounds=None, *, study=None, data=None, **kwargs
+):
     """Render supplied predictive feasibility probabilities."""
+    if study is not None:
+        bounds, names, dims = _study_field(study, bounds, data, kwargs)
     preparation = {}
     for key in ("dimensions", "fixed_features", "variable_space", "resolution"):
         if key in kwargs:
@@ -179,6 +221,8 @@ def plot_probability_of_feasibility(probability=None, bounds=None, *, data=None,
         data = prepare_probability_of_feasibility_data(probability, bounds, **preparation)
     elif probability is not None or bounds is not None or preparation:
         raise ValueError("Prepared data cannot be combined with probability inputs.")
+    if study is not None:
+        data = replace(data, xlabel=names[dims[0]], ylabel=names[dims[1]])
     return render_field(data, **kwargs)
 
 
@@ -223,8 +267,18 @@ def prepare_trust_region_data(region_bounds: Tensor, *, dimensions=(0, 1), candi
     return PlotData(tuple(series), "Trust-region projection", f"x{a}", f"x{b}")
 
 
-def plot_trust_region(region_bounds=None, *, data=None, candidates=None, dimensions=None, **kwargs):
+def plot_trust_region(
+    region_bounds=None, *, study=None, data=None, candidates=None, dimensions=None, **kwargs
+):
     """Render native TuRBO bounds without changing optimizer state."""
+    if study is not None:
+        names, axis = study_axes(study, region_bounds, None, data, kwargs)
+        dims = tuple(axis(i) for i in ((0, 1) if dimensions is None else dimensions))
+        data = prepare_trust_region_data(
+            study.trust_region_bounds(), dimensions=dims, candidates=candidates
+        )
+        data = replace(data, xlabel=names[dims[0]], ylabel=names[dims[1]])
+        return render_plot(data, **kwargs)
     if data is None:
         if region_bounds is None:
             raise ValueError("Provide region_bounds or prepared data.")

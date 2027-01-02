@@ -254,6 +254,51 @@ fig = plot_functional_map(
 
 
 
+### Study から事後分布と獲得関数を描く
+
+単一目的の Study では、完了した試行を使って自動で学習します。
+例えば、連続変数 `x` とカテゴリ変数 `cat` を持つ `mixed_bo` の最適化後に次を実行します。
+
+```python
+from robotorchan.visualization import plot_acquisition, plot_posterior
+
+plot_posterior(study=mixed_bo, dimension="x", group_by="cat")
+plot_acquisition(study=mixed_bo, dimension="x", group_by="cat")
+plot_posterior(study=mixed_bo, dimension="x", fixed_features={"cat": 1})
+```
+
+横軸は探索範囲を使用し、`x_range` で上書きできます。自動グループ化の対象は観測済みの水準です。
+変数名と列番号のどちらも指定できます。モデル、獲得関数、明示グリッド `X`、描画済みデータ
+`data` は `study` と併用できません。時刻付き履歴と出力別の試行は対象外です。
+
+`study.fit()` は確認用のモデルをキャッシュし、次の観測完了時に無効化します。
+`study.fit(force=True)` で再学習できます。最小化時の `study.model` は目的値の負値を予測します。
+`plot_posterior(study=...)` は観測値、平均、区間を元の尺度で表示します。
+`plot_acquisition(study=...)` は現在の単点獲得関数の値をそのまま表示します。
+
+### Study の複数断面と予測曲面
+
+`mixed_bo` では `plot_posterior_slices(study=mixed_bo, group_by="cat")` で
+カテゴリごとの曲線を比較できます。グループ化した変数と固定変数は自動で横軸の候補から外れます。
+
+連続変数 `x`、`y` とカテゴリ変数 `cat` がある場合、次のように比較できます。
+
+```python
+from robotorchan.visualization import (
+    plot_posterior_slices,
+    plot_prediction_surface,
+    plot_uncertainty,
+)
+
+plot_posterior_slices(study=study, dimensions=["x", "y"], group_by="cat")
+options = dict(study=study, dimensions=("x", "y"), fixed_features={"cat": 0})
+plot_prediction_surface(**options)
+plot_uncertainty(**options, statistic="std")
+```
+
+曲面の2軸には連続変数を選びます。既定では探索範囲全体を評価します。
+最小化でも予測平均は元の目的値の尺度で、標準偏差と分散は非負の値で表示します。
+
 ### グループ別の断面比較
 
 `group_by` を指定すると、同じ横軸上で固定条件ごとの曲線を比較できます。
@@ -313,3 +358,71 @@ fig = viz.plot_posterior_predictive(data=check, backend="plotly")
 `viz.plot_parameter_posterior(result)` と `viz.plot_parameter_pair(result, bins=24)`
 に結果全体を渡してください。後者の色は各セルの確率質量です。粒子だけを渡すと重みが失われます。
 `viz.plot_smc_ess(result)` は逆温度ごとの再標本化前の有効サンプルサイズと再標本化の時点を示します。
+
+
+### Study の探索診断と制約可視化
+
+```python
+plot_optimization_history(study=study)
+plot_regret(study=study, optimum=known_optimum)
+plot_acquisition_surface(study=study, dimensions=("x", "y"))
+plot_candidates(study=study, dimensions=("x", "y"))
+plot_feasibility(study=study, dimensions=("x", "y"))
+plot_probability_of_feasibility(probability, study=study, dimensions=("x", "y"))
+```
+
+Regret は観測目的値に基づくため、ノイズのある場合は真の regret と区別する。
+制約可視化では省略する次元の固定値を指定する。確率的な実行可能性は明示的な確率関数を必要とする。
+単一 TuRBO の Study では `plot_trust_region(study=study)` も利用できる。
+現在のStrategyの領域を表示するものであり、描画による領域更新やStudyのtellによるTuRBO状態の自動更新は行わない。
+
+
+### Study の複数出力と fidelity 比較
+
+Decoupled Study の完了試行から、指定した目的出力がすべて観測された行だけを抽出する。
+目的方向と hypervolume の参照点は明示する。異なる試行間の補完や時刻付き履歴の暗黙の整列は行わない。
+
+```python
+plot_pareto_front(
+    study=study,
+    objective_names=("strength", "cost"),
+    directions=("maximize", "minimize"),
+)
+plot_hypervolume(
+    study=study,
+    objective_names=("strength", "cost"),
+    directions=("maximize", "minimize"),
+    reference_point=torch.tensor([0.0, 100.0]),
+)
+plot_fidelity(
+    study=scalar_study,
+    dimension="x",
+    fidelity_dim="fidelity",
+    fidelities=[0.2, 0.5, 1.0],
+)
+```
+
+Fidelity 比較は学習可能な単一目的 Study を対象とし、fidelity 次元と水準を明示する。
+
+### Study のバッチ情報
+
+`ask_batch(q=3)` で生成した候補には共通の `batch_id` と、0始まりの
+`batch_index`、生成時の `batch_size` が記録されます。`ask()` はサイズ1です。
+評価順序や失敗によって所属は変化しません。`trials_dataframe()` はバッチ情報が
+存在する場合に3列を追加します。JSON履歴保存・復元でも情報を保持し、旧形式の
+履歴や所属未指定の外部観測は不明のまま扱います。
+
+#### バッチ単位の履歴と Regret
+
+```python
+plot_optimization_history(study=study, group_by="batch", show_mean=True)
+plot_regret(study=study, group_by="batch", optimum=1.0, kind="simple")
+plot_regret(study=study, group_by="batch", optimum=1.0, kind="cumulative")
+```
+
+横軸は候補生成時のバッチIDです。既定の `group_by="trial"` は従来の試行番号を
+使用します。バッチ内の完了観測を散布図で表示し、平均は任意で追加できます。
+未完了・失敗試行は集計せず、全件未完了または失敗のバッチは表示しません。
+非同期評価では結果到着順ではなく生成順に集計した事後的な履歴になります。
+累積Regretは各完了観測の差を合計し、バッチ平均にはしません。既知の最適値を
+指定してください。バッチ所属が不明な完了試行や時刻付き履歴は対象外です。

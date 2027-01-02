@@ -199,62 +199,16 @@ class CandidateGenerator:
                     "Unable to generate a feasible initial q-batch after 2048 attempts."
                 )
         else:
-            names = tuple(self.space.bounds)
-            train_x = torch.tensor(
-                [[trial.params[name] for name in names] for trial in completed],
-                dtype=torch.double,
+            model, train_x, train_y = self.fit_model(completed, decision_time, time_dim)
+            acq = self.build_acquisition(
+                model,
+                train_x,
+                train_y,
+                q=q,
+                fixed=fixed,
+                decision_time=decision_time,
+                pending=pending,
             )
-            values = torch.tensor([[trial.value] for trial in completed], dtype=torch.double)
-            train_y = values if self.direction == "maximize" else -values
-            model_options = dict(self.model_kwargs)
-            if decision_time is not None:
-                parameters = signature(self.model).parameters
-                if "decision_time" in parameters:
-                    model_options["decision_time"] = decision_time
-                if "time_dim" in parameters:
-                    model_options["time_dim"] = time_dim
-                if "available_times" in parameters:
-                    model_options["available_times"] = train_x.new_tensor(
-                        [trial.available_time for trial in completed]
-                    )
-            model = self.model(train_x, train_y, **model_options)
-            fit = getattr(model, "fit", None)
-            if not callable(fit):
-                raise TypeError("Study model must expose fit().")
-            fit()
-            kwargs = dict(self.acquisition_kwargs)
-            parameters = signature(self.acquisition).parameters
-            if "model" in parameters:
-                kwargs.setdefault("model", model)
-            needs_threshold = "best_f" in parameters and "best_f" not in kwargs
-            if self.acquisition is make_dynamic_acquisition:
-                if kwargs.setdefault("q", q) != q:
-                    raise ValueError("Dynamic acquisition q must match Study batch size.")
-                needs_threshold = (
-                    needs_threshold
-                    and kwargs.get("method", "ucb") == "ei"
-                    and kwargs.get("reference_X") is None
-                )
-            if needs_threshold:
-                if decision_time is None:
-                    kwargs["best_f"] = train_y.max().item()
-                else:
-                    reference = train_x.clone()
-                    for dim, value in fixed.items():
-                        reference[:, dim] = value
-                    with torch.no_grad():
-                        kwargs["best_f"] = model.posterior(reference).mean.max().item()
-            if pending:
-                if "X_pending" not in parameters:
-                    raise ValueError("Pending trials require X_pending acquisition support.")
-                if "X_pending" in kwargs:
-                    raise ValueError("Study manages pending inputs from its trial history.")
-                kwargs["X_pending"] = train_x.new_tensor(
-                    [[trial.params[name] for name in names] for trial in pending]
-                )
-            if "X_baseline" in parameters:
-                kwargs.setdefault("X_baseline", train_x)
-            acq = self.acquisition(**kwargs)
             if isinstance(self.optimizer, SearchStrategy):
                 if fixed:
                     raise ValueError("Context-fixed proposals require a named optimizer backend.")
@@ -305,3 +259,84 @@ class CandidateGenerator:
                         raise ValueError("Optimizer returned an invalid categorical candidate.")
             results.append(params)
         return results
+
+    def fit_model(
+        self,
+        completed: list[Trial],
+        decision_time: float | None = None,
+        time_dim: int | None = None,
+    ) -> tuple[Any, Tensor, Tensor]:
+        """Fit in maximization coordinates without proposing a candidate."""
+        if not completed:
+            raise ValueError("Study.fit() requires at least one completed trial.")
+        names = tuple(self.space.bounds)
+        train_x = torch.tensor(
+            [[trial.params[name] for name in names] for trial in completed],
+            dtype=torch.double,
+        )
+        values = torch.tensor([[trial.value] for trial in completed], dtype=torch.double)
+        train_y = values if self.direction == "maximize" else -values
+        model_options = dict(self.model_kwargs)
+        if decision_time is not None:
+            parameters = signature(self.model).parameters
+            if "decision_time" in parameters:
+                model_options["decision_time"] = decision_time
+            if "time_dim" in parameters:
+                model_options["time_dim"] = time_dim
+            if "available_times" in parameters:
+                model_options["available_times"] = train_x.new_tensor(
+                    [trial.available_time for trial in completed]
+                )
+        model = self.model(train_x, train_y, **model_options)
+        fit = getattr(model, "fit", None)
+        if not callable(fit):
+            raise TypeError("Study model must expose fit().")
+        fit()
+        return model, train_x, train_y
+
+    def build_acquisition(
+        self,
+        model: Any,
+        train_x: Tensor,
+        train_y: Tensor,
+        *,
+        q: int = 1,
+        fixed: Mapping[int, float] | None = None,
+        decision_time: float | None = None,
+        pending: list[Trial] | None = None,
+    ) -> Any:
+        """Build the configured acquisition from the matching fitted data."""
+        names = tuple(self.space.bounds)
+        kwargs = dict(self.acquisition_kwargs)
+        parameters = signature(self.acquisition).parameters
+        if "model" in parameters:
+            kwargs.setdefault("model", model)
+        needs_threshold = "best_f" in parameters and "best_f" not in kwargs
+        if self.acquisition is make_dynamic_acquisition:
+            if kwargs.setdefault("q", q) != q:
+                raise ValueError("Dynamic acquisition q must match Study batch size.")
+            needs_threshold = (
+                needs_threshold
+                and kwargs.get("method", "ucb") == "ei"
+                and kwargs.get("reference_X") is None
+            )
+        if needs_threshold:
+            if decision_time is None:
+                kwargs["best_f"] = train_y.max().item()
+            else:
+                reference = train_x.clone()
+                for dim, value in (fixed or {}).items():
+                    reference[:, dim] = value
+                with torch.no_grad():
+                    kwargs["best_f"] = model.posterior(reference).mean.max().item()
+        if pending:
+            if "X_pending" not in parameters:
+                raise ValueError("Pending trials require X_pending acquisition support.")
+            if "X_pending" in kwargs:
+                raise ValueError("Study manages pending inputs from its trial history.")
+            kwargs["X_pending"] = train_x.new_tensor(
+                [[trial.params[name] for name in names] for trial in pending]
+            )
+        if "X_baseline" in parameters:
+            kwargs.setdefault("X_baseline", train_x)
+        return self.acquisition(**kwargs)

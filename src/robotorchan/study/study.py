@@ -79,6 +79,72 @@ class Study:
         )
         self._trials: dict[int, Trial] = {}
         self._next_number = 0
+        self._next_batch_id = 0
+        self._fitted: tuple[Any, torch.Tensor, torch.Tensor] | None = None
+        self._acquisition: Any = None
+
+    @property
+    def direction(self) -> str:
+        """Return the original objective direction."""
+        return self._generator.direction
+
+    @property
+    def candidate_constraints(self) -> CandidateConstraints | None:
+        """Configured deterministic candidate constraints."""
+        return self._generator.constraints
+
+    @property
+    def variable_space(self) -> MixedVariableSpace | None:
+        """Configured mixed-variable domain."""
+        return self._generator.variable_space
+
+    def trust_region_bounds(self) -> torch.Tensor:
+        """Return a detached snapshot of the current single TuRBO region."""
+        from robotorchan.optim.trust_region.turbo import TuRBOStrategy
+
+        optimizer = self._generator.optimizer
+        if not isinstance(optimizer, TuRBOStrategy):
+            raise NotImplementedError("Study trust-region inspection requires TuRBOStrategy.")
+        return optimizer.trust_region_bounds().detach().clone()
+
+    @property
+    def is_fitted(self) -> bool:
+        """Whether a current inspection model is cached."""
+        return self._fitted is not None
+
+    def fit(self, *, force: bool = False) -> Study:
+        """Fit completed scalar trials for inspection, independently of ask().
+
+        Reuse the snapshot until another observation completes or force=True.
+        The model uses the same maximization convention as candidate generation.
+        """
+        if self.output_names:
+            raise NotImplementedError("Study.fit() requires scalar observations.")
+        if any(t.decision_time is not None for t in self.trials):
+            raise NotImplementedError("Timed observations require an explicit decision clock.")
+        if force or self._fitted is None:
+            completed = [t for t in self.trials if t.state is TrialState.COMPLETE]
+            with torch.random.fork_rng(devices=[]):
+                self._fitted = self._generator.fit_model(completed)
+            self._acquisition = None
+        return self
+
+    @property
+    def model(self) -> Any:
+        """Fit on demand. For minimization the model predicts negative objective values."""
+        self.fit()
+        assert self._fitted is not None
+        return self._fitted[0]
+
+    @property
+    def acquisition(self) -> Any:
+        """Return the current q=1 inspection acquisition, built on demand."""
+        self.fit()
+        assert self._fitted is not None
+        if self._acquisition is None:
+            with torch.random.fork_rng(devices=[]):
+                self._acquisition = self._generator.build_acquisition(*self._fitted)
+        return self._acquisition
 
     def available_trials(self, decision_time: float) -> tuple[Trial, ...]:
         """Return completed observations available at a declared decision clock."""
@@ -147,6 +213,8 @@ class Study:
             raise TypeError("states must be a tuple of TrialState values.")
         names = tuple(self.search_space.bounds)
         columns = ["number", "state", "value", *names]
+        if any(t.batch_id is not None for t in self.trials):
+            columns += ["batch_id", "batch_index", "batch_size"]
         if self.output_names:
             columns += [
                 "evaluation_mask",
@@ -163,6 +231,9 @@ class Study:
                 "state": trial.state.value,
                 "value": trial.value,
                 **trial.params,
+                "batch_id": trial.batch_id,
+                "batch_index": trial.batch_index,
+                "batch_size": trial.batch_size,
                 **(
                     {
                         "decision_time": trial.decision_time,
@@ -354,13 +425,19 @@ class Study:
                 ],
             }
         candidates = self._generator.propose_batch(completed, q=q, fixed_features=fixed, **options)
+        batch_id = self._next_batch_id
         return tuple(
             self.start_trial(
                 self._register_trial(
-                    params, decision_time=decision_time, evaluation_time=evaluation_time
+                    params,
+                    decision_time=decision_time,
+                    evaluation_time=evaluation_time,
+                    batch_id=batch_id,
+                    batch_index=index,
+                    batch_size=len(candidates),
                 ).number
             )
-            for params in candidates
+            for index, params in enumerate(candidates)
         )
 
     def _ask_decoupled(
@@ -413,10 +490,14 @@ class Study:
             for dim, values in variable_space.categorical_values.items():
                 if any(value not in values for value in points[:, dim].tolist()):
                     raise ValueError("Trial categorical parameter is not allowed.")
+        batch_id = self._next_batch_id
         return tuple(
             self.start_trial(
                 self._register_trial(
                     dict(zip(names, row.tolist(), strict=True)),
+                    batch_id=batch_id,
+                    batch_index=index,
+                    batch_size=len(points),
                     decision_time=decision_time,
                     evaluation_time=evaluation_time,
                     evaluation_mask=tuple(
@@ -426,7 +507,7 @@ class Study:
                     ),
                 ).number
             )
-            for row, flags in zip(points, mask.tolist(), strict=True)
+            for index, (row, flags) in enumerate(zip(points, mask.tolist(), strict=True))
         )
 
     def retry_failed(
@@ -598,11 +679,17 @@ class Study:
         evaluation_mask: tuple[str, ...] = (),
         decision_time: float | None = None,
         evaluation_time: float | None = None,
+        batch_id: int | None = None,
+        batch_index: int | None = None,
+        batch_size: int | None = None,
     ) -> Trial:
         """Register a feasible externally supplied candidate in WAITING state."""
         return self._register_trial(
             params,
             check_constraints=True,
+            batch_id=batch_id,
+            batch_index=batch_index,
+            batch_size=batch_size,
             evaluation_mask=evaluation_mask,
             decision_time=decision_time,
             evaluation_time=evaluation_time,
@@ -616,6 +703,9 @@ class Study:
         evaluation_mask: tuple[str, ...] = (),
         decision_time: float | None = None,
         evaluation_time: float | None = None,
+        batch_id: int | None = None,
+        batch_index: int | None = None,
+        batch_size: int | None = None,
     ) -> Trial:
         self.search_space.validate(params)
         if self._generator.variable_space is not None:
@@ -648,10 +738,20 @@ class Study:
         trial = Trial(
             number=self._next_number,
             params=params,
+            batch_id=batch_id,
+            batch_index=batch_index,
+            batch_size=batch_size,
             evaluation_mask=evaluation_mask,
             decision_time=decision_time,
             evaluation_time=evaluation_time,
         )
+        if batch_id is not None:
+            for existing in self.trials:
+                if existing.batch_id == batch_id and (
+                    existing.batch_size != batch_size or existing.batch_index == batch_index
+                ):
+                    raise ValueError("Inconsistent batch size or duplicate batch index.")
+            self._next_batch_id = max(self._next_batch_id, batch_id + 1)
         self._trials[trial.number] = trial
         self._next_number += 1
         return trial
@@ -697,6 +797,9 @@ class Study:
             )
         updated = replace(current, state=target, value=value, available_time=available_time)
         self._trials[number] = updated
+        if target is TrialState.COMPLETE:
+            self._fitted = None
+            self._acquisition = None
         return updated
 
 
@@ -791,10 +894,13 @@ def create_study(
             and (isinstance(trial.value, bool) or not isinstance(trial.value, (int, float)))
         ):
             raise ValueError("Completed trials require a numeric observation.")
-        # Historical joint batches cannot be reconstructed from individual trials.
+        # Legacy snapshots retain unknown batch membership.
         study._next_number = trial.number
         study._register_trial(
             trial.params,
+            batch_id=trial.batch_id,
+            batch_index=trial.batch_index,
+            batch_size=trial.batch_size,
             evaluation_mask=trial.evaluation_mask,
             decision_time=trial.decision_time,
             evaluation_time=trial.evaluation_time,

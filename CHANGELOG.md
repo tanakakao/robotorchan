@@ -9,6 +9,10 @@ robotorchanの主な変更を記録します。
 
 ### Added
 
+- Study inspection via `fit()`, `model` and `acquisition` for completed scalar trials,
+  plus Study-aware visualization with named dimensions, grouped posterior and acquisition
+  slices, search diagnostics, fidelity comparisons and jointly observed Pareto/hypervolume.
+  Existing explicit model and data inputs remain supported.
 - `robotorchan.inverse` for direct and GP-assisted Bayesian inversion, sequential updates,
   simulation design and likelihood-free inference. Optional `inverse-sampling` and
   `inverse-sbi` extras supply Pyro, ArviZ Stats and neural SBI.
