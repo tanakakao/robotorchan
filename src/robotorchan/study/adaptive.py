@@ -84,6 +84,8 @@ class AdaptiveAcquisitionSchedule:
     ) -> AcquisitionStage | None:
         """Resolve against the current fitted observations and model."""
         for rule in self.rules:
-            if len(train_y) >= rule.stage.start_trial and rule.condition(model, train_x, train_y, q):
+            if len(train_y) < rule.stage.start_trial:
+                continue
+            if rule.condition(model, train_x, train_y, q):
                 return rule.stage
         return None
