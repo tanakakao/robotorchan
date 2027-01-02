@@ -38,6 +38,7 @@ class Study:
         acquisition_kwargs: Mapping[str, Any] | None = None,
         acquisition_schedule: AcquisitionSchedule | None = None,
         model_schedule: ModelSchedule | None = None,
+        refit_interval: int = 1,
         optimizer_schedule: OptimizerSchedule | None = None,
         optimizer: str | SearchStrategy = "botorch",
         optimizer_kwargs: Mapping[str, Any] | None = None,
@@ -81,6 +82,7 @@ class Study:
             acquisition_kwargs=acquisition_kwargs,
             acquisition_schedule=acquisition_schedule,
             model_schedule=model_schedule,
+            refit_interval=refit_interval,
             optimizer_schedule=optimizer_schedule,
             optimizer=optimizer,
             optimizer_kwargs=optimizer_kwargs,
@@ -140,7 +142,7 @@ class Study:
         if force or self._fitted is None:
             completed = [t for t in self.trials if t.state is TrialState.COMPLETE]
             with torch.random.fork_rng(devices=[]):
-                self._fitted = self._generator.fit_model(completed)
+                self._fitted = self._generator.fit_model(completed, force_refit=True)
             self._acquisition = None
         return self
 
@@ -902,6 +904,7 @@ def create_study(
     acquisition_kwargs: Mapping[str, Any] | None = None,
     acquisition_schedule: AcquisitionSchedule | None = None,
     model_schedule: ModelSchedule | None = None,
+    refit_interval: int = 1,
     optimizer_schedule: OptimizerSchedule | None = None,
     optimizer: str | SearchStrategy | None = None,
     optimizer_kwargs: Mapping[str, Any] | None = None,
@@ -966,6 +969,7 @@ def create_study(
         acquisition_kwargs=acquisition_kwargs,
         acquisition_schedule=acquisition_schedule,
         model_schedule=model_schedule,
+        refit_interval=refit_interval,
         optimizer_schedule=optimizer_schedule,
         optimizer="botorch" if optimizer is None else optimizer,
         optimizer_kwargs=optimizer_kwargs,

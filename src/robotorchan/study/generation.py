@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
+from copy import deepcopy
 from importlib import import_module
 from inspect import signature
 from math import ceil, floor
@@ -43,6 +44,7 @@ class CandidateGenerator:
         acquisition_kwargs: Mapping[str, Any] | None = None,
         acquisition_schedule: AcquisitionSchedule | None = None,
         model_schedule: ModelSchedule | None = None,
+        refit_interval: int = 1,
         optimizer_schedule: OptimizerSchedule | None = None,
         optimizer: str | SearchStrategy = "botorch",
         optimizer_kwargs: Mapping[str, Any] | None = None,
@@ -100,6 +102,10 @@ class CandidateGenerator:
             raise TypeError("model_schedule must be a ModelSchedule.")
         if optimizer_schedule is not None and not isinstance(optimizer_schedule, OptimizerSchedule):
             raise TypeError("optimizer_schedule must be an OptimizerSchedule.")
+        if type(refit_interval) is not int or refit_interval < 1:
+            raise ValueError("refit_interval must be a positive integer.")
+        self.refit_interval = refit_interval
+        self._refit_cache = None
         self.model_schedule = model_schedule
         self.optimizer_schedule = optimizer_schedule
         self.acquisition_kwargs = dict(acquisition_kwargs or {})
@@ -313,6 +319,8 @@ class CandidateGenerator:
         completed: list[Trial],
         decision_time: float | None = None,
         time_dim: int | None = None,
+        *,
+        force_refit: bool = False,
     ) -> tuple[Any, Tensor, Tensor]:
         """Fit in maximization coordinates without proposing a candidate."""
         if not completed:
@@ -335,11 +343,44 @@ class CandidateGenerator:
                 model_options["available_times"] = train_x.new_tensor(
                     [trial.available_time for trial in completed]
                 )
+        stage = self.model_schedule.resolve(len(completed)) if self.model_schedule else None
+        cache = self._refit_cache
+        # Restrict conditioning to known exact GP wrappers and static observations.
+        reusable = (
+            self.refit_interval > 1
+            and decision_time is None
+            and constructor in (SingleTaskGP, MixedSingleTaskGP)
+            and not model_options.get("input_transform")
+            and model_options.get("train_Yvar") is None
+        )
+        if reusable and not force_refit and cache is not None:
+            previous, old_x, old_y, old_stage, old_constructor = cache
+            n = len(old_y)
+            if (
+                old_stage is stage
+                and old_constructor is constructor
+                and n <= len(train_y) < n + self.refit_interval
+                and torch.equal(old_x, train_x[:n])
+                and torch.equal(old_y, train_y[:n])
+            ):
+                model = deepcopy(previous)
+                if len(train_y) > n:
+                    model.eval()
+                    with torch.no_grad():
+                        model.posterior(train_x[n:])
+                        model = model.condition_on_observations(train_x[n:], train_y[n:])
+                    model.eval()
+                return model, train_x, train_y
         model = constructor(train_x, train_y, **model_options)
         fit = getattr(model, "fit", None)
         if not callable(fit):
             raise TypeError("Study model must expose fit().")
         fit()
+        self._refit_cache = (
+            (deepcopy(model), train_x.clone(), train_y.clone(), stage, constructor)
+            if reusable
+            else None
+        )
         return model, train_x, train_y
 
     def build_acquisition(
