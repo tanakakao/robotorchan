@@ -311,17 +311,21 @@ class Study:
         *,
         callbacks: list[Callable[[Study, Trial], None]] | None = None,
         catch: tuple[type[Exception], ...] = (),
+        q: int = 1,
         timeout: float | None = None,
         stopping: Iterable[Callable[[Study, Trial], bool]] = (),
     ) -> None:
-        """Run sequential ask/evaluate/tell with optional failure handling.
+        """Run joint candidate batches with sequential objective evaluation.
 
         Objective receives a Trial and returns one finite scalar. Exceptions
         matching catch mark the trial failed; other exceptions are re-raised
         after marking the trial failed. Callback errors propagate. Timeout is
         measured in seconds using a monotonic clock and checked between trials.
         Neither timeout nor stop() interrupts an active objective or callback.
-        Stopping predicates are checked after callbacks; any true result stops the run.
+        n_trials counts individual evaluations; the last batch may be smaller.
+        Stop requests, timeout and predicates take effect at batch boundaries.
+        Stopping predicates are checked after each callback; any true result stops
+        further batches. An uncaught error fails remaining running batch members.
         """
         if self._is_running:
             raise RuntimeError("Nested optimize calls are not supported.")
@@ -338,6 +342,8 @@ class Study:
             raise TypeError("objective must be callable.")
         if isinstance(n_trials, bool) or not isinstance(n_trials, int) or n_trials < 0:
             raise ValueError("n_trials must be a non-negative integer.")
+        if type(q) is not int or q < 1:
+            raise ValueError("q must be a positive integer.")
         if not isinstance(catch, tuple) or any(
             not isinstance(exc, type) or not issubclass(exc, Exception) for exc in catch
         ):
@@ -354,22 +360,32 @@ class Study:
         self._is_running = True
         criterion_met = False
         try:
-            for _ in range(n_trials):
+            remaining = n_trials
+            while remaining:
                 if self._stop_requested or (deadline is not None and monotonic() >= deadline):
                     break
-                trial = self.ask()
+                batch = self.ask_batch(min(q, remaining))
                 try:
-                    value = objective(trial)
-                    finished = self.tell(trial, value)
-                except Exception as exc:
-                    if self.get_trial(trial.number).state is TrialState.RUNNING:
-                        finished = self.tell(trial, state=TrialState.FAIL)
-                    if not isinstance(exc, catch):
-                        raise
-                for callback in callbacks:
-                    callback(self, finished)
-                if any(criterion(self, finished) for criterion in criteria):
-                    criterion_met = True
+                    for trial in batch:
+                        try:
+                            value = objective(trial)
+                            finished = self.tell(trial, value)
+                        except Exception as exc:
+                            if self.get_trial(trial.number).state is TrialState.RUNNING:
+                                finished = self.tell(trial, state=TrialState.FAIL)
+                            if not isinstance(exc, catch):
+                                raise
+                        for callback in callbacks:
+                            callback(self, finished)
+                        if not criterion_met:
+                            criterion_met = any(criterion(self, finished) for criterion in criteria)
+                except BaseException:
+                    for trial in batch:
+                        if self.get_trial(trial.number).state is TrialState.RUNNING:
+                            self.tell(trial, state=TrialState.FAIL)
+                    raise
+                remaining -= len(batch)
+                if criterion_met:
                     break
             if self._stop_requested:
                 self._stop_reason = "requested"
