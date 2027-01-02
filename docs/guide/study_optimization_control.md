@@ -68,3 +68,24 @@ AdaptiveAcquisitionSchedule の明示的な構築とルールのリスト指定�
 実行例は [Study Notebook](../../benchmarks/notebooks/unified_study.ipynb)、
 比較は [benchmark script](../../benchmarks/advanced_bo/study_optimization_control.py) を参照。
 履歴描画は [可視化ガイド](visualization.md) を参照。
+
+## 5. CI 予備評価の実測結果
+
+[CI run 53260238862](https://github.com/tanakakao/robotorchan/actions/runs/53260238862)
+（commit `b4bff24`、CPU 1 thread、seed 0/1/2、上限12評価）。
+
+| Method | Mean simple regret | Mean seconds | Mean evaluations |
+| --- | ---: | ---: | ---: |
+| baseline | 0.020569 | 0.760 | 12 |
+| fixed | 0.020584 | 0.649 | 12 |
+| adaptive | 0.006453 | 0.643 | 12 |
+| refit | 0.021174 | 0.426 | 12 |
+| early_stop | 0.020796 | 0.539 | 10.33 |
+
+適応スケジュールは seed 1 の regret を改善したが、他の2 seed では baseline と同じだった。
+再学習間隔3は平均実行時間を短縮した一方、seed 2 の regret は悪化した。
+早期終了は3 seed 中2 seed で目標に達し、合計5評価を削減した。
+固定スケジュールの一貫した優位性は確認できない。
+実行順序によるウォームアップ等の影響を含むため、時間差は参考値とする。
+3 seed・単一目的関数の予備評価であり、統計的優越性を主張しない。
+同じ CI run で unified_study.ipynb の個別実行も成功した。
