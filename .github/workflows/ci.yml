@@ -44,6 +44,7 @@ jobs:
               "52_transfer_bayesian_optimization.ipynb",
               "53_combinatorial_bayesian_optimization.ipynb",
               "causal_bo.ipynb",
+              "unified_study.ipynb",
           }
           manual_notebooks = []
           if os.environ["EVENT_NAME"] == "pull_request":
@@ -186,6 +187,33 @@ jobs:
           python benchmarks/ci_validation/quality_import_performance.py
           python benchmarks/ci_validation/quality_factory_performance.py
           python benchmarks/ci_validation/quality_sampling_performance.py
+
+  study-control-benchmark:
+    needs: changes
+    if: ${{ needs.changes.outputs.docs-only != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: ./.github/actions/setup-benchmark
+      - name: Execute paired Study control pilot
+        env:
+          OMP_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+        run: |
+          mkdir -p study-control-output
+          git rev-parse HEAD > study-control-output/revision.txt
+          python -m pip freeze > study-control-output/requirements.txt
+          python benchmarks/advanced_bo/study_optimization_control.py --seeds 0 1 2 --trials 12 > study-control-output/results.jsonl
+          cat study-control-output/results.jsonl
+      - uses: actions/upload-artifact@v7
+        with:
+          name: study-control-pilot
+          path: study-control-output/
+          if-no-files-found: error
 
   physics-bo-benchmark:
     needs: changes

@@ -66,5 +66,5 @@ AdaptiveAcquisitionSchedule の明示的な構築とルールのリスト指定�
 複数 seed の対応比較を行い、単一問題の結果を一般化しない。
 
 実行例は [Study Notebook](../../benchmarks/notebooks/unified_study.ipynb)、
-比較は [benchmark script](../../benchmarks/study_optimization_control.py) を参照。
+比較は [benchmark script](../../benchmarks/advanced_bo/study_optimization_control.py) を参照。
 履歴描画は [可視化ガイド](visualization.md) を参照。

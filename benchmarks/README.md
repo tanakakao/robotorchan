@@ -433,7 +433,7 @@ python benchmarks/ci_validation/inverse_posterior.py /tmp/inverse-smoke
 
 ## Study optimization control
 
-`python benchmarks/study_optimization_control.py --seeds 0 1 2 --trials 12`
+`python benchmarks/advanced_bo/study_optimization_control.py --seeds 0 1 2 --trials 12`
 で固定獲得関数、固定・適応スケジュール、再学習間隔、早期終了を比較します。
 JSON Lines に評価回数、最良値、単純 regret、実行秒数を出力します。
 小規模な合成問題の比較であり、一般的な優越性を保証しません。

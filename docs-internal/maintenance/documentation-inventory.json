@@ -7876,6 +7876,11 @@
       "path": "docs/development/inverse-problems/research-survey.md",
       "category": "Engineering architecture",
       "reason": "Initial literature and comparison agenda"
+    },
+    {
+      "path": "docs/guide/study_optimization_control.md",
+      "category": "Guide",
+      "reason": "Study optimization control implementation and theory"
     }
   ],
   "status": "Documentation restructuring complete; local validation passed. Remote CI has not been run.",
