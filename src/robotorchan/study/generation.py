@@ -25,6 +25,7 @@ from robotorchan.optim.domains.variable_space import MixedVariableSpace
 from robotorchan.optim.factory import create_optimizer
 from robotorchan.optim.search_factory import create_search_strategy, list_search_strategies
 from robotorchan.study.feasibility import is_feasible
+from robotorchan.study.adaptive import AdaptiveAcquisitionSchedule
 from robotorchan.study.schedule import AcquisitionSchedule, ModelSchedule, OptimizerSchedule
 from robotorchan.study.search_space import SearchSpace
 from robotorchan.study.trial import Trial
@@ -43,6 +44,7 @@ class CandidateGenerator:
         acquisition: str | Callable[..., Any] = qLogExpectedImprovement,
         acquisition_kwargs: Mapping[str, Any] | None = None,
         acquisition_schedule: AcquisitionSchedule | None = None,
+        adaptive_schedule: AdaptiveAcquisitionSchedule | None = None,
         model_schedule: ModelSchedule | None = None,
         refit_interval: int = 1,
         optimizer_schedule: OptimizerSchedule | None = None,
@@ -98,6 +100,11 @@ class CandidateGenerator:
         ):
             raise TypeError("acquisition_schedule must be an AcquisitionSchedule.")
         self.acquisition_schedule = acquisition_schedule
+        if adaptive_schedule is not None and not isinstance(
+            adaptive_schedule, AdaptiveAcquisitionSchedule
+        ):
+            raise TypeError("adaptive_schedule must be an AdaptiveAcquisitionSchedule.")
+        self.adaptive_schedule = adaptive_schedule
         if model_schedule is not None and not isinstance(model_schedule, ModelSchedule):
             raise TypeError("model_schedule must be a ModelSchedule.")
         if optimizer_schedule is not None and not isinstance(optimizer_schedule, OptimizerSchedule):
@@ -400,6 +407,11 @@ class CandidateGenerator:
         kwargs = dict(self.acquisition_kwargs)
         if self.acquisition_schedule is not None:
             stage = self.acquisition_schedule.resolve(len(train_y))
+            if stage is not None:
+                acquisition = stage.acquisition
+                kwargs = dict(stage.kwargs)
+        if self.adaptive_schedule is not None:
+            stage = self.adaptive_schedule.resolve(model, train_x, train_y, q=q)
             if stage is not None:
                 acquisition = stage.acquisition
                 kwargs = dict(stage.kwargs)

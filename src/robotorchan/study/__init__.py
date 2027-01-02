@@ -1,5 +1,10 @@
 """Study and Trial experiment-management primitives."""
 
+from robotorchan.study.adaptive import (
+    AdaptiveAcquisitionRule,
+    AdaptiveAcquisitionSchedule,
+    StagnationCondition,
+)
 from robotorchan.study.decoupled import create_decoupled_proposer
 from robotorchan.study.schedule import (
     AcquisitionSchedule,
@@ -17,6 +22,8 @@ from robotorchan.study.trial import Trial, TrialState
 __all__ = [
     "AcquisitionSchedule",
     "AcquisitionStage",
+    "AdaptiveAcquisitionRule",
+    "AdaptiveAcquisitionSchedule",
     "Categorical",
     "Continuous",
     "Integer",
@@ -26,6 +33,7 @@ __all__ = [
     "OptimizerStage",
     "PatienceStopping",
     "SearchSpace",
+    "StagnationCondition",
     "Study",
     "TargetStopping",
     "Trial",
