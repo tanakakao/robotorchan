@@ -508,5 +508,7 @@ plot_schedule_history(study=study, component="acquisition")
 plot_schedule_history(study=study, component="fit", backend="plotly")
 ```
 
+`plot_schedule_history` は記録済みのスケジュール履歴を描画します。
+`prepare_schedule_history_data` は描画前の `PlotData` を返します。
 横軸は候補生成時の試行番号、縦軸は凡例に対応するカテゴリ番号です。
 未記録の情報は表示せず、モデルの再学習も行いません。
