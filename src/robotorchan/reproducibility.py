@@ -58,6 +58,8 @@ _TRIAL_FIELDS = {
     "output_available_times",
 }
 
+_BATCH_FIELDS = {"batch_id", "batch_index", "batch_size"}
+
 
 def _reject_constant(value: str) -> Any:
     raise ConfigurationError(f"Invalid JSON constant: {value}")
@@ -173,13 +175,19 @@ def trial_to_record(trial: Trial) -> dict[str, Any]:
         "available_time": trial.available_time,
         "output_available_times": dict(trial.output_available_times),
     }
+    if trial.batch_id is not None:
+        record.update(
+            batch_id=trial.batch_id, batch_index=trial.batch_index, batch_size=trial.batch_size
+        )
     trial_from_record(record)
     return record
 
 
 def trial_from_record(record: Any) -> Trial:
     """Validate fields and delegate lifecycle invariants to native Trial."""
-    if type(record) is not dict or set(record) != _TRIAL_FIELDS:
+    if type(record) is not dict or set(record) not in (
+        _TRIAL_FIELDS, _TRIAL_FIELDS | _BATCH_FIELDS
+    ):
         raise ConfigurationError("Invalid trial record fields")
     if type(record["number"]) is not int or record["number"] < 0:
         raise ConfigurationError("Invalid trial number")
