@@ -411,3 +411,18 @@ Fidelity 比較は学習可能な単一目的 Study を対象とし、fidelity �
 評価順序や失敗によって所属は変化しません。`trials_dataframe()` はバッチ情報が
 存在する場合に3列を追加します。JSON履歴保存・復元でも情報を保持し、旧形式の
 履歴や所属未指定の外部観測は不明のまま扱います。
+
+#### バッチ単位の履歴と Regret
+
+```python
+plot_optimization_history(study=study, group_by="batch", show_mean=True)
+plot_regret(study=study, group_by="batch", optimum=1.0, kind="simple")
+plot_regret(study=study, group_by="batch", optimum=1.0, kind="cumulative")
+```
+
+横軸は候補生成時のバッチIDです。既定の `group_by="trial"` は従来の試行番号を
+使用します。バッチ内の完了観測を散布図で表示し、平均は任意で追加できます。
+未完了・失敗試行は集計せず、全件未完了または失敗のバッチは表示しません。
+非同期評価では結果到着順ではなく生成順に集計した事後的な履歴になります。
+累積Regretは各完了観測の差を合計し、バッチ平均にはしません。既知の最適値を
+指定してください。バッチ所属が不明な完了試行や時刻付き履歴は対象外です。
