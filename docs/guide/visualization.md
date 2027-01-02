@@ -462,11 +462,13 @@ from robotorchan.study import AcquisitionSchedule, AcquisitionStage, create_stud
 
 study = create_study(
     search_space={"x": (0.0, 1.0)},
-    acquisition_schedule=AcquisitionSchedule((
-        AcquisitionStage(0, qUpperConfidenceBound, {"beta": 4.0}),
-        AcquisitionStage(10, qUpperConfidenceBound, {"beta": 0.5}),
-        AcquisitionStage(30, qLogExpectedImprovement),
-    )),
+    acquisition_schedule=AcquisitionSchedule(
+        (
+            AcquisitionStage(0, qUpperConfidenceBound, {"beta": 4.0}),
+            AcquisitionStage(10, qUpperConfidenceBound, {"beta": 0.5}),
+            AcquisitionStage(30, qLogExpectedImprovement),
+        )
+    ),
 )
 ```
 
