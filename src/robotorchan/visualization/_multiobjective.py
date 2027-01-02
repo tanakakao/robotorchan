@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+from itertools import combinations
+
 import torch
 from botorch.utils.multi_objective.hypervolume import Hypervolume
 from botorch.utils.multi_objective.pareto import is_non_dominated
@@ -11,6 +14,7 @@ from robotorchan.study.trial import TrialState
 from robotorchan.visualization._data import PlotData, PlotSeries
 from robotorchan.visualization._gp import _vector
 from robotorchan.visualization._history import _axis, _direction, _feasible
+from robotorchan.visualization._panels import _panel_figure
 from robotorchan.visualization._render import render_plot
 
 
@@ -101,21 +105,56 @@ def _study_objectives(study, values, data, directions, objective_names):
     return values, names, [trial.number for trial in trials]
 
 
-def plot_pareto_front(values=None, *, study=None, data=None, **kwargs):
-    """Render observed nondominated and dominated points."""
+def plot_pareto_front(
+    values=None, *, study=None, data=None, layout="projection", columns=2, **kwargs
+):
+    """Render observed points in one projection or every pair of objectives.
+
+    Pairwise panels use full-dimensional feasible dominance, not pairwise dominance.
+    """
+    if layout not in ("projection", "pairwise"):
+        raise ValueError("layout must be 'projection' or 'pairwise'.")
+    if type(columns) is not int or columns < 1:
+        raise ValueError("columns must be a positive integer.")
     if study is not None:
         values, names, _ = _study_objectives(
             study, values, data, kwargs.get("directions"), kwargs.get("objective_names")
         )
         kwargs["objective_names"] = names
-        objectives = kwargs.get("objectives", (0, 1))
-        kwargs["objectives"] = tuple(
-            names.index(i) if isinstance(i, str) else i for i in objectives
-        )
+        objectives = kwargs.get("objectives", "all" if layout == "pairwise" else (0, 1))
+        if not isinstance(objectives, str) or objectives != "all":
+            kwargs["objectives"] = tuple(
+                names.index(i) if isinstance(i, str) else i for i in objectives
+            )
     preparation = {}
     for key in ("directions", "objectives", "objective_names", "feasible"):
         if key in kwargs:
             preparation[key] = kwargs.pop(key)
+    if layout == "pairwise":
+        if values is None or data is not None:
+            raise ValueError("Pairwise layout requires objective values or Study.")
+        _objectives(values, preparation["directions"])
+        objectives = preparation.pop("objectives", "all")
+        indices = (
+            tuple(range(values.shape[1]))
+            if isinstance(objectives, str) and objectives == "all"
+            else tuple(objectives)
+        )
+        if (
+            len(indices) < 2
+            or any(type(i) is not int or not 0 <= i < values.shape[1] for i in indices)
+            or len(set(indices)) != len(indices)
+        ):
+            raise ValueError("Select at least two distinct valid objectives.")
+        pairs = tuple(combinations(indices, 2))
+
+        def panel(pair, options):
+            prepared = prepare_pareto_front_data(values, objectives=pair, **preparation)
+            return render_plot(
+                replace(prepared, title=f"{prepared.xlabel} / {prepared.ylabel}"), **options
+            )
+
+        return _panel_figure(pairs, panel, columns, kwargs)
     if data is None:
         if values is None:
             raise ValueError("Provide objective values or prepared data.")

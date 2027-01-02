@@ -157,6 +157,78 @@ fig, axes = plot_posterior_slices(model, reference=candidate, columns=2)
 
 Plotly では `plot_posterior_slices(model, backend="plotly", columns=2)` が Figure を返します。
 
+### 複数出力の事後分布と目的間の比較
+
+複数の出力を持つモデルでは、選択した出力ごとに平均・周辺信用区間・
+観測点・候補点をまとめて描画できます。従来の整数指定はそのまま使えます。
+
+```python
+fig, axes = plot_posterior(
+    model,
+    output_index=[0, 1],  # "all" なら全出力
+    output_names=["Strength", "Cost"],
+    candidates=candidate,
+    x_range=(0.0, 1.0),
+    resolution=100,
+    columns=2,
+    figsize=(12, 4),
+)
+```
+
+- `output_index` は整数、重複のない整数のリスト・タプル、または `"all"` です。
+  明示した順に描画します。複数出力モデルでは省略せず指定してください。
+- `output_names` は選択した出力の順序に対応する、重複のないラベルです。
+- `layout="subplots"`（既定値）は出力ごとのパネルを作成します。
+  Matplotlib では `(fig, axes)`（axes は常に2次元配列）、Plotly では Figure を返します。
+  `columns` は最大列数、`figsize` は図全体の幅・高さ（インチ相当）です。
+- `layout="overlay"` は1つの軸に重ねて描画し、従来同様に Axes または Figure を返します。
+  単位や尺度が異なる目的には別々のパネルを推奨します。
+- 整数指定（名前指定なし）の戻り値は従来と同じです。複数パネルは自分で
+  Figure を作るため、既存の `ax` / `fig` は渡さないでください。
+- 明示的な X、元の学習データ、候補点、区間設定を各出力に適用します。
+  ModelListGP の自動グリッドは各出力に対応する子モデルを参照します。
+  `prepare_*` 関数は単一出力の数値データを返す従来の契約を維持します。
+
+```python
+# 入力空間で目的ごとの曲線を並べる（Plotly）
+fig = plot_posterior(model, output_index="all", backend="plotly")
+# 同じ尺度の出力を重ねる
+plot_posterior(model, output_index="all", layout="overlay")
+# グループ別の曲線を出力ごとに比較する
+plot_posterior(model, output_index="all", dimension=0, group_by=2)
+# 入力次元 × 出力の順に断面パネルを作る
+plot_posterior_slices(model, output_index="all", group_by=2)
+```
+
+`plot_posterior_slices` の overlay は入力次元ごとに全選択出力を重ねます。
+複数出力の `plot_posterior_samples` は1回の同時事後サンプリングを
+各出力に分けて表示するため、同じサンプル番号は同じ同時サンプルを表します。
+`plot_prediction_surface` と `plot_uncertainty` も複数出力を別パネルで
+表示できます（heatmap / contour / surface、overlay は非対応）。
+
+```python
+plot_posterior_samples(model, test_X, output_index="all", num_samples=5)
+plot_prediction_surface(model, output_index="all", dimensions=(0, 1))
+plot_uncertainty(model, output_index="all", dimensions=(0, 1))
+```
+
+入力空間での事後分布と目的空間の Pareto 集合は異なります。
+3目的以上では、観測済み目的値を全ペアに投影して比較できます。
+
+```python
+plot_pareto_front(
+    train_Y,
+    directions=["maximize", "minimize", "maximize"],
+    layout="pairwise",
+    columns=2,
+)
+```
+
+各パネルの Pareto 判定は表示中の2目的だけでなく、全目的と実行可能性に
+基づきます。そのため2次元の投影で優越されて見えても、全次元では
+Pareto 解の場合があります。予測平均から作った Pareto 集合と観測 Pareto
+集合も区別してください。
+
 ### Automatic grids and point overlays
 
 Use `make_slice_grid(model, dimension=0, step=0.1, fixed_features={1: 0.5})`
