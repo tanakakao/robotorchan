@@ -426,3 +426,23 @@ plot_regret(study=study, group_by="batch", optimum=1.0, kind="cumulative")
 非同期評価では結果到着順ではなく生成順に集計した事後的な履歴になります。
 累積Regretは各完了観測の差を合計し、バッチ平均にはしません。既知の最適値を
 指定してください。バッチ所属が不明な完了試行や時刻付き履歴は対象外です。
+
+### Study の実行制御
+
+```python
+from robotorchan.study import PatienceStopping, TargetStopping
+
+study.optimize(
+    objective,
+    n_trials=100,
+    timeout=3600,
+    stopping=[PatienceStopping(10, min_delta=0.001), TargetStopping(0.95)],
+)
+print(study.stop_reason)
+```
+
+`stop()` は実行中のコールバックなどから停止を要求します。時間制限は秒単位で、
+実行中の評価を強制中断しません。終了理由は `n_trials`、`requested`、`timeout`、
+`criterion`、`error` のいずれかです。終了条件はコールバックの後にORで評価します。
+Patienceは完了観測のみを数え、過去の復元履歴も使用します。目標値は元の目的関数
+スケールで指定します。独自の条件は `(study, trial) -> bool` の関数で指定できます。

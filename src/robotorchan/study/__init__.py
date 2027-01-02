@@ -2,6 +2,7 @@
 
 from robotorchan.study.decoupled import create_decoupled_proposer
 from robotorchan.study.search_space import Categorical, Continuous, Integer, SearchSpace
+from robotorchan.study.stopping import PatienceStopping, TargetStopping
 from robotorchan.study.study import Study, create_study
 from robotorchan.study.trial import Trial, TrialState
 
@@ -9,8 +10,10 @@ __all__ = [
     "Categorical",
     "Continuous",
     "Integer",
+    "PatienceStopping",
     "SearchSpace",
     "Study",
+    "TargetStopping",
     "Trial",
     "TrialState",
     "create_decoupled_proposer",

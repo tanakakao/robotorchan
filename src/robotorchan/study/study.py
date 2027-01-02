@@ -312,6 +312,7 @@ class Study:
         callbacks: list[Callable[[Study, Trial], None]] | None = None,
         catch: tuple[type[Exception], ...] = (),
         timeout: float | None = None,
+        stopping: Iterable[Callable[[Study, Trial], bool]] = (),
     ) -> None:
         """Run sequential ask/evaluate/tell with optional failure handling.
 
@@ -320,6 +321,7 @@ class Study:
         after marking the trial failed. Callback errors propagate. Timeout is
         measured in seconds using a monotonic clock and checked between trials.
         Neither timeout nor stop() interrupts an active objective or callback.
+        Stopping predicates are checked after callbacks; any true result stops the run.
         """
         if self._is_running:
             raise RuntimeError("Nested optimize calls are not supported.")
@@ -343,10 +345,14 @@ class Study:
         callbacks = list(callbacks or [])
         if not all(callable(callback) for callback in callbacks):
             raise TypeError("callbacks must contain callables.")
+        criteria = tuple(stopping)
+        if not all(callable(criterion) for criterion in criteria):
+            raise TypeError("stopping must contain callables.")
         deadline = None if timeout is None else monotonic() + timeout
         self._stop_requested = False
         self._stop_reason = None
         self._is_running = True
+        criterion_met = False
         try:
             for _ in range(n_trials):
                 if self._stop_requested or (deadline is not None and monotonic() >= deadline):
@@ -362,10 +368,15 @@ class Study:
                         raise
                 for callback in callbacks:
                     callback(self, finished)
+                if any(criterion(self, finished) for criterion in criteria):
+                    criterion_met = True
+                    break
             if self._stop_requested:
                 self._stop_reason = "requested"
             elif deadline is not None and monotonic() >= deadline:
                 self._stop_reason = "timeout"
+            elif criterion_met:
+                self._stop_reason = "criterion"
             else:
                 self._stop_reason = "n_trials"
         except BaseException:
