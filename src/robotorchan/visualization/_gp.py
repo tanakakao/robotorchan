@@ -14,6 +14,7 @@ from torch import Tensor
 
 from robotorchan.visualization._data import PlotData, PlotSeries
 from robotorchan.visualization._field import FieldPlotData, render_field
+from robotorchan.visualization._panels import _panel_figure, _selection
 from robotorchan.visualization._render import render_plot
 from robotorchan.visualization._study import map_axes, objective_scale, resolve_slice, study_axes
 
@@ -408,10 +409,18 @@ def plot_posterior(
     interval_kwargs=None,
     group_by=None,
     group_values=None,
+    output_index=None,
+    layout="subplots",
+    output_names=None,
+    columns=2,
     **kwargs,
 ):
     """Plot a posterior directly or redraw previously prepared data.
 
+    An integer output_index returns the original Axes or Figure. A sequence or
+    "all" selects outputs in order. With layout="subplots", Matplotlib returns
+    (figure, 2D axes); Plotly returns a Figure. layout="overlay" shares one axis.
+    output_names labels selected outputs; columns and figsize arrange subplots.
     Preparation arguments are explicit in prepare_posterior_data; remaining
     keyword arguments are passed to the common renderer.
     """
@@ -419,7 +428,11 @@ def plot_posterior(
     if study is not None:
         names, group_by = resolve_slice(study, model, X, data, group_by, kwargs)
         model = study.model
-    with torch.random.fork_rng(devices=[], enabled=study is not None):
+    selection = _selection(model, output_index, output_names, layout, columns)
+
+    def draw(index, options, renderer=render_plot):
+        if index is not None:
+            options["output_index"] = index
         return _draw_posterior(
             model,
             X,
@@ -430,10 +443,78 @@ def plot_posterior(
             interval_kwargs,
             group_by,
             group_values,
-            kwargs,
+            options,
             study,
             names,
+            renderer,
         )
+
+    with torch.random.fork_rng(devices=[], enabled=study is not None):
+        if selection is None:
+            return draw(output_index, kwargs)
+        if layout == "overlay":
+            return _overlay_outputs(selection, draw, kwargs)
+
+        def panel(item, options):
+            index, label = item
+
+            def renderer(data, **options):
+                return render_plot(
+                    replace(data, title=f"{label}: {data.title}", ylabel=label), **options
+                )
+
+            return draw(index, options, renderer)
+
+        return _panel_figure(selection, panel, columns, kwargs)
+
+
+def _overlay_outputs(selection, draw, options):
+    """Merge prepared series with output-qualified names before rendering once."""
+    series, styles, bands = [], {}, {}
+    render_options = {}
+    backend = options.get("backend", "matplotlib")
+    palette = _group_palette(backend)
+    for index, (output, label) in enumerate(selection):
+
+        def collect(
+            data, series_kwargs=None, interval_kwargs=None, *, index=index, label=label, **remaining
+        ):
+            render_options.update(remaining)
+            for item in data.series:
+                name = f"{label}: {item.name}"
+                series.append(replace(item, name=name))
+                settings = dict((series_kwargs or {}).get(item.name, {}))
+                styles[name] = _group_style(
+                    settings, item, label, palette[index % len(palette)], backend
+                )
+                if backend == "plotly":
+                    styles[name]["legendgroup"] = f"{label}: {styles[name]['legendgroup']}"
+                # Group colours remain consistent; line patterns distinguish outputs.
+                if item.kind == "line":
+                    if backend == "matplotlib":
+                        if "ls" not in styles[name]:
+                            styles[name].setdefault("linestyle", ("-", "--", ":", "-.")[index % 4])
+                    elif "line_dash" not in styles[name]:
+                        styles[name]["line"].setdefault(
+                            "dash", ("solid", "dash", "dot", "dashdot")[index % 4]
+                        )
+                if item.lower is not None:
+                    band = dict((interval_kwargs or {}).get(item.name, {}))
+                    if backend == "plotly":
+                        band["legendgroup"] = styles[name]["legendgroup"]
+                        band.setdefault("showlegend", False)
+                    else:
+                        band.setdefault("label", "_nolegend_")
+                    bands[name] = band
+            return data
+
+        data = draw(output, dict(options), collect)
+    return render_plot(
+        PlotData(tuple(series), f"{data.title}: outputs", data.xlabel, "Response"),
+        series_kwargs=styles,
+        interval_kwargs=bands,
+        **render_options,
+    )
 
 
 def _draw_posterior(
@@ -449,6 +530,7 @@ def _draw_posterior(
     kwargs,
     study,
     names,
+    renderer=render_plot,
 ):
     if group_by is not None:
         if model is None or X is not None or data is not None:
@@ -514,7 +596,7 @@ def _draw_posterior(
                         band.setdefault("showlegend", False)
                         band.setdefault("legendgroup", label)
                     bands[name] = band
-        return render_plot(
+        return renderer(
             PlotData(tuple(series), "Grouped posterior", panel.xlabel, "Response"),
             series_kwargs=styles,
             interval_kwargs=bands,
@@ -561,7 +643,7 @@ def _draw_posterior(
         if options is not None:
             styles[name] = {**styles.get(name, {}), **options}
     bands = None if interval_kwargs is None else {"Mean": interval_kwargs}
-    return render_plot(data, series_kwargs=styles, interval_kwargs=bands, **kwargs)
+    return renderer(data, series_kwargs=styles, interval_kwargs=bands, **kwargs)
 
 
 def plot_posterior_slices(
@@ -597,7 +679,12 @@ def plot_posterior_slices(
             if set(dimensions).intersection(fixed_features or {}):
                 raise ValueError("Cannot fix a plotted dimension.")
         model = study.model
-    training_model, _ = _training_model(model, kwargs.get("output_index"))
+    output_index = kwargs.pop("output_index", None)
+    output_names = kwargs.pop("output_names", None)
+    layout = kwargs.pop("layout", "subplots")
+    selection = _selection(model, output_index, output_names, layout, columns)
+    first = selection[0][0] if selection else output_index
+    training_model, _ = _training_model(model, first)
     raw = getattr(training_model, "raw_train_X", None)
     if not isinstance(raw, Tensor):
         raise ValueError("Automatic slices require raw_train_X.")
@@ -618,68 +705,47 @@ def plot_posterior_slices(
     if kwargs.get("step") is not None and kwargs.get("resolution") is not None:
         raise ValueError("Specify step or resolution, not both.")
 
-    def panel_options(dim):
-        options = dict(kwargs)
+    panels = [
+        (dim, item)
+        for dim in dims
+        for item in (selection if selection and layout == "subplots" else [None])
+    ]
+
+    def draw(panel, options):
+        dim, item = panel
+        options = dict(options)
         if dim in cats:
             options.pop("step", None)
             options.pop("resolution", None)
-        return options
-
-    backend = kwargs.pop("backend", "matplotlib")
-    if backend not in ("matplotlib", "plotly"):
-        raise ValueError("Unknown backend.")
-    if "ax" in kwargs or "fig" in kwargs:
-        raise ValueError("Combined slices create their own figure.")
-    columns = min(columns, len(dims))
-    rows = (len(dims) + columns - 1) // columns
-    figsize = kwargs.pop("figsize", (5 * columns, 3 * rows))
-    if backend == "plotly":
-        from plotly.subplots import make_subplots
-
-        fig = make_subplots(
-            rows=rows, cols=columns, subplot_titles=[names[i] if names else f"x{i}" for i in dims]
+        fixed = {i: v for i, v in (fixed_features or {}).items() if i != dim}
+        if item is not None:
+            index, label = item
+            style_options = {"ylabel": label}
+            options = {**style_options, **options}
+        else:
+            index = output_index
+            label = None
+        result = plot_posterior(
+            model if study is None else None,
+            study=study,
+            dimension=dim,
+            x_range=(ranges or {}).get(dim),
+            fixed_features=fixed,
+            output_index=index,
+            layout=layout,
+            output_names=output_names if item is None else None,
+            **options,
         )
-        for index, dim in enumerate(dims):
-            fixed = {i: v for i, v in (fixed_features or {}).items() if i != dim}
-            panel = plot_posterior(
-                model if study is None else None,
-                study=study,
-                dimension=dim,
-                x_range=(ranges or {}).get(dim),
-                fixed_features=fixed,
-                backend="plotly",
-                **panel_options(dim),
-            )
-            row, col = index // columns + 1, index % columns + 1
-            for trace in panel.data:
-                trace.showlegend = index == 0 and trace.showlegend is not False
-                fig.add_trace(trace, row=row, col=col)
-            fig.update_xaxes(panel.layout.xaxis.to_plotly_json(), row=row, col=col)
-            fig.update_yaxes(panel.layout.yaxis.to_plotly_json(), row=row, col=col)
-        fig.update_layout(width=round(figsize[0] * 96), height=round(figsize[1] * 96))
-        return fig
+        if label is not None:
+            if options.get("backend") == "plotly":
+                result.update_layout(title_text=f"{label}: {result.layout.title.text}")
+            else:
+                result.set_title(f"{label}: {result.get_title()}")
+        elif selection is None and options.get("backend") == "plotly":
+            result.update_layout(title_text=names[dim] if names else f"x{dim}")
+        return result
 
-    import matplotlib.pyplot as plt
-
-    fig, axes = plt.subplots(rows, columns, squeeze=False, figsize=figsize)
-    try:
-        for dim, ax in zip(dims, axes.flat, strict=False):
-            fixed = {i: v for i, v in (fixed_features or {}).items() if i != dim}
-            plot_posterior(
-                model if study is None else None,
-                study=study,
-                dimension=dim,
-                x_range=(ranges or {}).get(dim),
-                fixed_features=fixed,
-                ax=ax,
-                **panel_options(dim),
-            )
-        for ax in list(axes.flat)[len(dims) :]:
-            ax.set_visible(False)
-    except Exception:
-        plt.close(fig)
-        raise
-    return fig, axes
+    return _panel_figure(panels, draw, columns, kwargs)
 
 
 @torch.no_grad()
@@ -700,6 +766,10 @@ def prepare_posterior_samples_data(
     samples = posterior.rsample(torch.Size([num_samples]))
     if samples.ndim != 3 or samples.shape[:2] != (num_samples, len(X)):
         raise ValueError("Expected samples of shape s by n by m.")
+    return _sample_data(X, samples, dimension, output_index, observation_noise)
+
+
+def _sample_data(X, samples, dimension, output_index, observation_noise):
     series = tuple(
         PlotSeries(
             f"Sample {i + 1}",
@@ -721,9 +791,39 @@ def plot_posterior_samples(
     dimension=0,
     output_index=None,
     observation_noise=False,
+    layout="subplots",
+    output_names=None,
+    columns=2,
     **kwargs,
 ):
     """Render joint posterior sample paths."""
+    selection = _selection(model, output_index, output_names, layout, columns)
+    if selection is not None:
+        if X is None or data is not None:
+            raise ValueError("Multiple outputs require model and X.")
+        if num_samples < 1:
+            raise ValueError("num_samples must be positive.")
+        X = _ordered(X, dimension)
+        with torch.no_grad():
+            samples = _posterior(model, X, observation_noise).rsample(torch.Size([num_samples]))
+        if samples.ndim != 3 or samples.shape[:2] != (num_samples, len(X)):
+            raise ValueError("Expected samples of shape s by n by m.")
+
+        def draw(index, options, renderer=render_plot):
+            panel = _sample_data(X, samples, dimension, index, observation_noise)
+            return renderer(panel, **options)
+
+        if layout == "overlay":
+            return _overlay_outputs(selection, draw, kwargs)
+
+        def panel(item, options):
+            index, label = item
+            prepared = _sample_data(X, samples, dimension, index, observation_noise)
+            return render_plot(
+                replace(prepared, title=f"{label}: {prepared.title}", ylabel=label), **options
+            )
+
+        return _panel_figure(selection, panel, columns, kwargs)
     if data is None:
         if model is None or X is None:
             raise ValueError("Provide model and X, or prepared data.")
@@ -875,8 +975,51 @@ def prepare_prediction_surface_data(
     )
 
 
-def plot_prediction_surface(model=None, bounds=None, *, study=None, data=None, **kwargs):
+def plot_prediction_surface(
+    model=None,
+    bounds=None,
+    *,
+    study=None,
+    data=None,
+    output_index=None,
+    layout="subplots",
+    output_names=None,
+    columns=2,
+    **kwargs,
+):
     """Draw a posterior heatmap, contour or 3D surface."""
+    selection = _selection(
+        study.model
+        if study is not None
+        and (isinstance(output_index, (str, list, tuple)) or output_names is not None)
+        else model,
+        output_index,
+        output_names,
+        layout,
+        columns,
+    )
+    if selection is not None:
+        if data is not None:
+            raise ValueError("Multiple outputs require model inputs.")
+        if layout == "overlay":
+            raise ValueError("Scalar fields require layout='subplots'.")
+
+        def panel(item, options):
+            index, label = item
+            result = plot_prediction_surface(
+                model, bounds, study=study, output_index=index, **options
+            )
+            if options.get("backend") == "plotly":
+                result.update_layout(title_text=f"{label}: {result.layout.title.text}")
+            else:
+                result.set_title(f"{label}: {result.get_title()}")
+            return result
+
+        return _panel_figure(
+            selection, panel, columns, kwargs, surface=kwargs.get("kind") == "surface"
+        )
+    if output_index is not None:
+        kwargs["output_index"] = output_index
     if study is not None:
         names, axis = study_axes(study, model, None, data, kwargs)
         dims = tuple(axis(i) for i in kwargs.get("dimensions", (0, 1)))

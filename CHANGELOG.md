@@ -9,6 +9,10 @@ robotorchanの主な変更を記録します。
 
 ### Added
 
+- Multi-output visualization through existing posterior, slice, sample, surface and
+  uncertainty plotting APIs: ordered output selection, named panels, shared-axis
+  overlays for line plots, and pairwise full-dimensional Pareto projections.
+
 - Study inspection via `fit()`, `model` and `acquisition` for completed scalar trials,
   plus Study-aware visualization with named dimensions, grouped posterior and acquisition
   slices, search diagnostics, fidelity comparisons and jointly observed Pareto/hypervolume.
