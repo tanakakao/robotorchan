@@ -24,8 +24,8 @@ from robotorchan.optim.constraints.contracts import CandidateConstraints
 from robotorchan.optim.domains.variable_space import MixedVariableSpace
 from robotorchan.optim.factory import create_optimizer
 from robotorchan.optim.search_factory import create_search_strategy, list_search_strategies
-from robotorchan.study.feasibility import is_feasible
 from robotorchan.study.adaptive import AdaptiveAcquisitionRule, AdaptiveAcquisitionSchedule
+from robotorchan.study.feasibility import is_feasible
 from robotorchan.study.schedule import (
     AcquisitionSchedule,
     AcquisitionStage,
@@ -51,7 +51,9 @@ class CandidateGenerator:
         acquisition: str | Callable[..., Any] = qLogExpectedImprovement,
         acquisition_kwargs: Mapping[str, Any] | None = None,
         acquisition_schedule: AcquisitionSchedule | Sequence[AcquisitionStage] | None = None,
-        adaptive_schedule: AdaptiveAcquisitionSchedule | Sequence[AdaptiveAcquisitionRule] | None = None,
+        adaptive_schedule: (
+            AdaptiveAcquisitionSchedule | Sequence[AdaptiveAcquisitionRule] | None
+        ) = None,
         model_schedule: ModelSchedule | Sequence[ModelStage] | None = None,
         refit_interval: int = 1,
         optimizer_schedule: OptimizerSchedule | Sequence[OptimizerStage] | None = None,
@@ -104,7 +106,9 @@ class CandidateGenerator:
         self.acquisition = acquisition
         if isinstance(acquisition_schedule, Sequence) and not isinstance(acquisition_schedule, str):
             acquisition_schedule = AcquisitionSchedule(tuple(acquisition_schedule))
-        if acquisition_schedule is not None and not isinstance(acquisition_schedule, AcquisitionSchedule):
+        if acquisition_schedule is not None and not isinstance(
+            acquisition_schedule, AcquisitionSchedule
+        ):
             raise TypeError("acquisition_schedule must be a schedule or sequence of stages.")
         self.acquisition_schedule = acquisition_schedule
         if isinstance(adaptive_schedule, Sequence) and not isinstance(adaptive_schedule, str):

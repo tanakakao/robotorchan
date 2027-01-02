@@ -14,9 +14,9 @@ from botorch.acquisition.logei import qLogExpectedImprovement
 from robotorchan.optim.base import SearchStrategy
 from robotorchan.optim.constraints.contracts import CandidateConstraints
 from robotorchan.optim.domains.variable_space import MixedVariableSpace
+from robotorchan.study.adaptive import AdaptiveAcquisitionRule, AdaptiveAcquisitionSchedule
 from robotorchan.study.feasibility import is_feasible
 from robotorchan.study.generation import CandidateGenerator
-from robotorchan.study.adaptive import AdaptiveAcquisitionRule, AdaptiveAcquisitionSchedule
 from robotorchan.study.schedule import (
     AcquisitionSchedule,
     AcquisitionStage,
@@ -45,7 +45,9 @@ class Study:
         acquisition: str | Callable[..., Any] = qLogExpectedImprovement,
         acquisition_kwargs: Mapping[str, Any] | None = None,
         acquisition_schedule: AcquisitionSchedule | Sequence[AcquisitionStage] | None = None,
-        adaptive_schedule: AdaptiveAcquisitionSchedule | Sequence[AdaptiveAcquisitionRule] | None = None,
+        adaptive_schedule: (
+            AdaptiveAcquisitionSchedule | Sequence[AdaptiveAcquisitionRule] | None
+        ) = None,
         model_schedule: ModelSchedule | Sequence[ModelStage] | None = None,
         refit_interval: int = 1,
         optimizer_schedule: OptimizerSchedule | Sequence[OptimizerStage] | None = None,
@@ -914,7 +916,9 @@ def create_study(
     acquisition: str | Callable[..., Any] | None = None,
     acquisition_kwargs: Mapping[str, Any] | None = None,
     acquisition_schedule: AcquisitionSchedule | Sequence[AcquisitionStage] | None = None,
-    adaptive_schedule: AdaptiveAcquisitionSchedule | Sequence[AdaptiveAcquisitionRule] | None = None,
+    adaptive_schedule: (
+        AdaptiveAcquisitionSchedule | Sequence[AdaptiveAcquisitionRule] | None
+    ) = None,
     model_schedule: ModelSchedule | Sequence[ModelStage] | None = None,
     refit_interval: int = 1,
     optimizer_schedule: OptimizerSchedule | Sequence[OptimizerStage] | None = None,
