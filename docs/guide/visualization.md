@@ -300,6 +300,91 @@ Matplotlib・Plotly の両方に対応します。ペアワイズ表示でも、
 複数出力の Study は自動学習に未対応のため、`study=...` で候補や予測を重ねる際は
 明示的にモデルまたは計算済みの目的値を指定してください。
 
+### 探索条件を変えた予測Paretoフロント
+
+`prediction_X` を用意しなくても、学習済みモデルと探索範囲から
+予測平均に基づく近似Paretoフロントを描画できます。
+
+```python
+plot_pareto_front(
+    train_Y,
+    model=model,
+    candidates=candidate,
+    directions=["maximize", "minimize"],
+    show_predicted_front=True,
+    bounds=bounds,
+    resolution=100,
+    observed_front_style="step",
+)
+```
+
+`bounds` は入力空間の 2 × d Tensor（下限、上限）です。省略時は
+モデルの `raw_train_X` の各列の最小値・最大値を使用します。
+ModelListGP では各子モデルの元の学習入力を合わせた範囲を使用します。
+元の入力が保持されていない場合は `bounds` を明示してください。
+学習データの最小・最大は実際の探索可能範囲とは限らないため、
+実験条件が決まっている場合は明示的な範囲を推奨します。
+
+```python
+# 焼成温度などを固定した場合の予測Paretoフロント
+plot_pareto_front(
+    train_Y, model=model, bounds=bounds, directions=["maximize", "minimize"],
+    fixed_features={2: 0.5}, show_predicted_front=True,
+)
+# 材料種別など、カテゴリ水準ごとに独立したPareto集合
+plot_pareto_front(
+    train_Y, model=model, bounds=bounds, directions=["maximize", "minimize"],
+    group_by=2, show_predicted_front=True,
+)
+# 連続値で条件別に比較する場合は group_values を明示
+plot_pareto_front(
+    train_Y, model=model, bounds=bounds, directions=["maximize", "minimize"],
+    group_by=1, group_values=[0.2, 0.5, 0.8],
+)
+```
+
+各グループの判定は独立です。他のグループに優越される条件でも、
+その条件内で非優越なら表示します。観測Pareto解や候補点は従来どおり
+全観測・全候補から表示し、固定条件やグループで自動フィルタしません。
+カテゴリ軸は robotorchan のモデルが公開する `cat_dims` と観測水準に従います。
+連続値をカテゴリとして扱わず、元データを持たないネイティブ混合モデルでは
+明示的な `prediction_X` を使用してください。
+
+```python
+plot_pareto_front(
+    train_Y,
+    model=model,
+    bounds=bounds,
+    directions=["maximize", "minimize"],
+    input_constraint=lambda X: X[:, 0] + X[:, 1] <= 1.0,
+    output_constraint=lambda Y: Y[:, 1] <= 0.8,
+    sampling="sobol",
+    num_samples=2048,
+    seed=42,
+)
+```
+
+制約は各行に対応する boolean ベクトルを返す関数です。
+入力制約はモデル予測前に適用し、出力制約は予測平均に適用します。
+確率的な実行可能性や等式制約を満たす点の自動探索ではありません。
+自動生成された候補集合に実行可能点が存在しない場合は明示的な入力集合を
+使用するか探索条件を見直してください。
+
+- `sampling="auto"` は自由な連続変数が2個以下で総グリッド点数が
+  10,000以下ならグリッド、それ以外はSobolサンプリングを選択します。
+- `resolution` はグリッドの連続変数ごとの点数（既定50）です。
+  `num_samples` はSobolの各グループの最大点数（既定1024）です。
+  カテゴリ水準の組合せを層別化し、全ての組合せを含めます。
+- 自動生成は最大10,000点/グループ、最大50グループです。
+  `prediction_X` または `predicted_Y` と自動生成用の範囲・グループ引数は
+  同時に指定しません。
+- 自動生成時の2目的の予測フロントは既定で破線、従来の明示的な
+  予測点指定は散布図を維持します。`predicted_front_style="line"` または
+  `"scatter"` で変更可能です。`observed_front_style="step"` は観測点の
+  階段状の優越境界を表示します。3目的以上は全次元のPareto判定を投影した
+  散布図です。破線は有限点を目的値順に結んだ補助線であり、点間の実現可能性は
+  保証しません。
+
 ### Automatic grids and point overlays
 
 Use `make_slice_grid(model, dimension=0, step=0.1, fixed_features={1: 0.5})`
