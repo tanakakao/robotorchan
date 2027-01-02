@@ -1,7 +1,14 @@
 """Study and Trial experiment-management primitives."""
 
 from robotorchan.study.decoupled import create_decoupled_proposer
-from robotorchan.study.schedule import AcquisitionSchedule, AcquisitionStage
+from robotorchan.study.schedule import (
+    AcquisitionSchedule,
+    AcquisitionStage,
+    ModelSchedule,
+    ModelStage,
+    OptimizerSchedule,
+    OptimizerStage,
+)
 from robotorchan.study.search_space import Categorical, Continuous, Integer, SearchSpace
 from robotorchan.study.stopping import PatienceStopping, TargetStopping
 from robotorchan.study.study import Study, create_study
@@ -13,6 +20,10 @@ __all__ = [
     "Categorical",
     "Continuous",
     "Integer",
+    "ModelSchedule",
+    "ModelStage",
+    "OptimizerSchedule",
+    "OptimizerStage",
     "PatienceStopping",
     "SearchSpace",
     "Study",

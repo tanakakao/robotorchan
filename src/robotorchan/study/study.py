@@ -16,7 +16,7 @@ from robotorchan.optim.constraints.contracts import CandidateConstraints
 from robotorchan.optim.domains.variable_space import MixedVariableSpace
 from robotorchan.study.feasibility import is_feasible
 from robotorchan.study.generation import CandidateGenerator
-from robotorchan.study.schedule import AcquisitionSchedule
+from robotorchan.study.schedule import AcquisitionSchedule, ModelSchedule, OptimizerSchedule
 from robotorchan.study.search_space import ParameterDefinition, SearchSpace
 from robotorchan.study.trial import Trial, TrialState
 from robotorchan.workflow.components import SelectionStatus
@@ -37,6 +37,8 @@ class Study:
         acquisition: str | Callable[..., Any] = qLogExpectedImprovement,
         acquisition_kwargs: Mapping[str, Any] | None = None,
         acquisition_schedule: AcquisitionSchedule | None = None,
+        model_schedule: ModelSchedule | None = None,
+        optimizer_schedule: OptimizerSchedule | None = None,
         optimizer: str | SearchStrategy = "botorch",
         optimizer_kwargs: Mapping[str, Any] | None = None,
         n_initial_trials: int = 3,
@@ -64,7 +66,9 @@ class Study:
             raise ValueError("Decoupled Study requires output_names and a proposer.")
         if decoupled_proposer is not None and not callable(decoupled_proposer):
             raise TypeError("decoupled_proposer must be callable.")
-        if output_names and acquisition_schedule is not None:
+        if output_names and any(
+            s is not None for s in (acquisition_schedule, model_schedule, optimizer_schedule)
+        ):
             raise ValueError("Acquisition schedules require scalar Study.")
         self.output_names = tuple(output_names)
         self.decoupled_proposer = decoupled_proposer
@@ -76,6 +80,8 @@ class Study:
             acquisition=acquisition,
             acquisition_kwargs=acquisition_kwargs,
             acquisition_schedule=acquisition_schedule,
+            model_schedule=model_schedule,
+            optimizer_schedule=optimizer_schedule,
             optimizer=optimizer,
             optimizer_kwargs=optimizer_kwargs,
             n_initial_trials=n_initial_trials,
@@ -895,6 +901,8 @@ def create_study(
     acquisition: str | Callable[..., Any] | None = None,
     acquisition_kwargs: Mapping[str, Any] | None = None,
     acquisition_schedule: AcquisitionSchedule | None = None,
+    model_schedule: ModelSchedule | None = None,
+    optimizer_schedule: OptimizerSchedule | None = None,
     optimizer: str | SearchStrategy | None = None,
     optimizer_kwargs: Mapping[str, Any] | None = None,
     n_initial_trials: int = 3,
@@ -912,8 +920,8 @@ def create_study(
         search_space = SearchSpace(search_space)
     variable_space = search_space.resolve_variable_space(variable_space)
     if recommendation is not None:
-        if acquisition_schedule is not None:
-            raise ValueError("recommendation cannot accompany an acquisition schedule.")
+        if any(s is not None for s in (acquisition_schedule, model_schedule, optimizer_schedule)):
+            raise ValueError("recommendation cannot accompany component schedules.")
         if output_names:
             raise ValueError("Scalar recommendations do not configure decoupled Study.")
         if any(value is not None for value in (model, acquisition, optimizer)):
@@ -957,6 +965,8 @@ def create_study(
         acquisition=qLogExpectedImprovement if acquisition is None else acquisition,
         acquisition_kwargs=acquisition_kwargs,
         acquisition_schedule=acquisition_schedule,
+        model_schedule=model_schedule,
+        optimizer_schedule=optimizer_schedule,
         optimizer="botorch" if optimizer is None else optimizer,
         optimizer_kwargs=optimizer_kwargs,
         n_initial_trials=n_initial_trials,
