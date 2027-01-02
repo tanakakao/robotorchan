@@ -219,7 +219,8 @@ class CandidateGenerator:
         if len(completed) < self.n_initial_trials:
             metadata = {
                 "optimizer": (
-                    "random" if self.constraints is not None and self.constraints.has_constraints
+                    "random"
+                    if self.constraints is not None and self.constraints.has_constraints
                     else "sobol"
                 ),
                 "fit": "initial",
