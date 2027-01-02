@@ -328,18 +328,30 @@ ModelListGP では各子モデルの元の学習入力を合わせた範囲を�
 ```python
 # 焼成温度などを固定した場合の予測Paretoフロント
 plot_pareto_front(
-    train_Y, model=model, bounds=bounds, directions=["maximize", "minimize"],
-    fixed_features={2: 0.5}, show_predicted_front=True,
+    train_Y,
+    model=model,
+    bounds=bounds,
+    directions=["maximize", "minimize"],
+    fixed_features={2: 0.5},
+    show_predicted_front=True,
 )
 # 材料種別など、カテゴリ水準ごとに独立したPareto集合
 plot_pareto_front(
-    train_Y, model=model, bounds=bounds, directions=["maximize", "minimize"],
-    group_by=2, show_predicted_front=True,
+    train_Y,
+    model=model,
+    bounds=bounds,
+    directions=["maximize", "minimize"],
+    group_by=2,
+    show_predicted_front=True,
 )
 # 連続値で条件別に比較する場合は group_values を明示
 plot_pareto_front(
-    train_Y, model=model, bounds=bounds, directions=["maximize", "minimize"],
-    group_by=1, group_values=[0.2, 0.5, 0.8],
+    train_Y,
+    model=model,
+    bounds=bounds,
+    directions=["maximize", "minimize"],
+    group_by=1,
+    group_values=[0.2, 0.5, 0.8],
 )
 ```
 
