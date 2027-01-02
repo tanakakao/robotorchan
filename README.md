@@ -16,7 +16,7 @@ BoTorch-native なモデル構成を維持しながら、raw training data の�
 - **Non-GP surrogate**: Random Forest、Extra Trees、Gradient Boosting、NGBoost を対応する探索フローで利用可能
 - **Classification / Active Learning**: 二値・多クラス・順序回帰GP、robust・uncertain-input、non-GP・ensemble分類とEntropy、BALD、Margin、Probability Variance、Latent qStraddleを提供
 - **統一Factory・構成選択**: モデル、獲得関数、Optimizer、Search Strategyを公開名から生成し、問題要件に基づく適合判定と推薦を利用可能
-- **Study / Ask-and-Tell**: スカラー目的BOの試行管理、バッチ提案、履歴復元、DataFrame出力
+- **Study / Ask-and-Tell**: スカラー目的BOの試行管理、バッチ提案、早期終了、部品スケジュール、再学習間隔、履歴復元、DataFrame出力
 - **探索戦略の分離**: REMBO、HeSBO、ALEBO、TuRBO、BAxUS、tree ensemble search などを `SearchStrategy` として利用可能
 - **時系列・物理知識**: 時系列GP、状態空間、オンライン更新、確率的予測、物理平均・残差GP、微分観測、校正・データ同化
 - **実験計画・UQ**: 情報利得、最適実験計画、EVSI、入力不確かさの伝播、感度分析

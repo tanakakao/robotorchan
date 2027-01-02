@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
+from copy import deepcopy
 from importlib import import_module
 from inspect import signature
 from math import ceil, floor
@@ -23,7 +24,16 @@ from robotorchan.optim.constraints.contracts import CandidateConstraints
 from robotorchan.optim.domains.variable_space import MixedVariableSpace
 from robotorchan.optim.factory import create_optimizer
 from robotorchan.optim.search_factory import create_search_strategy, list_search_strategies
+from robotorchan.study.adaptive import AdaptiveAcquisitionRule, AdaptiveAcquisitionSchedule
 from robotorchan.study.feasibility import is_feasible
+from robotorchan.study.schedule import (
+    AcquisitionSchedule,
+    AcquisitionStage,
+    ModelSchedule,
+    ModelStage,
+    OptimizerSchedule,
+    OptimizerStage,
+)
 from robotorchan.study.search_space import SearchSpace
 from robotorchan.study.trial import Trial
 
@@ -40,6 +50,13 @@ class CandidateGenerator:
         model_kwargs: Mapping[str, Any] | None = None,
         acquisition: str | Callable[..., Any] = qLogExpectedImprovement,
         acquisition_kwargs: Mapping[str, Any] | None = None,
+        acquisition_schedule: AcquisitionSchedule | Sequence[AcquisitionStage] | None = None,
+        adaptive_schedule: (
+            AdaptiveAcquisitionSchedule | Sequence[AdaptiveAcquisitionRule] | None
+        ) = None,
+        model_schedule: ModelSchedule | Sequence[ModelStage] | None = None,
+        refit_interval: int = 1,
+        optimizer_schedule: OptimizerSchedule | Sequence[OptimizerStage] | None = None,
         optimizer: str | SearchStrategy = "botorch",
         optimizer_kwargs: Mapping[str, Any] | None = None,
         n_initial_trials: int = 3,
@@ -87,6 +104,37 @@ class CandidateGenerator:
                 if "categorical_values" in parameters:
                     self._resolve_model_category_values()
         self.acquisition = acquisition
+        if isinstance(acquisition_schedule, Sequence) and not isinstance(acquisition_schedule, str):
+            acquisition_schedule = AcquisitionSchedule(tuple(acquisition_schedule))
+        if acquisition_schedule is not None and not isinstance(
+            acquisition_schedule, AcquisitionSchedule
+        ):
+            raise TypeError("acquisition_schedule must be a schedule or sequence of stages.")
+        self.acquisition_schedule = acquisition_schedule
+        if isinstance(adaptive_schedule, Sequence) and not isinstance(adaptive_schedule, str):
+            adaptive_schedule = AdaptiveAcquisitionSchedule(tuple(adaptive_schedule))
+        if adaptive_schedule is not None and not isinstance(
+            adaptive_schedule, AdaptiveAcquisitionSchedule
+        ):
+            raise TypeError("adaptive_schedule must be a schedule or sequence of rules.")
+        self.adaptive_schedule = adaptive_schedule
+        if isinstance(model_schedule, Sequence) and not isinstance(model_schedule, str):
+            model_schedule = ModelSchedule(tuple(model_schedule))
+        if model_schedule is not None and not isinstance(model_schedule, ModelSchedule):
+            raise TypeError("model_schedule must be a schedule or sequence of stages.")
+        if isinstance(optimizer_schedule, Sequence) and not isinstance(optimizer_schedule, str):
+            optimizer_schedule = OptimizerSchedule(tuple(optimizer_schedule))
+        if optimizer_schedule is not None and not isinstance(optimizer_schedule, OptimizerSchedule):
+            raise TypeError("optimizer_schedule must be a schedule or sequence of stages.")
+        if type(refit_interval) is not int or refit_interval < 1:
+            raise ValueError("refit_interval must be a positive integer.")
+        self.refit_interval = refit_interval
+        self._refit_cache = None
+        self.last_generation: dict[str, str] = {}
+        self._fit_mode = "full"
+        self._acquisition_source = "default"
+        self.model_schedule = model_schedule
+        self.optimizer_schedule = optimizer_schedule
         self.acquisition_kwargs = dict(acquisition_kwargs or {})
         self.optimizer_kwargs = dict(optimizer_kwargs or {})
         if isinstance(optimizer, str) and optimizer in list_search_strategies():
@@ -152,6 +200,7 @@ class CandidateGenerator:
         """Generate q joint candidates from completed observations."""
         if isinstance(q, bool) or not isinstance(q, int) or q < 1:
             raise ValueError("q must be a positive integer.")
+        self.last_generation = {}
         bounds = self._bounds()
         fixed = dict(fixed_features or {})
         if any(type(dim) is not int or dim < 0 or dim >= bounds.shape[1] for dim in fixed):
@@ -168,6 +217,14 @@ class CandidateGenerator:
         if self.variable_space is not None:
             self.variable_space.validate_fixed_features(fixed)
         if len(completed) < self.n_initial_trials:
+            metadata = {
+                "optimizer": (
+                    "random"
+                    if self.constraints is not None and self.constraints.has_constraints
+                    else "sobol"
+                ),
+                "fit": "initial",
+            }
             candidate = None
             for _ in range(2048):
                 points = (
@@ -209,25 +266,33 @@ class CandidateGenerator:
                 decision_time=decision_time,
                 pending=pending,
             )
-            if isinstance(self.optimizer, SearchStrategy):
+            optimizer, optimizer_kwargs = self.resolve_optimizer(len(completed))
+            metadata = {
+                "model": type(model).__name__,
+                "acquisition": type(acq).__name__,
+                "optimizer": optimizer if isinstance(optimizer, str) else type(optimizer).__name__,
+                "fit": self._fit_mode,
+                "acquisition_source": self._acquisition_source,
+            }
+            if isinstance(optimizer, SearchStrategy):
                 if fixed:
                     raise ValueError("Context-fixed proposals require a named optimizer backend.")
                 if self.constraints is not None and self.constraints.has_constraints:
                     raise ValueError("CandidateConstraints requires a named optimizer backend.")
                 if self.variable_space is not None:
                     raise ValueError("Mixed variable_space requires a named optimizer backend.")
-                if not torch.equal(self.optimizer.bounds.to(dtype=bounds.dtype), bounds):
+                if not torch.equal(optimizer.bounds.to(dtype=bounds.dtype), bounds):
                     raise ValueError("SearchStrategy bounds must match Study bounds.")
-                if self.optimizer_kwargs:
+                if optimizer_kwargs:
                     raise ValueError("optimizer_kwargs cannot accompany SearchStrategy.")
-                candidate = self.optimizer.optimize(acq, q=q).candidates
+                candidate = optimizer.optimize(acq, q=q).candidates
             else:
-                options = dict(self.optimizer_kwargs)
+                options = dict(optimizer_kwargs)
                 options.setdefault("num_restarts", 5)
                 options.setdefault("raw_samples", 64)
                 if fixed and "fixed_features" in options:
                     raise ValueError("optimizer_kwargs must not override context fixed features.")
-                optimize = create_optimizer(self.optimizer)
+                optimize = create_optimizer(optimizer)
                 candidate, _ = optimize(
                     acq,
                     bounds,
@@ -258,13 +323,48 @@ class CandidateGenerator:
                     if point[dim] not in values:
                         raise ValueError("Optimizer returned an invalid categorical candidate.")
             results.append(params)
+        self.last_generation = metadata
         return results
+
+    def resolve_optimizer(self, n_completed: int) -> tuple[Any, dict[str, Any]]:
+        """Resolve a scheduled named backend or the default optimizer."""
+        stage = self.optimizer_schedule.resolve(n_completed) if self.optimizer_schedule else None
+        if stage is None:
+            return self.optimizer, dict(self.optimizer_kwargs)
+        return stage.optimizer, dict(stage.kwargs)
+
+    def resolve_model(self, n_completed: int) -> tuple[Any, dict[str, Any]]:
+        """Resolve a scheduled model with the same categorical-domain contract."""
+        stage = self.model_schedule.resolve(n_completed) if self.model_schedule else None
+        if stage is None:
+            return self.model, dict(self.model_kwargs)
+        constructor = stage.model
+        options = dict(stage.kwargs)
+        if self.variable_space is not None:
+            expected = set(self.variable_space.categorical_dims)
+            parameters = signature(constructor).parameters
+            if constructor is MixedSingleTaskGP and not expected:
+                raise ValueError("MixedSingleTaskGP requires categorical dimensions.")
+            if expected and "cat_dims" in parameters:
+                supplied = options.get("cat_dims", sorted(expected))
+                dims = normalize_feature_dims(supplied, len(self.space.bounds), name="cat_dims")
+                if set(dims) != expected:
+                    raise ValueError("cat_dims must match variable_space categorical dimensions.")
+                options["cat_dims"] = list(dims)
+                if "categorical_values" in parameters:
+                    domain = dict(self.variable_space.categorical_values)
+                    if options.get("categorical_values", domain) != domain:
+                        raise ValueError("categorical_values must match the Study domain.")
+                    options["categorical_values"] = domain
+        return constructor, options
 
     def fit_model(
         self,
         completed: list[Trial],
         decision_time: float | None = None,
         time_dim: int | None = None,
+        *,
+        force_refit: bool = False,
     ) -> tuple[Any, Tensor, Tensor]:
         """Fit in maximization coordinates without proposing a candidate."""
         if not completed:
@@ -276,9 +376,9 @@ class CandidateGenerator:
         )
         values = torch.tensor([[trial.value] for trial in completed], dtype=torch.double)
         train_y = values if self.direction == "maximize" else -values
-        model_options = dict(self.model_kwargs)
+        constructor, model_options = self.resolve_model(len(completed))
         if decision_time is not None:
-            parameters = signature(self.model).parameters
+            parameters = signature(constructor).parameters
             if "decision_time" in parameters:
                 model_options["decision_time"] = decision_time
             if "time_dim" in parameters:
@@ -287,11 +387,46 @@ class CandidateGenerator:
                 model_options["available_times"] = train_x.new_tensor(
                     [trial.available_time for trial in completed]
                 )
-        model = self.model(train_x, train_y, **model_options)
+        stage = self.model_schedule.resolve(len(completed)) if self.model_schedule else None
+        cache = self._refit_cache
+        # Restrict conditioning to known exact GP wrappers and static observations.
+        reusable = (
+            self.refit_interval > 1
+            and decision_time is None
+            and constructor in (SingleTaskGP, MixedSingleTaskGP)
+            and not model_options.get("input_transform")
+            and model_options.get("train_Yvar") is None
+        )
+        if reusable and not force_refit and cache is not None:
+            previous, old_x, old_y, old_stage, old_constructor = cache
+            n = len(old_y)
+            if (
+                old_stage is stage
+                and old_constructor is constructor
+                and n <= len(train_y) < n + self.refit_interval
+                and torch.equal(old_x, train_x[:n])
+                and torch.equal(old_y, train_y[:n])
+            ):
+                model = deepcopy(previous)
+                if len(train_y) > n:
+                    model.eval()
+                    with torch.no_grad():
+                        model.posterior(train_x[n:])
+                        model = model.condition_on_observations(train_x[n:], train_y[n:])
+                    model.eval()
+                self._fit_mode = "condition" if len(train_y) > n else "reuse"
+                return model, train_x, train_y
+        model = constructor(train_x, train_y, **model_options)
         fit = getattr(model, "fit", None)
         if not callable(fit):
             raise TypeError("Study model must expose fit().")
         fit()
+        self._fit_mode = "full"
+        self._refit_cache = (
+            (deepcopy(model), train_x.clone(), train_y.clone(), stage, constructor)
+            if reusable
+            else None
+        )
         return model, train_x, train_y
 
     def build_acquisition(
@@ -307,12 +442,26 @@ class CandidateGenerator:
     ) -> Any:
         """Build the configured acquisition from the matching fitted data."""
         names = tuple(self.space.bounds)
+        self._acquisition_source = "default"
+        acquisition = self.acquisition
         kwargs = dict(self.acquisition_kwargs)
-        parameters = signature(self.acquisition).parameters
+        if self.acquisition_schedule is not None:
+            stage = self.acquisition_schedule.resolve(len(train_y))
+            if stage is not None:
+                self._acquisition_source = "fixed"
+                acquisition = stage.acquisition
+                kwargs = dict(stage.kwargs)
+        if self.adaptive_schedule is not None:
+            stage = self.adaptive_schedule.resolve(model, train_x, train_y, q=q)
+            if stage is not None:
+                self._acquisition_source = "adaptive"
+                acquisition = stage.acquisition
+                kwargs = dict(stage.kwargs)
+        parameters = signature(acquisition).parameters
         if "model" in parameters:
             kwargs.setdefault("model", model)
         needs_threshold = "best_f" in parameters and "best_f" not in kwargs
-        if self.acquisition is make_dynamic_acquisition:
+        if acquisition is make_dynamic_acquisition:
             if kwargs.setdefault("q", q) != q:
                 raise ValueError("Dynamic acquisition q must match Study batch size.")
             needs_threshold = (
@@ -339,4 +488,4 @@ class CandidateGenerator:
             )
         if "X_baseline" in parameters:
             kwargs.setdefault("X_baseline", train_x)
-        return self.acquisition(**kwargs)
+        return acquisition(**kwargs)

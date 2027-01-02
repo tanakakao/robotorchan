@@ -39,7 +39,16 @@ class Trial:
     batch_index: int | None = None
     batch_size: int | None = None
 
+    generation: Mapping[str, str] = field(default_factory=dict)
+
     def __post_init__(self) -> None:
+        generation = dict(self.generation)
+        if any(
+            not isinstance(k, str) or not isinstance(v, str) or not k or not v
+            for k, v in generation.items()
+        ):
+            raise ValueError("Generation metadata must contain nonempty strings.")
+        object.__setattr__(self, "generation", MappingProxyType(generation))
         batch = (self.batch_id, self.batch_index, self.batch_size)
         if any(v is not None for v in batch):
             if any(type(v) is not int or v < 0 for v in batch):

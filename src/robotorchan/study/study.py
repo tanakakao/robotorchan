@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import replace
 from math import isfinite
+from time import monotonic
 from typing import Any
 
 import torch
@@ -13,8 +14,17 @@ from botorch.acquisition.logei import qLogExpectedImprovement
 from robotorchan.optim.base import SearchStrategy
 from robotorchan.optim.constraints.contracts import CandidateConstraints
 from robotorchan.optim.domains.variable_space import MixedVariableSpace
+from robotorchan.study.adaptive import AdaptiveAcquisitionRule, AdaptiveAcquisitionSchedule
 from robotorchan.study.feasibility import is_feasible
 from robotorchan.study.generation import CandidateGenerator
+from robotorchan.study.schedule import (
+    AcquisitionSchedule,
+    AcquisitionStage,
+    ModelSchedule,
+    ModelStage,
+    OptimizerSchedule,
+    OptimizerStage,
+)
 from robotorchan.study.search_space import ParameterDefinition, SearchSpace
 from robotorchan.study.trial import Trial, TrialState
 from robotorchan.workflow.components import SelectionStatus
@@ -34,6 +44,13 @@ class Study:
         model_kwargs: Mapping[str, Any] | None = None,
         acquisition: str | Callable[..., Any] = qLogExpectedImprovement,
         acquisition_kwargs: Mapping[str, Any] | None = None,
+        acquisition_schedule: AcquisitionSchedule | Sequence[AcquisitionStage] | None = None,
+        adaptive_schedule: (
+            AdaptiveAcquisitionSchedule | Sequence[AdaptiveAcquisitionRule] | None
+        ) = None,
+        model_schedule: ModelSchedule | Sequence[ModelStage] | None = None,
+        refit_interval: int = 1,
+        optimizer_schedule: OptimizerSchedule | Sequence[OptimizerStage] | None = None,
         optimizer: str | SearchStrategy = "botorch",
         optimizer_kwargs: Mapping[str, Any] | None = None,
         n_initial_trials: int = 3,
@@ -61,6 +78,11 @@ class Study:
             raise ValueError("Decoupled Study requires output_names and a proposer.")
         if decoupled_proposer is not None and not callable(decoupled_proposer):
             raise TypeError("decoupled_proposer must be callable.")
+        if output_names and any(
+            s is not None
+            for s in (acquisition_schedule, model_schedule, optimizer_schedule, adaptive_schedule)
+        ):
+            raise ValueError("Acquisition schedules require scalar Study.")
         self.output_names = tuple(output_names)
         self.decoupled_proposer = decoupled_proposer
         self._generator = CandidateGenerator(
@@ -70,6 +92,11 @@ class Study:
             model_kwargs=model_kwargs,
             acquisition=acquisition,
             acquisition_kwargs=acquisition_kwargs,
+            acquisition_schedule=acquisition_schedule,
+            adaptive_schedule=adaptive_schedule,
+            model_schedule=model_schedule,
+            refit_interval=refit_interval,
+            optimizer_schedule=optimizer_schedule,
             optimizer=optimizer,
             optimizer_kwargs=optimizer_kwargs,
             n_initial_trials=n_initial_trials,
@@ -82,6 +109,9 @@ class Study:
         self._next_batch_id = 0
         self._fitted: tuple[Any, torch.Tensor, torch.Tensor] | None = None
         self._acquisition: Any = None
+        self._is_running = False
+        self._stop_requested = False
+        self._stop_reason: str | None = None
 
     @property
     def direction(self) -> str:
@@ -125,7 +155,7 @@ class Study:
         if force or self._fitted is None:
             completed = [t for t in self.trials if t.state is TrialState.COMPLETE]
             with torch.random.fork_rng(devices=[]):
-                self._fitted = self._generator.fit_model(completed)
+                self._fitted = self._generator.fit_model(completed, force_refit=True)
             self._acquisition = None
         return self
 
@@ -262,6 +292,27 @@ class Study:
         ]
         return pd.DataFrame.from_records(rows, columns=columns)
 
+    def generation_dataframe(self) -> Any:
+        """Return proposal provenance separately from parameter columns."""
+        import pandas as pd
+
+        return pd.DataFrame.from_records(
+            [
+                {"number": trial.number, "batch_id": trial.batch_id, **trial.generation}
+                for trial in self.trials
+                if trial.generation
+            ],
+            columns=[
+                "number",
+                "batch_id",
+                "model",
+                "acquisition",
+                "optimizer",
+                "fit",
+                "acquisition_source",
+            ],
+        )
+
     @property
     def best_trial(self) -> Trial:
         """Return the best completed trial, or raise if none exists."""
@@ -284,6 +335,22 @@ class Study:
         """Return the best completed trial parameters."""
         return self.best_trial.params
 
+    @property
+    def is_running(self) -> bool:
+        """Whether an optimize call is currently active."""
+        return self._is_running
+
+    @property
+    def stop_reason(self) -> str | None:
+        """Reason for the most recent optimize exit, or None before/during a run."""
+        return self._stop_reason
+
+    def stop(self) -> None:
+        """Request a cooperative stop after the current trial and callbacks."""
+        if not self._is_running:
+            raise RuntimeError("stop() requires an active optimize call.")
+        self._stop_requested = True
+
     def optimize(
         self,
         objective: Callable[[Trial], float],
@@ -291,19 +358,39 @@ class Study:
         *,
         callbacks: list[Callable[[Study, Trial], None]] | None = None,
         catch: tuple[type[Exception], ...] = (),
+        q: int = 1,
+        timeout: float | None = None,
+        stopping: Iterable[Callable[[Study, Trial], bool]] = (),
     ) -> None:
-        """Run sequential ask/evaluate/tell with optional failure handling.
+        """Run joint candidate batches with sequential objective evaluation.
 
         Objective receives a Trial and returns one finite scalar. Exceptions
         matching catch mark the trial failed; other exceptions are re-raised
-        after marking the trial failed. Callback errors propagate.
+        after marking the trial failed. Callback errors propagate. Timeout is
+        measured in seconds using a monotonic clock and checked between trials.
+        Neither timeout nor stop() interrupts an active objective or callback.
+        n_trials counts individual evaluations; the last batch may be smaller.
+        Stop requests, timeout and predicates take effect at batch boundaries.
+        Stopping predicates are checked after each callback; any true result stops
+        further batches. An uncaught error fails remaining running batch members.
         """
+        if self._is_running:
+            raise RuntimeError("Nested optimize calls are not supported.")
+        if timeout is not None and (
+            isinstance(timeout, bool)
+            or not isinstance(timeout, (int, float))
+            or not isfinite(timeout)
+            or timeout < 0
+        ):
+            raise ValueError("timeout must be a finite nonnegative number of seconds.")
         if self.output_names:
             raise NotImplementedError("Use ask/tell with named observations for decoupled Study.")
         if not callable(objective):
             raise TypeError("objective must be callable.")
         if isinstance(n_trials, bool) or not isinstance(n_trials, int) or n_trials < 0:
             raise ValueError("n_trials must be a non-negative integer.")
+        if type(q) is not int or q < 1:
+            raise ValueError("q must be a positive integer.")
         if not isinstance(catch, tuple) or any(
             not isinstance(exc, type) or not issubclass(exc, Exception) for exc in catch
         ):
@@ -311,18 +398,56 @@ class Study:
         callbacks = list(callbacks or [])
         if not all(callable(callback) for callback in callbacks):
             raise TypeError("callbacks must contain callables.")
-        for _ in range(n_trials):
-            trial = self.ask()
-            try:
-                value = objective(trial)
-                finished = self.tell(trial, value)
-            except Exception as exc:
-                if self.get_trial(trial.number).state is TrialState.RUNNING:
-                    finished = self.tell(trial, state=TrialState.FAIL)
-                if not isinstance(exc, catch):
+        criteria = tuple(stopping)
+        if not all(callable(criterion) for criterion in criteria):
+            raise TypeError("stopping must contain callables.")
+        deadline = None if timeout is None else monotonic() + timeout
+        self._stop_requested = False
+        self._stop_reason = None
+        self._is_running = True
+        criterion_met = False
+        try:
+            remaining = n_trials
+            while remaining:
+                if self._stop_requested or (deadline is not None and monotonic() >= deadline):
+                    break
+                batch = self.ask_batch(min(q, remaining))
+                try:
+                    for trial in batch:
+                        try:
+                            value = objective(trial)
+                            finished = self.tell(trial, value)
+                        except Exception as exc:
+                            if self.get_trial(trial.number).state is TrialState.RUNNING:
+                                finished = self.tell(trial, state=TrialState.FAIL)
+                            if not isinstance(exc, catch):
+                                raise
+                        for callback in callbacks:
+                            callback(self, finished)
+                        if not criterion_met:
+                            criterion_met = any(criterion(self, finished) for criterion in criteria)
+                except BaseException:
+                    for trial in batch:
+                        if self.get_trial(trial.number).state is TrialState.RUNNING:
+                            self.tell(trial, state=TrialState.FAIL)
                     raise
-            for callback in callbacks:
-                callback(self, finished)
+                remaining -= len(batch)
+                if criterion_met:
+                    break
+            if self._stop_requested:
+                self._stop_reason = "requested"
+            elif deadline is not None and monotonic() >= deadline:
+                self._stop_reason = "timeout"
+            elif criterion_met:
+                self._stop_reason = "criterion"
+            else:
+                self._stop_reason = "n_trials"
+        except BaseException:
+            self._stop_reason = "error"
+            raise
+        finally:
+            self._is_running = False
+            self._stop_requested = False
 
     def get_trial(self, number: int) -> Trial:
         """Return a snapshot by ID; raise KeyError for unknown IDs."""
@@ -435,6 +560,7 @@ class Study:
                     batch_id=batch_id,
                     batch_index=index,
                     batch_size=len(candidates),
+                    generation=self._generator.last_generation,
                 ).number
             )
             for index, params in enumerate(candidates)
@@ -593,15 +719,18 @@ class Study:
                 )
         names = tuple(self.search_space.bounds)
         completed = [trial for trial in self.trials if trial.state is TrialState.COMPLETE]
-        candidates = [
-            self._generator.propose_batch(
+        candidates = []
+        for context in contexts:
+            params = self._generator.propose_batch(
                 completed,
                 q=1,
                 fixed_features={names.index(name): context[name] for name in self.context_names},
             )[0]
-            for context in contexts
-        ]
-        return tuple(self.start_trial(self._register_trial(params).number) for params in candidates)
+            candidates.append((params, dict(self._generator.last_generation)))
+        return tuple(
+            self.start_trial(self._register_trial(params, generation=metadata).number)
+            for params, metadata in candidates
+        )
 
     def tell(
         self,
@@ -706,6 +835,7 @@ class Study:
         batch_id: int | None = None,
         batch_index: int | None = None,
         batch_size: int | None = None,
+        generation: Mapping[str, str] | None = None,
     ) -> Trial:
         self.search_space.validate(params)
         if self._generator.variable_space is not None:
@@ -738,6 +868,7 @@ class Study:
         trial = Trial(
             number=self._next_number,
             params=params,
+            generation=generation or {},
             batch_id=batch_id,
             batch_index=batch_index,
             batch_size=batch_size,
@@ -811,6 +942,13 @@ def create_study(
     model_kwargs: Mapping[str, Any] | None = None,
     acquisition: str | Callable[..., Any] | None = None,
     acquisition_kwargs: Mapping[str, Any] | None = None,
+    acquisition_schedule: AcquisitionSchedule | Sequence[AcquisitionStage] | None = None,
+    adaptive_schedule: (
+        AdaptiveAcquisitionSchedule | Sequence[AdaptiveAcquisitionRule] | None
+    ) = None,
+    model_schedule: ModelSchedule | Sequence[ModelStage] | None = None,
+    refit_interval: int = 1,
+    optimizer_schedule: OptimizerSchedule | Sequence[OptimizerStage] | None = None,
     optimizer: str | SearchStrategy | None = None,
     optimizer_kwargs: Mapping[str, Any] | None = None,
     n_initial_trials: int = 3,
@@ -828,6 +966,11 @@ def create_study(
         search_space = SearchSpace(search_space)
     variable_space = search_space.resolve_variable_space(variable_space)
     if recommendation is not None:
+        if any(
+            s is not None
+            for s in (acquisition_schedule, model_schedule, optimizer_schedule, adaptive_schedule)
+        ):
+            raise ValueError("recommendation cannot accompany component schedules.")
         if output_names:
             raise ValueError("Scalar recommendations do not configure decoupled Study.")
         if any(value is not None for value in (model, acquisition, optimizer)):
@@ -870,6 +1013,11 @@ def create_study(
         model_kwargs=model_kwargs,
         acquisition=qLogExpectedImprovement if acquisition is None else acquisition,
         acquisition_kwargs=acquisition_kwargs,
+        acquisition_schedule=acquisition_schedule,
+        adaptive_schedule=adaptive_schedule,
+        model_schedule=model_schedule,
+        refit_interval=refit_interval,
+        optimizer_schedule=optimizer_schedule,
         optimizer="botorch" if optimizer is None else optimizer,
         optimizer_kwargs=optimizer_kwargs,
         n_initial_trials=n_initial_trials,

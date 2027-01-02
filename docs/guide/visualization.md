@@ -426,3 +426,89 @@ plot_regret(study=study, group_by="batch", optimum=1.0, kind="cumulative")
 非同期評価では結果到着順ではなく生成順に集計した事後的な履歴になります。
 累積Regretは各完了観測の差を合計し、バッチ平均にはしません。既知の最適値を
 指定してください。バッチ所属が不明な完了試行や時刻付き履歴は対象外です。
+
+### Study の実行制御
+
+```python
+from robotorchan.study import PatienceStopping, TargetStopping
+
+study.optimize(
+    objective,
+    n_trials=100,
+    timeout=3600,
+    stopping=[PatienceStopping(10, min_delta=0.001), TargetStopping(0.95)],
+)
+print(study.stop_reason)
+```
+
+`stop()` は実行中のコールバックなどから停止を要求します。時間制限は秒単位で、
+実行中の評価を強制中断しません。終了理由は `n_trials`、`requested`、`timeout`、
+`criterion`、`error` のいずれかです。終了条件はコールバックの後にORで評価します。
+Patienceは完了観測のみを数え、過去の復元履歴も使用します。目標値は元の目的関数
+スケールで指定します。独自の条件は `(study, trial) -> bool` の関数で指定できます。
+
+`study.optimize(objective, n_trials=50, q=4)` は共同候補生成を行い、各候補を順次評価します。
+`n_trials` は総試行数であり、最終バッチは残り試行数に合わせて縮小します。
+停止要求・時間制限・早期終了条件はバッチ境界で適用し、進行中のバッチは完了させます。
+未処理の例外が発生した場合は残りの実行中試行をFAILにして例外を再送出します。
+並列評価はこのAPIでは行いません。
+
+### 獲得関数のスケジュール
+
+```python
+from botorch.acquisition import qUpperConfidenceBound
+from botorch.acquisition.logei import qLogExpectedImprovement
+from robotorchan.study import AcquisitionSchedule, AcquisitionStage, create_study
+
+study = create_study(
+    search_space={"x": (0.0, 1.0)},
+    acquisition_schedule=[
+        AcquisitionStage(0, qUpperConfidenceBound, {"beta": 4.0}),
+        AcquisitionStage(10, qUpperConfidenceBound, {"beta": 0.5}),
+        AcquisitionStage(30, qLogExpectedImprovement),
+    ],
+)
+```
+
+閾値は完了観測数です。初期探索は従来どおり優先されます。ステージのkwargsは
+既定のkwargsを置換します。バッチ内では同じ獲得関数を使用し、次の候補生成時に
+再判定します。履歴復元時には同じスケジュールを明示的に渡してください。
+
+Schedules also accept lists of stages or rules directly. The explicit schedule
+objects remain supported. Adaptive rules can specify acquisition arguments
+without constructing an intermediate stage.
+
+```python
+from botorch.acquisition import qUpperConfidenceBound
+from robotorchan.study import AdaptiveAcquisitionRule, StagnationCondition, create_study
+
+study = create_study(
+    search_space={"x": (0.0, 1.0)},
+    adaptive_schedule=[
+        AdaptiveAcquisitionRule(
+            condition=StagnationCondition(patience=10),
+            acquisition=qUpperConfidenceBound,
+            acquisition_kwargs={"beta": 4.0},
+        )
+    ],
+)
+```
+
+### Study の候補生成履歴
+
+`study.generation_dataframe()` は候補生成時のモデル、獲得関数、Optimizer、
+再学習方式（initial/full/condition/reuse）と獲得関数の選択元を返します。
+外部観測や旧履歴の不明な情報は補完しません。JSON履歴には生成情報を保存しますが、
+任意のスケジュール関数やモデル状態は保存しません。
+
+```python
+from robotorchan.visualization import plot_schedule_history
+
+plot_schedule_history(study=study, component="acquisition")
+plot_schedule_history(study=study, component="fit", backend="plotly")
+```
+
+`plot_schedule_history` は記録済みのスケジュール履歴を描画します。
+`prepare_schedule_history_data` は描画前の `PlotData` を返します。
+横軸は候補生成時の試行番号、縦軸は凡例に対応するカテゴリ番号です。
+未記録の情報は表示せず、モデルの再学習も行いません。
